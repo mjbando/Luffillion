@@ -334,10 +334,11 @@ function deriveVariants(questionId: string, entry: ParsedEntry): string[] {
   return [...variants].filter(Boolean);
 }
 
-const indexCache = new Map<string, Map<string, ParsedEntry>>();
+// Keyed by the question object, not its id: a legacy day or Ranked can reuse an id with a different answer list.
+const indexCache = new WeakMap<Question, Map<string, ParsedEntry>>();
 
 function getIndex(question: Question): Map<string, ParsedEntry> {
-  const cached = indexCache.get(question.id);
+  const cached = indexCache.get(question);
   if (cached) return cached;
 
   const entries = parseEntries(question);
@@ -387,8 +388,13 @@ function getIndex(question: Question): Map<string, ParsedEntry> {
     }
   }
 
-  indexCache.set(question.id, map);
+  indexCache.set(question, map);
   return map;
+}
+
+/** Builds a question's answer and spell-check indexes ahead of the first guess. */
+export function warmQuestion(question: Question): void {
+  getFuzzyKeys(question);
 }
 
 export function checkGuess(question: Question, guess: string): ParsedEntry | null {
@@ -480,10 +486,10 @@ interface FuzzyKey {
   tokens: string[];
 }
 
-const fuzzyCache = new Map<string, FuzzyKey[]>();
+const fuzzyCache = new WeakMap<Question, FuzzyKey[]>();
 
 function getFuzzyKeys(question: Question): FuzzyKey[] {
-  const cached = fuzzyCache.get(question.id);
+  const cached = fuzzyCache.get(question);
   if (cached) return cached;
   const out: FuzzyKey[] = [];
   for (const [candidate, entry] of getIndex(question)) {
@@ -496,7 +502,7 @@ function getFuzzyKeys(question: Question): FuzzyKey[] {
       tokens: candidate.split(" ").filter((w) => w.length >= 5 && !["model", "fruit", "pirates", "island", "kingdom"].includes(w)),
     });
   }
-  fuzzyCache.set(question.id, out);
+  fuzzyCache.set(question, out);
   return out;
 }
 

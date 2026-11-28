@@ -117,6 +117,11 @@ export default function Game() {
   const [now, setNow] = useState(0);
   const [guess, setGuess] = useState("");
   const [busy, setBusy] = useState(false);
+  /** The guess the server is checking right now (shown as a "checking" chip). */
+  const [pendingGuess, setPendingGuess] = useState<string | null>(null);
+  /** A guess submitted while another was still being checked; sent as soon as that one returns. */
+  const queuedGuess = useRef<string | null>(null);
+  const warmedQuestions = useRef(new Set<string>());
   const [message, setMessage] = useState<string | null>(null);
   const [suggestion, setSuggestion] = useState<{ q: number; name: string; typed: string } | null>(null);
   const [fx, setFx] = useState<{ id: number; tier: Tier } | null>(null);
@@ -477,6 +482,22 @@ export default function Game() {
     if (timerRunning) inputRef.current?.focus();
   }, [timerRunning, viewIndex]);
 
+  // Wake the guess server and build the answer index for the upcoming question before the first
+  // guess, so that guess doesn't pay for a cold start.
+  const upcomingQuestionId = daily && !runDone && activeIndex < DAILY_QUESTION_COUNT ? daily.questions[activeIndex]?.id : undefined;
+  const upcomingArchiveDay = daily?.archive ? daily.day : undefined;
+  useEffect(() => {
+    if (!upcomingQuestionId) return;
+    const key = `${upcomingArchiveDay ?? ""}:${upcomingQuestionId}`;
+    if (warmedQuestions.current.has(key)) return;
+    warmedQuestions.current.add(key);
+    void fetch("/api/guess", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ questionId: upcomingQuestionId, warm: true, ...(upcomingArchiveDay ? { day: upcomingArchiveDay } : {}) }),
+    }).catch(() => undefined);
+  }, [upcomingQuestionId, upcomingArchiveDay]);
+
   // Subtle countdown ticks in the final 5 seconds of a question.
   useEffect(() => {
     if (!timerRunning || remainingSec > 5 || remainingSec < 1) return;
@@ -521,12 +542,20 @@ export default function Game() {
   }
 
   async function sendGuess(text: string) {
-    if (!daily || !progress || busy || !isActive) return;
+    if (!daily || !progress || !isActive) return;
     if (!text || !qs.started || qs.status) return;
     if (Date.now() - qs.started >= LIMIT_MS) return;
+    // Still checking the last guess: clear the box right away and send this one next.
+    if (busy) {
+      queuedGuess.current = text;
+      setGuess("");
+      return;
+    }
 
     const version = scopeVersion.current;
     setBusy(true);
+    setPendingGuess(text);
+    setGuess("");
     setMessage(null);
     setSuggestion(null);
     try {
@@ -576,7 +605,7 @@ export default function Game() {
           final: viewIndex === DAILY_QUESTION_COUNT - 1,
         });
         setFx({ id: stamp, tier });
-        setGuess("");
+        queuedGuess.current = null;
       } else {
         playWrong();
         const wrong = qs.wrong.some((w) => w.toLowerCase() === text.toLowerCase()) ? qs.wrong : [text, ...qs.wrong];
@@ -589,17 +618,33 @@ export default function Game() {
             : p,
         );
         triggerNope();
-        setGuess("");
         if (typeof data.suggestion === "string" && data.suggestion) {
           setSuggestion({ q: viewIndex, name: data.suggestion, typed: text });
         }
       }
     } catch {
-      if (version === scopeVersion.current) setMessage("Network hiccup. Try again.");
+      if (version === scopeVersion.current) {
+        setMessage("Network hiccup. Try again.");
+        // Give the guess back so it can be resent with one tap.
+        setGuess((current) => current || text);
+      }
     } finally {
-      if (version === scopeVersion.current) setBusy(false);
+      if (version === scopeVersion.current) {
+        setPendingGuess(null);
+        setBusy(false);
+      }
     }
   }
+
+  // A guess entered while the previous one was still being checked goes out right after it.
+  useEffect(() => {
+    if (busy || !queuedGuess.current) return;
+    const text = queuedGuess.current;
+    queuedGuess.current = null;
+    void sendGuess(text);
+    // sendGuess is recreated every render; only a finished check should flush the queue.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy]);
 
   function startActiveQuestion() {
     playSetSail();
@@ -985,8 +1030,13 @@ export default function Game() {
 
       {/* ---------- Bottom answer bar ---------- */}
       <div className="fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#040812] via-[#040812]/90 to-transparent pb-5 pt-12">
-        {!qs.status && !waitingToStart && !allDone && qs.wrong.length > 0 && (
+        {!qs.status && !waitingToStart && !allDone && (qs.wrong.length > 0 || pendingGuess) && (
           <div className="mx-auto mb-2 flex max-w-2xl flex-wrap justify-center gap-1 px-3">
+            {pendingGuess && (
+              <span className="guess-pending bg-cyan-950/80 px-2 text-base text-cyan-100" role="status" aria-label={`Checking ${pendingGuess}`}>
+                {pendingGuess}<span className="guess-pending-dots" aria-hidden="true">…</span>
+              </span>
+            )}
             {qs.wrong.slice(0, 8).map((w) => (
               <span key={w} className="bg-rose-950/80 px-2 text-base text-rose-200 line-through decoration-rose-400/70">
                 {w}
@@ -1000,7 +1050,6 @@ export default function Game() {
             <button
               type="button"
               onClick={acceptSuggestion}
-              disabled={busy}
               className="suggest-pop px-btn flex items-center gap-2 border-2 border-amber-300/80 bg-[#1a2540]/95 px-3 py-1 text-lg text-slate-200 hover:bg-[#24335a]"
             >
               <span className="text-slate-400">
@@ -1051,10 +1100,10 @@ export default function Game() {
                 </div>
                 <button
                   type="submit"
-                  disabled={busy || !guess.trim()}
+                  disabled={!guess.trim()}
                   className="px-btn -mt-2 h-11 bg-[#c2345f] px-5 text-xl tracking-[0.3em] text-white transition hover:bg-[#d8406d] disabled:opacity-50"
                 >
-                  {busy ? "…" : "RUN"}
+                  {busy && !guess.trim() ? "…" : "RUN"}
                 </button>
               </form>
             </>
