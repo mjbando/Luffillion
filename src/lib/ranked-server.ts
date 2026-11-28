@@ -33,6 +33,7 @@ import {
   RANKED_MAX_TIER_GAP,
   LEADERBOARD_SIZE,
   botDifficulty,
+  botShowdownChanceFor,
   botStyle,
   bountyTitle,
   computeBotDelta,
@@ -96,9 +97,9 @@ async function ensureBotAccount(tx: Tx): Promise<string> {
  * answers, how niche its picks are and how fast it is, so it gets tougher as you rank up and
  * with every win in your current streak.
  */
-function planBotPick(questionId: string, startedAt: number, endsAt: number, showdown: boolean, level = 0.1): RankedRoundPick | null {
+function planBotPick(questionId: string, startedAt: number, endsAt: number, showdown: boolean, level = 0.1, showdownChance?: number): RankedRoundPick | null {
   const style = botStyle(level);
-  if (Math.random() >= (showdown ? style.showdownChance : style.answerChance)) return null;
+  if (Math.random() >= (showdown ? (showdownChance ?? style.showdownChance) : style.answerChance)) return null;
   const question = rankedQuestion(questionId);
   if (!question) return null;
   const entries = parseEntries(question);
@@ -130,6 +131,7 @@ async function createBotMatch(tx: Tx, humanId: string): Promise<MatchRow> {
   const botId = await ensureBotAccount(tx);
   const human = await buildPlayerCard(tx, humanId, RANKED_STARTING_LIVES);
   const botLevel = botDifficulty(human.rankPoints, human.winStreak, human.wins);
+  const botShowdownChance = botShowdownChanceFor(human.rankPoints, human.winStreak, human.wins) ?? undefined;
   const [name, characterId] = BOT_CREWMATES[Math.floor(Math.random() * BOT_CREWMATES.length)];
   const bot: RankedPlayerCard = {
     accountId: botId,
@@ -154,6 +156,7 @@ async function createBotMatch(tx: Tx, humanId: string): Promise<MatchRow> {
   const state: RankedMatchState = {
     mode: "bot",
     botLevel,
+    ...(botShowdownChance !== undefined ? { botShowdownChance } : {}),
     p1: human,
     p2: bot,
     questionIds: questions.map((q) => q.id),
@@ -173,7 +176,7 @@ async function createBotMatch(tx: Tx, humanId: string): Promise<MatchRow> {
         p2: null,
         p1Attempts: 0,
         p2Attempts: 0,
-        botPick: planBotPick(questions[0].id, roundStartAt, roundEndAt, false, botLevel),
+        botPick: planBotPick(questions[0].id, roundStartAt, roundEndAt, false, botLevel, botShowdownChance),
       },
     },
   };
@@ -610,7 +613,7 @@ async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
       p1Attempts: 0,
       p2Attempts: 0,
       showdown: nextShowdown,
-      ...(state.mode === "bot" ? { botPick: planBotPick(state.questionIds[nextIdx], nextStart, p2EndsAt, nextShowdown, state.botLevel) } : {}),
+      ...(state.mode === "bot" ? { botPick: planBotPick(state.questionIds[nextIdx], nextStart, p2EndsAt, nextShowdown, state.botLevel, state.botShowdownChance) } : {}),
     };
     break;
   }

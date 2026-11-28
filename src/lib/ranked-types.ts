@@ -61,6 +61,8 @@ export interface RankedMatchState {
   mode?: "ranked" | "friendly" | "bot";
   /** Bot battles: difficulty -1 to 0.95, fixed at the start from the captain's rank and win streak. */
   botLevel?: number;
+  /** Bot battles: hand-set showdown answer chance (Bronze win streaks), overriding botLevel's. */
+  botShowdownChance?: number;
   p1: RankedPlayerCard;
   p2: RankedPlayerCard;
   questionIds: string[];
