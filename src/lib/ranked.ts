@@ -73,7 +73,12 @@ export interface PlayerDeltaBreakdown {
   newTier: RankTierInfo["id"];
   /** Bounty earned in this battle (wins only; bounty never goes down). */
   bountyGain?: number;
+  /** Extra RP for beating the #1 ranked captain (the win's RP is doubled). */
+  topRankBonus?: number;
 }
+
+/** Beating the #1 captain on the ranked leaderboard multiplies the RP you win by this. */
+export const TOP_RANK_WIN_MULTIPLIER = 2;
 
 // ---------- Season ----------
 /**
@@ -255,6 +260,7 @@ export function computeSingleDelta(
   opponentPoints: number,
   oldStreak: number,
   outcome: "win" | "loss" | "draw",
+  beatTopRanked = false,
 ): PlayerDeltaBreakdown {
   const oldRp = Math.max(0, playerPoints);
   const baseDelta = baseRankDelta(oldRp, opponentPoints, outcome);
@@ -266,9 +272,12 @@ export function computeSingleDelta(
   } else if (outcome === "loss") {
     newStreak = 0;
   }
+  // Beating the #1 ranked captain doubles everything the win pays.
+  const topRankBonus = outcome === "win" && beatTopRanked ? (baseDelta + streakBonus) * (TOP_RANK_WIN_MULTIPLIER - 1) : 0;
 
-  const newPoints = Math.max(0, oldRp + baseDelta + streakBonus); // Floor at 0
+  const newPoints = Math.max(0, oldRp + baseDelta + streakBonus + topRankBonus); // Floor at 0
   return {
+    ...(topRankBonus > 0 ? { topRankBonus } : {}),
     oldPoints: oldRp,
     newPoints,
     delta: newPoints - oldRp,

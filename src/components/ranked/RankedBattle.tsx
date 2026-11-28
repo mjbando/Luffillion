@@ -536,6 +536,9 @@ export default function RankedBattle({
                     {result.you.streakBonus > 0 && (
                       <span className="inline-flex items-center gap-1 text-amber-300"><StreakFlame streak={result.you.newStreak} size={22} /> {result.you.newStreak}-Win Streak: +{result.you.streakBonus}</span>
                     )}
+                    {(result.you.topRankBonus ?? 0) > 0 && (
+                      <span className="text-amber-300">Beat the #1 captain: ×2 (+{result.you.topRankBonus})</span>
+                    )}
                     {result.you.newPoints === 0 && result.you.oldPoints === 0 && result.outcome === "loss" && (
                       <span className="text-cyan-200">Bronze 0 RP floor protected</span>
                     )}
