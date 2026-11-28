@@ -232,7 +232,7 @@ export default function RankedLobby({
 
   return (
     <main className="ranked-shell rk-lobby">
-      <header className="rk-topbar">
+      <header className="rk-topbar is-stacked">
         <div className="flex items-center gap-4">
           <Link href="/" onClick={playClick} className="rk-link">
             <ArrowLeft size={16} /> Daily voyage

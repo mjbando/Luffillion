@@ -12,10 +12,14 @@
 
 .rk-topbar {
   position: sticky; top: 0; z-index: 25;
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  /* Three columns with equal outer tracks, so the brand sits exactly in the middle of the bar. */
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem;
   min-height: 64px; padding: 10px max(20px, calc((100vw - 1240px) / 2));
   background: #0a1426ee; border-bottom: 1px solid #3c4f6b; backdrop-filter: blur(8px);
 }
+.rk-topbar > :first-child { grid-column: 1; grid-row: 1; justify-self: start; }
+.rk-topbar > .rk-brand { grid-column: 2; grid-row: 1; justify-self: center; text-align: center; }
+.rk-topbar > :last-child:not(.rk-brand) { grid-column: 3; grid-row: 1; justify-self: end; }
 .rk-link { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; color: #a8c0d4; text-decoration: none; }
 .rk-link:hover { color: #fff; }
 .rk-brand { display: flex; align-items: center; gap: 8px; color: #ff7a99; font-family: "Pixelify Sans", monospace; font-size: 17px; }
@@ -62,9 +66,12 @@
   .rk-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
-  .rk-topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px 14px; }
-  .rk-topbar > .rk-brand { grid-column: 2; grid-row: 1; }
-  .rk-topbar > .flex:last-child { grid-column: 1 / -1; justify-content: space-between; }
+  .rk-topbar { gap: 8px; padding: 8px 14px; }
+  /* Lobby: brand centered on its own row, links on the left and sound/account on the right below it. */
+  .rk-topbar.is-stacked { grid-template-columns: minmax(0, 1fr) auto; }
+  .rk-topbar.is-stacked > .rk-brand { grid-column: 1 / -1; grid-row: 1; }
+  .rk-topbar.is-stacked > :first-child { grid-column: 1; grid-row: 2; }
+  .rk-topbar.is-stacked > :last-child:not(.rk-brand) { grid-column: 2; grid-row: 2; }
   .rk-arena { padding: 16px; }
 }
 
@@ -512,7 +519,7 @@
 /* =====================================================================
    Lobby: night harbor where your captain waits for a challenger
    ===================================================================== */
-.rk-port { position: relative; height: clamp(320px, 33vw, 380px); margin-bottom: 22px; border: 3px solid #050a14; box-shadow: 0 0 0 2px #2a3a5c, 0 18px 40px #0009; overflow: hidden; }
+.rk-port { position: relative; min-height: clamp(320px, 33vw, 380px); margin-bottom: 22px; border: 3px solid #050a14; box-shadow: 0 0 0 2px #2a3a5c, 0 18px 40px #0009; overflow: hidden; }
 .rk-port-scene { position: absolute; inset: 0; }
 .rk-port-sky { position: absolute; inset: 0; background: linear-gradient(#050816 0 16%, #0a1030 16% 32%, #15174a 32% 46%, #2a1d5c 46% 56%, #4a2468 56%); }
 .rk-stars, .rk-stars.s2 {
@@ -574,7 +581,8 @@
 
 /* Title, online count and the big button over the scene */
 .rk-port-hud {
-  position: absolute; left: 50%; top: 9%; z-index: 5; width: min(640px, 62%); transform: translateX(-50%);
+  /* In the normal flow (not absolute) so the hero grows with it and the note under FIND MATCH never gets cut off. */
+  position: relative; z-index: 5; width: min(640px, 62%); margin: 0 auto; padding: clamp(18px, 2.6vw, 34px) 0 22px;
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
 }
 .rk-port-title {
@@ -705,8 +713,8 @@
 .rk-board-row.is-you { border-color: #fbbf2499; background: #fbbf241a; }
 
 @media (max-width: 700px) {
-  .rk-port { height: 360px; }
-  .rk-port-hud { top: 6%; width: 92%; }
+  .rk-port { min-height: 360px; }
+  .rk-port-hud { width: 92%; padding-top: 20px; }
   .rk-port-hud .rk-eyebrow { display: none; }
   .rk-port .rk-fighter-slot { bottom: 14%; }
   .rk-port .rk-fighter-slot.is-left { left: 4%; }
