@@ -1,11 +1,21 @@
 import { ORIGINAL_QUESTIONS, QUESTION_BANK, type Question } from "@/data/questions";
 import { DAILY_SCHEDULE } from "@/data/dailySchedule";
+import LEGACY_NOV_23_QUESTIONS from "@/data/legacyNov23.json";
+import LEGACY_NOV_24_QUESTIONS from "@/data/legacyNov24.json";
 import LEGACY_NOV_25_QUESTIONS from "@/data/legacyNov25.json";
 import { DAILY_QUESTION_COUNT, TIER_CONFIG, TIER_ORDER, type Tier } from "@/data/tiers";
 
 const LEGACY_NOV_25_DAY = "2026-11-25";
 const legacyNov25Questions = LEGACY_NOV_25_QUESTIONS as unknown as Question[];
-const legacyNov25ById = new Map(legacyNov25Questions.map((question) => [question.id, question] as const));
+/**
+ * Voyages frozen exactly as players saw them: the launch days (Nov 23-24, rebuilt from the launch
+ * code) and Nov 25 (its answers were re-tiered that morning). Archive replays grade against these.
+ */
+const LEGACY_DAYS: Record<string, Question[]> = {
+  "2026-11-23": LEGACY_NOV_23_QUESTIONS as unknown as Question[],
+  "2026-11-24": LEGACY_NOV_24_QUESTIONS as unknown as Question[],
+  [LEGACY_NOV_25_DAY]: legacyNov25Questions,
+};
 
 export interface ParsedEntry {
   name: string;
@@ -57,7 +67,8 @@ function mulberry32(seed: number) {
 }
 
 export function getQuestionById(id: string, day?: string): Question | undefined {
-  if (day === LEGACY_NOV_25_DAY) return legacyNov25ById.get(id);
+  const legacy = day ? LEGACY_DAYS[day] : undefined;
+  if (legacy) return legacy.find((q) => q.id === id);
   return QUESTION_BANK.find((q) => q.id === id);
 }
 
@@ -129,8 +140,9 @@ export function getDailyRun(day: string): Question[] {
   const cached = dailyCache.get(day);
   if (cached) return cached;
 
-  if (day === LEGACY_NOV_25_DAY) {
-    const run = [...legacyNov25Questions];
+  const legacy = LEGACY_DAYS[day];
+  if (legacy) {
+    const run = [...legacy];
     dailyCache.set(day, run);
     return run;
   }
@@ -149,8 +161,8 @@ export function getDailyRun(day: string): Question[] {
   const exclude: string[] = [];
   for (let k = 1; k <= 30; k++) {
     const prev = shiftDay(day, -k);
-    if (prev === LEGACY_NOV_25_DAY) {
-      exclude.push(...legacyNov25Questions.map((question) => question.id));
+    if (LEGACY_DAYS[prev]) {
+      exclude.push(...LEGACY_DAYS[prev].map((question) => question.id));
     } else if (DAILY_SCHEDULE[prev]) {
       exclude.push(...DAILY_SCHEDULE[prev]);
     } else {
@@ -223,12 +235,28 @@ export function parseEntries(question: Question): ParsedEntry[] {
   return out;
 }
 
+function isFruitKey(key: string): boolean {
+  return / no mi\b/.test(key) || /(^| )model /.test(key) || key.endsWith(" fruit");
+}
+
+/** "ryu ryu no mi model pteranodon" -> { family: "ryu ryu no mi", model: "pteranodon" }. */
+function fruitParts(key: string): { family: string; model: string } {
+  const m = key.match(/^(.*?)(?:^| )model (.+)$/);
+  if (!m) return { family: "", model: "" };
+  return { family: m[1].trim(), model: m[2].trim() };
+}
+
+/** "ryu ryu no mi" / "dragon dragon fruit" -> "ryu ryu" / "dragon dragon". */
+function fruitFamilyShort(family: string): string {
+  return family.replace(/ (no mi|fruit)$/, "").trim();
+}
+
 function deriveVariants(questionId: string, entry: ParsedEntry): string[] {
   const variants = new Set<string>();
   const isLuffillion = entry.tier === "luffillion";
 
   for (const key of entry.keys) {
-    if (questionId === "devil-fruits") {
+    if (questionId === "devil-fruits" || isFruitKey(key)) {
       if (key.includes(" no mi")) {
         variants.add(key.replace(/ no mi\b/g, "").replace(/\s+/g, " ").trim());
         variants.add(key.replace(/ no mi\b/g, " fruit").replace(/\s+/g, " ").trim());
@@ -236,12 +264,21 @@ function deriveVariants(questionId: string, entry: ParsedEntry): string[] {
       if (key.endsWith(" fruit")) {
         variants.add(key.slice(0, -6).trim());
       }
-      if (!isLuffillion && key.includes(" model ")) {
-        const afterModel = key.split(" model ")[1]?.trim();
-        if (afterModel && afterModel.length >= 4) {
-          variants.add(afterModel);
-          variants.add(`model ${afterModel}`);
-          variants.add(`${afterModel} fruit`);
+      // Zoan models: "Ryu Ryu no Mi, Model: Pteranodon" also takes "Pteranodon", "Model Pteranodon",
+      // "Pteranodon Fruit", "Ryu Ryu Pteranodon", "Ryu Ryu Model Pteranodon"... (the bare family name
+      // is added separately in getIndex, since several models share it).
+      const { family, model } = fruitParts(key);
+      if (model && model.length >= 3) {
+        variants.add(model);
+        variants.add(`model ${model}`);
+        variants.add(`${model} fruit`);
+        variants.add(`${model} model`);
+        if (family) {
+          const short = fruitFamilyShort(family);
+          for (const f of [short, `${short} no mi`, `${short} fruit`]) {
+            variants.add(`${f} ${model}`);
+            variants.add(`${f} model ${model}`);
+          }
         }
       }
     } else if (questionId === "arcs") {
@@ -297,10 +334,33 @@ function deriveVariants(questionId: string, entry: ParsedEntry): string[] {
   return [...variants].filter(Boolean);
 }
 
-const indexCache = new Map<string, Map<string, ParsedEntry>>();
+// Keyed by the question object, not its id: a legacy day or Ranked can reuse an id with a different answer list.
+const indexCache = new WeakMap<Question, Map<string, ParsedEntry>>();
+
+// Every name the main Devil Fruits list gives a fruit, keyed by each of them: "suna suna no mi" ->
+// ["sand sand fruit"], "uo uo no mi model seiryu" -> ["fish fish fruit model azure dragon"], "smile" ->
+// ["artificial devil fruit"]. Only fruit-like answer keys look it up, so a character called "Nika" stays a character.
+let fruitNames: Map<string, string[]> | null = null;
+function getFruitNames(): Map<string, string[]> {
+  if (fruitNames) return fruitNames;
+  const map = new Map<string, string[]>();
+  const df = QUESTION_BANK.find((q) => q.id === "devil-fruits");
+  for (const raw of df ? TIER_ORDER.flatMap((t) => df.tiers[t]) : []) {
+    const keys = [...new Set(raw.split("|").map(normalize).filter(Boolean))];
+    for (const k of keys) map.set(k, [...new Set([...(map.get(k) ?? []), ...keys.filter((o) => o !== k)])]);
+  }
+  return (fruitNames = map);
+}
+
+/** Questions (Ranked's) whose Devil Fruit answers also take the fruit's English names. */
+const fruitAliasQuestions = new WeakSet<Question>();
+export function acceptEnglishFruitNames(questions: Question[]): void {
+  for (const q of questions) fruitAliasQuestions.add(q);
+}
+
 
 function getIndex(question: Question): Map<string, ParsedEntry> {
-  const cached = indexCache.get(question.id);
+  const cached = indexCache.get(question);
   if (cached) return cached;
 
   const entries = parseEntries(question);
@@ -317,10 +377,26 @@ function getIndex(question: Question): Map<string, ParsedEntry> {
     }
   }
 
+  // The fruit's other names (English ones included) fill whatever the listed aliases left unclaimed, and feed the derived
+  // shortcuts below ("Sand-Sand", "Sand Sand Fruit"...) like a listed alias would.
+  const variantSource = new Map<ParsedEntry, ParsedEntry>();
+  if (fruitAliasQuestions.has(question)) {
+    const names = getFruitNames();
+    for (const entry of entries) {
+      const extra = entry.keys
+        .filter((k) => isFruitKey(k) || k === "smile")
+        .flatMap((k) => names.get(k) ?? [])
+        .filter((k) => !entry.keys.includes(k));
+      if (!extra.length) continue;
+      for (const k of extra) if (!map.has(k)) map.set(k, entry);
+      variantSource.set(entry, { ...entry, keys: [...entry.keys, ...new Set(extra)] });
+    }
+  }
+
   // Pass 2: Derived convenience aliases (only added when unambiguous across the whole question).
   const candidates = new Map<string, ParsedEntry | null>();
   for (const entry of entries) {
-    for (const variant of deriveVariants(question.matchAs ?? question.id, entry)) {
+    for (const variant of deriveVariants(question.matchAs ?? question.id, variantSource.get(entry) ?? entry)) {
       if (map.has(variant)) continue;
       const existing = candidates.get(variant);
       if (existing === undefined) {
@@ -337,8 +413,26 @@ function getIndex(question: Question): Map<string, ParsedEntry> {
     }
   }
 
-  indexCache.set(question.id, map);
+  // Pass 3: a bare Devil Fruit family name ("Ryu Ryu no Mi", "Dragon-Dragon Fruit") counts as the
+  // least niche model listed for it, when the family isn't an answer of its own.
+  for (const entry of entries) {
+    for (const key of entry.keys) {
+      const { family } = fruitParts(key);
+      if (!family || !/ (no mi|fruit)$/.test(family)) continue;
+      const short = fruitFamilyShort(family);
+      for (const f of [family, short, `${short} no mi`, `${short} fruit`]) {
+        if (f.length >= 4 && !map.has(f)) map.set(f, entry);
+      }
+    }
+  }
+
+  indexCache.set(question, map);
   return map;
+}
+
+/** Builds a question's answer and spell-check indexes ahead of the first guess. */
+export function warmQuestion(question: Question): void {
+  getFuzzyKeys(question);
 }
 
 export function checkGuess(question: Question, guess: string): ParsedEntry | null {
@@ -430,10 +524,10 @@ interface FuzzyKey {
   tokens: string[];
 }
 
-const fuzzyCache = new Map<string, FuzzyKey[]>();
+const fuzzyCache = new WeakMap<Question, FuzzyKey[]>();
 
 function getFuzzyKeys(question: Question): FuzzyKey[] {
-  const cached = fuzzyCache.get(question.id);
+  const cached = fuzzyCache.get(question);
   if (cached) return cached;
   const out: FuzzyKey[] = [];
   for (const [candidate, entry] of getIndex(question)) {
@@ -446,7 +540,7 @@ function getFuzzyKeys(question: Question): FuzzyKey[] {
       tokens: candidate.split(" ").filter((w) => w.length >= 5 && !["model", "fruit", "pirates", "island", "kingdom"].includes(w)),
     });
   }
-  fuzzyCache.set(question.id, out);
+  fuzzyCache.set(question, out);
   return out;
 }
 

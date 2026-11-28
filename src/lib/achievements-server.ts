@@ -1,10 +1,11 @@
 import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { accounts, achievementUnlocks, checkpoints, runs } from "@/db/schema";
-import { evaluateAchievements, type AchievementReport, type RunLike } from "./achievements";
-import { coinsForAchievement } from "./coins";
+import { accounts, achievementUnlocks, archiveRuns, checkpoints, coinLedger, runs } from "@/db/schema";
+import { BOUNTY_ACHIEVEMENTS, evaluateAchievements, type AchievementReport, type RunLike } from "./achievements";
 import { creditCoins } from "./currency-server";
 import { todayKey } from "./daily";
+import { RequestProblem } from "./account-server";
+import { UPDATE_LIVE } from "./release";
 
 type AchievementDB = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -16,6 +17,10 @@ export async function evaluateAchievementsFor(tx: AchievementDB, accountId: stri
   }).from(runs).where(and(eq(runs.accountId, accountId), lte(runs.dayKey, today)));
   const active = await tx.select({ progress: checkpoints.progress }).from(checkpoints)
     .where(and(eq(checkpoints.accountId, accountId), lte(checkpoints.dayKey, today)));
+  // Archive replays exist only once the treasure update (and its migration) is live.
+  const archived: RunLike[] = UPDATE_LIVE ? await tx.select({ dayKey: archiveRuns.dayKey, score: archiveRuns.score, solved: archiveRuns.solved,
+    niche: archiveRuns.niche, mistakes: archiveRuns.mistakes, legs: archiveRuns.legs,
+  }).from(archiveRuns).where(eq(archiveRuns.accountId, accountId)) : [];
   const unlocked = await tx.select({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt })
     .from(achievementUnlocks).where(eq(achievementUnlocks.accountId, accountId));
   const existing = new Map(unlocked.map(u => [u.id, u.at]));
@@ -41,14 +46,39 @@ export async function evaluateAchievementsFor(tx: AchievementDB, accountId: stri
     };
   }
 
-  const report = evaluateAchievements(rows, existing, active.map(a => a.progress));
+  const report = evaluateAchievements(rows, existing, active.map(a => a.progress), archived);
   const inserted = report.newlyUnlocked.length ? await tx.insert(achievementUnlocks)
     .values(report.newlyUnlocked.map(id => ({ accountId, achievementId: id })))
     .onConflictDoNothing().returning({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt }) : [];
-  await creditCoins(tx, accountId, inserted.map(row => ({ source: "achievement" as const, ref: row.id, amount: coinsForAchievement(row.id) })));
   for (const row of inserted) existing.set(row.id, row.at);
-  const result = evaluateAchievements(rows, existing, active.map(a => a.progress));
-  return { ...result, newlyUnlocked: inserted.map(row => row.id) };
+  const result = evaluateAchievements(rows, existing, active.map(a => a.progress), archived);
+  // Each earned achievement's berries can be claimed once (including ones earned before the update).
+  const claimed = UPDATE_LIVE ? new Set((await tx.select({ ref: coinLedger.ref }).from(coinLedger)
+    .where(and(eq(coinLedger.accountId, accountId), eq(coinLedger.source, VOYAGE_BADGE_SOURCE)))).map(row => row.ref)) : new Set<string>();
+  const achievements = result.achievements.map(a => UPDATE_LIVE
+    ? { ...a, claimed: claimed.has(a.id), claimable: a.unlocked && !!a.berries && !claimed.has(a.id) }
+    : a);
+  return { achievements, newlyUnlocked: inserted.map(row => row.id) };
+}
+
+/** coin_ledger source for Daily Voyage achievement rewards (ref = achievement id). */
+export const VOYAGE_BADGE_SOURCE = "voyage-badge" as const;
+
+/**
+ * Claim a Daily Voyage achievement's berries (once). Works for achievements earned before the
+ * update too: the captain keeps the character it gave them and the new id is recorded.
+ */
+export async function claimVoyageAchievement(accountId: string, id: unknown): Promise<AchievementReport & { paid: number }> {
+  const def = BOUNTY_ACHIEVEMENTS.find((a) => a.id === id);
+  if (!UPDATE_LIVE || !def?.berries) throw new RequestProblem(400, "There's nothing to claim for that achievement.");
+  return db.transaction(async tx => {
+    await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
+    const before = await evaluateAchievementsFor(tx, accountId);
+    if (!before.achievements.find((a) => a.id === def.id)?.unlocked) throw new RequestProblem(403, "Earn this achievement first.");
+    await tx.insert(achievementUnlocks).values({ accountId, achievementId: def.id }).onConflictDoNothing();
+    const paid = await creditCoins(tx, accountId, { source: VOYAGE_BADGE_SOURCE, ref: def.id, amount: def.berries! });
+    return { ...await evaluateAchievementsFor(tx, accountId), paid };
+  });
 }
 
 // Opening the collection also backfills eligible old voyages and finalized leaderboards.

@@ -1,6 +1,6 @@
 import type { ChestCharacterId } from "@/data/chest-characters";
 
-type Hair = "short" | "bald" | "long" | "spiky" | "afro" | "slick" | "mohawk" | "bun" | "pony" | "wild" | "twin" | "fringe" | "topknot" | "curly" | "pomp" | "three" | "flame" | "none";
+type Hair = "short" | "bald" | "long" | "spiky" | "afro" | "slick" | "mohawk" | "bun" | "pony" | "wild" | "twin" | "fringe" | "topknot" | "curly" | "pomp" | "three" | "flame" | "knotcurl" | "none";
 type Hat = "straw" | "pirate" | "bicorne" | "marine" | "bandana" | "top" | "crown" | "cap" | "beanie" | "helmet" | "wide" | "hood" | "bonnet" | "jester" | "plume" | "turban" | "tall" | "goat";
 type Weapon = "katana" | "katana2" | "katana3" | "greatsword" | "club" | "staff" | "spear" | "trident" | "bisento" | "gun" | "hook" | "axe" | "claws" | "cane" | "tonfa" | "bat" | "umbrella" | "blades" | "whip" | "knife" | "brush" | "fork" | "jitte";
 
@@ -51,8 +51,6 @@ export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
   "miss-monday": { b: "big", h: "#c86a3a", hs: "short", t: "#f2ead6", l: "#4a5a7a", sk: TAN, x: ["lips:#c84a4a"], hand: "#d9a274" },
 
   // ---------------- Uncommon ----------------
-  "nami-arlong-park": { h: "#fb8f3a", hs: "short", t: "#f2f2f2", l: "#3a5a8a", x: ["tattoo:#2a6ab0", "belt:#f2a03a"], w: "staff", wc: "#6a86b0" },
-  "chopper-heavy-point": { b: "big", sk: "#c08a5a", h: "#8f603a", hs: "short", t: "#d99566", l: "#e496bc", hat: "top", hc: "#e070a0", x: ["^horns:#8f603a", "body:#a87048"] },
   vivi: { h: "#78c8e8", hs: "pony", t: "#f2f2f2", l: "#c8a060", x: ["earrings:#f0c040"], w: "whip", wc: "#e0e0e0" },
   karoo: { b: "small", special: "duck", h: "#3a6aa8", t: "#f2d76d", l: "#d84040" },
   "don-krieg": { b: "big", h: "#2c3142", hs: "short", t: "#d4b13b", l: "#7a6a3a", hand: "#d4b13b", coat: "#5a2a2a", x: ["beard:#2c3142"], w: "spear", wc: "#8a6a3a" },
@@ -86,10 +84,10 @@ export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
   "robin-miss-all-sunday": { h: "#232a3a", hs: "long", t: "#f2f2f2", l: "#f2f2f2", hat: "wide", hc: "#c8a0e0", coat: "#e8e8f0" },
   franky: { b: "big", h: "#46b8ff", hs: "pomp", t: "#e84a4a", l: "#3a5a8a", hand: "#c0c8d4", x: ["shades:#1a1d28", "open:#f4c69c"] },
   brook: { sk: BONE, h: "#1e1e28", hs: "afro", t: "#2a2d3a", l: "#2a2d3a", hat: "top", hc: "#1e1e28", x: ["sockets", "tie:#e04060"], w: "cane", wc: "#d0c0a0" },
-  "jinbe-warlord": { b: "big", sk: "#5aa0d0", h: "#1e2a40", hs: "slick", t: "#3a5aa8", l: "#2a3a5a", x: ["sash:#f0c040", "grin"] },
+  "jinbe-warlord": { b: "giant", sk: "#62aee2", h: "#17161e", hs: "knotcurl", t: "#f2c232", l: "#f2c232", sh: "#62aee2", hand: "#62aee2", coat: "#e8622c", x: ["tusks:#f4ecd8", "sash:#4cae3a", "open:#62aee2"] },
   smoker: { h: "#e0e6ee", hs: "short", t: "#3a3f52", l: "#3a5a8a", coat: "#f2f4f7", x: ["cigar", "smoke:#e0e6ee"], w: "jitte", wc: "#3a3f52" },
   tashigi: { h: "#232a3a", hs: "short", t: "#3a5a8a", l: "#3a5a8a", x: ["glasses:#c0d0f0"], w: "katana" },
-  crocodile: { h: "#232a3a", hs: "slick", t: "#4a4a5a", l: "#3a3f52", coat: "#2a2d3a", x: ["scar:#d08a7a", "cigar", "smoke:#d8c08a"], w: "hook" },
+  crocodile: { b: "big", sk: "#d9ae88", h: "#18171e", hs: "slick", t: "#26252c", sl: "#1c1b22", l: "#66665e", sh: "#1c1b22", coat: "#1c1b22", x: ["hscar:#9a6250", "cigar", "^tie:#9ad46a"], w: "hook", wc: "#e8c23a" },
   "daz-bones": { sk: TAN, h: "#2a2d3a", hs: "bald", t: "#3a3f52", l: "#3a3f52", hand: "#bfc8d4", x: ["shades:#3a3f52"], w: "blades" },
   "bon-clay": { h: "#2a2d3a", hs: "short", t: "#ff8cc6", l: "#ff8cc6", coat: "#f2f2f2", x: ["lips:#e04070", "^wings:#f2f2f2"] },
   enel: { h: "#f0e8c8", hs: "bald", t: "#f2f2f2", l: "#f0c040", sk: "#f2d0a0", x: ["drums:#f2d24a", "spark:#ffe84a", "earrings:#f0c040"], w: "staff", wc: "#f2d24a" },
@@ -102,7 +100,6 @@ export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
   fukuro: { b: "big", h: "#2a2d3a", hs: "bald", t: "#8fa1c4", l: "#3a3f52", x: ["^mask:#8fa1c4", "lips:#3a3f52"] },
   kumadori: { b: "big", h: "#ec6f8a", hs: "wild", t: "#f2e4c0", l: "#c84a6a", x: ["tattoo:#d02040"], w: "staff", wc: "#c09a5a" },
   jabra: { h: "#2a2d3a", hs: "slick", t: "#a0815f", l: "#3a3f52", x: ["goatee:#2a2d3a", "^ears:#a0815f:round"], w: "claws" },
-  kaku: { h: "#d8a050", hs: "short", t: "#3a3f52", l: "#3a3f52", hat: "cap", hc: "#2a2d3a", x: ["longnose:#f4c69c"], w: "katana2" },
   "bellamy-dressrosa": { h: "#f0c35c", hs: "spiky", t: "#4a3a3a", l: "#3a3f52", coat: "#8a6a5a", x: ["grin", "xscar:#c05a4a"] },
   bartolomeo: { h: "#5ec85e", hs: "mohawk", t: "#f2f2f2", l: "#3a3f52", coat: "#d84040", x: ["grin", "earrings:#c0c8d4"] },
   cavendish: { h: "#f6e7a2", hs: "long", t: "#f2f2f2", l: "#f2f2f2", coat: "#3a5aa8", hat: "plume", hc: "#f2f2f2", w: "katana", wc: "#f0c040" },
@@ -117,25 +114,17 @@ export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
   kyros: { h: "#d1c08a", hs: "long", t: "#8a6a4a", l: "#5a4a3a", x: ["beard:#d1c08a", "scar:#c08a6a"], w: "katana" },
   pekoms: { sk: "#e6b65c", h: "#c8902a", hs: "short", t: "#5a6a4a", l: "#3a3f52", x: ["mane:#c8902a", "shades:#2a2d3a", "shell:#7a8a5a"] },
   tamago: { b: "small", special: "egg", h: "#d84040", t: "#f5f0dc", l: "#2a2d3a" },
-  vergo: { h: "#2a2d3a", hs: "slick", t: "#f2f2f2", l: "#5f84b8", coat: "#2a3a5a", x: ["shades:#3a3f52"], w: "staff", wc: "#5a8a4a" },
   monet: { h: "#7fd0a0", hs: "long", t: "#f2f2f2", l: "#c08a4a", x: ["glasses:#e0e8f0", "^wings:#d8f0ff"] },
 
   // ---------------- Epic ----------------
+  kaku: { h: "#d0803a", hs: "short", t: "#f4f4f6", l: "#f4f4f6", sh: "#2a2d3a", hat: "beanie", hc: "#f4f4f6", x: ["longnose:#e8b080", "tie:#f0e08a"] },
   sabo: { h: "#f0d070", hs: "curly", t: "#3a5aa8", l: "#3a3f52", hat: "top", hc: "#2a2d3a", coat: "#2a3a6a", x: ["scar:#d07a6a", "fire:#ff8a3a"], w: "staff", wc: "#4a4f66" },
-  "eustass-kid": { b: "big", h: "#e84b3c", hs: "spiky", t: "#2a2d3a", l: "#3a2a2a", coat: "#7a2a2a", x: ["^goggles:#f0c040", "lips:#5a2a4a", "magnet:#8a8f9e"] },
-  killer: { h: "#f0d888", hs: "wild", t: "#f2f2f2", l: "#3a5aa8", x: ["killermask:#e8e8f0:#5a8ad0"], w: "blades" },
-  "rob-lucci": { h: "#2a2d3a", hs: "long", t: "#2a2d3a", l: "#2a2d3a", hat: "top", hc: "#2a2d3a", x: ["goatee:#2a2d3a", "tie:#f2f2f2"] },
-  "kaku-awakened": { b: "big", sk: "#f0be5f", h: "#c88a3a", hs: "short", t: "#f0be5f", l: "#c88a3a", x: ["neck", "^horns:#c88a3a"], w: "katana2" },
-  "luffy-enies-lobby": { h: "#1e2230", hs: "spiky", t: "#d83a3a", l: "#3a5aa8", sh: "#c8a060", hat: "straw", x: ["scar:#c05a4a", "open:#f4c69c", "grin"] },
-  "luffy-gear-2": { sk: "#ff9a9a", h: "#1e2230", hs: "spiky", t: "#d83a3a", l: "#3a5aa8", hat: "straw", x: ["smoke:#f8f0f0", "open:#ff9a9a", "grin"] },
-  "luffy-gear-3": { h: "#1e2230", hs: "spiky", t: "#d83a3a", l: "#3a5aa8", hat: "straw", x: ["bigfist:#f4c69c", "grin"] },
   "gecko-moria": { b: "giant", sk: "#c0b8d8", h: "#4a3a6a", hs: "spiky", t: "#2a2d3a", l: "#4a3a6a", coat: "#5a3a8a", x: ["grin", "smoke:#3a2a5a"] },
   magellan: { b: "big", h: "#2a2d3a", hs: "slick", t: "#9b6bd1", l: "#3a3f52", x: ["^horns:#2a2d3a", "^wings:#5a3a7a", "smoke:#a060e0"] },
   ivankov: { b: "big", h: "#c27adf", hs: "afro", t: "#2a2d3a", l: "#2a2d3a", coat: "#8a4ac0", x: ["lips:#e04090", "shades:#5a3a7a"] },
   inazuma: { h: "#f2f2f2", hs: "fringe", t: "#f2f2f2", l: "#2a2d3a", x: ["stache:#c03030"], w: "blades" },
   shiryu: { b: "big", h: "#2a2d3a", hs: "long", t: "#3a3f52", l: "#2a2d3a", x: ["shades:#1a1d28", "goatee:#2a2d3a"], w: "katana" },
   "boa-hancock": { h: "#1e2230", hs: "long", t: "#d9445c", l: "#f2f2f2", coat: "#f2f2f2", x: ["earrings:#f0c040", "lips:#d9445c"] },
-  doflamingo: { b: "big", h: "#f0d070", hs: "short", t: "#f2f2f2", l: "#f0a0c0", coat: "#ff6fb2", x: ["shades:#ff5050", "grin"] },
   "charlotte-cracker": { b: "big", h: "#a050c0", hs: "spiky", t: "#d8a36a", l: "#a07040", hand: "#d8a36a", x: ["scar:#a06a4a"], w: "greatsword", wc: "#d8a36a" },
   "charlotte-smoothie": { b: "big", h: "#e8f2f8", hs: "long", t: "#cfe6f2", l: "#8aa6c4", coat: "#5a7aa8", w: "greatsword", wc: "#c0d0e0" },
   "charlotte-oven": { b: "giant", sk: "#f0a070", h: "#f0763a", hs: "spiky", t: "#5a3a2a", l: "#3a2a20", x: ["fire:#ff7a3a", "^horns:#f0763a"] },
@@ -159,30 +148,22 @@ export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
   sentomaru: { b: "big", h: "#2a2d3a", hs: "bald", t: "#c0a46a", l: "#3a3f52", hat: "helmet", hc: "#f2f2f2", w: "axe", x: ["^stache:#2a2d3a"] },
 
   // ---------------- Legendary ----------------
-  "shanks-marineford": { h: "#d83a3a", hs: "short", t: "#f2f2f2", l: "#4a4a5a", coat: "#1e2230", x: ["scar:#a03a3a"], w: "katana", wc: "#3a3f52" },
-  mihawk: { h: "#2a2d3a", hs: "short", t: "#3a3f52", l: "#3a3f52", hat: "plume", hc: "#2a2d3a", coat: "#2a2d3a", x: ["goatee:#2a2d3a", "glasses:#f0c040"], w: "greatsword", wc: "#1a1a24" },
-  dragon: { h: "#2a2d3a", hs: "spiky", t: "#3a5a3a", l: "#3a5a3a", coat: "#2f6a3f", x: ["tattoo:#c03030"] },
-  "rayleigh-sabaody": { h: "#e8eef2", hs: "short", t: "#f2f2f2", l: "#6a7a8a", coat: "#8ab8a8", x: ["glasses:#c8e0e8", "beard:#e8eef2", "scar:#c08a7a"] },
   "kozuki-oden": { b: "big", h: "#2a2d3a", hs: "topknot", t: "#ef6d4a", l: "#3a3f52", x: ["beard:#2a2d3a", "open:#f4c69c"], w: "katana2" },
   yamato: { h: "#e8eef8", hs: "long", t: "#f2f2f2", l: "#d84040", x: ["^horns:#e85a4a", "sash:#7a4ac0"], w: "club", wc: "#4a4f66" },
   marco: { h: "#f0d070", hs: "mohawk", t: "#5a7aa8", l: "#3a3f52", x: ["open:#f4c69c", "fire:#4ad0ff", "^wings:#3ab8ff"] },
   jozu: { b: "giant", h: "#2a2d3a", hs: "bald", t: "#c9e8ff", l: "#3a3f52", hand: "#c9e8ff", x: ["goatee:#2a2d3a"] },
   vista: { h: "#2a2d3a", hs: "short", t: "#f2f2f2", l: "#3a3f52", hat: "top", hc: "#2a2d3a", x: ["stache:#2a2d3a", "fire:#ff8cae"], w: "katana2" },
   king: { b: "big", sk: DARK, h: "#f2f2f2", hs: "long", t: "#2a2d3a", l: "#2a2d3a", x: ["mask:#2a2d3a", "^wings:#1e1e28", "fire:#ff8a3a"], w: "katana" },
-  queen: { b: "giant", h: "#2a2d3a", hs: "pomp", t: "#7cc96c", l: "#3a3f52", hand: "#c0c8d4", x: ["shades:#f0c040", "grin"] },
+  queen: { b: "giant", h: "#2a2d3a", hs: "pomp", t: "#7cc96c", l: "#3a3f52", hand: "#c0c8d4", x: ["belly:#7cc96c", "shades:#f0c040", "grin"] },
   jack: { b: "giant", sk: TAN, h: "#e8e0d0", hs: "slick", t: "#8f7a6a", l: "#3a3f52", x: ["^bighorns:#f2f2f2", "mask:#5a4a3a"], w: "hook" },
   katakuri: { b: "giant", h: "#b4386b", hs: "short", t: "#3a2a3a", l: "#3a2a3a", x: ["scarf:#e0d0c0", "xscar:#a05060"], w: "trident", wc: "#f2f2f2" },
-  "big-mom": { b: "giant", h: "#ff8fb0", hs: "curly", t: "#f2f2f2", l: "#e85a8a", hat: "pirate", hc: "#2a2d3a", x: ["lips:#e04070", "^halo:#ff8a3a"] },
-  "kaido-onigashima": { b: "giant", h: "#2a2d3a", hs: "wild", t: "#b78068", l: "#384b68", x: ["^bighorns:#fff4dc", "sash:#a76ac4"], w: "club", wc: "#495166" },
+  doflamingo: { b: "big", h: "#e8e070", hs: "short", t: "#f0f2ee", sl: "#f0f2ee", l: "#b8306a", sh: "#1e1a2a", coat: "#ffa8cc", x: ["shades:#e83a3a", "open:#e0a878", "grin"], ow: true },
   aokiji: { b: "big", sk: TAN, h: "#2a2d3a", hs: "curly", t: "#7bc8f0", l: "#3a5aa8", coat: "#f2f4f7", x: ["smoke:#c8f0ff"] },
   kizaru: { b: "big", h: "#2a2d3a", hs: "slick", t: "#f3d04b", l: "#f3d04b", coat: "#f2f4f7", x: ["shades:#5a4a2a", "spark:#fff4a0"] },
   akainu: { b: "big", h: "#2a2d3a", hs: "short", t: "#e2442c", l: "#3a3f52", hat: "cap", hc: "#2a2d3a", coat: "#f2f4f7", hand: "#ff6a2a", x: ["fire:#ff5a1a"] },
   fujitora: { b: "big", h: "#2a2d3a", hs: "short", t: "#a479d9", l: "#3a3f52", coat: "#f2f4f7", x: ["xscar:#a05a5a"], w: "cane", wc: "#c0a060" },
   ryokugyu: { b: "big", h: "#4fbf62", hs: "wild", t: "#2a5a3a", l: "#2a5a3a", coat: "#f2f4f7", x: ["^horns:#4fbf62"] },
-  sengoku: { b: "big", h: "#2a2d3a", hs: "afro", t: "#2a2d3a", l: "#2a2d3a", hat: "goat", hc: "#f2f2f2", coat: "#f2f4f7", x: ["braid:#2a2d3a", "glasses:#c8d8e8"], hand: "#e7c84c" },
-  garp: { b: "big", h: "#e0e4ea", hs: "short", t: "#f2f2f2", l: "#3a5aa8", coat: "#f2f4f7", x: ["beard:#e0e4ea", "scar:#c08a7a"] },
   tsuru: { h: "#c4cde0", hs: "bun", t: "#3a5aa8", l: "#3a5aa8", coat: "#f2f4f7" },
-  blackbeard: { b: "giant", h: "#2a2d3a", hs: "wild", t: "#f2f2f2", l: "#5a4c7a", coat: "#2a2d3a", x: ["beard:#2a2d3a", "grin", "smoke:#2a1a40"], hat: "bandana", hc: "#d84040" },
   "edward-weevil": { b: "giant", h: "#e8dcc0", hs: "short", t: "#f2f2f2", l: "#3a3f52", x: ["crescent:#f2f2f2"], w: "bisento" },
   "benn-beckman": { h: "#b9c4d4", hs: "pony", t: "#3a3f52", l: "#2a2d3a", x: ["cigar"], w: "gun", wc: "#8a6a3a" },
   "lucky-roux": { b: "big", h: "#c08a4a", hs: "short", t: "#f0a35a", l: "#3a3f52", x: ["grin"], w: "bat", wc: "#c86a3a" },
@@ -190,11 +171,8 @@ export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
   "rob-lucci-awakened": { b: "big", sk: "#f2ece0", h: "#e8c26a", hs: "wild", t: "#f2ece0", l: "#e8c26a", x: ["^ears:#e8c26a:round", "tail:#e8c26a", "mane:#f8f0e0"], w: "claws" },
   "law-awakened": { h: "#2a2d3a", hs: "short", t: "#f0d040", l: "#3a3f52", hat: "beanie", hc: "#f2f2f2", coat: "#2a2d3a", x: ["goatee:#2a2d3a", "room:#5ccfd8"], w: "greatsword", wc: "#c0c8d4" },
   "kid-awakened": { b: "big", h: "#ff5a3c", hs: "flame", t: "#2a2d3a", l: "#3a2a2a", coat: "#7a2a2a", x: ["magnet:#ff5a3c", "spark:#ff8a5a"] },
-  "luffy-gear-4": { b: "big", h: "#1e2230", hs: "spiky", t: "#d83a3a", l: "#3a5aa8", sl: HAKI, hand: HAKI, x: ["smoke:#f8f0f0", "body:#d83a3a", "grin"] },
-  "luffy-snakeman": { h: "#1e2230", hs: "spiky", t: "#c4392f", l: HAKI, sl: HAKI, hand: HAKI, coat: "#d83a3a", x: ["smoke:#f8f0f0", "grin"] },
-  "luffy-boundman": { b: "giant", h: "#1e2230", hs: "spiky", t: "#d83a3a", l: "#3a5aa8", sl: HAKI, hand: HAKI, x: ["smoke:#f8f0f0", "grin", "bigfist:#2b2140"] },
-  "zoro-king-of-hell": { h: "#3fd16a", hs: "short", t: "#2a3a2a", l: "#2a3a2a", coat: "#2f5a3a", x: ["scar:#8a2a2a", "fire:#3fd16a", "sash:#c03030"], w: "katana3" },
   "sanji-ifrit-jambe": { h: "#f0d070", hs: "fringe", t: "#2a2d3a", l: "#2a2d3a", sh: "#5ab0ff", x: ["legfire:#5ab0ff", "tie:#3a5aa8", "cigar"] },
+  vergo: { b: "big", sk: "#2a2236", h: "#16121c", hs: "short", t: "#2a2236", l: "#e2e0da", sh: "#2a2236", hand: "#2a2236", x: ["goatee:#16121c", "shades:#2e6e6a", "belt:#7a5a3a"], w: "staff", wc: "#6a9a4a" },
   "killer-onigashima": { h: "#f0d888", hs: "wild", t: "#7fc0f0", l: "#3a5aa8", x: ["grin", "xscar:#c05050"], w: "blades" },
 
   // ---------------- Mythic ----------------
@@ -219,4 +197,6 @@ export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
   "whitebeard-quake": { b: "giant", sk: "#e8b88a", h: "#f2f2f2", hs: "bald", t: "#e8b88a", l: "#2a3048", sh: "#1a1a20", coat: "#f4f4f8", hat: "bandana", hc: "#1a1a24", fx: "#e8f6ff", x: ["crescent:#f2f2f2", "sash:#3a5aa8", "spark:#c8f0ff"], w: "bisento", wc: "#6a4a2a", ow: true },
   "dragon-full": { b: "big", h: "#1a1a24", hs: "wild", t: "#2a5a2a", l: "#2a5a2a", sh: "#1a1a20", coat: "#2a5a2a", fx: "#5cff9d", x: ["tattoo:#d03030", "smoke:#a8ffd0", "spark:#5cff9d"] },
   "mihawk-strongest": { h: "#1e1e28", hs: "short", t: "#1a1a24", sl: "#7a1a2a", l: "#c8b8e0", sh: "#1a1a20", hat: "plume", hc: "#1a1a24", coat: "#6a1424", fx: "#ffd24a", x: ["goatee:#1e1e28", "spark:#ffd24a"], w: "greatsword", wc: "#0e0e18", ow: true },
+  sengoku: { b: "giant", sk: "#d9a43a", h: "#ffd23a", hs: "afro", t: "#ffd84a", l: "#e8b83a", sh: "#b8862a", hand: "#ffe070", coat: "#f0b830", fx: "#ffd84a", x: ["braid:#7a5414", "halo:#fff6c0", "spark:#fff6c0"] },
+  loki: { b: "giant", sk: "#e8a878", h: "#f08ac0", hs: "long", t: "#e8a878", l: "#1e1a30", sh: "#1e1a30", hand: "#1a1a22", hat: "helmet", hc: "#1e1e26", coat: "#a87ad8", fx: "#b98cff", x: [], ow: true },
 };

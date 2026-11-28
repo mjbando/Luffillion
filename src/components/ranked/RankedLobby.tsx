@@ -1,16 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowLeft, Compass, Flame, Search, Shield, Swords, Trophy, Users, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Compass, Flame, Search, Shield, Swords, Trophy, Volume2, VolumeX, X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
 import PixelEmblem from "../pixel-emblems";
 import RankedUsername from "./RankedUsername";
-import { characterById } from "@/data/playable-characters";
-import { RANK_TIERS, rankTierFor } from "@/lib/ranked";
-import type { RankedLobbyResponse, RankedMatchView, RankedPublicProfile } from "@/lib/ranked-types";
+import StreakFlame from "./StreakFlame";
+import WantedPoster from "./WantedPoster";
+import RankedMenu from "./RankedMenu";
+import SeasonCountdown, { useSeasonClock } from "./SeasonCountdown";
+import { PLAYABLE_CHARACTERS, characterById, type CharacterId } from "@/data/playable-characters";
+import { RETIRED_RECRUITS } from "@/data/roster";
+import { BOT_RP_FACTOR, BOUNTY_TITLES, LEADERBOARD_SIZE, nextBountyTitle, RANKED_SEASON, RANK_TIERS, RANKED_MAX_TIER_GAP, RP_EVEN_DRAW, RP_EVEN_LOSS, RP_EVEN_WIN, rankTierFor, titleClass } from "@/lib/ranked";
+
+/** After this long in the queue, offer a half-RP bot battle. */
+const BOT_OFFER_SECONDS = 10;
+const BOT_WIN_RP = Math.round(RP_EVEN_WIN * BOT_RP_FACTOR);
+const BOT_LOSS_RP = -Math.round(RP_EVEN_LOSS * BOT_RP_FACTOR);
+const BOT_DRAW_RP = Math.round(RP_EVEN_DRAW * BOT_RP_FACTOR);
+import type { FriendSummary, RankedLobbyResponse, RankedMatchView, RankedPublicProfile } from "@/lib/ranked-types";
 import { voyageRequest } from "@/lib/voyage-client";
-import { playClick } from "@/lib/sound";
+import { formatBerries } from "@/lib/achievements";
+import { playClick, playMapUnroll, playQueueHorn, playSonar } from "@/lib/sound";
 
 function RankBadge({ points }: { points: number }) {
   const tier = rankTierFor(points);
@@ -18,6 +30,78 @@ function RankBadge({ points }: { points: number }) {
     <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-sm font-bold tracking-wider ring-1 ${tier.badge}`}>
       {tier.name.toUpperCase()} · {points} RP
     </span>
+  );
+}
+
+/** Pixel shield in the tier's colour, lettered with the tier initial. */
+function RankEmblem({ points, size = 48 }: { points: number; size?: number }) {
+  const t = rankTierFor(points);
+  return (
+    <span
+      className={`rk-emblem is-${t.id}`}
+      style={{ "--tier": t.color, width: size, height: Math.round(size * 1.14), fontSize: Math.round(size * 0.5) } as CSSProperties}
+      aria-label={`${t.name} rank`}
+      role="img"
+    >
+      <span>{t.name[0]}</span>
+    </span>
+  );
+}
+
+function FriendRow({
+  p,
+  busy,
+  signedIn,
+  onAccount,
+  onChallenge,
+  onAdd,
+  onRemove,
+}: {
+  p: FriendSummary;
+  busy: boolean;
+  signedIn: boolean;
+  onAccount: () => void;
+  onChallenge: () => void;
+  onAdd?: () => void;
+  onRemove?: () => void;
+}) {
+  const state = p.inMatch ? "is-busy" : p.online ? "" : "is-offline";
+  return (
+    <div className={`rk-crew-row ${state}`} style={{ "--tier": rankTierFor(p.rankPoints).color } as CSSProperties}>
+      <div className="rk-crew-portrait">
+        <CharacterPortrait characterId={p.characterId} size={46} className={p.online ? "" : "grayscale opacity-70"} />
+        <span className={`rk-crew-status ${state}`} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <RankedUsername username={p.username} className="font-pixel-display text-lg text-white" />
+          <RankBadge points={p.rankPoints} />
+          {p.winStreak > 1 && <StreakFlame streak={p.winStreak} size={26} />}
+        </div>
+        <p className="text-sm text-slate-400">
+          {p.inMatch ? "In battle" : p.online ? "Online" : "Offline"} · <span className={titleClass(p.title)}>{p.title}</span>
+        </p>
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5">
+        {!signedIn ? (
+          <button type="button" onClick={onAccount} className="rk-btn-muted h-9 px-3 text-sm">Sign in</button>
+        ) : !p.isFriend ? (
+          <button type="button" disabled={busy || !onAdd} onClick={onAdd} className="rk-btn-cyan h-9 px-3 text-base">+ ADD FRIEND</button>
+        ) : p.inMatch ? (
+          <span className="rk-busy-tag"><Swords size={14} /> IN BATTLE</span>
+        ) : p.online ? (
+          <button type="button" disabled={busy} onClick={onChallenge} className="rk-btn-cyan h-9 px-3 text-base">⚔ CHALLENGE</button>
+        ) : (
+          <span className="rk-offline-tag">OFFLINE</span>
+        )}
+        {p.isFriend && !onRemove && <span className="rk-friend-tag" title="Already your friend">✓ FRIEND</span>}
+        {onRemove && (
+          <button type="button" disabled={busy} onClick={onRemove} className="rk-friend-remove" aria-label={`Remove ${p.username} from friends`} title="Remove friend">
+            ✕
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -33,6 +117,9 @@ export default function RankedLobby({
   onQueue,
   onUnqueue,
   onInviteFriend,
+  onAddFriend,
+  onPlayBot,
+  onRemoveFriend,
   onAcceptInvite,
   onDeclineInvite,
   onCancelInvite,
@@ -49,6 +136,9 @@ export default function RankedLobby({
   onQueue: () => void;
   onUnqueue: () => void;
   onInviteFriend: (target: { targetId?: string; targetUsername?: string }) => void;
+  onAddFriend: (target: { targetId?: string; targetUsername?: string }) => void;
+  onPlayBot: () => void;
+  onRemoveFriend: (targetId: string) => void;
   onAcceptInvite: (id: string) => void;
   onDeclineInvite: (id: string) => void;
   onCancelInvite: (id: string) => void;
@@ -56,6 +146,11 @@ export default function RankedLobby({
 }) {
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [viewedProfile, setViewedProfile] = useState<RankedPublicProfile | null>(null);
+  const [wantedOpen, setWantedOpen] = useState(false);
+  const season = useSeasonClock();
+  // When the season is over the leaderboard is frozen and ranked/bot battles are closed.
+  const seasonOver = season?.phase === "ended";
+  const wantedTrigger = useRef<HTMLButtonElement>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
   const profileRequest = useRef(0);
@@ -64,11 +159,33 @@ export default function RankedLobby({
   useEffect(() => {
     if (selectedProfileId) profileCloseButton.current?.focus();
   }, [selectedProfileId]);
-  const { captain, profile, inQueue, onlineCount, onlinePlayers, friendlyInvites, leaderboard, recentMatches, serverNow } = data;
+  const [elapsed, setElapsed] = useState(0);
+  const [spin, setSpin] = useState(0);
+  const [botOfferDismissed, setBotOfferDismissed] = useState(false);
+  const { captain, profile, inQueue, onlineCount, friends, searchResult, friendlyInvites, leaderboard, recentMatches, serverNow } = data;
+  const friendsOnline = friends.filter((f) => f.online).length;
   const tier = rankTierFor(profile?.rankPoints ?? 0);
   const pctToNext = tier.nextMin && profile
     ? Math.min(100, Math.round(((profile.rankPoints - tier.min) / (tier.nextMin - tier.min)) * 100))
     : 100;
+
+  // Searching: run the clock, spin the mystery challenger, ping the sonar.
+  useEffect(() => {
+    if (!inQueue) return;
+    const started = performance.now();
+    const frame = requestAnimationFrame(() => { setElapsed(0); setBotOfferDismissed(false); });
+    const tick = setInterval(() => {
+      setElapsed(Math.floor((performance.now() - started) / 1000));
+      setSpin((n) => n + 1);
+    }, 160);
+    playSonar();
+    const sonar = setInterval(playSonar, 2400);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearInterval(tick);
+      clearInterval(sonar);
+    };
+  }, [inQueue]);
 
   async function openProfile(accountId: string, trigger: HTMLButtonElement) {
     const requestId = ++profileRequest.current;
@@ -100,8 +217,21 @@ export default function RankedLobby({
     profileTrigger.current?.focus();
   }
 
+  const form = recentMatches.slice(0, 5).map((m) => m.result?.outcome ?? "draw");
+  const tierIndex = RANK_TIERS.findIndex((t) => t.id === tier.id);
+  const roulette = [...new Set<CharacterId>([
+    ...friends.map((p) => p.characterId),
+    ...leaderboard.map((e) => e.characterId),
+    ...PLAYABLE_CHARACTERS.filter((c) => c.id !== "gear-6" && !RETIRED_RECRUITS.has(c.id)).map((c) => c.id),
+  ])];
+  const spinId = roulette[spin % roulette.length];
+  const searchClock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
+  const podium = leaderboard.slice(0, 3);
+  const segments = 10;
+  const litSegments = Math.round((pctToNext / 100) * segments);
+
   return (
-    <main className="ranked-shell">
+    <main className="ranked-shell rk-lobby">
       <header className="rk-topbar">
         <div className="flex items-center gap-4">
           <Link href="/" onClick={playClick} className="rk-link">
@@ -127,19 +257,118 @@ export default function RankedLobby({
             {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
           </button>
           <button type="button" onClick={onAccount} className="rk-account">
-            {captain ? <RankedUsername username={captain.username} /> : "Sign in / Create account"}
+            {captain ? <RankedUsername username={captain.username} plain /> : "Sign in / Create account"}
           </button>
         </div>
       </header>
 
       <div className="rk-page">
-        <section className="rk-hero">
-          <p className="rk-eyebrow">10-SECOND KNOWLEDGE DUELS · 3 LIVES</p>
-          <h1>Ranked Battle Arena</h1>
-          <p>
-            Ranked battles use matchmaking only. Invite an online friend for a friendly match that never changes rank points.
-          </p>
+        {/* ---------- Harbor: your captain waits on the dock for a challenger ---------- */}
+        <section className={`rk-port ${inQueue ? "is-searching" : ""}`} aria-label="Matchmaking">
+          <div className="rk-port-scene" aria-hidden="true">
+            <div className="rk-port-sky" />
+            <div className="rk-stars" />
+            <div className="rk-stars s2" />
+            <div className="rk-moon" />
+            <div className="rk-port-ship" />
+            <div className="rk-sea" />
+            <div className="rk-deck" />
+            <div className="rk-lantern l1" />
+            <div className="rk-lantern l2" />
+            <div className="rk-fighter-slot is-left">
+              <div className="rk-flip">
+                <div className="rk-body pose-idle">
+                  <CharacterPortrait characterId={profile?.characterId ?? "luffy"} size={150} dim={!captain} />
+                </div>
+                <div className="rk-shadow" />
+              </div>
+              {captain && profile && (
+                <div className="rk-port-plate">
+                  <span className="flex items-center gap-1.5"><RankedUsername username={profile.username} />{profile.winStreak > 1 && <StreakFlame streak={profile.winStreak} size={28} />}</span>
+                  <small style={{ color: tier.color }}>{tier.name} · {profile.rankPoints} RP</small>
+                </div>
+              )}
+            </div>
+            <div className={`rk-fighter-slot is-right ${inQueue ? "" : "has-wanted"}`}>
+              {inQueue ? (
+                <>
+                  <div className="rk-radar" />
+                  <div className="rk-flip">
+                    <div key={spinId} className="rk-body rk-silhouette">
+                      <CharacterPortrait characterId={spinId} size={150} />
+                    </div>
+                    <div className="rk-shadow" />
+                  </div>
+                  <div className="rk-port-plate is-unknown">??? <small>SCANNING…</small></div>
+                </>
+              ) : (
+                <button ref={wantedTrigger} type="button" className="rk-wanted" onClick={() => { playMapUnroll(); setWantedOpen(true); }}
+                  aria-label="Open the Most Wanted poster" title="Most Wanted: the #1 captain on the ranked ladder">
+                  <small>WANTED</small>
+                  <span>?</span>
+                  <small>CHALLENGER</small>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="rk-port-hud">
+            <p className="rk-eyebrow">10-SECOND KNOWLEDGE DUELS · 3 LIVES · SHOWDOWNS</p>
+            <h1 className="rk-port-title">Ranked Battle Arena</h1>
+            <p className="rk-season" aria-label={`Ranked Season ${RANKED_SEASON.number}`}>SEASON {RANKED_SEASON.number}</p>
+            <SeasonCountdown clock={season} />
+            <p className="rk-online">
+              <span className="rk-live-dot" /> {onlineCount} captain{onlineCount === 1 ? "" : "s"} online
+            </p>
+            {captain ? (
+              inQueue ? (
+                <div className="rk-search" role="status">
+                  <p className="rk-search-title">
+                    SEARCHING THE SEAS<span className="rk-dots3"><i /><i /><i /></span>
+                  </p>
+                  <p className="rk-search-clock">{searchClock}</p>
+                  <button type="button" disabled={busy} onClick={onUnqueue} className="rk-btn-muted h-10 px-5">
+                    <X size={16} className="mr-1 inline" /> CANCEL SEARCH
+                  </button>
+                  {botOfferDismissed && elapsed >= BOT_OFFER_SECONDS && (
+                    <button type="button" disabled={busy} onClick={onPlayBot} className="rk-bot-link">
+                      Play a bot instead (half RP) ▸
+                    </button>
+                  )}
+                </div>
+              ) : seasonOver ? (
+                <button type="button" disabled className="rk-find-btn is-closed" aria-describedby="rk-port-note">
+                  <Swords size={22} /> RANKED CLOSED
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    playQueueHorn();
+                    onQueue();
+                  }}
+                  className="rk-find-btn"
+                >
+                  <Swords size={22} /> FIND MATCH
+                </button>
+              )
+            ) : (
+              <button type="button" onClick={onAccount} className="rk-find-btn">
+                <Shield size={20} /> SIGN IN TO BATTLE
+              </button>
+            )}
+            <p className="rk-port-note" id="rk-port-note">
+              {seasonOver
+                ? `Ranked battles are closed until Season ${RANKED_SEASON.number + 1}. Friendly battles with friends are still open.`
+                : inQueue
+                ? `Looking for the closest-ranked captain (up to ${RANKED_MAX_TIER_GAP} ranks away).`
+                : `Matchmaking pairs you with the closest-ranked captain, at most ${RANKED_MAX_TIER_GAP} ranks away.`}
+            </p>
+          </div>
         </section>
+
+        <RankedMenu captain={captain} onSignIn={onAccount} />
 
         {error && (
           <p role="alert" className="rk-error">
@@ -153,18 +382,21 @@ export default function RankedLobby({
               const sec = Math.max(0, Math.ceil((ch.expiresAt - serverNow) / 1000));
               return (
                 <div key={ch.id} className={`rk-challenge-card ${ch.direction === "incoming" ? "is-incoming" : ""}`}>
-                  <CharacterPortrait characterId={ch.opponent.characterId} size={52} />
+                  <div className="rk-challenge-portrait">
+                    <CharacterPortrait characterId={ch.opponent.characterId} size={56} />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="rk-eyebrow">
-                      {ch.direction === "incoming" ? "FRIENDLY BATTLE INVITE" : "INVITE SENT"} · {sec}S
+                      {ch.direction === "incoming" ? "⚔ CHALLENGE! FRIENDLY BATTLE INVITE" : "INVITE SENT"} · {sec}S
                     </p>
                     <p className="rk-challenge-title">
-                      <strong><RankedUsername username={ch.opponent.username} /></strong> · {ch.opponent.title} ·{" "}
+                      <strong><RankedUsername username={ch.opponent.username} /></strong> · <span className={titleClass(ch.opponent.title)}>{ch.opponent.title}</span> ·{" "}
                       <span style={{ color: rankTierFor(ch.opponent.rankPoints).color }}>
                         {ch.opponent.rankName} ({ch.opponent.rankPoints} RP)
                       </span>{" "}
                       · {ch.opponent.bounty.toLocaleString()} berries
                     </p>
+                    <div className="rk-challenge-timer"><span style={{ width: `${Math.min(100, (sec / 60) * 100)}%` }} /></div>
                   </div>
                   {ch.direction === "incoming" ? (
                     <div className="flex gap-2">
@@ -187,26 +419,28 @@ export default function RankedLobby({
         )}
 
         <div className="rk-grid">
-          {/* Left column: Player Stats & Rank Guide */}
+          {/* ---------- Left: captain card + rank ladder ---------- */}
           <aside className="space-y-4">
-            <div className="rk-card px-scan" style={{ borderTopColor: tier.color }}>
+            <div className="rk-card rk-captain px-scan" style={{ "--tier": tier.color } as CSSProperties}>
               {captain && profile ? (
                 <>
                   <div className="flex items-center gap-3">
-                    <div className="rk-portrait-box">
-                      <CharacterPortrait characterId={profile.characterId} size={74} />
-                    </div>
+                    <RankEmblem points={profile.rankPoints} size={60} />
                     <div className="min-w-0 flex-1">
                       <p className="rk-eyebrow">CAPTAIN CARD</p>
                       <h2 className="rk-username"><RankedUsername username={profile.username} /></h2>
-                      <p className="text-base text-amber-200">{profile.title}</p>
+                      <p className="text-base text-amber-200"><span className={titleClass(profile.title)}>{profile.title}</span></p>
+                      {(() => {
+                        const next = nextBountyTitle(profile.bounty);
+                        return <p className="text-sm text-slate-400">{next ? `${formatBerries(next.bounty - profile.bounty)} bounty to ${next.title}` : "Highest title reached"}</p>;
+                      })()}
                     </div>
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <div className="rk-stat-box">
                       <span className="rk-stat-label">BOUNTY</span>
-                      <span className="rk-stat-val text-amber-300">{profile.bounty.toLocaleString()}</span>
+                      <span className="rk-stat-val is-berries text-amber-300">฿{profile.bounty.toLocaleString()}</span>
                     </div>
                     <div className="rk-stat-box">
                       <span className="rk-stat-label">RANK</span>
@@ -223,31 +457,44 @@ export default function RankedLobby({
                         {tier.nextMin ? `${tier.nextMin - profile.rankPoints} to ${rankTierFor(tier.nextMin).name}` : "Max Tier"}
                       </span>
                     </div>
-                    <div className="mt-1 h-2 bg-slate-800">
-                      <div className="h-full transition-[width]" style={{ width: `${pctToNext}%`, backgroundColor: tier.color }} />
+                    <div className="rk-xp" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pctToNext} aria-label="Progress to next rank">
+                      {Array.from({ length: segments }, (_, i) => (
+                        <i key={i} className={i < litSegments ? "is-on" : ""} style={{ animationDelay: `${i * 60}ms` }} />
+                      ))}
                     </div>
                   </div>
 
                   <div className="mt-3 grid grid-cols-4 gap-1 text-center text-sm">
-                    <div className="bg-white/5 py-1">
-                      <span className="block text-xs text-slate-500">W</span>
-                      <span className="text-emerald-300">{profile.wins}</span>
+                    <div className="rk-mini-stat">
+                      <span>W</span>
+                      <b className="text-emerald-300">{profile.wins}</b>
                     </div>
-                    <div className="bg-white/5 py-1">
-                      <span className="block text-xs text-slate-500">L</span>
-                      <span className="text-rose-300">{profile.losses}</span>
+                    <div className="rk-mini-stat">
+                      <span>L</span>
+                      <b className="text-rose-300">{profile.losses}</b>
                     </div>
-                    <div className="bg-white/5 py-1">
-                      <span className="block text-xs text-slate-500">D</span>
-                      <span className="text-slate-300">{profile.draws}</span>
+                    <div className="rk-mini-stat">
+                      <span>D</span>
+                      <b className="text-slate-300">{profile.draws}</b>
                     </div>
-                    <div className="bg-white/5 py-1">
-                      <span className="block text-xs text-slate-500">STREAK</span>
-                      <span className="text-amber-300">
-                        <Flame size={12} className="inline" /> {profile.winStreak}
-                      </span>
+                    <div className={`rk-mini-stat ${profile.winStreak >= 3 ? "is-hot" : ""}`}>
+                      <span>STREAK</span>
+                      {profile.winStreak > 1 ? <StreakFlame streak={profile.winStreak} size={30} className="mx-auto" /> : (
+                        <b className="text-amber-300">
+                          <Flame size={12} className="inline" /> {profile.winStreak}
+                        </b>
+                      )}
                     </div>
                   </div>
+
+                  {form.length > 0 && (
+                    <div className="rk-form" aria-label="Last five results">
+                      <span>FORM</span>
+                      {form.map((o, i) => (
+                        <i key={i} className={`is-${o}`}>{o === "win" ? "W" : o === "loss" ? "L" : "D"}</i>
+                      ))}
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="py-3 text-center">
@@ -264,131 +511,133 @@ export default function RankedLobby({
             </div>
 
             <div className="rk-card px-scan">
-              <p className="rk-eyebrow">RANKED TIERS &amp; SCORING</p>
-              <ul className="mt-2 space-y-1 text-base">
-                {RANK_TIERS.map((t) => (
-                  <li key={t.id} className="flex items-center justify-between border-b border-white/5 py-1">
-                    <span style={{ color: t.color }}>{t.name}</span>
-                    <span className="text-slate-400">{t.min}+ RP</span>
-                  </li>
-                ))}
-              </ul>
+              <p className="rk-eyebrow">RANK LADDER</p>
+              <ol className="rk-ladder">
+                {[...RANK_TIERS].reverse().map((t) => {
+                  const idx = RANK_TIERS.findIndex((x) => x.id === t.id);
+                  const state = !profile ? "" : idx === tierIndex ? "is-you" : idx < tierIndex ? "is-cleared" : "is-locked";
+                  const reachable = Boolean(profile) && idx !== tierIndex && Math.abs(idx - tierIndex) <= RANKED_MAX_TIER_GAP;
+                  return (
+                    <li key={t.id} className={`rk-rung ${state}`} style={{ "--tier": t.color } as CSSProperties}>
+                      <RankEmblem points={t.min} size={22} />
+                      <span className="rk-rung-name">{t.name}</span>
+                      {state === "is-you" && <span className="rk-rung-you">YOU ▸</span>}
+                      {reachable && <span className="rk-rung-reach" title="You can be matched with this rank">⚔</span>}
+                      <span className="rk-rung-rp">{t.min}+</span>
+                    </li>
+                  );
+                })}
+              </ol>
               <div className="mt-3 space-y-1 text-sm text-slate-400">
-                <p>• Win: +30 RP (more vs higher ranks, less vs lower)</p>
-                <p>• Loss: -15 RP (bigger drop vs lower ranks, 0 floor)</p>
-                <p>• Draw: +10 RP for both players</p>
-                <p>• Win streaks: +10 (3 wins), +20 (5 wins), +50 (10 wins)</p>
+                <p>• Win: +30 RP vs an even captain. Upsets pay big (up to +100); beating lower ranks pays less.</p>
+                <p>• Loss: -20 RP vs an even captain. Within your rank it stays between -12 and -28 depending on the RP gap; losing to lower ranks costs more (up to -80), losing to higher ranks costs little.</p>
+                <p>• Draw: +10 RP, more vs stronger captains.</p>
+                <p>• Rank gap and RP gap both count.</p>
+                <p>• Win streaks: +10 RP (3 wins), +20 RP (5 wins), +50 RP (10 wins), plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
+                <p>• Rank chests: reach a rank to earn its treasure chest (Bronze is free for everyone, Legend is mythic).</p>
+                <p>• Matchmaking: closest rank first, never more than {RANKED_MAX_TIER_GAP} ranks apart.</p>
+                <p>• Bounty (never goes down): +฿10,000 a win, +฿5,000 more if you keep every life. Beat a captain 1 rank above you for ฿50,000, or 2+ ranks above for ฿100,000.</p>
+                <p>
+                  • Titles by bounty:{" "}
+                  {BOUNTY_TITLES.map((t, i) => (
+                    <span key={t.title}>
+                      {i > 0 && " · "}
+                      <span className={titleClass(t.title)}>{t.title}</span> {formatBerries(t.bounty)}
+                    </span>
+                  ))}
+                  .
+                </p>
               </div>
+            </div>
+
+            <div className="rk-card rk-rules px-scan">
+              <p className="rk-eyebrow">HOW BATTLES WORK</p>
+              <ul>
+                <li><b>♥</b><span>Miss a question and you lose a life.</span></li>
+                <li><b className="text-cyan-300">+</b><span>Rarer answers add bonus seconds to your next round.</span></li>
+                <li><b className="text-rose-300">⚡</b><span>Both answer 5 in a row: <strong>SHOWDOWN</strong>. The less niche pull loses a life; same rarity, the slower answer does.</span></li>
+                <li><b className="text-amber-300">∞</b><span>After round 12 it&apos;s <strong>OVERTIME</strong>: every round is a Showdown until a K.O.</span></li>
+              </ul>
             </div>
           </aside>
 
-          {/* Center column: Search & Matchmaking */}
+          {/* ---------- Center: friendly battles + recent duels ---------- */}
           <section className="space-y-4">
-            <div className="rk-card px-scan">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="rk-eyebrow">QUICK MATCHMAKING</p>
-                  <h2 className="font-pixel-display text-2xl text-white">
-                    {inQueue ? "Searching for an opponent…" : "Find a Ranked Opponent"}
-                  </h2>
-                  <p className="text-base text-slate-400">
-                    <Users size={14} className="mr-1 inline" /> {onlineCount} captain{onlineCount === 1 ? "" : "s"} online in Ranked right now
-                  </p>
-                </div>
-                {captain ? (
-                  inQueue ? (
-                    <button type="button" disabled={busy} onClick={onUnqueue} className="rk-btn-muted h-11 px-5">
-                      <X size={16} className="mr-1 inline" /> CANCEL SEARCH
-                    </button>
-                  ) : (
-                    <button type="button" disabled={busy} onClick={onQueue} className="rk-btn-gold h-11 px-6">
-                      <Swords size={16} className="mr-1.5 inline" /> FIND MATCH ▸
-                    </button>
-                  )
-                ) : (
-                  <button type="button" onClick={onAccount} className="rk-btn-gold h-11 px-5">
-                    SIGN IN TO QUEUE ▸
-                  </button>
-                )}
-              </div>
-              {inQueue && (
-                <div className="mt-3 flex items-center gap-2 border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-base text-amber-200">
-                  <span className="h-2.5 w-2.5 animate-ping rounded-full bg-amber-300" />
-                  Searching for another online pirate near your rank…
-                </div>
-              )}
-            </div>
-
             <div className="rk-card px-scan">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="rk-eyebrow">FRIENDLY BATTLE</p>
-                  <h2 className="font-pixel-display text-xl text-white">Invite an Online Friend</h2>
+                  <p className="rk-eyebrow">FRIENDLY BATTLE · NO RANK POINTS</p>
+                  <h2 className="font-pixel-display text-xl text-white">Friends</h2>
                 </div>
+                {captain && (
+                  <span className="rk-online is-small"><span className={friendsOnline ? "rk-live-dot" : "rk-off-dot"} /> {friendsOnline} of {friends.length} online</span>
+                )}
               </div>
 
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (search.trim() && captain) onInviteFriend({ targetUsername: search.trim() });
+                  if (!captain) return onAccount();
+                  if (searchResult && !searchResult.isFriend) onAddFriend({ targetId: searchResult.accountId });
                 }}
-                className="mt-3 flex gap-2"
+                className="mt-3"
               >
-                <div className="relative flex-1">
+                <div className="relative">
                   <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     value={search}
                     onChange={(e) => onSearch(e.target.value)}
-                    placeholder="Search online username…"
-                    aria-label="Search online players"
+                    placeholder="Add a friend by exact username…"
+                    aria-label="Find a captain by exact username"
+                    maxLength={24}
+                    autoComplete="off"
+                    spellCheck={false}
                     className="h-10 w-full border border-[#3c5472] bg-[#091325] pl-9 pr-3 text-lg text-white placeholder:text-slate-500 outline-none focus:border-cyan-300"
                   />
                 </div>
-                {captain && search.trim() && (
-                  <button type="submit" disabled={busy} className="rk-btn-cyan h-10 px-4">
-                    INVITE ▸
-                  </button>
-                )}
               </form>
 
+              {search.trim() && (
+                <div className="rk-friend-search mt-2" aria-live="polite">
+                  {searchResult ? (
+                    <FriendRow
+                      p={searchResult}
+                      busy={busy}
+                      signedIn={Boolean(captain)}
+                      onAccount={onAccount}
+                      onChallenge={() => onInviteFriend({ targetId: searchResult.accountId })}
+                      onAdd={() => onAddFriend({ targetId: searchResult.accountId })}
+                    />
+                  ) : (
+                    <p className="py-2 text-center text-sm text-slate-400">
+                      No captain named &ldquo;{search.trim()}&rdquo;. Usernames must match exactly.
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="mt-3 space-y-2">
-                {onlinePlayers.length === 0 ? (
+                {!captain ? (
                   <p className="border border-dashed border-white/15 py-5 text-center text-base text-slate-400">
-                    {search.trim()
-                      ? `No online players matching "${search.trim()}".`
-                      : "No other captains are online right now."}
+                    <button type="button" onClick={onAccount} className="text-cyan-200 underline">Sign in</button> to add friends and challenge them.
+                  </p>
+                ) : friends.length === 0 ? (
+                  <p className="border border-dashed border-white/15 px-3 py-5 text-center text-base text-slate-400">
+                    No friends yet. Search a captain&apos;s exact username above and tap <span className="text-cyan-200">+ ADD FRIEND</span>.
                   </p>
                 ) : (
-                  onlinePlayers.map((p) => (
-                    <div key={p.accountId} className="flex flex-wrap items-center gap-3 border border-white/10 bg-white/[.03] px-3 py-2">
-                      <CharacterPortrait characterId={p.characterId} size={44} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <RankedUsername username={p.username} className="font-pixel-display text-lg text-white" />
-                          <RankBadge points={p.rankPoints} />
-                        </div>
-                        <p className="text-sm text-slate-400">
-                          {p.title} · {p.bounty.toLocaleString()} berries
-                          {p.winStreak >= 3 ? ` · 🔥 ${p.winStreak} streak` : ""}
-                        </p>
-                      </div>
-                      {p.inMatch ? (
-                        <span className="text-sm text-rose-300">In Battle</span>
-                      ) : captain ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => onInviteFriend({ targetId: p.accountId })}
-                          className="rk-btn-cyan h-9 px-3 text-base"
-                        >
-                          INVITE ▸
-                        </button>
-                      ) : (
-                        <button type="button" onClick={onAccount} className="rk-btn-muted h-9 px-3 text-sm">
-                          Sign in
-                        </button>
-                      )}
-                    </div>
+                  friends.map((p) => (
+                    <FriendRow
+                      key={p.accountId}
+                      p={p}
+                      busy={busy}
+                      signedIn
+                      onAccount={onAccount}
+                      onChallenge={() => onInviteFriend({ targetId: p.accountId })}
+                      onRemove={() => {
+                        if (window.confirm(`Remove ${p.username} from your friends?`)) onRemoveFriend(p.accountId);
+                      }}
+                    />
                   ))
                 )}
               </div>
@@ -396,93 +645,152 @@ export default function RankedLobby({
 
             {recentMatches.length > 0 && (
               <div className="rk-card px-scan">
-                <p className="rk-eyebrow">RECENT DUELS</p>
+                <p className="rk-eyebrow">RECENT DUELS · TAP TO REPLAY THE RESULT</p>
                 <div className="mt-2 space-y-2">
-                  {recentMatches.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => {
-                        playClick();
-                        onInspectMatch(m);
-                      }}
-                      className="flex w-full items-center justify-between gap-3 border border-white/10 bg-white/[.03] px-3 py-2 text-left hover:bg-white/[.07]"
-                    >
-                      <span className="min-w-0 truncate text-base">
-                        <span
-                          className={
-                            m.result?.outcome === "win"
-                              ? "text-emerald-300"
-                              : m.result?.outcome === "loss"
-                                ? "text-rose-300"
-                                : "text-amber-200"
-                          }
-                        >
-                          {m.result?.outcome.toUpperCase()}
-                        </span>{" "}
-                        vs <strong className="font-normal text-white"><RankedUsername username={m.opponent.username} /></strong> ({m.opponent.rankName})
-                      </span>
-                      <span className="shrink-0 text-base text-cyan-200">
-                        {m.result ? `${m.result.you.delta >= 0 ? "+" : ""}${m.result.you.delta} RP` : ""} ▸
-                      </span>
-                    </button>
-                  ))}
+                  {recentMatches.map((m) => {
+                    const outcome = m.result?.outcome ?? "draw";
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          playClick();
+                          onInspectMatch(m);
+                        }}
+                        className={`rk-duel-row is-${outcome}`}
+                      >
+                        <span className="rk-duel-chip">{outcome === "win" ? "WIN" : outcome === "loss" ? "LOSS" : "DRAW"}</span>
+                        <CharacterPortrait characterId={m.opponent.characterId} size={30} />
+                        <span className="min-w-0 flex-1 truncate text-base">
+                          vs <strong className="font-normal text-white"><RankedUsername username={m.opponent.username} plain /></strong>{" "}
+                          <span className="text-slate-400">({m.opponent.rankName}{m.mode === "friendly" ? " · friendly" : m.mode === "bot" ? " · bot" : ""})</span>
+                        </span>
+                        <span className="shrink-0 text-base text-cyan-200">
+                          {m.result && m.mode !== "friendly" ? `${m.result.you.delta >= 0 ? "+" : ""}${m.result.you.delta} RP` : ""} ▸
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </section>
 
-          {/* Right column: Ranked Leaderboard */}
+          {/* ---------- Right: leaderboard with podium ---------- */}
           <aside className="rk-card px-scan">
             <div className="mb-3 flex items-center gap-2">
               <Trophy size={18} className="text-amber-300" />
               <div>
-                <p className="rk-eyebrow">TOP 50 CAPTAINS</p>
+                <p className="rk-eyebrow">SEASON {RANKED_SEASON.number} · {seasonOver ? "FINAL STANDINGS" : `TOP ${LEADERBOARD_SIZE} CAPTAINS`}</p>
                 <h2 className="font-pixel-display text-xl text-white">Ranked Leaderboard</h2>
               </div>
             </div>
-            {leaderboard.length === 0 ? (
-              <p className="border border-dashed border-white/15 py-5 text-center text-base text-slate-400">
-                No ranked captains yet. Play the first match!
-              </p>
-            ) : (
-              <ol className="max-h-[540px] space-y-1.5 overflow-y-auto pr-1">
-                {leaderboard.map((entry) => (
+            <div className="rk-podium" aria-label="Top 3 captains">
+              {[2, 1, 3].map((place) => {
+                const entry = podium[place - 1];
+                return entry ? (
+                  <button
+                    key={entry.accountId}
+                    type="button"
+                    onClick={(event) => void openProfile(entry.accountId, event.currentTarget)}
+                    aria-label={`#${place} ${entry.username}: view player card`}
+                    className={`rk-podium-spot place-${place} ${entry.isYou ? "is-you" : ""}`}
+                  >
+                    <span className="rk-podium-char">
+                      <CharacterPortrait characterId={entry.characterId} size={place === 1 ? 64 : 50} />
+                    </span>
+                    <span className="rk-podium-name"><RankedUsername username={entry.username} kingOnly />{entry.winStreak > 1 && <StreakFlame streak={entry.winStreak} size={20} className="ml-1" />}</span>
+                    <span className="rk-podium-rp" style={{ color: rankTierFor(entry.rankPoints).color }}>{entry.rankPoints} RP</span>
+                    <span className="rk-podium-block">{place}</span>
+                  </button>
+                ) : (
+                  <div key={`open-${place}`} className={`rk-podium-spot place-${place} is-open`}>
+                    <span className="rk-podium-ghost" aria-hidden>?</span>
+                    <span className="rk-podium-name">Open</span>
+                    <span className="rk-podium-rp">—</span>
+                    <span className="rk-podium-block">{place}</span>
+                  </div>
+                );
+              })}
+            </div>
+            {leaderboard.length === 0 && (
+              <p className="mt-2 text-center text-sm text-slate-400">No ranked captains yet. Play the first match!</p>
+            )}
+            <div className="rk-board-head">
+              <span>4th – {LEADERBOARD_SIZE}th</span>
+              <span>{Math.max(0, leaderboard.length - 3)} / {LEADERBOARD_SIZE - 3}</span>
+            </div>
+            <ol className="rk-board-list">
+              {Array.from({ length: LEADERBOARD_SIZE - 3 }, (_, i) => {
+                const place = i + 4;
+                const entry = leaderboard[place - 1];
+                if (!entry) {
+                  return (
+                    <li key={`open-${place}`} className="rk-board-row is-open" aria-label={`#${place} open`}>
+                      <span className="rk-board-place">#{place}</span>
+                      <span className="rk-board-ghost" aria-hidden />
+                      <span className="flex-1 text-sm text-slate-600">Open spot</span>
+                      <span className="text-sm text-slate-700">—</span>
+                    </li>
+                  );
+                }
+                return (
                   <li key={entry.accountId}>
                     <button
                       type="button"
                       onClick={(event) => void openProfile(entry.accountId, event.currentTarget)}
-                      aria-label={`View ${entry.username}'s player card`}
-                      className={`flex w-full items-center gap-2 border px-2.5 py-1.5 text-left hover:border-cyan-300/50 hover:bg-cyan-300/[.06] ${
-                        entry.isYou ? "border-amber-300/60 bg-amber-300/10" : "border-white/5 bg-white/[.03]"
-                      }`}
+                      aria-label={`#${place} ${entry.username}: view player card`}
+                      className={`rk-board-row ${entry.isYou ? "is-you" : ""}`}
                     >
-                      <span className="w-7 text-right font-pixel-display text-base text-slate-400">#{entry.rank}</span>
+                      <span className="rk-board-place">#{place}</span>
                       <CharacterPortrait characterId={entry.characterId} size={30} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-base text-white">
-                          <RankedUsername username={entry.username} /> {entry.isYou && <span className="text-xs text-amber-300">YOU</span>}
+                          <RankedUsername username={entry.username} kingOnly /> {entry.winStreak > 1 && <StreakFlame streak={entry.winStreak} size={20} />} {entry.isYou && <span className="text-xs text-amber-300">YOU</span>}
                         </p>
                         <p className="truncate text-xs text-slate-400">
-                          {entry.title} · {entry.bounty.toLocaleString()} berries
+                          {entry.rankName} · {entry.wins}W-{entry.losses}L
                         </p>
                       </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-base font-bold" style={{ color: rankTierFor(entry.rankPoints).color }}>
-                          {entry.rankPoints} RP
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {entry.wins}W-{entry.losses}L
-                        </p>
-                      </div>
+                      <p className="shrink-0 text-base font-bold" style={{ color: rankTierFor(entry.rankPoints).color }}>
+                        {entry.rankPoints} RP
+                      </p>
                     </button>
                   </li>
-                ))}
-              </ol>
-            )}
+                );
+              })}
+            </ol>
           </aside>
         </div>
       </div>
+      {captain && inQueue && !seasonOver && elapsed >= BOT_OFFER_SECONDS && !botOfferDismissed && (
+        <div className="rk-bot-offer-backdrop" role="presentation">
+          <div className="rk-bot-offer" role="dialog" aria-modal="true" aria-labelledby="rk-bot-offer-title">
+            <p className="rk-eyebrow">STRUGGLING TO FIND A MATCH?</p>
+            <h2 id="rk-bot-offer-title" className="font-pixel-display text-2xl text-white">No captains in range yet</h2>
+            <p className="mt-2 text-base leading-snug text-slate-300">
+              We&apos;ve been searching for {elapsed}s for a captain within {RANKED_MAX_TIER_GAP} ranks of you. Want to battle a bot instead? It gets tougher as you rank up and as your win streak grows.
+            </p>
+            <ul className="rk-bot-offer-rules">
+              <li><b>½</b><span>Half RP: win <strong className="text-emerald-300">+{BOT_WIN_RP}</strong> · loss <strong className="text-rose-300">{BOT_LOSS_RP}</strong> · draw <strong>+{BOT_DRAW_RP}</strong></span></li>
+              <li><b>🔥</b><span>Counts for your record, win streak, berries and bounty (+฿10,000 a win).</span></li>
+            </ul>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <button type="button" autoFocus disabled={busy} onClick={onPlayBot} className="rk-btn-gold h-11 px-5">
+                🤖 PLAY A BOT ▸
+              </button>
+              <button
+                type="button"
+                onClick={() => { playClick(); setBotOfferDismissed(true); }}
+                className="rk-btn-muted h-11 px-5"
+              >
+                KEEP SEARCHING
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {wantedOpen && <WantedPoster viewerId={captain?.id ?? null} onClose={() => { setWantedOpen(false); wantedTrigger.current?.focus(); }} />}
       {selectedProfileId && (
         <div
           className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/80 p-4"
@@ -519,7 +827,7 @@ export default function RankedLobby({
                     <CharacterPortrait characterId={viewedProfile.characterId} size={88} />
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate font-pixel-display text-2xl text-white"><RankedUsername username={viewedProfile.username} /></h3>
-                      <p className="text-base text-amber-200">{viewedProfile.title}</p>
+                      <p className="text-base text-amber-200"><span className={titleClass(viewedProfile.title)}>{viewedProfile.title}</span></p>
                       <p className="text-base" style={{ color: character.color }}>{character.name} · {character.epithet}</p>
                     </div>
                     <span className="shrink-0 text-right font-pixel-display text-2xl font-bold" style={{ color: rankColor }}>

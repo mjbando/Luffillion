@@ -38,7 +38,14 @@ export interface RankedRoundState {
   p1Attempts: number;
   p2Attempts: number;
   resolvedAt?: number;
-  loser?: "p1" | "p2" | null;
+  /** Who lost a life this round ("both" when neither player answered). */
+  loser?: "p1" | "p2" | "both" | null;
+  /** Showdown round: when both answer, the less niche pull loses a life. */
+  showdown?: boolean;
+  /** Showdown only: "tier" = rarer pull won, "speed" = same rarity, the faster answer won (initiative). */
+  decidedBy?: "tier" | "speed" | null;
+  /** Bot battles only: the bot's planned answer (applied at answeredAt), or null if it will miss. Never sent to clients. */
+  botPick?: RankedRoundPick | null;
 }
 
 export interface RankedMatchResult {
@@ -46,10 +53,14 @@ export interface RankedMatchResult {
   reason: "knockout" | "rounds" | "forfeit";
   p1: PlayerDeltaBreakdown;
   p2: PlayerDeltaBreakdown;
+  /** Achievement ids newly earned in this match: rank chests ("rank-<tier>") and berry achievements. */
+  rewards?: { p1: string[]; p2: string[] };
 }
 
 export interface RankedMatchState {
-  mode?: "ranked" | "friendly";
+  mode?: "ranked" | "friendly" | "bot";
+  /** Bot battles: difficulty 0–0.95, fixed at the start from the captain's rank and win streak. */
+  botLevel?: number;
   p1: RankedPlayerCard;
   p2: RankedPlayerCard;
   questionIds: string[];
@@ -57,6 +68,10 @@ export interface RankedMatchState {
   roundStartAt: number;
   roundEndAt: number;
   rounds: Record<number, RankedRoundState>;
+  /** Consecutive normal rounds where both players answered correctly. */
+  bothAnsweredStreak?: number;
+  /** Players who were down to 1 life while their opponent had 3 (for the comeback achievement). */
+  comeback?: { p1?: boolean; p2?: boolean };
   result?: RankedMatchResult;
 }
 
@@ -70,6 +85,7 @@ export interface RankedRoundView {
   bonusSeconds: number;
   yourPick: RankedRoundPick | null;
   opponentLocked: boolean;
+  showdown: boolean;
 }
 
 export interface RankedRoundReveal {
@@ -77,24 +93,32 @@ export interface RankedRoundReveal {
   prompt: string;
   yourPick: RankedRoundPick | null;
   opponentPick: RankedRoundPick | null;
-  loser: "you" | "opponent" | null;
+  loser: "you" | "opponent" | "both" | null;
+  showdown: boolean;
+  /** Showdown only: how a decided Showdown was won ("speed" = same rarity, first answer took initiative). */
+  decidedBy: "tier" | "speed" | null;
+  /** When the round opened (ms), so answer times can be shown. */
+  startedAt: number;
 }
 
 export interface RankedMatchView {
   id: string;
   status: "active" | "finished";
-  mode: "ranked" | "friendly";
+  mode: "ranked" | "friendly" | "bot";
   youRole: "p1" | "p2";
   you: RankedPlayerCard;
   opponent: RankedPlayerCard;
   round: RankedRoundView | null;
   lastReveal: RankedRoundReveal | null;
   history: RankedRoundReveal[];
+  /** Progress toward the next Showdown (0 to RANKED_SHOWDOWN_STREAK). */
+  showdownMeter: number;
   result: {
     outcome: "win" | "loss" | "draw";
     reason: "knockout" | "rounds" | "forfeit";
     you: PlayerDeltaBreakdown;
     opponent: PlayerDeltaBreakdown;
+    rewards: string[];
   } | null;
 }
 
@@ -110,6 +134,12 @@ export interface OnlinePlayerSummary {
   characterId: CharacterId;
   inMatch: boolean;
   inQueue: boolean;
+}
+
+/** A friend (or an exact-username search hit) for friendly battles. */
+export interface FriendSummary extends OnlinePlayerSummary {
+  online: boolean;
+  isFriend: boolean;
 }
 
 export interface RankedFriendlyInviteView {
@@ -161,12 +191,21 @@ export interface RankedPublicProfile {
   achievements: RankedPublicAchievement[];
 }
 
+/** The highest-bounty captain, shown on the lobby's WANTED poster. */
+export interface RankedMostWanted extends RankedPublicProfile {
+  /** Position on the RP ladder (1 = top), or null if they've never played Ranked. */
+  ladderPosition: number | null;
+}
+
 export interface RankedLobbyResponse {
   captain: Captain | null;
   profile: RankedPlayerCard | null;
   inQueue: boolean;
   onlineCount: number;
-  onlinePlayers: OnlinePlayerSummary[];
+  /** Your friends list (online first). Nobody else is listed. */
+  friends: FriendSummary[];
+  /** Exact username match for the search box, or null. */
+  searchResult: FriendSummary | null;
   friendlyInvites: RankedFriendlyInviteView[];
   activeMatch: RankedMatchView | null;
   recentMatches: RankedMatchView[];

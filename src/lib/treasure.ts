@@ -1,4 +1,5 @@
-import { CHEST_POOLS, type ChestCharacterId } from "@/data/chest-characters";
+import type { CharacterId } from "@/data/playable-characters";
+import { TREASURE_POOLS } from "@/data/roster";
 
 export const TREASURE_CHESTS = ["common", "uncommon", "rare", "epic", "legendary", "mythic"] as const;
 export type ChestRarity = (typeof TREASURE_CHESTS)[number];
@@ -24,8 +25,8 @@ const CHEST_ODDS_BPS: Record<ChestRarity, Record<TreasureRarity, number>> = {
   mythic: { mythic: 2500, legendary: 7500, epic: 0, rare: 0, uncommon: 0, common: 0 },
 };
 
-/** Chest drops come only from the chest-only roster — never from achievement rewards. */
-export const CHARACTER_POOLS: Record<TreasureRarity, readonly ChestCharacterId[]> = CHEST_POOLS;
+/** Chest drops: the chest-only crew plus the former achievement recruits (achievements now pay bounty). */
+export const CHARACTER_POOLS: Record<TreasureRarity, readonly CharacterId[]> = TREASURE_POOLS;
 
 export const TREASURE_RARITY_COLORS: Record<TreasureRarity, string> = {
   common: "#cbd5e1",
@@ -35,6 +36,15 @@ export const TREASURE_RARITY_COLORS: Record<TreasureRarity, string> = {
   legendary: "#fbbf24",
   mythic: "#fb7185",
 };
+
+/** Achievement-era grades mapped to the rarity colours, so every label of one rarity matches. */
+const GRADE_RARITY: Record<string, TreasureRarity> = { starter: "common", crew: "rare", elite: "epic", legendary: "legendary", mythic: "mythic" };
+export const CREATOR_COLOR = "#f2c56b";
+export function rarityLabelColor(rarityOrGrade: string): string {
+  const key = rarityOrGrade.toLowerCase();
+  if (key === "creator") return CREATOR_COLOR;
+  return TREASURE_RARITY_COLORS[(key in TREASURE_RARITY_COLORS ? key : GRADE_RARITY[key]) as TreasureRarity] ?? TREASURE_RARITY_COLORS.common;
+}
 
 /**
  * Odds in basis points (1/100 of a percent), always totalling exactly 10,000.

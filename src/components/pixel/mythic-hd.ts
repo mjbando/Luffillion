@@ -8,10 +8,12 @@ import { Pixels, ink, white, gold, silver, shade, type Pose, type RunnerSprite }
 // outlines, proper eyes and mouths, and a hand-written detail pass for every character
 // (scars, tattoos, emblems, trims, jewellery, weapons and power effects).
 
-const S = 2;
-const GOLD_D = "#9a6a1c", GOLD_L = "#fff0b0", BLOOD = "#c42a3a", HAKI_RED = "#ff2d55", HAKI_BLACK = "#160d22", SHIRT = "#f4f6fa";
+export const S = 2;
+export const HAKI_RED = "#ff2d55", HAKI_BLACK = "#160d22";
+export const GOLD_D = "#9a6a1c", GOLD_L = "#fff0b0", SHIRT = "#f4f6fa";
+const BLOOD = "#c42a3a";
 
-type Px = [number, number];
+export type Px = [number, number];
 
 function colorAt(p: Pixels, x: number, y: number): string | null {
   return x >= 0 && y >= 0 && x < p.width && y < p.height && p.cells[y][x] !== "." ? p.palette[p.cells[y][x]] : null;
@@ -22,7 +24,7 @@ function lum(hex: string) {
   return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
 }
 
-function upscale(src: Pixels) {
+export function upscale(src: Pixels) {
   const q = new Pixels(src.width * S, src.height * S);
   for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) {
     const k = src.cells[y][x];
@@ -32,7 +34,7 @@ function upscale(src: Pixels) {
 }
 
 /** Light from the top-left: a highlight along top edges and a shadow along bottom/right edges. */
-function autoShade(p: Pixels) {
+export function autoShade(p: Pixels) {
   const edits: [number, number, string][] = [];
   for (let y = 0; y < p.height; y++) for (let x = 0; x < p.width; x++) {
     const c = colorAt(p, x, y);
@@ -45,7 +47,7 @@ function autoShade(p: Pixels) {
 }
 
 /** Selective outlining: inner outline pixels take a deep shade of the colour they border. */
-function selOut(p: Pixels) {
+export function selOut(p: Pixels) {
   const edits: [number, number, string][] = [];
   for (let y = 0; y < p.height; y++) for (let x = 0; x < p.width; x++) {
     if (colorAt(p, x, y) !== ink) continue;
@@ -61,10 +63,10 @@ function selOut(p: Pixels) {
   for (const [x, y, c] of edits) p.r(x, y, 1, 1, c);
 }
 
-type EyeStyle = "stern" | "glare" | "happy" | "ring" | "nika" | "hawk" | "closedLeft" | "shadow" | "none";
-type MouthStyle = "line" | "smile" | "smirk" | "grin" | "gapGrin" | "fangs" | "laugh" | "open" | "none";
+export type EyeStyle = "stern" | "glare" | "happy" | "ring" | "nika" | "hawk" | "closedLeft" | "shadow" | "none";
+export type MouthStyle = "line" | "smile" | "smirk" | "grin" | "gapGrin" | "fangs" | "laugh" | "open" | "none";
 
-class Detail {
+export class Detail {
   readonly hx: number; readonly hy: number; readonly hw: number; readonly hh: number; readonly cx: number;
   readonly tx: number; readonly ty: number; readonly tw: number; readonly th: number; readonly tc: number;
   readonly lx: number; readonly rx: number; readonly lhy: number; readonly rhy: number; readonly aw: number;
@@ -287,12 +289,13 @@ class Detail {
   }
 }
 
-type Painter = (d: Detail) => void;
+export type Painter = (d: Detail) => void;
 
 /** Extra transparent canvas (HD pixels per side) for characters whose gear reaches past the body. */
 const MARGIN: Partial<Record<ChestCharacterId, number>> = {
   "prime-rayleigh": 4, "blackbeard-full": 4, "kaido-hybrid": 8, "big-mom-full": 8, "luffy-gear-5-bajrang": 6,
   "zoro-conqueror": 10, "whitebeard-quake": 8, "dragon-full": 6, "mihawk-strongest": 8, "shanks-divine": 6,
+  sengoku: 10, loki: 14,
 };
 
 /** Characters drawn as flat silhouettes (no light/shadow shading). */
@@ -374,7 +377,7 @@ const FUR = "#1a1620", FUR_L = "#3a3442";
 
 /** Rocks D. Xebec: towering blue hair streaked black, a manic toothy grin, a cracked scar, braided whiskers and a black fur coat. */
 /** Draws a free-form shape (hair, beard, moustache) as body pixels with an ink outline. */
-function blob(d: Detail, cells: Map<string, string>, front: (x: number, y: number) => boolean = () => true) {
+export function blob(d: Detail, cells: Map<string, string>, front: (x: number, y: number) => boolean = () => true) {
   d.asBody(() => {
     for (const [key, c] of cells) { const [x, y] = key.split(",").map(Number); if (front(x, y)) d.r(x, y, 1, 1, c); else d.u(x, y, 1, 1, c); }
     for (const key of cells.keys()) {
@@ -557,7 +560,7 @@ function garling(d: Detail) {
 // ---------- Upgraded heroes (modelled on the user's reference art) ----------
 
 /** A thick curved stroke: samples a parametric curve and stamps a tapering width. */
-function stroke(cells: Map<string, string>, n: number, at: (t: number) => [number, number], width: (t: number) => number, color: (t: number, j: number, w: number) => string) {
+export function stroke(cells: Map<string, string>, n: number, at: (t: number) => [number, number], width: (t: number) => number, color: (t: number, j: number, w: number) => string) {
   for (let i = 0; i <= n; i++) {
     const t = i / n, [x, y] = at(t), w = Math.max(1, Math.round(width(t)));
     for (let j = 0; j < w; j++) cells.set(`${Math.round(x)},${Math.round(y) - j}`, color(t, j, w));
@@ -565,12 +568,12 @@ function stroke(cells: Map<string, string>, n: number, at: (t: number) => [numbe
   return cells;
 }
 /** Two-tone gold fringe hanging from an epaulette. */
-function fringe(d: Detail, x: number, y: number, w: number, c = gold) {
+export function fringe(d: Detail, x: number, y: number, w: number, c = gold) {
   for (let i = 0; i < w; i += 2) d.r(x + i, y, 1, 3 + (i % 4 === 0 ? 1 : 0), i % 4 === 0 ? c : shade(c, -0.2));
   return d;
 }
 /** A small four-point haki crack / shatter star in the air. */
-function shatter(d: Detail, x: number, y: number, r: number, c: string, glow: string) {
+export function shatter(d: Detail, x: number, y: number, r: number, c: string, glow: string) {
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) for (let k = 1; k <= (dx && dy ? r - 1 : r); k++) d.u(x + dx * k + (k > 2 && dy === 0 ? (k % 2) : 0), y + dy * k, 1, 1, k === 1 ? glow : c);
   return d.u(x, y, 1, 1, white);
 }
@@ -1060,6 +1063,136 @@ function joyBoy(d: Detail) {
 
 
 
+/** Sengoku, the golden Buddha: a giant of light. Blazing afro-halo, glowing white eyes, a braided beard,
+ * a body of gold with deep cel shadows, and the Marine coat turned to light. */
+const BUDDHA = "#ffd84a", BUDDHA_L = "#fff3a8", BUDDHA_W = "#fffbe6", BUDDHA_D = "#7a5a18", BUDDHA_DD = "#4a3410";
+function sengoku(d: Detail) {
+  const { hx, hy, hw, hh, cx, tc, ty, tx, tw, th } = d;
+  // Sunburst rays fanning out behind him.
+  for (let a = 0; a < 16; a++) {
+    const ang = (a / 16) * Math.PI * 2, r0 = hw / 2 + 9, r1 = r0 + (a % 2 ? 7 : 12);
+    for (let k = r0; k <= r1; k++) d.u(Math.round(cx + Math.cos(ang) * k), Math.round(hy + 6 + Math.sin(ang) * k * 0.9), 1, 1, k > r1 - 2 ? `${BUDDHA_L}90` : `${BUDDHA}c0`);
+  }
+  // The afro as a blazing halo: a disc of curls with a bright rim, a thin ring of light outside it.
+  d.clear(hx - 4, hy - 10, hw + 8, 10);
+  const halo = new Map<string, string>(), R = hw / 2 + 9, hcy = hy + 2;
+  for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+    const q = i * i + j * j;
+    if (q > R * R || (j > 4 && Math.abs(i) < hw / 2 + 1)) continue;
+    const rim = q > (R - 2) * (R - 2), band = q > (R - 4) * (R - 4), curl = ((i * 3 + j * 5 + 40) % 7 === 0) || ((i - j * 2 + 40) % 9 === 0);
+    halo.set(`${cx + i},${hcy + j}`, rim ? BUDDHA_W : band ? "#c8861a" : curl ? "#b8781a" : (i + j) % 3 === 0 ? "#ffcf3a" : "#e8a828");
+  }
+  blob(d, halo, () => false);
+  for (let a = 0; a < 90; a++) { const ang = (a / 90) * Math.PI * 2; d.u(Math.round(cx + Math.cos(ang) * (R + 3)), Math.round(hcy + Math.sin(ang) * (R + 3)), 1, 1, a % 3 ? BUDDHA_L : BUDDHA_W); }
+  d.recolor("#ffd23a", hx - 4, hy - 8, hw + 8, 12, (x, y) => (x * 3 + y * 5) % 7 === 0 ? "#e8a820" : (x + y) % 4 === 0 ? BUDDHA_W : null); // tight curls
+  // Face: dark gold with a heavy brow, glowing blank white eyes, a moustache over a set mouth.
+  d.eyes("none").mouth("none");
+  d.f(hx + 1, hy + 1, hw - 2, 3, "#b8862a");
+  for (const x of [d.L, d.R]) d.f(x - 1, d.ey - 3, 5, 1, BUDDHA_DD).r(x, d.ey, 3, 2, BUDDHA_W).d(x + 1, d.ey, "#ffffff").u(x - 1, d.ey, 1, 2, BUDDHA_L).u(x + 3, d.ey, 1, 2, BUDDHA_L);
+  d.f(cx - 1, hy + 10, 1, 1, BUDDHA_L).f(cx, hy + 11, 1, 1, BUDDHA_DD);
+  d.f(cx - 5, hy + 12, 10, 2, BUDDHA_DD).f(cx - 6, hy + 13, 1, 2, BUDDHA_DD).f(cx + 5, hy + 13, 1, 2, BUDDHA_DD).f(cx - 2, hy + 14, 4, 1, "#2a1a08");
+  d.f(hx + 1, hy + 8, 2, hh - 8, BUDDHA_D).f(hx + hw - 3, hy + 8, 2, hh - 8, BUDDHA_D);
+  // The long braided beard with gold rings.
+  d.asBody(() => {
+    for (let k = 0; k < 16; k++) { const y = hy + hh - 2 + k, w = k < 3 ? 6 : 4; d.r(cx - w / 2, y, w, 1, (k % 3 === 0) ? BUDDHA_DD : "#5a3e12").d(cx - w / 2 + (k % 2), y, "#8a6420"); }
+    d.r(cx - 3, hy + hh + 6, 6, 2, BUDDHA_W).r(cx - 3, hy + hh + 12, 6, 2, BUDDHA_W).r(cx - 1, hy + hh + 14, 2, 3, BUDDHA_DD);
+  });
+  // A body of light: gold with deep cel-shaded hollows and bright rim lines, like the anime's glow.
+  d.recolor(BUDDHA, 0, ty, d.W, d.p.height - ty, (x, y) => (x + y * 2) % 13 === 0 ? BUDDHA_L : null);
+  const half = Math.min(10, tw / 2 - 1);
+  for (let i = 0; i <= half; i++) { const y = ty + 8 - Math.round(3 * Math.sin((i / half) * Math.PI)); d.r(tc - 1 - i, y, 1, 2, BUDDHA_D).r(tc + i, y, 1, 2, BUDDHA_D).d(tc - 1 - i, y - 1, BUDDHA_W).d(tc + i, y - 1, BUDDHA_W); }
+  d.recolor(BUDDHA, tx + 2, ty + 10, tw - 4, th - 10, (x) => x === tx + 2 || x === tx + tw - 3 ? BUDDHA_L : BUDDHA_D); // deep shadowed belly
+  d.r(tc - 6, ty + 11, 12, th - 14, BUDDHA_DD).r(tc - 5, ty + 12, 10, th - 16, "#6a4a14");
+  for (let r = 0; r < 3; r++) d.r(tc - 4, ty + 13 + r * 3, 3, 1, BUDDHA_DD).r(tc + 1, ty + 13 + r * 3, 3, 1, BUDDHA_DD);
+  d.line(tc - 6, ty + 11, tc - 6, ty + th - 3, BUDDHA_W).line(tc + 5, ty + 11, tc + 5, ty + th - 3, BUDDHA_L);
+  // The Marine coat, made of light: bright lapels, epaulettes with fringe, flowing sides.
+  d.trim("#f0b830", BUDDHA_W, ty).folds("#f0b830", ty + 6, 3).recolor("#f0b830", 0, ty, d.W, d.p.height - ty, (x, y) => (x * 2 + y) % 11 === 0 ? BUDDHA_L : null);
+  d.asBody(() => { for (const x of [tx - 5, tx + tw - 3]) { d.r(x, ty - 1, 8, 3, BUDDHA_W).r(x, ty + 1, 8, 1, BUDDHA); fringe(d, x, ty + 2, 8, BUDDHA_L); } });
+  // Crossed robe bands at the waist.
+  for (let k = 0; k < tw; k++) { const y1 = ty + th - 8 + Math.round((k / tw) * 6), y2 = ty + th - 2 - Math.round((k / tw) * 6); d.d(tx + k, y1, BUDDHA_W).d(tx + k, y1 + 1, BUDDHA_L).d(tx + k, y2, BUDDHA_W).d(tx + k, y2 + 1, BUDDHA_D); }
+  d.recolor("#e8b83a", 0, d.legY, d.W, d.legH + 4, (x, y) => (x + y) % 5 === 0 ? BUDDHA_L : (x - y + 40) % 3 === 0 ? BUDDHA_DD : BUDDHA_D);
+  // An open golden palm.
+  const px = d.rx + d.aw + 2, py = d.rhy - 2;
+  d.asBody(() => { d.r(px - 2, py - 4, 5, 7, BUDDHA_W).r(px - 1, py - 3, 3, 5, BUDDHA_L); for (let f = 0; f < 4; f++) d.r(px - 2 + f + (f > 1 ? 1 : 0), py - 7, 1, 3, BUDDHA_W); });
+  // A glowing orb resting in the other palm.
+  d.orb(d.lx + 1, d.lhy + 3, 3, BUDDHA_L).u(d.lx - 4, d.lhy - 4, 1, 1, BUDDHA_W).u(d.lx + 6, d.lhy - 6, 1, 1, BUDDHA_W);
+}
+
+/** Loki, the cursed giant prince of Elbaph: horned helm, blindfold, pink braids, fur cape and the hammer Ragnir. */
+function loki(d: Detail) {
+  const { hx, hy, hw, cx, tc, tx, ty, tw, th, sk } = d;
+  const fur = "#a87ad8", furL = "#c8a0f0", furD = "#7a4ab0", hair = "#f08ac0", black = "#1e1e26";
+  // Ragnir: a giant blue hammer resting on his shoulder, handle down past his hand.
+  const hand = { x: d.lx + 2, y: d.lhy - 10 }, top = { x: cx + hw / 2 + 12, y: hy + 2 };
+  const handle = new Map<string, string>();
+  stroke(handle, 40, (t) => [hand.x - 8 + (top.x - hand.x + 8) * t, hand.y + 12 + (top.y - hand.y - 12) * t], () => 3,
+    (t, j) => t < 0.12 ? (j === 1 ? "#8a5a3a" : "#5a3a24") : Math.floor(t * 14) % 2 && t < 0.45 ? "#f2f2f2" : j === 0 ? "#3a3a44" : "#5a5a66");
+  blob(d, handle, () => false);
+  d.asBody(() => {
+    const bx = top.x - 6, by = Math.max(1, top.y - 14), bw = 16, bh = 17;
+    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) d.u(bx + i, by + j, 1, 1, j < 3 ? "#8aa8f0" : i > bw - 4 ? "#3a50a8" : (i + j) % 9 === 0 ? "#6a88e0" : "#5070d0");
+    d.u(bx - 1, by - 1, bw + 2, bh + 2, "#1a2450");
+  });
+  // Huge purple fur cape behind him, from the shoulders to the floor.
+  d.asBody(() => {
+    const low = d.bottom - 3;
+    for (let y = ty - 3; y < low; y++) {
+      const spread = 10 + Math.min(8, (y - ty + 3) >> 2), jag = (y * 7) % 3;
+      for (let x = tx - spread - jag; x < tx + tw + spread + jag; x++) d.u(x, y, 1, 1, (x * 3 + y * 2) % 11 === 0 ? furL : (x + y * 3) % 7 === 0 ? furD : fur);
+    }
+    for (let x = tx - 18; x < tx + tw + 18; x += 3) { const h = 3 + ((x * 5) % 4); for (let j = 0; j < h; j++) d.u(x + (j > 1 ? 1 : 0), low + j, j < h - 1 ? 2 : 1, 1, j % 2 ? furD : fur); }
+  });
+  // Bare, muscled giant's torso with orange dragon-scale tattoos on the shoulders.
+  const ab = shade(sk, -0.24), hl = shade(sk, 0.18);
+  d.r(tc - 8, ty + 6, 7, 1, ab).r(tc + 1, ty + 6, 7, 1, ab).r(tc - 7, ty + 3, 4, 1, hl).r(tc + 3, ty + 3, 4, 1, hl).r(tc, ty + 4, 1, th - 10, ab);
+  for (let y = ty + 10; y < ty + th - 7; y += 3) d.r(tc - 5, y, 4, 1, ab).r(tc + 2, y, 4, 1, ab).r(tc - 5, y - 1, 2, 1, hl).r(tc + 4, y - 1, 2, 1, hl);
+  for (const ax of [d.lx, d.rx]) d.recolor(sk, ax - 1, ty, d.aw + 2, 12, (x, y) => ((x + (Math.floor(y / 2) % 2)) % 3 === 0 || y % 2 === 0) ? "#a8401a" : "#e8742a");
+  // Black gloves to the forearm, studded leather bands.
+  for (const [ax, ay] of [[d.lx, d.lhy], [d.rx, d.rhy]] as [number, number][]) {
+    d.recolor(sk, ax - 1, ay - 12, d.aw + 2, 14, () => black);
+    d.r(ax - 1, ay - 13, d.aw + 2, 2, "#2a2a34");
+    for (let i = 0; i < d.aw; i += 2) d.d(ax + i, ay - 13, gold);
+  }
+  // Wide studded belt with a gold skull medallion, fur trim, and a purple loincloth.
+  const by = d.legY - 6;
+  d.asBody(() => {
+    d.r(tx - 1, by - 2, tw + 2, 2, "#e8dcc0").r(tx - 1, by + 5, tw + 2, 2, "#d8ccb0");
+    for (let x = tx - 1; x < tx + tw + 1; x += 2) d.d(x, by - 3, "#e8dcc0").d(x + 1, by + 7, "#c8bca0");
+    d.r(tx - 1, by, tw + 2, 5, "#3a4a2a").r(tx - 1, by, tw + 2, 1, "#6a7a4a");
+    for (let x = tx + 1; x < tx + tw; x += 3) d.d(x, by + 2, "#c8b870");
+    d.r(tc - 3, by - 1, 6, 7, "#c8b870").r(tc - 2, by, 4, 5, "#e8d890").r(tc - 1, by + 1, 1, 1, black).r(tc + 1, by + 1, 1, 1, black).r(tc - 1, by + 3, 3, 1, "#8a7840");
+    d.r(tc - 5, by + 7, 10, 6, "#4a3a9a").r(tc - 5, by + 7, 10, 1, "#6a5ac8").d(tc - 3, by + 9, "#b8b0e8").d(tc + 3, by + 10, "#b8b0e8").d(tc, by + 11, "#b8b0e8");
+  });
+  // Fur cuffs on his tall black boots.
+  const cy = d.legY + Math.floor(d.legH / 2);
+  d.recolor("#1e1a30", d.legX - 4, cy, 44, 3, (x, y) => (x + y) % 3 === 0 ? "#c8bca0" : "#e8dcc0");
+  d.recolor("#1e1a30", d.legX - 4, d.legY, 44, d.legH + 4, (x, y) => (x * 5 + y) % 13 === 0 ? "#3a3a5a" : null);
+  // Long pink braids hanging over his chest.
+  for (const bx of [hx + 1, hx + hw - 4]) d.asBody(() => {
+    for (let y = hy + 10; y < ty + 14; y++) d.r(bx, y, 3, 1, (y >> 1) % 2 ? hair : shade(hair, -0.25)).d(bx + ((y >> 1) % 2 ? 0 : 2), y, shade(hair, 0.3));
+    d.r(bx, ty + 14, 3, 2, "#e8dcc0");
+  });
+  d.recolor(hair, hx - 6, hy - 4, hw + 12, d.hh + 16, (x, y) => (x * 2 + y) % 5 === 0 ? shade(hair, -0.3) : (x + y * 3) % 7 === 0 ? shade(hair, 0.3) : null);
+  // Bandage over his eyes, a stern jaw (clearing the low-res cape collar off his chin).
+  d.recolor(fur, hx, d.ey + 3, hw, d.hh, () => sk);
+  d.eyes("none").mouth("line");
+  d.r(hx, d.ey - 2, hw, 5, "#f2f0ea").r(hx, d.ey + 2, hw, 1, "#c8c4b8");
+  for (let x = hx + 2; x < hx + hw - 1; x += 4) d.d(x, d.ey - 1, "#d8d4c8").d(x + 1, d.ey + 1, "#d8d4c8");
+  d.f(cx - 1, d.ey + 4, 2, 3, shade(sk, -0.22));
+  // Black horned helmet: a dome with a band and two tall curved horns wrapped in white.
+  d.asBody(() => {
+    d.r(hx - 2, hy - 5, hw + 4, 8, black).r(hx, hy - 7, hw, 2, black).r(hx + 2, hy - 6, hw - 6, 2, "#3a3a48");
+    d.r(hx - 3, hy + 2, hw + 6, 2, "#2a2a34");
+  });
+  const horns = new Map<string, string>();
+  // (The canvas ends just above his head, so the horns sweep out sideways before turning up.)
+  for (const s of [-1, 1]) stroke(horns, 48, (t) => [cx + s * (hw / 2 - 2 + 9 * Math.sin(t * 1.6)), hy - 2 - 14 * t * t - 2 * t],
+    (t) => 4 * (1 - t) + 1, (t, j, w) => t > 0.25 && t < 0.6 && Math.floor(t * 20) % 2 ? "#e8e8f0" : j === w - 1 && t < 0.9 ? "#5a5a6a" : black);
+  blob(d, horns);
+  // Crackling blue sparks off Ragnir.
+  d.sparkle(top.x + 12, top.y - 4, "#bfe0ff").sparkle(top.x + 10, top.y + 12, "#bfe0ff");
+}
+
 const PAINTERS: Partial<Record<ChestCharacterId, Painter>> = {
   "prime-garp": garp,
   "prime-rayleigh": rayleigh,
@@ -1097,6 +1230,8 @@ const PAINTERS: Partial<Record<ChestCharacterId, Painter>> = {
   "whitebeard-quake": whitebeard,
   "dragon-full": dragon,
   "mihawk-strongest": mihawk,
+  sengoku,
+  loki,
 };
 
 /**
@@ -1105,7 +1240,7 @@ const PAINTERS: Partial<Record<ChestCharacterId, Painter>> = {
  * a bright core ring, a saturated ring, a soft haze, flickering flame licks rising off
  * the shoulders and head. `frame` animates the flames.
  */
-function shapeAura(p: Pixels, body: boolean[][], accent: string, frame: number, pad = 5) {
+export function shapeAura(p: Pixels, body: boolean[][], accent: string, frame: number, pad = 5, legendary = false) {
   const w = p.width + pad * 2, h = p.height + pad * 2;
   p.cells = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => p.cells[y - pad]?.[x - pad] ?? "."));
   p.width = w; p.height = h;
@@ -1136,6 +1271,28 @@ function shapeAura(p: Pixels, body: boolean[][], accent: string, frame: number, 
     }
     edge = next;
   }
+  if (legendary) {
+    // Legendary glow: a bright core line, a soft ring, a dotted haze and drifting motes, plus a few
+    // twinkling star glints. Still no flames: those stay a Mythic signature.
+    const lCore = p.key(shade(accent, 0.45)), lMid = p.key(`${shade(accent, 0.15)}b0`), lHaze = p.key(`${accent}58`), lMote = p.key(`${shade(accent, 0.3)}80`);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const r = ring[y][x];
+      if (r === 1) p.cells[y][x] = lCore;
+      else if (r === 2) p.cells[y][x] = lMid;
+      else if (r === 3 && (x + y) % 2 === 0) p.cells[y][x] = lHaze;
+      else if (r === 4 && (x * 5 + y * 3 + frame * 2) % 9 === 0) p.cells[y][x] = lMote;
+    }
+    // Star glints: small four-point sparkles in the haze, moving between frames.
+    const star = p.key(shade(accent, 0.75)), arm = p.key(`${shade(accent, 0.45)}c0`);
+    const spots: Px[] = [];
+    for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++)
+      if (ring[y][x] === 3 && ((((x * 73856093) ^ (y * 19349663) ^ ((frame + 3) * 83492791)) >>> 0) % 97) === 0) spots.push([x, y]);
+    for (const [x, y] of spots.filter(([sx, sy], i) => spots.slice(0, i).every(([ox, oy]) => Math.abs(ox - sx) + Math.abs(oy - sy) > 10)).slice(0, 6)) {
+      p.cells[y][x] = star;
+      for (const [dx, dy] of N4) if (outside[y + dy]?.[x + dx] && !isBody(x + dx, y + dy)) p.cells[y + dy][x + dx] = arm;
+    }
+    return pad;
+  }
   const hash = (x: number, y: number) => (((x * 73856093) ^ (y * 19349663) ^ ((frame + 1) * 83492791)) >>> 0);
   const core = p.key(shade(accent, 0.5)), mid = p.key(`${shade(accent, 0.1)}c8`), haze = p.key(`${accent}66`), mist = p.key(`${accent}30`);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -1162,31 +1319,62 @@ function shapeAura(p: Pixels, body: boolean[][], accent: string, frame: number, 
   return pad;
 }
 
-function buildHd(id: ChestCharacterId, pose: Pose, frame: number): RunnerSprite {
-  const { f, look, accent } = buildFigure(id, pose, true);
+type Figure = ReturnType<typeof buildFigure>;
+export interface HdOptions {
+  /** Transparent HD pixels added on each side for gear that reaches past the body. */
+  margin?: number;
+  /** Skip light/shadow shading (silhouettes). */
+  flat?: boolean;
+  /** Paints the glow around the finished sprite; returns the padding it added. */
+  aura: (p: Pixels, body: boolean[][], accent: string, frame: number) => number;
+}
+
+/** Shared high-detail pipeline: double the low-res figure, shade it, run the painter, add the glow. */
+export function renderHd(fig: Pick<Figure, "f" | "look" | "accent">, bodyFig: Pick<Figure, "f">, paint: Painter | undefined, frame: number, pose: Pose, opts: HdOptions): RunnerSprite {
+  const { f, look, accent } = fig;
   // The aura follows the body alone: same figure without floating effects, doubled.
-  const body = upscale(buildFigure(id, pose, true, true).f.p).cells.map((row) => row.map((k) => k !== "."));
+  const body = upscale(bodyFig.f.p).cells.map((row) => row.map((k) => k !== "."));
   // Remember which low-res cells are face, so features stay on skin.
   const faceColors = new Set([f.sk, shade(f.sk, -0.2), shade(f.sk, -0.25)]);
   const mask = f.p.cells.map((row, y) => row.map((k, x) => k !== "." && (faceColors.has(f.p.palette[k]) ||
     (f.p.palette[k] === ink && x > f.hx && x < f.hx + f.hw - 1 && y > f.hy && y < f.hy + f.hh))));
-  const m = MARGIN[id] ?? 0;
+  const m = opts.margin ?? 0;
   const p = upscale(f.p);
   if (m) {
     p.cells = p.cells.map((row) => [...Array<string>(m).fill("."), ...row, ...Array<string>(m).fill(".")]);
     p.width += m * 2;
     for (let y = 0; y < body.length; y++) body[y] = [...Array<boolean>(m).fill(false), ...body[y], ...Array<boolean>(m).fill(false)];
   }
-  if (!FLAT.has(id)) autoShade(p);
+  if (!opts.flat) autoShade(p);
   selOut(p);
   const d = new Detail(p, f, look, accent, pose, mask, body, m);
-  const paint = PAINTERS[id];
   if (paint) paint(d); else d.eyes().mouth();
   const top = trimTop(p);
   body.splice(0, top);
-  const pad = shapeAura(p, body, accent, frame);
+  const before = p.cells.map((row) => row.slice());
+  const pad = opts.aura(p, body, accent, frame);
   const sprite = p.finish(Math.max(0, d.hx - 6 + pad + 1), Math.max(0, d.hy - 6 - top + pad + 1));
-  return { ...sprite, scale: S };
+  // Glow = cells the aura filled that were empty before it ran.
+  const glow = (x: number, y: number) => (before[y - pad]?.[x - pad] ?? ".") === ".";
+  const layers = {
+    body: p.cells.map((row, y) => row.map((c, x) => glow(x, y) ? "." : c).join("")),
+    aura: p.cells.map((row, y) => row.map((c, x) => glow(x, y) ? c : ".").join("")),
+  };
+  return { ...sprite, scale: S, layers };
+}
+
+function buildHd(id: ChestCharacterId, pose: Pose, frame: number): RunnerSprite {
+  return renderHd(buildFigure(id, pose, true), buildFigure(id, pose, true, true), PAINTERS[id], frame, pose,
+    { margin: MARGIN[id], flat: FLAT.has(id), aura: (p, body, accent, fr) => shapeAura(p, body, accent, fr) });
+}
+
+const auraCache = new Map<string, RunnerSprite>();
+/** The standing pose with the glow at a later animation frame (portraits cycle these). */
+export function mythicHdAuraFrame(id: ChestCharacterId, frame: number): RunnerSprite {
+  const key = `${id}:${frame}`;
+  let sprite = auraCache.get(key);
+  if (!sprite) { sprite = buildHd(id, -1, frame); auraCache.set(key, sprite); }
+  return sprite;
 }
 
 const cache = new Map<ChestCharacterId, RunnerSprite[]>();

@@ -98,6 +98,21 @@ export const treasureChestOpenings = pgTable("treasure_chest_openings", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("treasure_chest_openings_account_created_idx").on(t.accountId, t.createdAt)]);
 
+// Chests earned as rewards (e.g. ranked win-streak achievements). Each (account, source, ref)
+// is granted once; the chest waits here until the player opens it.
+export const rewardChests = pgTable("reward_chests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  chestRarity: varchar("chest_rarity", { length: 16 }).notNull(),
+  source: varchar("source", { length: 16 }).notNull(),
+  ref: varchar("ref", { length: 48 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  openedAt: timestamp("opened_at", { withTimezone: true }),
+}, (t) => [
+  uniqueIndex("reward_chests_account_source_ref_idx").on(t.accountId, t.source, t.ref),
+  index("reward_chests_account_opened_idx").on(t.accountId, t.openedAt),
+]);
+
 // One row per coin payout. The primary key guarantees a daily voyage, adventure
 // level, ranked win or achievement is never paid twice — live or via backfill.
 export const coinLedger = pgTable("coin_ledger", {
@@ -107,6 +122,18 @@ export const coinLedger = pgTable("coin_ledger", {
   amount: integer("amount").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.accountId, t.source, t.ref] })]);
+
+// Past daily voyages replayed from the Archive (count toward achievements, never leaderboards).
+export const archiveRuns = pgTable("archive_runs", {
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  dayKey: varchar("day_key", { length: 10 }).notNull(),
+  score: integer("score").notNull(),
+  solved: integer("solved").notNull(),
+  niche: integer("niche").notNull().default(0),
+  mistakes: integer("mistakes"),
+  legs: jsonb("legs").$type<VoyageLeg[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.accountId, t.dayKey] })]);
 
 // Records one-time data migrations (e.g. the historical coin backfill).
 export const coinBackfillMigrations = pgTable("coin_backfill_migrations", {
@@ -144,6 +171,10 @@ export const rankedProfiles = pgTable("ranked_profiles", {
   draws: integer("draws").notNull().default(0),
   winStreak: integer("win_streak").notNull().default(0),
   bestStreak: integer("best_streak").notNull().default(0),
+  /** Consecutive Showdowns won in ranked battles (resets on a lost Showdown). */
+  showdownStreak: integer("showdown_streak").notNull().default(0),
+  /** Season bounty: earned only by winning ranked battles (bots included); never goes down. */
+  bounty: integer("bounty").notNull().default(0),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   queuedAt: timestamp("queued_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -180,3 +211,46 @@ export const rankedMatches = pgTable("ranked_matches", {
   index("ranked_matches_p1_idx").on(t.player1Id, t.status),
   index("ranked_matches_p2_idx").on(t.player2Id, t.status),
 ]);
+
+// End-of-day ranked honors: who finished each Eastern day #1 (Most Wanted) and top 3 on the
+// ranked leaderboard. One row per settled day, so each day is only worked out once.
+export const rankedDailyHonors = pgTable("ranked_daily_honors", {
+  dayKey: varchar("day_key", { length: 10 }).primaryKey(),
+  winners: jsonb("winners").$type<string[]>().notNull(),
+  settledAt: timestamp("settled_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Friends list for friendly battles. One row per direction: (account adds friend).
+export const rankedFriends = pgTable("ranked_friends", {
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  friendId: uuid("friend_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.accountId, t.friendId] }), index("ranked_friends_friend_idx").on(t.friendId)]);
+
+// Who is on the website right now (signed-in account id or guest cookie id), for the online counter.
+export const sitePresence = pgTable("site_presence", {
+  visitorKey: varchar("visitor_key", { length: 64 }).primaryKey(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("site_presence_seen_idx").on(t.lastSeenAt)]);
+
+// Reward codes players type into the Treasure Shop. Created by the game's creator from the Shop.
+export const redeemCodes = pgTable("redeem_codes", {
+  code: varchar("code", { length: 24 }).primaryKey(), // stored upper-case
+  berries: integer("berries").notNull().default(0),
+  chestRarity: varchar("chest_rarity", { length: 16 }),
+  chestCount: integer("chest_count").notNull().default(0),
+  characterId: varchar("character_id", { length: 32 }),
+  maxUses: integer("max_uses"), // null = unlimited
+  uses: integer("uses").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  disabledAt: timestamp("disabled_at", { withTimezone: true }),
+  createdBy: uuid("created_by").references(() => accounts.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// One row per captain per code, so a code can only ever be redeemed once by each captain.
+export const codeRedemptions = pgTable("code_redemptions", {
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 24 }).notNull().references(() => redeemCodes.code, { onDelete: "cascade" }),
+  redeemedAt: timestamp("redeemed_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.accountId, t.code] })]);

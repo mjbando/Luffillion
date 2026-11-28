@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Coins } from "lucide-react";
+import BerryMark from "./BerryMark";
 import CharacterPortrait from "./CharacterPortrait";
 import PixelChest from "./PixelChest";
 import { characterById, type CharacterId } from "@/data/playable-characters";
@@ -46,7 +46,47 @@ const BANNERS: Partial<Record<TreasureRarity, string>> = {
 interface Particle { id: number; dx: number; dy: number; size: number; delay: number; dur: number; color: string; star: boolean }
 interface Orb { id: number; angle: number; dist: number; delay: number; dur: number; size: number }
 interface Confetti { id: number; left: number; delay: number; dur: number; color: string; drift: number; spin: number }
-interface Bolt { id: number; points: string; delay: number; left: number }
+interface Ember { id: number; left: number; delay: number; dur: number; size: number; drift: number; color: string }
+interface Streak { id: number; angle: number; delay: number; len: number; color: string }
+interface Meteor { id: number; top: number; left: number; delay: number; dur: number; color: string }
+interface Bar { id: number; top: number; height: number; delay: number; color: string }
+interface Twinkle { id: number; x: number; y: number; size: number; delay: number }
+
+const RAINBOW = ["#fb7185", "#fbbf24", "#4ade80", "#60a5fa", "#c084fc", "#ffffff"];
+const GOLDS = ["#fbbf24", "#fde68a", "#f59e0b", "#ffffff"];
+
+/** Mythic summoning seal: two counter-rotating rune rings around a hexagram, in a rainbow stroke. */
+function Seal({ className }: { className: string }) {
+  const ticks = Array.from({ length: 36 }, (_, i) => (i * 10 * Math.PI) / 180);
+  const hex = (r: number, off: number) => Array.from({ length: 3 }, (_, i) => {
+    const a = off + (i * 2 * Math.PI) / 3 - Math.PI / 2;
+    return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`;
+  }).join(" ");
+  return (
+    <div className={`tc-seal ${className}`} aria-hidden="true">
+      <svg viewBox="-100 -100 200 200">
+        <defs>
+          <linearGradient id="tc-seal-ink" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#fb7185" /><stop offset=".3" stopColor="#fbbf24" /><stop offset=".55" stopColor="#4ade80" />
+            <stop offset=".8" stopColor="#60a5fa" /><stop offset="1" stopColor="#c084fc" />
+          </linearGradient>
+        </defs>
+        <g className="tc-seal-outer" fill="none" stroke="url(#tc-seal-ink)">
+          <circle r="94" strokeWidth="2.5" />
+          <circle r="86" strokeWidth="1" strokeDasharray="3 5" />
+          {ticks.map((a, i) => <line key={i} x1={Math.cos(a) * 72} y1={Math.sin(a) * 72} x2={Math.cos(a) * (i % 3 ? 80 : 84)} y2={Math.sin(a) * (i % 3 ? 80 : 84)} strokeWidth={i % 3 ? 1.2 : 2.4} />)}
+        </g>
+        <g className="tc-seal-inner" fill="none" stroke="url(#tc-seal-ink)" strokeWidth="2">
+          <circle r="66" />
+          <polygon points={hex(64, 0)} />
+          <polygon points={hex(64, Math.PI)} />
+          <circle r="30" strokeWidth="1.5" />
+          {Array.from({ length: 6 }, (_, i) => { const a = (i * Math.PI) / 3 - Math.PI / 2; return <circle key={i} cx={Math.cos(a) * 64} cy={Math.sin(a) * 64} r="5" fill="#0b0618" />; })}
+        </g>
+      </svg>
+    </div>
+  );
+}
 
 function label(rarity: string) {
   return rarity[0].toUpperCase() + rarity.slice(1);
@@ -66,13 +106,16 @@ function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-export default function ChestOpening({ chest, reward, coins, onAgain, onClose }: {
+export default function ChestOpening({ chest, reward, coins, onAgain, onClose, free = false }: {
   chest: ChestRarity;
   /** Null while the server is still rolling the chest. */
   reward: ChestReward | null;
   coins: number;
-  onAgain: () => void;
+  /** Omit to hide the second button (e.g. the last unopened reward chest). */
+  onAgain?: () => void;
   onClose: () => void;
+  /** Reward chest: no price; the second button reads OPEN NEXT. */
+  free?: boolean;
 }) {
   const [phase, setPhase] = useState<Phase>("intro");
   const [introDone, setIntroDone] = useState(false);
@@ -146,7 +189,7 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose }:
         size: 4 + random() * (3 + rank * 1.5),
         delay: random() * 0.15 + (rank >= 4 && i % 2 ? 0.45 : 0),
         dur: 0.8 + random() * 0.6 + rank * 0.1,
-        color: colors[i % Math.min(colors.length, 3)], star: rank >= 2 && i % 3 === 0,
+        color: rank === 4 ? GOLDS[i % GOLDS.length] : colors[i % Math.min(colors.length, 3)], star: rank >= 2 && i % 3 === 0,
       };
     });
     const orbs: Orb[] = Array.from({ length: 28 }, (_, i) => ({
@@ -157,13 +200,27 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose }:
       color: rank >= 5 ? ["#fb7185", "#fbbf24", "#4ade80", "#60a5fa", "#c084fc", "#ffffff"][i % 6] : [TREASURE_RARITY_COLORS[TREASURE_CHESTS[rank]], "#ffffff", "#fde68a"][i % 3],
       drift: (random() - 0.5) * 120, spin: 360 + random() * 720,
     }));
-    const bolts: Bolt[] = Array.from({ length: rank >= 5 ? 5 : rank >= 4 ? 2 : 0 }, (_, i) => {
-      let x = 20 + random() * 20;
-      const pts = [`${x},0`];
-      for (let y = 12; y <= 100; y += 12) { x += (random() - 0.5) * 22; pts.push(`${x.toFixed(1)},${y}`); }
-      return { id: i, points: pts.join(" "), delay: i * 0.22 + random() * 0.1, left: 5 + (i * 90) / Math.max(1, (rank >= 5 ? 5 : 2) - 1) - 25 + random() * 10 };
-    });
-    return { particles, orbs, confetti, bolts };
+    // Legendary+: embers drifting up through the whole scene (gold, or rainbow for Mythic).
+    const palette = rank >= 5 ? RAINBOW : GOLDS;
+    const embers: Ember[] = Array.from({ length: rank >= 5 ? 36 : rank === 4 ? 18 : 0 }, (_, i) => ({
+      id: i, left: random() * 100, delay: random() * 3, dur: 2.4 + random() * 2.6, size: 2 + Math.round(random() * (rank >= 5 ? 4 : 3)),
+      drift: (random() - 0.5) * 140, color: palette[i % palette.length],
+    }));
+    // Mythic: warp streaks bursting outward, meteors over the reveal and glitch bars.
+    const streaks: Streak[] = Array.from({ length: rank >= 5 ? 36 : 0 }, (_, i) => ({
+      id: i, angle: (i / 36) * 360 + random() * 6, delay: random() * 0.9, len: 60 + random() * 120, color: RAINBOW[i % 5],
+    }));
+    const meteors: Meteor[] = Array.from({ length: rank >= 5 ? 7 : 0 }, (_, i) => ({
+      id: i, top: -10 + random() * 55, left: -20 + random() * 70, delay: i * 0.55 + random() * 0.4, dur: 1.1 + random() * 0.7, color: RAINBOW[i % 5],
+    }));
+    const bars: Bar[] = Array.from({ length: rank >= 5 ? 8 : 0 }, (_, i) => ({
+      id: i, top: random() * 92, height: 1 + random() * 5, delay: random() * 0.6, color: RAINBOW[i % 5],
+    }));
+    // Legendary: still sparkles that twinkle in place around the reveal card.
+    const twinkles: Twinkle[] = rank === 4 ? [[-150, -70], [148, -40], [-132, 92], [140, 110], [-60, -150], [72, 158]].map(([x, y], i) => ({
+      id: i, x, y, size: 14 + Math.round(random() * 8), delay: i * 0.37 + random() * 0.2,
+    })) : [];
+    return { particles, orbs, confetti, embers, streaks, meteors, bars, twinkles };
   }, [reward, rank, chest]);
 
   // Landed but the server hasn't answered yet.
@@ -194,16 +251,36 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose }:
     >
       <div className="tc-backdrop" />
       <div className="tc-stars" aria-hidden="true" />
+      {/* Mythic: the lights go out and reality starts to tear before the lid blows. */}
+      {rank >= 5 && (phase === "crack" || phase === "burst") && <div className="tc-blackout" aria-hidden="true" />}
+      {rank >= 5 && phase === "crack" && <div className="tc-vortex" aria-hidden="true" />}
+      {rank >= 5 && (phase === "crack" || phase === "burst") && (
+        <div className="tc-glitch" aria-hidden="true">
+          {fx.bars.map((b) => <span key={b.id} style={{ top: `${b.top}%`, height: `${b.height}%`, animationDelay: `${b.delay}s`, "--c": b.color } as CSSProperties} />)}
+        </div>
+      )}
+      {rank >= 4 && (phase === "crack" || opened) && fx.embers.length > 0 && (
+        <div className="tc-embers" aria-hidden="true">
+          {fx.embers.map((e) => <span key={e.id} style={{ left: `${e.left}%`, width: e.size, height: e.size, background: e.color, color: e.color, animationDelay: `${e.delay}s`, animationDuration: `${e.dur}s`, "--drift": `${e.drift}px` } as CSSProperties} />)}
+        </div>
+      )}
+      {/* Legendary: a royal treasure vault — warm gold light floods the room from the chest. */}
+      {rank === 4 && (phase === "crack" || opened) && <div className={`tc-royal-glow tc-royal-${phase}`} aria-hidden="true" />}
+      {rank >= 5 && (phase === "burst" || phase === "rise") && (
+        <div className="tc-warp" aria-hidden="true">
+          {fx.streaks.map((w) => <span key={w.id} style={{ "--a": `${w.angle}deg`, width: w.len, animationDelay: `${w.delay}s`, "--c": w.color } as CSSProperties} />)}
+        </div>
+      )}
+      {rank >= 5 && phase === "reveal" && (
+        <div className="tc-meteors" aria-hidden="true">
+          {fx.meteors.map((m) => <span key={m.id} style={{ top: `${m.top}%`, left: `${m.left}%`, animationDelay: `${m.delay}s`, animationDuration: `${m.dur}s`, "--c": m.color } as CSSProperties} />)}
+        </div>
+      )}
       {opened && rank >= 2 && <div className="tc-rays" aria-hidden="true" />}
       {opened && rank >= 5 && <div className="tc-rays tc-rays-reverse" aria-hidden="true" />}
       {phase === "crack" && <div className="tc-vignette" aria-hidden="true" />}
       {phase === "burst" && rank >= 2 && <div className="tc-flash" aria-hidden="true" />}
-      {(phase === "rise" || phase === "burst") && fx.bolts.map((b) => (
-        <svg key={b.id} className="tc-bolt" viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true"
-          style={{ left: `${b.left}%`, animationDelay: `${b.delay}s` }}>
-          <polyline points={b.points} />
-        </svg>
-      ))}
+      {phase === "burst" && rank >= 5 && <div className="tc-whiteout" aria-hidden="true" />}
       {phase === "reveal" && fx.confetti.length > 0 && (
         <div className="tc-confetti" aria-hidden="true">
           {fx.confetti.map((c) => (
@@ -216,6 +293,7 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose }:
         <p className="tc-title">{label(chest)} Chest</p>
 
         <div className="tc-chest-zone">
+          {rank >= 5 && (phase === "crack" || phase === "burst" || phase === "rise") && <Seal className="tc-seal-floor" />}
           {opened && phase !== "reveal" && <div className="tc-beam" aria-hidden="true" />}
 
           {orbCount > 0 && (
@@ -235,6 +313,8 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose }:
           {phase === "burst" && (
             <>
               <div className="tc-ring" aria-hidden="true" />
+              {rank >= 5 && <div className="tc-nova" aria-hidden="true" />}
+              {rank >= 5 && <div className="tc-nova tc-nova-late" aria-hidden="true" />}
               {rank >= 3 && <div className="tc-ring tc-ring-late" aria-hidden="true" />}
               {rank >= 5 && <div className="tc-ring tc-ring-later" aria-hidden="true" />}
               <div className="tc-particles" aria-hidden="true">
@@ -267,14 +347,18 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose }:
 
           {phase === "reveal" && reward && character && (
             <div className="tc-card" role="status" aria-live="polite">
-              {rank >= 4 && <div className="tc-card-halo" aria-hidden="true" />}
+              {fx.twinkles.length > 0 && (
+                <div className="tc-twinkles" aria-hidden="true">
+                  {fx.twinkles.map((tw) => <span key={tw.id} style={{ left: tw.x, top: tw.y, width: tw.size, height: tw.size, animationDelay: `${tw.delay}s` } as CSSProperties} />)}
+                </div>
+              )}
               <div className="tc-portrait"><CharacterPortrait characterId={reward.characterId} size={140} /></div>
               <p className="tc-rarity">{rank >= 5 ? "✦ Mythic ✦" : label(reward.rewardRarity)}</p>
               <p className="tc-name">{reward.characterName}</p>
               <p className="tc-epithet">{character.epithet}</p>
               <p className={reward.duplicateCoins ? "tc-dupe" : "tc-new"}>
                 {reward.duplicateCoins
-                  ? <>Already in your crew · <Coins size={14} aria-hidden="true" /> +{reward.duplicateCoins} refunded</>
+                  ? <>Already in your crew · <BerryMark size={14} /> +{reward.duplicateCoins} {free ? "berries" : "berries refunded"}</>
                   : "NEW RECRUIT · now playable"}
               </p>
             </div>
@@ -282,7 +366,11 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose }:
         </div>
 
         {phase === "burst" && reward && BANNERS[reward.rewardRarity] && (
-          <p className="tc-banner">{BANNERS[reward.rewardRarity]}</p>
+          <p className="tc-banner">
+            {rank >= 5
+              ? [...BANNERS[reward.rewardRarity]!].map((ch, i) => <span key={i} className="tc-letter" style={{ animationDelay: `${i * 0.08}s, ${i * 0.08}s`, "--i": i } as CSSProperties}>{ch}</span>)
+              : BANNERS[reward.rewardRarity]}
+          </p>
         )}
 
         {(climbing || phase === "burst") && (
@@ -308,9 +396,13 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose }:
             <button type="button" className="ts-btn ts-btn-muted" ref={closeRef} onClick={() => { playClick(); onClose(); }}>
               COLLECT
             </button>
-            <button type="button" className="ts-btn ts-btn-gold" disabled={!canAfford} onClick={onAgain}>
-              {canAfford ? <>OPEN ANOTHER · <Coins size={14} aria-hidden="true" /> {CHEST_PRICES[chest]}</> : `NEED ${CHEST_PRICES[chest] - coins} MORE`}
-            </button>
+            {onAgain && (free ? (
+              <button type="button" className="ts-btn ts-btn-gold" onClick={onAgain}>OPEN NEXT CHEST ▸</button>
+            ) : (
+              <button type="button" className="ts-btn ts-btn-gold" disabled={!canAfford} onClick={onAgain}>
+                {canAfford ? <>OPEN ANOTHER · <BerryMark size={14} /> {CHEST_PRICES[chest]}</> : `NEED ${CHEST_PRICES[chest] - coins} MORE BERRIES`}
+              </button>
+            ))}
           </div>
         )}
       </div>

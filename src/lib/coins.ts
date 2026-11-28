@@ -1,24 +1,14 @@
-import { characterReward } from "@/data/playable-characters";
-
-// Shared coin economy rules. `scripts/migrate-treasure-shop.sql` mirrors these
-// values for the one-time historical backfill — keep the two in sync.
-export const COINS_PER_RANKED_WIN = 10;
+// Berry economy rules. Berries are the chest currency; they are stored in the
+// legacy `coins` column / `coin_ledger` table. Every captain starts with 0.
+export const COINS_PER_RANKED_WIN = 5;
 export const COINS_PER_ADVENTURE_LEVEL = 10;
 export const COINS_PER_DAILY_VOYAGE = 10;
 
-export const ACHIEVEMENT_GRADE_COINS = {
-  Crew: 25,
-  Elite: 50,
-  Legendary: 100,
-  Mythic: 250,
-} as const;
+/**
+ * Each source + reference pair can be paid out at most once per captain.
+ * ("achievement" stays valid for ledger rows written before achievements switched to bounty.)
+ */
+export type CoinSource = "daily" | "adventure" | "ranked" | "achievement" | "milestone" | "ranked-badge" | "voyage-badge" | "code";
 
-/** Each source + reference pair can be paid out at most once per captain. */
-export type CoinSource = "daily" | "adventure" | "ranked" | "achievement";
-
-export function coinsForAchievement(achievementId: string): number {
-  const grade = characterReward(achievementId)?.grade;
-  return grade && grade in ACHIEVEMENT_GRADE_COINS
-    ? ACHIEVEMENT_GRADE_COINS[grade as keyof typeof ACHIEVEMENT_GRADE_COINS]
-    : 0;
-}
+/** Display helper for the chest currency: berriesLabel(120) = "120 berries". */
+export const berriesLabel = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "berry" : "berries"}`;

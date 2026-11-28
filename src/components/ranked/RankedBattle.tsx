@@ -1,13 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Flag, Heart, Swords, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { Flag, Swords, Volume2, VolumeX } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
 import RankedUsername from "./RankedUsername";
+import StreakFlame from "./StreakFlame";
+import PixelChest from "../PixelChest";
+import { RANKED_ACHIEVEMENTS, RANKED_BERRY_ACHIEVEMENTS } from "@/lib/ranked-achievements";
+import BerryMark from "../BerryMark";
+import { TREASURE_RARITY_COLORS } from "@/lib/treasure";
 import { TIER_CONFIG, type Tier } from "@/data/tiers";
-import { RANKED_SECONDS, RANKED_STARTING_LIVES, RANKED_TIER_BONUS_SECONDS, rankTierFor } from "@/lib/ranked";
-import type { RankedLobbyResponse, RankedMatchView, RankedPlayerCard } from "@/lib/ranked-types";
-import { playAchievement, playClick, playPull, playSetSail, playSuggest, playTick, playTimeout, playWrong } from "@/lib/sound";
+import {
+  BOUNTY_FLAWLESS_BONUS, BOUNTY_PER_WIN, BOUNTY_UPSET_ONE, BOUNTY_UPSET_TWO,
+  RANKED_MAX_ROUNDS, RANKED_SECONDS, RANKED_SHOWDOWN_STREAK, RANKED_STARTING_LIVES, RANKED_TIER_BONUS_SECONDS, rankTierFor, titleClass,
+} from "@/lib/ranked";
+import type { RankedLobbyResponse, RankedMatchView, RankedPlayerCard, RankedRoundPick } from "@/lib/ranked-types";
+import {
+  duckBattleMusic, playBeam, playClash, playClick, playDefeat, playFight, playHit, playKO, playLunge, playPull, playRoundCall,
+  playShowdown, playSuggest, playTick, playVersus, playVictory, playWrong, setBattleMusicIntensity, startBattleMusic,
+} from "@/lib/sound";
 
 const RANKED_TIER_COLORS: Record<Tier, string> = {
   common: "#cbd5e1",
@@ -16,60 +27,107 @@ const RANKED_TIER_COLORS: Record<Tier, string> = {
   epic: "#e879f9",
   luffillion: "#fbbf24",
 };
+const TIER_SHOUT: Record<Tier, string> = {
+  common: "COMMON",
+  uncommon: "UNCOMMON",
+  rare: "RARE!",
+  epic: "EPIC!!",
+  luffillion: "LUFFILLION!!!",
+};
 
-function FighterCard({
-  player,
-  label,
-  locked,
-  align = "left",
-}: {
-  player: RankedPlayerCard;
-  label: string;
-  locked?: boolean;
-  align?: "left" | "right";
-}) {
+type Pose = "enter" | "idle" | "charged" | "attack" | "hit" | "clash" | "ko" | "winner";
+
+/** Fighting-game life bar: one segment per life, the newest loss shatters. */
+function HudSide({ player, side, breakingKey }: { player: RankedPlayerCard; side: "left" | "right"; breakingKey: string | null }) {
   const tier = rankTierFor(player.rankPoints);
   return (
-    <div
-      className={`rk-fighter px-scan ${align === "right" ? "is-right" : ""}`}
-      style={{ borderTopColor: tier.color }}
-    >
-      <div className={`flex items-center gap-3 ${align === "right" ? "flex-row-reverse text-right" : ""}`}>
-        <div className="rk-portrait-box flex flex-col items-center gap-0.5">
-          <div className="flex items-center gap-0.5" aria-label={`${player.lives} of ${RANKED_STARTING_LIVES} lives`}>
-            {Array.from({ length: RANKED_STARTING_LIVES }, (_, i) => (
-              <Heart
-                key={i}
-                size={13}
-                className={i < player.lives ? "fill-rose-500 text-rose-400" : "fill-slate-800 text-slate-700"}
-              />
-            ))}
-            <span className="ml-1 text-[10px] text-slate-400">
-              {player.lives}/{RANKED_STARTING_LIVES}
-            </span>
-          </div>
-          <CharacterPortrait characterId={player.characterId} size={60} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="rk-eyebrow">
-            {label} {locked ? "· LOCKED IN ✓" : ""}
-          </p>
-          <h2 className="truncate font-pixel-display text-xl text-white"><RankedUsername username={player.username} /></h2>
-          <p className="truncate text-sm text-amber-200">{player.title}</p>
-          <div className={`mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm ${align === "right" ? "justify-end" : ""}`}>
-            <span style={{ color: tier.color }}>
-              RANK {tier.name} ({player.rankPoints} RP)
-            </span>
-            <span className="text-slate-300">BOUNTY {player.bounty.toLocaleString()} berries</span>
-          </div>
-          <div className={`mt-1 flex flex-wrap gap-x-3 text-sm text-slate-400 ${align === "right" ? "justify-end" : ""}`}>
-            <span>W {player.wins}</span>
-            <span>L {player.losses}</span>
-            <span>D {player.draws}</span>
-            <span>STREAK {player.winStreak}</span>
-          </div>
-        </div>
+    <div className={`rk-hud-side is-${side}`}>
+      <div className="rk-hud-name">
+        <span className="rk-hud-tag">{side === "left" ? "1P" : "2P"}</span>
+        <span className="truncate"><RankedUsername username={player.username} /></span>
       </div>
+      <div className="rk-lifebar" role="img" aria-label={`${player.username}: ${player.lives} of ${RANKED_STARTING_LIVES} lives`}>
+        {Array.from({ length: RANKED_STARTING_LIVES }, (_, i) => {
+          const alive = i < player.lives;
+          const breaking = breakingKey && i === player.lives;
+          return <span key={breaking ? `${i}:${breakingKey}` : i} className={`rk-life ${alive ? "is-alive" : ""} ${breaking ? "is-breaking" : ""}`} />;
+        })}
+      </div>
+      <div className="rk-hud-meta">
+        <span style={{ color: tier.color }}>{tier.name} · {player.rankPoints} RP</span>
+        {player.winStreak > 1 && <StreakFlame streak={player.winStreak} size={26} />}
+      </div>
+    </div>
+  );
+}
+
+function Fighter({
+  player, side, pose, poseKey, aura, bubble, shout, damage, burning,
+}: {
+  player: RankedPlayerCard;
+  side: "left" | "right";
+  pose: Pose;
+  poseKey: string;
+  aura?: string;
+  bubble?: "thinking" | "locked" | null;
+  shout?: { text: string; color: string; key: string } | null;
+  damage?: string | null;
+  burning?: boolean;
+}) {
+  return (
+    <div className={`rk-fighter-slot is-${side}`} style={{ "--aura": aura ?? "#e2e8f0" } as CSSProperties}>
+      {bubble && (
+        <div className={`rk-bubble is-${bubble}`} aria-hidden="true">
+          {bubble === "locked" ? "!" : <><i /><i /><i /></>}
+        </div>
+      )}
+      {shout && <div key={shout.key} className="rk-shout" style={{ color: shout.color }}>{shout.text}</div>}
+      {damage && <div key={damage} className="rk-damage" aria-hidden="true">-1 ♥</div>}
+      <div className="rk-flip">
+        <div key={poseKey} className={`rk-body pose-${pose}`}>
+          {(pose === "charged" || burning) && <span className={`rk-aura ${burning ? "is-burning" : ""}`} aria-hidden="true" />}
+          <CharacterPortrait characterId={player.characterId} size={150} />
+        </div>
+        <div className="rk-shadow" />
+      </div>
+      {pose === "hit" && <div key={`spark:${poseKey}`} className="rk-impact" aria-hidden="true" />}
+    </div>
+  );
+}
+
+function PullCard({ who, pick, side, won }: { who: ReactNode; pick: RankedRoundPick | null; side: "left" | "right"; won: boolean | null }) {
+  const color = pick ? RANKED_TIER_COLORS[pick.tier] : "#fb7185";
+  return (
+    <div className={`rk-pull is-${side} ${won ? "is-winner" : won === false ? "is-loser" : ""}`} style={{ "--pull": color } as CSSProperties}>
+      <p className="rk-pull-who">{who}</p>
+      {pick ? (
+        <>
+          <p className="rk-pull-answer">{pick.answer}</p>
+          <p className="rk-pull-tier">{TIER_SHOUT[pick.tier]} · +{RANKED_TIER_BONUS_SECONDS[pick.tier]}s next round</p>
+        </>
+      ) : (
+        <p className="rk-pull-answer text-rose-300">No answer</p>
+      )}
+    </div>
+  );
+}
+
+/** Seconds from the round opening to a correct answer, e.g. "3.4". */
+function answerSeconds(pick: RankedRoundPick, startedAt: number) {
+  return (Math.max(0, pick.answeredAt - startedAt) / 1000).toFixed(1);
+}
+
+/** Fills one flame per round where both players answer; full = Showdown. */
+function ShowdownMeter({ filled, live, suddenDeath, overtime }: { filled: number; live: boolean; suddenDeath: boolean; overtime: boolean }) {
+  return (
+    <div className={`rk-meter ${live ? "is-live" : ""} ${filled >= RANKED_SHOWDOWN_STREAK - 1 && !live ? "is-close" : ""}`}
+      aria-label={live ? "Showdown round" : `Showdown meter ${filled} of ${RANKED_SHOWDOWN_STREAK}`}>
+      <span className="rk-meter-label">{live ? (overtime ? "⚡ OVERTIME ⚡" : suddenDeath ? "⚡ SUDDEN DEATH ⚡" : "⚡ SHOWDOWN ⚡") : "SHOWDOWN"}</span>
+      <span className="rk-meter-cells">
+        {Array.from({ length: RANKED_SHOWDOWN_STREAK }, (_, i) => (
+          <i key={i} className={live || i < filled ? "is-on" : ""} />
+        ))}
+      </span>
     </div>
   );
 }
@@ -101,13 +159,17 @@ export default function RankedBattle({
 }) {
   const [guess, setGuess] = useState("");
   const [now, setNow] = useState(0);
-  const [fx, setFx] = useState<{ id: number; tier: Tier } | null>(null);
+  const [fx, setFx] = useState<{ id: number; tier: Tier; round: number } | null>(null);
   const [clock, setClock] = useState({ server: serverNow, perf: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
   const lastRoundRef = useRef(-1);
   const lastTickRef = useRef("");
   const lastRevealRef = useRef(-1);
   const finishedSoundRef = useRef("");
+  const showdownSoundRef = useRef(-1);
+  const roundNumRef = useRef(0);
+  const introSoundRef = useRef(new Set<string>());
+  const roundCallRef = useRef("");
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -140,17 +202,33 @@ export default function RankedBattle({
   const roundDurationMs = (RANKED_SECONDS + (round?.bonusSeconds ?? 0)) * 1000;
   const remainingSec = Math.ceil(remainingMs / 1000);
   const prepSec = round && phase !== "answering" ? Math.max(1, Math.ceil((round.startsAt - currentServerMs) / 1000)) : 0;
+  const danger = phase === "answering" && !round?.yourPick && remainingSec <= 3;
 
-  // Focus input & play sound when a new round transitions into answering
+  // New round goes live: focus the input.
   useEffect(() => {
     if (!round || phase !== "answering") return;
     if (lastRoundRef.current !== round.roundNumber) {
       lastRoundRef.current = round.roundNumber;
       setGuess("");
-      playSetSail();
       inputRef.current?.focus();
     }
   }, [round, phase]);
+
+  // Intro stingers, in time with the splash: "VS" slam, "ROUND 1" bell, "FIGHT!" boom.
+  const introCue = phase === "intro" ? (prepSec >= 3 ? "vs" : prepSec === 2 ? "round" : "fight") : null;
+  useEffect(() => {
+    if (!introCue) return;
+    const key = `${match.id}:${introCue}`;
+    if (introSoundRef.current.has(key)) return;
+    introSoundRef.current.add(key);
+    if (introCue === "vs") playVersus();
+    else if (introCue === "round") playRoundCall(true);
+    else playFight();
+  }, [introCue, match.id]);
+
+  useEffect(() => {
+    roundNumRef.current = round?.roundNumber ?? 0;
+  }, [round?.roundNumber]);
 
   // Countdown tick in the final 4 seconds
   useEffect(() => {
@@ -161,33 +239,83 @@ export default function RankedBattle({
     playTick(remainingSec <= 2);
   }, [round, phase, remainingSec]);
 
-  // Show the earned time bonus instead of the standard rarity banner.
+  // Correct answer: tier sound + floating bonus over your fighter.
   useEffect(() => {
     if (feedback?.kind === "correct" && feedback.pick) {
       const tier = feedback.pick.tier;
+      const roundNumber = roundNumRef.current;
       playPull(tier);
-      const frame = requestAnimationFrame(() => setFx({ id: Date.now(), tier }));
+      const frame = requestAnimationFrame(() => setFx({ id: Date.now(), tier, round: roundNumber }));
       return () => cancelAnimationFrame(frame);
     } else if (feedback?.kind === "wrong") {
       playWrong();
     }
   }, [feedback]);
 
-  // Sound on round reveal
+  // Reveal: the punch lands a beat after the lunge starts.
   useEffect(() => {
-    if (!match.lastReveal) return;
-    if (lastRevealRef.current === match.lastReveal.roundNumber) return;
-    lastRevealRef.current = match.lastReveal.roundNumber;
-    if (match.lastReveal.loser === "you") playTimeout();
-  }, [match.lastReveal]);
+    const reveal = match.lastReveal;
+    if (!reveal || lastRevealRef.current === reveal.roundNumber) return;
+    lastRevealRef.current = reveal.roundNumber;
+    const youDown = (reveal.loser === "you" || reveal.loser === "both") && match.you.lives === 0;
+    const oppDown = (reveal.loser === "opponent" || reveal.loser === "both") && match.opponent.lives === 0;
+    const beam = reveal.showdown && (reveal.loser === "you" || reveal.loser === "opponent");
+    if (beam) { playBeam(); duckBattleMusic(1.2); }
+    else playLunge();
+    const id = setTimeout(() => {
+      if (!reveal.loser) playClash();
+      else if (youDown || oppDown) { duckBattleMusic(3); playKO(); }
+      else if (!beam) playHit(reveal.loser !== "you");
+    }, beam ? 380 : 320);
+    return () => clearTimeout(id);
+  }, [match.lastReveal, match.you.lives, match.opponent.lives]);
 
-  // Victory sound
+  // Showdown announcement: thunder and war drums before the round opens.
+  const announcingShowdown = Boolean(round?.showdown) && phase === "reveal" && prepSec <= 2;
   useEffect(() => {
-    if (match.status !== "finished" || !match.result) return;
-    if (finishedSoundRef.current === match.id) return;
+    if (!announcingShowdown || !round || showdownSoundRef.current === round.roundNumber) return;
+    showdownSoundRef.current = round.roundNumber;
+    duckBattleMusic(1.6);
+    playShowdown();
+  }, [announcingShowdown, round]);
+
+  // "ROUND N" callout before every later round (Showdowns get their own announcement instead).
+  const roundCallout = phase === "reveal" && Boolean(match.lastReveal) && !announcingShowdown && prepSec <= 1 && round ? round.roundNumber : 0;
+  useEffect(() => {
+    if (!roundCallout) return;
+    const key = `${match.id}:${roundCallout}`;
+    if (roundCallRef.current === key) return;
+    roundCallRef.current = key;
+    playRoundCall(false);
+  }, [roundCallout, match.id]);
+
+  // Fight music: starts when round 1 goes live and plays until the match ends (restarts after unmuting).
+  const fighting = match.status === "active" && Boolean(round) && phase !== "intro";
+  useEffect(() => {
+    if (!fighting || muted) return;
+    return startBattleMusic();
+  }, [fighting, muted]);
+  // Showdown rounds kick the theme into a higher gear.
+  const showdownMusic = fighting && Boolean(round?.showdown);
+  useEffect(() => {
+    setBattleMusicIntensity(showdownMusic ? 1 : 0);
+  }, [showdownMusic]);
+
+  // Victory fanfare (or defeat toll) after the dust settles. The timer lives in a ref so the
+  // lobby's polling (a fresh match.result every second) can't cancel it before it plays;
+  // it's only cancelled if you leave the battle screen.
+  const outcomeSoundTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (outcomeSoundTimer.current) clearTimeout(outcomeSoundTimer.current); }, []);
+  const finishedOutcome = match.status === "finished" ? match.result?.outcome : undefined;
+  useEffect(() => {
+    if (!finishedOutcome || finishedSoundRef.current === match.id) return;
     finishedSoundRef.current = match.id;
-    if (match.result.outcome === "win") playAchievement();
-  }, [match.status, match.id, match.result]);
+    if (finishedOutcome !== "win" && finishedOutcome !== "loss") return;
+    outcomeSoundTimer.current = setTimeout(() => {
+      outcomeSoundTimer.current = null;
+      if (finishedOutcome === "win") playVictory(); else playDefeat();
+    }, 900);
+  }, [finishedOutcome, match.id]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -197,19 +325,78 @@ export default function RankedBattle({
     setGuess("");
   }
 
-  return (
-    <main className="ranked-shell">
-      {fx && (
-        <div
-          key={fx.id}
-          className="rk-tier-bonus-effect"
-          role="status"
-          style={{ color: RANKED_TIER_COLORS[fx.tier], borderColor: RANKED_TIER_COLORS[fx.tier] }}
-        >
-          +{RANKED_TIER_BONUS_SECONDS[fx.tier]} Second{RANKED_TIER_BONUS_SECONDS[fx.tier] === 1 ? "" : "s"}
-        </div>
-      )}
+  // ---------- Stage choreography ----------
+  const reveal = match.lastReveal;
+  const showReveal = (phase === "reveal" || phase === "finished") && reveal;
+  const revealKey = showReveal ? `r${reveal.roundNumber}` : null;
+  const loser = showReveal ? reveal.loser : undefined;
+  const result = match.status === "finished" ? match.result : null;
+  const finalBlow = result?.reason === "knockout";
+  const youHurt = loser === "you" || loser === "both";
+  const oppHurt = loser === "opponent" || loser === "both";
+  const revealIsShowdown = Boolean(showReveal && reveal.showdown);
+  const showdownTie = revealIsShowdown && loser === null;
+  const showdownLive = Boolean(round?.showdown) && (phase === "answering" || announcingShowdown);
+  const overtime = Boolean(round && round.roundNumber > RANKED_MAX_ROUNDS);
+  const stormy = showdownLive || (phase === "reveal" && revealIsShowdown) || (phase === "finished" && revealIsShowdown);
+  const beamFrom = revealIsShowdown && loser === "opponent" ? "left" : revealIsShowdown && loser === "you" ? "right" : null;
+  const beamPick = beamFrom === "left" ? reveal?.yourPick : beamFrom === "right" ? reveal?.opponentPick : null;
 
+  function poseFor(who: "you" | "opponent"): Pose {
+    const other = who === "you" ? "opponent" : "you";
+    if (result) {
+      if (result.outcome === "draw") return "idle";
+      const won = (result.outcome === "win") === (who === "you");
+      if (won) return "winner";
+      return result.reason === "forfeit" ? "idle" : "ko";
+    }
+    if (phase === "intro") return "enter";
+    if (announcingShowdown) return "idle";
+    if (phase === "reveal" && showReveal) {
+      if (loser === who || loser === "both") return "hit";
+      if (loser === other) return "attack";
+      return "clash";
+    }
+    if (phase === "answering") {
+      const locked = who === "you" ? Boolean(round?.yourPick) : Boolean(round?.opponentLocked);
+      return locked ? "charged" : "idle";
+    }
+    return "idle";
+  }
+  const youPose = poseFor("you");
+  const oppPose = poseFor("opponent");
+  const yourTierColor = round?.yourPick ? RANKED_TIER_COLORS[round.yourPick.tier] : undefined;
+
+  let callout: { text: string; kind: string } | null = null;
+  if (result) {
+    callout = result.reason === "knockout"
+      ? { text: "K.O.!", kind: "ko" }
+      : result.reason === "forfeit"
+        ? { text: "FORFEIT", kind: "time" }
+        : { text: "TIME!", kind: "time" };
+  } else if (phase === "intro") {
+    callout = prepSec >= 3 ? null : prepSec === 2 ? { text: "ROUND 1", kind: "round" } : { text: "FIGHT!", kind: "fight" };
+  } else if (phase === "reveal" && showReveal && round) {
+    if (announcingShowdown) callout = null;
+    else if (prepSec <= 1) callout = { text: `ROUND ${round.roundNumber}`, kind: "round" };
+    else if (loser === "both") callout = { text: "DOUBLE HIT!", kind: "ouch" };
+    else if (revealIsShowdown) {
+      const initiative = reveal?.decidedBy === "speed";
+      callout = loser === "opponent"
+        ? { text: initiative ? "FIRST STRIKE!" : "SHOWDOWN WON!", kind: "hit" }
+        : loser === "you"
+          ? { text: initiative ? "TOO SLOW!" : "SHOWDOWN LOST!", kind: "ouch" }
+          : { text: "STANDOFF!", kind: "clash" };
+    } else {
+      callout = loser === "opponent" ? { text: "DIRECT HIT!", kind: "hit" } : loser === "you" ? { text: "OUCH!", kind: "ouch" } : { text: "CLASH!", kind: "clash" };
+    }
+  }
+
+  const timerText = phase === "answering" ? String(remainingSec) : phase === "finished" ? "END" : String(prepSec);
+  const finishedTitle = result ? (result.outcome === "win" ? "VICTORY!" : result.outcome === "loss" ? "DEFEAT" : "DRAW!") : "";
+
+  return (
+    <main className={`ranked-shell rk-battle ${match.mode === "friendly" ? "is-friendly" : ""}`}>
       <header className="rk-topbar">
         <div className="flex items-center gap-3">
           {match.status === "active" ? (
@@ -225,25 +412,90 @@ export default function RankedBattle({
         <div className="rk-brand">
           <Swords size={20} />
           <span>
-            {match.mode === "friendly" ? "FRIENDLY BATTLE" : "RANKED DUEL"} <small>{round ? `ROUND ${round.roundNumber}` : "FINISHED"}</small>
+            {match.mode === "friendly" ? "FRIENDLY BATTLE" : match.mode === "bot" ? "BOT BATTLE" : "RANKED DUEL"} <small>{round ? `ROUND ${round.roundNumber}` : "FINISHED"}</small>
           </span>
         </div>
-        <button
-          type="button"
-          onClick={onMute}
-          aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
-          className="rk-icon-btn"
-        >
+        <button type="button" onClick={onMute} aria-label={muted ? "Unmute sound effects" : "Mute sound effects"} className="rk-icon-btn">
           {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
         </button>
       </header>
 
       <div className="rk-battle-page">
-        {/* Player vs Opponent Stat Cards */}
-        <section className="rk-vs-row" aria-label="Battle combatants">
-          <FighterCard player={match.you} label="YOU" locked={Boolean(round?.yourPick)} />
-          <div className="rk-vs-badge">VS</div>
-          <FighterCard player={match.opponent} label="OPPONENT" locked={round?.opponentLocked} align="right" />
+        {/* ---------- HUD ---------- */}
+        <section className="rk-hud" aria-label="Battle status">
+          <HudSide player={match.you} side="left" breakingKey={youHurt ? revealKey : null} />
+          <div className={`rk-medallion ${danger ? "is-danger" : ""} ${phase === "answering" ? "is-live" : ""} ${showdownLive ? "is-showdown" : ""}`} aria-live="off">
+            <small>{showdownLive ? (overtime ? "OVERTIME" : "SHOWDOWN") : round ? `RND ${round.roundNumber}` : "MATCH"}</small>
+            <strong>{timerText}</strong>
+          </div>
+          <HudSide player={match.opponent} side="right" breakingKey={oppHurt ? revealKey : null} />
+        </section>
+        <div className="rk-track" aria-label="Round results">
+          {Array.from({ length: Math.max(match.history.length + (round ? 1 : 0), 1) }, (_, i) => {
+            const h = match.history.find((x) => x.roundNumber === i + 1);
+            const cls = h
+              ? h.loser === "opponent" ? "is-won" : h.loser === "you" ? "is-lost" : h.loser === "both" ? "is-double" : "is-tie"
+              : round?.roundNumber === i + 1 ? "is-current" : "";
+            const sd = h ? h.showdown : round?.roundNumber === i + 1 && round.showdown;
+            return <span key={i} className={`rk-pip ${cls} ${sd ? "is-sd" : ""} ${i >= RANKED_MAX_ROUNDS ? "is-ot" : ""}`} title={h ? `Round ${i + 1}${h.showdown ? " · Showdown" : ""}` : undefined} />;
+          })}
+        </div>
+        {match.status === "active" && (
+          <ShowdownMeter filled={match.showdownMeter} live={showdownLive} suddenDeath={showdownLive && Boolean(reveal?.showdown) && reveal?.loser === null} overtime={overtime} />
+        )}
+
+        {/* ---------- Stage ---------- */}
+        <section className={`rk-stage ${danger ? "is-danger" : ""} ${result ? "is-over" : ""} ${stormy ? "is-showdown" : ""}`} aria-hidden="true">
+          <div key={revealKey && loser ? `shake:${revealKey}` : "still"} className={`rk-stage-inner ${revealKey && loser ? (finalBlow && result ? "is-quake" : "is-shake") : ""}`}>
+            <div className="rk-sky" />
+            <div className="rk-sun" />
+            <div className="rk-cloud c1" /><div className="rk-cloud c2" /><div className="rk-cloud c3" />
+            <div className="rk-sea" />
+            <div className="rk-deck" />
+            {stormy && <><div className="rk-bolt b1" /><div className="rk-bolt b2" /><div className="rk-flash" /></>}
+            {phase === "reveal" && loser === null && !announcingShowdown && <div key={`clash:${revealKey}`} className="rk-clash-spark" />}
+            {beamFrom && (phase === "reveal" || phase === "finished") && (
+              <div key={`beam:${revealKey}`} className={`rk-beam from-${beamFrom}`} style={{ "--beam": beamPick ? RANKED_TIER_COLORS[beamPick.tier] : "#fbbf24" } as CSSProperties} />
+            )}
+            <Fighter
+              player={match.you}
+              side="left"
+              pose={youPose}
+              poseKey={`${youPose}:${revealKey ?? round?.roundNumber ?? "end"}`}
+              aura={yourTierColor}
+              shout={fx && phase === "answering" && fx.round === round?.roundNumber ? { text: `${TIER_SHOUT[fx.tier]} +${RANKED_TIER_BONUS_SECONDS[fx.tier]}s`, color: RANKED_TIER_COLORS[fx.tier], key: String(fx.id) } : null}
+              damage={youHurt && phase === "reveal" ? revealKey : null}
+              burning={showdownLive && !round?.yourPick}
+            />
+            <Fighter
+              player={match.opponent}
+              side="right"
+              pose={oppPose}
+              poseKey={`${oppPose}:${revealKey ?? round?.roundNumber ?? "end"}`}
+              bubble={phase === "answering" ? (round?.opponentLocked ? "locked" : "thinking") : null}
+              damage={oppHurt && phase === "reveal" ? revealKey : null}
+              aura={showdownLive ? "#f43f5e" : undefined}
+              burning={showdownLive}
+            />
+            {phase === "intro" && prepSec >= 3 && (
+              <div className="rk-vs-splash">
+                <div className="rk-vs-plate is-left"><RankedUsername username={match.you.username} /><small className={titleClass(match.you.title)}>{match.you.title}</small></div>
+                <div className="rk-vs-big">VS</div>
+                <div className="rk-vs-plate is-right"><RankedUsername username={match.opponent.username} /><small className={titleClass(match.opponent.title)}>{match.opponent.title}</small></div>
+              </div>
+            )}
+            {announcingShowdown && round && (
+              <div key={`sd:${round.roundNumber}`} className="rk-showdown-splash">
+                <div className="rk-showdown-title">
+                  {round.roundNumber === RANKED_MAX_ROUNDS + 1 ? "OVERTIME" : showdownTie ? "SUDDEN DEATH" : overtime ? "OVERTIME" : "SHOWDOWN"}
+                </div>
+                <div className="rk-showdown-sub">{overtime ? "Every round is a Showdown" : "Less niche pull loses a life"}</div>
+                <div className="rk-showdown-sub rk-showdown-sub2">Same rarity? First to answer wins</div>
+              </div>
+            )}
+            {callout && <div key={`${callout.text}:${revealKey ?? ""}`} className={`rk-callout is-${callout.kind}`}>{callout.text}</div>}
+            {result && <div className={`rk-result-banner is-${result.outcome}`}><span>{finishedTitle}</span></div>}
+          </div>
         </section>
 
         {error && (
@@ -252,74 +504,89 @@ export default function RankedBattle({
           </p>
         )}
 
-        {/* Center Arena */}
+        {/* ---------- Panel under the stage ---------- */}
         <section className="rk-arena px-box px-scan">
-          {match.status === "finished" && match.result ? (
+          {result ? (
             <div className="text-center">
               <p className="rk-eyebrow">
                 {match.mode === "friendly"
                   ? "FRIENDLY BATTLE · NO RANK POINTS"
-                  : match.result.reason === "forfeit"
-                  ? "MATCH FORFEITED"
-                  : match.result.reason === "knockout"
-                    ? "KNOCKOUT"
-                    : "FINAL DECISION"}
+                  : match.mode === "bot"
+                  ? "BOT BATTLE · HALF RP"
+                  : result.reason === "forfeit"
+                    ? "MATCH FORFEITED"
+                    : result.reason === "knockout"
+                      ? "KNOCKOUT"
+                      : "FINAL DECISION"}
               </p>
-              <h1
-                className={`mt-1 font-pixel-display text-4xl font-bold ${
-                  match.result.outcome === "win"
-                    ? "text-amber-300"
-                    : match.result.outcome === "loss"
-                      ? "text-rose-300"
-                      : "text-cyan-200"
-                }`}
-              >
-                {match.result.outcome === "win" ? "VICTORY!" : match.result.outcome === "loss" ? "DEFEAT" : "DRAW!"}
-              </h1>
+              <h1 className={`rk-final-title is-${result.outcome}`}>{finishedTitle}</h1>
 
-              {match.mode === "ranked" && <div className="mx-auto mt-4 max-w-md border border-white/15 bg-white/[.04] p-4">
-                <p className="text-sm tracking-[0.25em] text-slate-400">RANKED POINTS</p>
-                <p
-                  className={`font-pixel-display text-4xl font-bold ${
-                    match.result.you.delta > 0
-                      ? "text-emerald-300"
-                      : match.result.you.delta < 0
-                        ? "text-rose-300"
-                        : "text-slate-200"
-                  }`}
-                >
-                  {match.result.you.delta >= 0 ? `+${match.result.you.delta}` : match.result.you.delta} RP
-                </p>
-                <p className="mt-1 text-base text-slate-300">
-                  {match.result.you.oldPoints} RP →{" "}
-                  <strong className="font-normal text-white">{match.result.you.newPoints} RP</strong> (
-                  <span style={{ color: rankTierFor(match.result.you.newPoints).color }}>
-                    {rankTierFor(match.result.you.newPoints).name}
-                  </span>
-                  )
-                </p>
-                <div className="mt-2 flex flex-wrap justify-center gap-3 text-sm text-slate-400">
-                  <span>
-                    Base: {match.result.you.baseDelta >= 0 ? `+${match.result.you.baseDelta}` : match.result.you.baseDelta}
-                  </span>
-                  {match.result.you.streakBonus > 0 && (
-                    <span className="text-amber-300">
-                      🔥 {match.result.you.newStreak}-Win Streak: +{match.result.you.streakBonus}
-                    </span>
-                  )}
-                  {match.result.you.newPoints === 0 && match.result.you.oldPoints === 0 && match.result.outcome === "loss" && (
-                    <span className="text-cyan-200">Bronze 0 RP floor protected</span>
+              {match.mode !== "friendly" && (
+                <div className="mx-auto mt-4 max-w-md border border-white/15 bg-white/[.04] p-4">
+                  <p className="text-sm tracking-[0.25em] text-slate-400">{match.mode === "bot" ? "RANKED POINTS · HALF (BOT)" : "RANKED POINTS"}</p>
+                  <p className={`rk-rp-delta font-pixel-display text-4xl font-bold ${result.you.delta > 0 ? "text-emerald-300" : result.you.delta < 0 ? "text-rose-300" : "text-slate-200"}`}>
+                    {result.you.delta >= 0 ? `+${result.you.delta}` : result.you.delta} RP
+                  </p>
+                  <p className="mt-1 text-base text-slate-300">
+                    {result.you.oldPoints} RP → <strong className="font-normal text-white">{result.you.newPoints} RP</strong> (
+                    <span style={{ color: rankTierFor(result.you.newPoints).color }}>{rankTierFor(result.you.newPoints).name}</span>)
+                  </p>
+                  <div className="mt-2 flex flex-wrap justify-center gap-3 text-sm text-slate-400">
+                    <span>Base: {result.you.baseDelta >= 0 ? `+${result.you.baseDelta}` : result.you.baseDelta}</span>
+                    {result.you.streakBonus > 0 && (
+                      <span className="inline-flex items-center gap-1 text-amber-300"><StreakFlame streak={result.you.newStreak} size={22} /> {result.you.newStreak}-Win Streak: +{result.you.streakBonus}</span>
+                    )}
+                    {result.you.newPoints === 0 && result.you.oldPoints === 0 && result.outcome === "loss" && (
+                      <span className="text-cyan-200">Bronze 0 RP floor protected</span>
+                    )}
+                  </div>
+                  {(result.you.bountyGain ?? 0) > 0 && (
+                    <p className="rk-bounty-gain mt-3 border-t border-white/10 pt-2 text-lg text-amber-200">
+                      BOUNTY <strong className="font-normal tabular-nums text-amber-100">+฿{result.you.bountyGain!.toLocaleString()}</strong>
+                      <span className="block text-sm text-slate-400">
+                        {result.you.bountyGain! >= BOUNTY_UPSET_TWO ? "Giant upset: beat a captain 2+ ranks above you" : result.you.bountyGain! >= BOUNTY_UPSET_ONE ? "Upset: beat a captain a rank above you" : "Ranked win"}
+                        {result.you.bountyGain! % BOUNTY_PER_WIN === BOUNTY_FLAWLESS_BONUS ? ` · +฿${BOUNTY_FLAWLESS_BONUS.toLocaleString()} for keeping every life` : ""}
+                      </span>
+                    </p>
                   )}
                 </div>
-              </div>}
+              )}
+
+              {match.mode !== "friendly" && result.rewards.length > 0 && (
+                <div className="rk-reward-list mx-auto mt-3 max-w-md">
+                  {result.rewards.map((id) => {
+                    const berry = RANKED_BERRY_ACHIEVEMENTS.find((a) => a.id === id);
+                    if (berry) return (
+                      <div key={id} className="rk-reward" style={{ "--rk-reward": "#fcd34d" } as CSSProperties}>
+                        <span className="grid h-12 w-12 shrink-0 place-items-center"><BerryMark size={34} /></span>
+                        <div className="min-w-0 flex-1 text-left">
+                          <p className="rk-eyebrow">ACHIEVEMENT UNLOCKED · {berry.title.toUpperCase()}</p>
+                          <p className="text-base text-white">Reward: <span className="text-amber-200">฿{berry.berries.toLocaleString()} berries</span> ready to claim.</p>
+                          <p className="text-sm text-slate-400">Claim it from the Ranked menu › Achievements.</p>
+                        </div>
+                      </div>
+                    );
+                    const def = RANKED_ACHIEVEMENTS.find((a) => a.id === id);
+                    if (!def) return null;
+                    return (
+                      <div key={id} className="rk-reward" style={{ "--rk-reward": TREASURE_RARITY_COLORS[def.chest] } as CSSProperties}>
+                        <PixelChest chest={def.chest} size={48} className="shrink-0" />
+                        <div className="min-w-0 flex-1 text-left">
+                          <p className="rk-eyebrow">{def.tier === "bronze" ? "WELCOME GIFT" : "RANK REACHED"} · {def.title.toUpperCase()}</p>
+                          <p className="text-base text-white">
+                            <span style={{ color: TREASURE_RARITY_COLORS[def.chest] }} className="capitalize">{def.chest} Chest</span> added to your unopened chests.
+                          </p>
+                          <p className="text-sm text-slate-400">Open it from the Ranked menu › Shop or Achievements.</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="mt-5 flex flex-wrap justify-center gap-3">
-                <button type="button" onClick={onPlayAgain} className="rk-btn-gold h-11 px-6">
-                  FIND NEW MATCH ▸
-                </button>
-                <button type="button" onClick={onDone} className="rk-btn-muted h-11 px-5">
-                  BACK TO LOBBY
-                </button>
+                <button type="button" onClick={onPlayAgain} className="rk-btn-gold h-11 px-6">FIND NEW MATCH ▸</button>
+                <button type="button" onClick={onDone} className="rk-btn-muted h-11 px-5">BACK TO LOBBY</button>
               </div>
 
               {match.history.length > 0 && (
@@ -327,29 +594,25 @@ export default function RankedBattle({
                   <p className="rk-eyebrow mb-2">ROUND BREAKDOWN</p>
                   <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
                     {match.history.map((h) => (
-                      <div key={h.roundNumber} className="border border-white/10 bg-white/[.03] px-3 py-2 text-sm">
+                      <div key={h.roundNumber} className={`rk-history-row ${h.loser === "opponent" ? "is-won" : h.loser === "you" || h.loser === "both" ? "is-lost" : ""} ${h.showdown ? "is-sd" : ""}`}>
                         <p className="text-slate-400">
-                          R{h.roundNumber} · {h.prompt}
+                          {h.showdown && <span className="rk-sd-tag">⚡ SHOWDOWN</span>}R{h.roundNumber} · {h.prompt}
                         </p>
                         <div className="mt-1 flex flex-wrap justify-between gap-2 text-base">
                           <span>
                             You:{" "}
                             {h.yourPick ? (
-                              <span className={TIER_CONFIG[h.yourPick.tier].text}>
-                                {h.yourPick.answer} (+{RANKED_TIER_BONUS_SECONDS[h.yourPick.tier]}s)
-                              </span>
+                              <span className={TIER_CONFIG[h.yourPick.tier].text}>{h.yourPick.answer} (+{RANKED_TIER_BONUS_SECONDS[h.yourPick.tier]}s){h.decidedBy === "speed" && <span className="text-slate-400"> · {answerSeconds(h.yourPick, h.startedAt)}s</span>}</span>
                             ) : (
-                              <span className="text-rose-300">No answer (0)</span>
+                              <span className="text-rose-300">No answer</span>
                             )}
                           </span>
                           <span>
-                            <RankedUsername username={match.opponent.username} />:{" "}
+                            <RankedUsername username={match.opponent.username} plain />:{" "}
                             {h.opponentPick ? (
-                              <span className={TIER_CONFIG[h.opponentPick.tier].text}>
-                                {h.opponentPick.answer} (+{RANKED_TIER_BONUS_SECONDS[h.opponentPick.tier]}s)
-                              </span>
+                              <span className={TIER_CONFIG[h.opponentPick.tier].text}>{h.opponentPick.answer} (+{RANKED_TIER_BONUS_SECONDS[h.opponentPick.tier]}s){h.decidedBy === "speed" && <span className="text-slate-400"> · {answerSeconds(h.opponentPick, h.startedAt)}s</span>}</span>
                             ) : (
-                              <span className="text-rose-300">No answer (0)</span>
+                              <span className="text-rose-300">No answer</span>
                             )}
                           </span>
                         </div>
@@ -360,101 +623,85 @@ export default function RankedBattle({
               )}
             </div>
           ) : phase === "intro" ? (
-            <div className="py-6 text-center">
-              <p className="rk-eyebrow">PLAYER VS PLAYER · {match.mode === "friendly" ? "FRIENDLY" : "RANKED"}</p>
-              <h1 className="mt-1 font-pixel-display text-3xl text-white">
-                <RankedUsername username={match.you.username} /> vs <RankedUsername username={match.opponent.username} />
-              </h1>
-              <p className="mt-2 text-lg text-slate-300">
-                First question begins in
+            <div className="py-2 text-center">
+              <p className="rk-eyebrow">{match.mode === "bot" ? "PLAYER VS BOT · HALF RP" : `PLAYER VS PLAYER · ${match.mode === "friendly" ? "FRIENDLY" : "RANKED"}`}</p>
+              <p className="mt-2 font-pixel-display text-2xl text-white">Get ready to battle!</p>
+              <p className="mt-2 text-base text-slate-300">
+                {RANKED_SECONDS} seconds per question. Rarer answers add bonus time to your next round. Only a missed question costs a life.
               </p>
-              <p className="mt-1 font-pixel-display text-5xl text-amber-300">{prepSec}</p>
-              <p className="mt-2 text-sm text-slate-400">
-                {RANKED_SECONDS} seconds per question · Correct answers boost your next timer.
+              <p className="rk-intro-sd">
+                ⚡ Both answer {RANKED_SHOWDOWN_STREAK} in a row → <strong>SHOWDOWN</strong>: the less niche pull loses a life. Same rarity? The faster answer wins.
+                {" "}Last captain standing wins. After round {RANKED_MAX_ROUNDS}, it&apos;s <strong>OVERTIME</strong>: every round is a Showdown.
               </p>
             </div>
-          ) : phase === "reveal" && match.lastReveal ? (
-            <div className="py-3 text-center">
-              <p className="rk-eyebrow">ROUND {match.lastReveal.roundNumber} RESULT</p>
-              <h2
-                className={`mt-1 font-pixel-display text-3xl ${
-                  match.lastReveal.loser === "opponent"
-                    ? "text-emerald-300"
-                    : match.lastReveal.loser === "you"
-                      ? "text-rose-300"
-                      : "text-amber-200"
-                }`}
-              >
-                {match.lastReveal.loser === "opponent"
-                  ? <><RankedUsername username={match.opponent.username} /> loses a life!</>
-                  : match.lastReveal.loser === "you"
-                    ? "You lost a life!"
-                    : "Round Tied — No life lost!"}
+          ) : phase === "reveal" && reveal ? (
+            <div className="text-center">
+              <p className="rk-eyebrow">{reveal.showdown ? "⚡ SHOWDOWN" : `ROUND ${reveal.roundNumber}`} RESULT</p>
+              <h2 className={`rk-reveal-title ${loser === "opponent" ? "is-good" : loser === "you" || loser === "both" ? "is-bad" : ""}`}>
+                {loser === "both"
+                  ? "Nobody answered. Double hit!"
+                  : reveal.showdown
+                    ? loser === "opponent"
+                      ? !reveal.opponentPick ? <><RankedUsername username={match.opponent.username} plain /> froze in the Showdown!</>
+                        : reveal.decidedBy === "speed" ? "Showdown won! Same rarity, but you answered first." : "Showdown won! Your pull was rarer."
+                      : loser === "you"
+                        ? !reveal.yourPick ? "You froze in the Showdown!"
+                          : reveal.decidedBy === "speed" ? <>Showdown lost! Same rarity, but <RankedUsername username={match.opponent.username} plain /> answered first.</>
+                          : <>Showdown lost! <RankedUsername username={match.opponent.username} plain />&apos;s pull was rarer.</>
+                        : "Standoff! Same rarity, same instant."
+                    : loser === "opponent"
+                      ? <><RankedUsername username={match.opponent.username} plain /> didn&apos;t answer. Takes a hit!</>
+                      : loser === "you"
+                        ? "No answer. You took a hit!"
+                        : "Both landed! No life lost."}
               </h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div className="border border-white/10 bg-white/[.04] p-3">
-                  <p className="text-xs tracking-widest text-slate-400">YOUR PULL</p>
-                  {match.lastReveal.yourPick ? (
-                    <>
-                      <p className="mt-1 text-xl text-white">{match.lastReveal.yourPick.answer}</p>
-                      <p className={`text-base ${TIER_CONFIG[match.lastReveal.yourPick.tier].text}`}>
-                        +{RANKED_TIER_BONUS_SECONDS[match.lastReveal.yourPick.tier]} Seconds next round
-                      </p>
-                    </>
-                  ) : (
-                    <p className="mt-1 text-lg text-rose-300">No answer · 0 pts</p>
-                  )}
-                </div>
-                <div className="border border-white/10 bg-white/[.04] p-3">
-                  <p className="text-xs tracking-widest text-slate-400"><RankedUsername username={match.opponent.username.toUpperCase()} />&apos;S PULL</p>
-                  {match.lastReveal.opponentPick ? (
-                    <>
-                      <p className="mt-1 text-xl text-white">{match.lastReveal.opponentPick.answer}</p>
-                      <p className={`text-base ${TIER_CONFIG[match.lastReveal.opponentPick.tier].text}`}>
-                        +{RANKED_TIER_BONUS_SECONDS[match.lastReveal.opponentPick.tier]} Seconds next round
-                      </p>
-                    </>
-                  ) : (
-                    <p className="mt-1 text-lg text-rose-300">No answer · 0 pts</p>
-                  )}
-                </div>
+              <div key={revealKey} className="rk-pulls">
+                <PullCard who="YOUR ATTACK" pick={reveal.yourPick} side="left" won={loser === "opponent" ? true : loser === "you" ? false : null} />
+                <span className="rk-pulls-vs">VS</span>
+                <PullCard who={<><RankedUsername username={match.opponent.username.toUpperCase()} plain />&apos;S ATTACK</>} pick={reveal.opponentPick} side="right" won={loser === "you" ? true : loser === "opponent" ? false : null} />
               </div>
-              <p className="mt-4 text-base text-cyan-200">Next round in {prepSec}…</p>
+              {reveal.decidedBy === "speed" && reveal.yourPick && reveal.opponentPick && (
+                <p className="rk-initiative">
+                  ⚡ INITIATIVE · You {answerSeconds(reveal.yourPick, reveal.startedAt)}s vs {answerSeconds(reveal.opponentPick, reveal.startedAt)}s
+                </p>
+              )}
+              {round?.showdown ? (
+                <p className="rk-sd-next">⚡ {showdownTie ? "SUDDEN DEATH SHOWDOWN" : overtime ? "OVERTIME SHOWDOWN" : "SHOWDOWN"} NEXT · LESS NICHE PULL LOSES A LIFE · SAME RARITY: FASTEST WINS ⚡</p>
+              ) : !loser && !reveal.showdown ? (
+                <p className="mt-3 text-base text-amber-200">Showdown meter {match.showdownMeter}/{RANKED_SHOWDOWN_STREAK}</p>
+              ) : null}
+              <p className="mt-2 text-base text-cyan-200">Next round in {prepSec}…</p>
             </div>
           ) : round ? (
-            <div>
+            <div className={round.showdown ? "rk-sd-panel" : undefined}>
+              {round.showdown && <p className="rk-sd-rule">⚡ {overtime ? "OVERTIME" : "SHOWDOWN"} · Rarest pull wins. Less niche pull loses a life. Same rarity: first to answer wins.</p>}
               <div className="flex items-center justify-between gap-4">
-                <span className="rk-eyebrow">ROUND {round.roundNumber} · {RANKED_SECONDS}{round.bonusSeconds ? ` + ${round.bonusSeconds}` : ""}S BLITZ</span>
-                <span className={`font-mono text-3xl font-bold tabular-nums ${remainingSec <= 3 ? "text-rose-400" : "text-cyan-300"}`}>
-                  0:{String(remainingSec).padStart(2, "0")}
-                </span>
+                <span className="rk-eyebrow">ROUND {round.roundNumber} · {RANKED_SECONDS}{round.bonusSeconds ? ` + ${round.bonusSeconds}` : ""}S {round.showdown ? "SHOWDOWN" : "BLITZ"}</span>
+                {round.opponentLocked && !round.yourPick && <span className="rk-pressure">⚡ OPPONENT LOCKED IN</span>}
               </div>
-              <div className="mt-2 h-2 bg-slate-800">
-                <div
-                  className={`h-full transition-[width] duration-75 ${remainingSec <= 3 ? "bg-rose-400" : "bg-cyan-400"}`}
-                  style={{ width: `${(remainingMs / roundDurationMs) * 100}%` }}
-                />
+              <div className={`rk-fuse ${danger ? "is-danger" : ""}`}>
+                <div className="rk-fuse-fill" style={{ width: `${(remainingMs / roundDurationMs) * 100}%` }}>
+                  <span className="rk-fuse-spark" />
+                </div>
               </div>
-              <h1 className="mt-4 font-pixel-display text-2xl font-bold text-white sm:text-3xl">{round.prompt}</h1>
+              <h1 key={round.roundNumber} className="rk-prompt">{round.prompt}</h1>
               <p className="mt-1 text-base text-slate-400">{round.hint}</p>
 
               {round.yourPick ? (
-                <div className="mt-5 border-l-4 border-emerald-400 bg-emerald-400/10 p-4">
-                  <p className="text-sm tracking-widest text-emerald-300">LOCKED IN!</p>
+                <div className="rk-locked" style={{ "--pull": RANKED_TIER_COLORS[round.yourPick.tier] } as CSSProperties}>
+                  <p className="text-sm tracking-widest text-emerald-300">LOCKED IN! POWERING UP…</p>
                   <p className="mt-1 text-2xl text-white">
                     {round.yourPick.answer}{" "}
-                      <span className={TIER_CONFIG[round.yourPick.tier].text}>
-                      (+{RANKED_TIER_BONUS_SECONDS[round.yourPick.tier]} seconds next round)
-                    </span>
+                    <span className={TIER_CONFIG[round.yourPick.tier].text}>(+{RANKED_TIER_BONUS_SECONDS[round.yourPick.tier]}s next round)</span>
                   </p>
                   <p className="mt-1 text-base text-slate-300">
-                    {round.opponentLocked ? "Resolving round…" : <>Waiting for <RankedUsername username={match.opponent.username} />…</>}
+                    {round.opponentLocked ? "Both locked. Here it comes…" : <>Waiting for <RankedUsername username={match.opponent.username} plain />…</>}
                   </p>
                 </div>
               ) : (
                 <div className="mt-5">
                   {feedback?.kind === "wrong" && (
-                    <div className="mb-3 text-center text-base text-rose-300">
+                    <div className="rk-miss mb-3 text-center text-base text-rose-300">
                       {feedback.suggestion ? (
                         <button
                           type="button"
@@ -468,7 +715,7 @@ export default function RankedBattle({
                           Did you mean <strong>{feedback.suggestion}</strong>? Use this ▸
                         </button>
                       ) : (
-                        "Not an answer — keep guessing fast!"
+                        "Missed! Keep swinging!"
                       )}
                     </div>
                   )}
@@ -479,16 +726,12 @@ export default function RankedBattle({
                       value={guess}
                       onChange={(e) => setGuess(e.target.value)}
                       maxLength={80}
-                      placeholder="Type an answer before time runs out…"
+                      placeholder="Type an answer to attack…"
                       aria-label="Ranked answer"
-                      className="h-12 flex-1 border-2 border-cyan-400/70 bg-[#091326] px-3 text-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-300"
+                      className={`rk-answer-input h-12 flex-1 px-3 text-xl ${feedback?.kind === "wrong" ? "is-miss" : ""}`}
                     />
-                    <button
-                      type="submit"
-                      disabled={busy || !guess.trim() || remainingMs <= 0}
-                      className="rk-btn-gold h-12 px-6"
-                    >
-                      {busy ? "…" : "SEND ▸"}
+                    <button type="submit" disabled={busy || !guess.trim() || remainingMs <= 0} className="rk-btn-gold rk-attack-btn h-12 px-6">
+                      {busy ? "…" : "ATTACK ▸"}
                     </button>
                   </form>
                 </div>

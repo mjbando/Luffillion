@@ -3,19 +3,48 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import PixelEmblem from "./pixel-emblems";
 import CharacterPortrait from "./CharacterPortrait";
-import { ACHIEVEMENTS, type AchievementReport } from "@/lib/achievements";
-import { PLAYABLE_CHARACTERS, characterById, type CharacterId } from "@/data/playable-characters";
+import { ACHIEVEMENTS, formatBerries, type AchievementReport } from "@/lib/achievements";
+import { RETIRED_RECRUITS, TREASURE_ROSTER, rosterEntry } from "@/data/roster";
+import { PLAYABLE_CHARACTERS, characterById, type CharacterId, type PlayableCharacter } from "@/data/playable-characters";
 import { CHEST_CHARACTERS, CHEST_RARITIES, type ChestCharacterRarity } from "@/data/chest-characters";
-import { TREASURE_RARITY_COLORS } from "@/lib/treasure";
+import { TREASURE_RARITY_COLORS, rarityLabelColor } from "@/lib/treasure";
 import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playClick } from "@/lib/sound";
 import { UPDATE_LIVE } from "@/lib/release";
+import { STRAW_HAT_CREW, type MilestoneReport, type RankedAchievementStatus, type RankedBerryAchievementStatus, type UnopenedChest } from "@/lib/ranked-achievements";
+
+const STRAW_HAT_IDS: ReadonlySet<string> = new Set(STRAW_HAT_CREW);
+import { berriesLabel } from "@/lib/coins";
+import BerryMark from "./BerryMark";
+import PixelChest from "./PixelChest";
+import UnopenedChests, { type RewardOpenResult } from "./UnopenedChests";
 
 const dateLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-type Collection = AchievementReport & { equippedCharacter: CharacterId; chestUnlockedCharacterIds: string[] };
+type Collection = AchievementReport & {
+  equippedCharacter: CharacterId;
+  chestUnlockedCharacterIds: string[];
+  /** Treasure update: everything this captain can equip, and their ranked bounty. */
+  ownedCharacterIds?: string[];
+  bounty?: number;
+  berries?: number;
+  ranked?: RankedAchievementStatus[];
+  rankedBerryAchievements?: RankedBerryAchievementStatus[];
+  milestones?: MilestoneReport;
+  unopenedChests?: UnopenedChest[];
+};
 
-export default function AchievementsPanel({ captain, refreshKey, onUnlock, equippedCharacter, onEquip }: {
+/**
+ * Where the panel is shown once the treasure update is live:
+ * "voyage" = daily-voyage achievements (hamburger), "ranked" = ranked achievements,
+ * "characters" = the character collection (both in the Ranked menu).
+ */
+export type AchievementsMode = "voyage" | "ranked" | "characters";
+
+export default function AchievementsPanel({ captain, refreshKey, onUnlock, equippedCharacter, onEquip, mode = "voyage", onBerries }: {
+  mode?: AchievementsMode;
+  /** Called with the new berry balance after a claim. */
+  onBerries?: (berries: number) => void;
   captain: Captain;
   refreshKey: string;
   onUnlock: (ids: string[]) => void;
@@ -27,10 +56,11 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
   const [notice, setNotice] = useState("");
   const [retry, setRetry] = useState(0);
   const [filter, setFilter] = useState<"all" | "earned" | "locked">("all");
-  const [view, setView] = useState<"badges" | "crew">("badges");
+  const [view, setView] = useState<"badges" | "crew" | "ranked">("badges");
   const [chestTier, setChestTier] = useState<ChestCharacterRarity | "all">("all");
   const [equipping, setEquipping] = useState<CharacterId | null>(null);
   const [showRequirement, setShowRequirement] = useState<string | null>(null);
+  const [claiming, setClaiming] = useState<string | null>(null);
   const section = useRef<HTMLElement>(null);
   const live = useRef(true);
   const selectionVersion = useRef(0);
@@ -56,6 +86,28 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
     setShowRequirement(null);
   }, [view, showRequirement]);
 
+  async function claim(kind: "legacy" | "ranked", id: string) {
+    if (claiming) return;
+    playClick(); setClaiming(id); setError(""); setNotice("");
+    try {
+      if (kind === "legacy") {
+        const data = await voyageRequest<AchievementReport & { paid: number; berries: number }>("/api/account/achievements", "POST", { claim: "voyage", id });
+        if (!live.current) return;
+        setReport(r => r ? { ...r, achievements: data.achievements, berries: data.berries } : r);
+        setNotice(data.paid ? `+${berriesLabel(data.paid)} added. You have ${berriesLabel(data.berries)}.` : "Already claimed.");
+        onBerries?.(data.berries);
+      } else {
+        const data = await voyageRequest<{ paid: number; berries: number; rankedBerryAchievements: RankedBerryAchievementStatus[] }>("/api/account/achievements", "POST", { claim: "ranked", id });
+        if (!live.current) return;
+        setReport(r => r ? { ...r, berries: data.berries, rankedBerryAchievements: data.rankedBerryAchievements } : r);
+        setNotice(data.paid ? `+${berriesLabel(data.paid)} added. You have ${berriesLabel(data.berries)}.` : "Already claimed.");
+        onBerries?.(data.berries);
+      }
+    } catch (e) {
+      if (live.current) setError(e instanceof Error ? e.message : "Couldn't claim this reward. Try again.");
+    } finally { if (live.current) setClaiming(null); }
+  }
+
   async function equip(id: CharacterId) {
     if (equipping || id === equippedCharacter) return;
     playClick(); setEquipping(id); setError(""); setNotice("");
@@ -77,49 +129,139 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
   const badges = report?.achievements.filter(a => filter === "all" || (filter === "earned" ? a.unlocked : !a.unlocked)) ?? [];
   const current = characterById(equippedCharacter);
   const creatorAccount = captain.username.trim().toLowerCase() === "luffy";
-  const crewCharacters = PLAYABLE_CHARACTERS.filter(character => character.id !== "gear-6" || creatorAccount);
   const chestUnlockedIds = new Set(report?.chestUnlockedCharacterIds ?? []);
-  const achievementCharacterIds = report?.achievements.filter(a => a.unlocked).map(a => a.rewardCharacter) ?? [];
-  const ownedCharacterIds = new Set(["luffy", ...achievementCharacterIds, ...(creatorAccount ? ["gear-6"] : [])]);
+  const achievementCharacterIds = report?.achievements.filter(a => a.unlocked && a.rewardCharacter).map(a => a.rewardCharacter as string) ?? [];
+  const ownedCharacterIds = new Set(UPDATE_LIVE
+    ? ["luffy", ...(report?.ownedCharacterIds ?? []), ...chestUnlockedIds]
+    : ["luffy", ...achievementCharacterIds, ...(creatorAccount ? ["gear-6"] : [])]);
+  // With the update, the top section is the Straw Hat Pirates: only the base versions of the crew.
+  // Everyone else who drops from chests (Ace included) is in Treasure Recruits; retired recruits and
+  // Gear 6 only show, under Legacy Recruits, for captains who already have them.
+  const crewCharacters: PlayableCharacter[] = UPDATE_LIVE
+    ? STRAW_HAT_CREW.map(id => characterById(id))
+    : PLAYABLE_CHARACTERS.filter(character => character.id !== "gear-6" || creatorAccount);
+  const treasureRoster = UPDATE_LIVE ? TREASURE_ROSTER.filter(character => !STRAW_HAT_IDS.has(character.id)) : [];
+  const legacyCharacters = UPDATE_LIVE ? PLAYABLE_CHARACTERS.filter(character => !STRAW_HAT_IDS.has(character.id) && !rosterEntry(character.id)
+    && (character.id === "gear-6" ? creatorAccount : RETIRED_RECRUITS.has(character.id) && ownedCharacterIds.has(character.id))) : [];
   const achievementRecruits = crewCharacters.filter(character => ownedCharacterIds.has(character.id)).length;
-  const chestRecruits = UPDATE_LIVE ? CHEST_CHARACTERS.filter(character => chestUnlockedIds.has(character.id)).length : 0;
-  const recruitCount = achievementRecruits + chestRecruits;
-  const totalCharacters = crewCharacters.length + (UPDATE_LIVE ? CHEST_CHARACTERS.length : 0);
+  const chestRecruits = treasureRoster.filter(character => ownedCharacterIds.has(character.id)).length;
+  const recruitCount = achievementRecruits + chestRecruits + legacyCharacters.length;
+  const totalCharacters = crewCharacters.length + treasureRoster.length + legacyCharacters.length;
   const tiers = [...CHEST_RARITIES].reverse().filter(tier => chestTier === "all" || chestTier === tier);
+  const ranked = report?.ranked ?? [];
+  const rankedBerry = report?.rankedBerryAchievements ?? [];
+  const rankedEarned = ranked.filter(a => a.unlocked).length + rankedBerry.filter(a => a.unlocked).length;
+  const rankedTotal = (ranked.length || 3) + (rankedBerry.length || 7);
+  // Live: each place shows one fixed view. Before launch the original Badges/Characters toggle stays.
+  const shown = UPDATE_LIVE ? (mode === "voyage" ? "badges" : mode === "ranked" ? "ranked" : "crew") : view;
+  const heading = !UPDATE_LIVE || mode === "voyage" ? "Achievements" : mode === "ranked" ? "Ranked Achievements" : "Characters";
+  const unopened = report?.unopenedChests ?? [];
+  function rewardOpened(data: RewardOpenResult) {
+    const waiting = new Set(data.unopenedChests.map(c => c.id));
+    setReport(r => r ? {
+      ...r,
+      unopenedChests: data.unopenedChests,
+      ranked: r.ranked?.map(a => a.unopenedChestId && !waiting.has(a.unopenedChestId) ? { ...a, unopenedChestId: null } : a),
+      chestUnlockedCharacterIds: data.result.duplicateCoins ? r.chestUnlockedCharacterIds : [...new Set([...r.chestUnlockedCharacterIds, data.result.characterId])],
+      ownedCharacterIds: data.result.duplicateCoins ? r.ownedCharacterIds : [...new Set([...(r.ownedCharacterIds ?? []), data.result.characterId])],
+    } : r);
+  }
   return <section ref={section} className="p-4" aria-labelledby="achievement-title">
     <header className="flex items-center gap-3">
       <div className="grid h-14 w-14 shrink-0 place-items-center border border-amber-300/25 bg-amber-300/[.06]"><PixelEmblem kind="seal" size={40}/></div>
-      <div className="flex-1"><p className="text-xs tracking-[.25em] text-amber-300">CAPTAIN&apos;S COLLECTION</p><h2 id="achievement-title" className="font-pixel-display text-xl text-white">Achievements</h2><p className="text-base text-slate-400">Earn emblems. Recruit legends.</p></div>
-      <span className="text-2xl text-amber-200" aria-label={`${earned} of ${total} achievements earned`}>{earned}<small className="text-base text-slate-500">/{total}</small></span>
+      <div className="flex-1"><p className="text-xs tracking-[.25em] text-amber-300">CAPTAIN&apos;S COLLECTION</p><h2 id="achievement-title" className="font-pixel-display text-xl text-white">{heading}</h2><p className="text-base text-slate-400">{!UPDATE_LIVE ? "Earn emblems. Recruit legends." : mode === "voyage" ? "Earn emblems. Claim berries." : mode === "ranked" ? "Battle for berries and treasure chests." : "Equip any captain you've recruited."}</p></div>
+      {(!UPDATE_LIVE || shown === "badges") && <span className="text-2xl text-amber-200" aria-label={`${earned} of ${total} achievements earned`}>{earned}<small className="text-base text-slate-500">/{total}</small></span>}
+      {shown === "ranked" && <span className="text-2xl text-amber-200" aria-label={`${rankedEarned} of ${rankedTotal} ranked achievements earned`}>{rankedEarned}<small className="text-base text-slate-500">/{rankedTotal}</small></span>}
     </header>
-    <div className="my-3 h-1 bg-white/10"><div className="h-full bg-amber-300 transition-[width]" style={{ width: `${earned / total * 100}%` }}/></div>
+    {UPDATE_LIVE && mode === "voyage" && <p className="mt-2 flex items-baseline justify-between border border-amber-300/25 bg-amber-300/[.06] px-2.5 py-1" aria-label="Berries waiting to be claimed">
+      <span className="text-xs tracking-[.25em] text-amber-300">READY TO CLAIM</span>
+      <span className="text-2xl tabular-nums text-amber-100">{formatBerries((report?.achievements ?? []).reduce((n, a) => n + (a.claimable ? a.berries ?? 0 : 0), 0))}</span>
+    </p>}
+    {UPDATE_LIVE && mode === "ranked" && <p className="mt-2 flex items-baseline justify-between border border-amber-300/25 bg-amber-300/[.06] px-2.5 py-1" aria-label="Your berries">
+      <span className="text-xs tracking-[.25em] text-amber-300">YOUR BERRIES</span>
+      <span className="flex items-center gap-1.5 text-2xl tabular-nums text-amber-100"><BerryMark size={18}/>{(report?.berries ?? 0).toLocaleString()}</span>
+    </p>}
+    {(!UPDATE_LIVE || shown === "badges") && <div className="my-3 h-1 bg-white/10"><div className="h-full bg-amber-300 transition-[width]" style={{ width: `${earned / total * 100}%` }}/></div>}
 
-    <div className="crew-equipped flex items-center gap-3 border border-white/15 p-2.5" style={{ borderLeftColor: current.color }}>
+    {(!UPDATE_LIVE || mode === "characters") && <div className={`crew-equipped ${UPDATE_LIVE ? "mt-3 " : ""}flex items-center gap-3 border border-white/15 p-2.5`} style={{ borderLeftColor: current.color }}>
       <CharacterPortrait characterId={current.id} size={64} className="shrink-0"/>
       <div className="min-w-0 flex-1"><p className="text-xs tracking-[.2em] text-slate-400">SAILING AS</p><p className="font-pixel-display text-base text-white">{current.name}</p><p className="text-sm" style={{ color: current.color }}>{current.epithet}</p></div>
       <span className="self-start text-sm text-emerald-300">✓ Equipped</span>
-    </div>
-    <div className="mb-3 mt-3 grid grid-cols-2 border border-[#34445e] bg-[#0b1628] p-1" aria-label="Collection view">
+    </div>}
+    {!UPDATE_LIVE && <div className="mb-3 mt-3 grid grid-cols-2 border border-[#34445e] bg-[#0b1628] p-1" aria-label="Collection view">
       <button type="button" aria-pressed={view === "badges"} onClick={() => { playClick(); setView("badges"); }} className={`h-9 text-lg ${view === "badges" ? "bg-[#24364e] text-amber-200" : "text-slate-400 hover:text-white"}`}>Badges · {earned}/{total}</button>
       <button type="button" aria-pressed={view === "crew"} onClick={() => { playClick(); setView("crew"); }} className={`h-9 text-lg ${view === "crew" ? "bg-[#24364e] text-amber-200" : "text-slate-400 hover:text-white"}`}>Characters · {recruitCount}/{totalCharacters}</button>
-    </div>
+    </div>}
+    {UPDATE_LIVE && <div className="mt-3"/>}
     {error && <p role="alert" className="mb-3 border-l-2 border-rose-400 px-2 py-1 text-base text-rose-200">{error} <button type="button" onClick={() => { playClick(); setRetry(n => n + 1); }} className="underline">Retry</button></p>}
     {notice && <p role="status" className="mb-3 border-l-2 border-emerald-400 px-2 py-1 text-base text-emerald-200">{notice}</p>}
     {!report && !error && <p role="status" className="py-6 text-center text-cyan-200">Reading your achievements and crew…</p>}
 
-    {view === "crew" ? <>
-      {UPDATE_LIVE && <h3 className="mb-1 flex items-baseline justify-between font-pixel-display text-base text-amber-100">Achievement Recruits <small className="text-sm text-slate-400">{achievementRecruits}/{crewCharacters.length}</small></h3>}
-      <p className="mb-3 text-base leading-tight text-slate-400">One unique recruit per achievement. The toughest challenges unlock Emperors, the Pirate King, and Gear 5.</p>
+    {shown === "ranked" && UPDATE_LIVE ? <>
+      <h3 className="mb-1 font-pixel-display text-base text-amber-100">Berry Bounties</h3>
+      <p className="mb-3 text-base leading-tight text-slate-400">Ranked battles only (bot battles count, friendly battles don't). Claim the berries, then spend them in the Shop.</p>
+      {report && <div className="mb-5 space-y-2" aria-label="Ranked berry achievements">
+        {rankedBerry.map(a => {
+          const claimable = a.unlocked && !a.claimed;
+          return <article key={a.id} data-ranked-achievement={a.id} className={`achievement-card flex gap-3 p-3 ${a.unlocked ? "achievement-earned" : ""}`}>
+            <div className={`grid h-14 w-14 shrink-0 place-items-center border border-white/10 bg-[#081326] ${a.unlocked ? "" : "grayscale opacity-60"}`}><BerryMark size={34}/></div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2"><h3 className={`font-pixel-display text-base leading-snug ${a.unlocked ? "text-amber-100" : "text-slate-200"}`}>{a.title}</h3><span className={`shrink-0 text-sm ${a.unlocked ? "text-amber-300" : "text-slate-500"}`}>{a.unlocked ? "✓" : "◇"}</span></div>
+              <p className="mt-0.5 text-base leading-tight text-slate-400">{a.description}</p>
+              <p className="mt-1 text-base leading-tight">Reward: <span className={a.unlocked ? "text-amber-200" : "text-slate-300"}>฿{a.berries.toLocaleString()} berries</span></p>
+              {a.unlocked ? <p className="mt-1 text-sm text-emerald-300">Earned{a.unlockedAt ? ` · ${dateLabel(a.unlockedAt)}` : ""}{a.claimed && <span className="text-slate-400"> · berries claimed</span>}</p> : <>
+                {a.target > 1 && <p className="mt-1 text-sm leading-tight text-cyan-200/70">{a.goal === "crew" ? `${a.progress}/${a.target} characters unlocked` : a.goal === "straw-hats" ? `${a.progress}/${a.target} Straw Hats recruited` : a.goal === "wins" ? `${a.progress}/${a.target} ranked wins` : a.goal === "streak" ? `Current streak: ${a.progress}/${a.target} wins in a row` : `Current run: ${a.progress}/${a.target} Showdowns won`}</p>}
+                {a.target > 1 && <div role="progressbar" aria-label={`${a.title} progress`} aria-valuemin={0} aria-valuemax={a.target} aria-valuenow={a.progress} className="mt-1 h-1 bg-[#24334a]">
+                  <div className="h-full bg-cyan-400/80 transition-[width]" style={{ width: `${Math.min(100, a.progress / a.target * 100)}%` }}/>
+                </div>}
+              </>}
+              {claimable && <button type="button" disabled={!!claiming} onClick={() => claim("ranked", a.id)} className="px-btn ach-claim mt-2 h-9 w-full bg-amber-400 text-base tracking-wider text-amber-950 hover:bg-amber-300 disabled:opacity-60">
+                {claiming === a.id ? "Claiming…" : `CLAIM ฿${a.berries.toLocaleString()} BERRIES ▸`}
+              </button>}
+              <p className="mt-1.5 text-xs leading-snug text-slate-500">{a.detail}</p>
+            </div>
+          </article>;
+        })}
+      </div>}
+      <h3 className="mb-1 font-pixel-display text-base text-amber-100">Rank Chests</h3>
+      <p className="mb-3 text-base leading-tight text-slate-400">Every rank you reach earns a Treasure Chest, and Bronze is free. Rewards wait in your unopened chests until you open them.</p>
+      {report && <UnopenedChests chests={unopened} coins={report.berries ?? 0} onOpened={rewardOpened} compact />}
+      {report && <div className="space-y-2" aria-label="Rank chests">
+        {ranked.map(a => {
+          const color = TREASURE_RARITY_COLORS[a.chest];
+          return <article key={a.id} data-ranked-achievement={a.id} className={`achievement-card flex gap-3 p-3 ${a.unlocked ? "achievement-earned" : ""}`}>
+            <div className={`grid h-14 w-14 shrink-0 place-items-center border border-white/10 bg-[#081326] ${a.unlocked ? "" : "grayscale opacity-60"}`}><PixelChest chest={a.chest} size={44}/></div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2"><h3 className={`font-pixel-display text-base leading-snug ${a.unlocked ? "text-amber-100" : "text-slate-200"}`}>{a.title}</h3><span className={`shrink-0 text-sm ${a.unlocked ? "text-amber-300" : "text-slate-500"}`}>{a.unlocked ? "✓" : "◇"}</span></div>
+              <p className="mt-0.5 text-base leading-tight text-slate-400">{a.description}</p>
+              <p className="mt-1 text-base leading-tight">Reward: <span className="capitalize" style={{ color }}>{a.chest} Chest</span></p>
+              {a.unlocked ? <p className="mt-1 text-sm text-emerald-300">Earned{a.unlockedAt ? ` · ${dateLabel(a.unlockedAt)}` : ""}{a.unopenedChestId ? <span className="text-amber-200"> · chest waiting to be opened</span> : <span className="text-slate-400"> · chest opened</span>}</p> : <>
+                <p className="mt-1 text-sm leading-tight text-cyan-200/70">{a.progress.toLocaleString()}/{a.minPoints.toLocaleString()} RP</p>
+                <div role="progressbar" aria-label={`${a.title} progress`} aria-valuemin={0} aria-valuemax={a.minPoints} aria-valuenow={a.progress} className="mt-1 h-1 bg-[#24334a]">
+                  <div className="h-full bg-cyan-400/80 transition-[width]" style={{ width: `${Math.min(100, a.minPoints ? a.progress / a.minPoints * 100 : 100)}%` }}/>
+                </div>
+              </>}
+              <p className="mt-1.5 text-xs leading-snug text-slate-500">{a.detail}</p>
+            </div>
+          </article>;
+        })}
+      </div>}
+    </> : shown === "crew" ? <>
+      {UPDATE_LIVE && <h3 className="mb-1 flex items-baseline justify-between font-pixel-display text-base text-amber-100">Straw Hat Pirates <small className="text-sm text-slate-400">{achievementRecruits}/{crewCharacters.length}</small></h3>}
+      <p className="mb-3 text-base leading-tight text-slate-400">{UPDATE_LIVE
+        ? "The base Straw Hat crew. Find them in Treasure Chests. Any you recruited through achievements are yours to keep."
+        : "One unique recruit per achievement. The toughest challenges unlock Emperors, the Pirate King, and Gear 5."}</p>
       <div className="grid grid-cols-2 gap-2" aria-label="Unlockable characters">
         {crewCharacters.map(character => {
-          const available = !character.achievementId || earnedIds.has(character.achievementId);
+          const available = UPDATE_LIVE ? ownedCharacterIds.has(character.id) : !character.achievementId || earnedIds.has(character.achievementId);
+          const chestRarity = UPDATE_LIVE ? rosterEntry(character.id)?.rarity : undefined;
           const selected = character.id === equippedCharacter;
           const requirement = report?.achievements.find(a => a.id === character.achievementId) ?? ACHIEVEMENTS.find(a => a.id === character.achievementId);
           return <article key={character.id} data-crew={character.id} data-unlocked={available} data-equipped={selected}
             className={`crew-card flex flex-col border ${selected ? "border-amber-300/70" : "border-[#2d3d55]"}`}>
             <div className="crew-stage relative grid h-24 place-items-center">
               <CharacterPortrait characterId={character.id} size={88} className={available ? "" : "brightness-0"}/>
-              <span className="absolute left-2 top-1 text-xs tracking-wider" style={{ color: available ? character.color : "#8390a4" }}>{character.grade.toUpperCase()}</span>
+              <span className="absolute left-2 top-1 text-xs tracking-wider" style={{ color: rarityLabelColor(chestRarity ?? character.grade) }}>{(chestRarity ?? character.grade).toUpperCase()}</span>
               {selected && <span className="absolute right-2 top-1 text-amber-300">✓</span>}
             </div>
             <div className="flex flex-1 flex-col p-2.5">
@@ -128,7 +270,9 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
               {available ? <button type="button" disabled={selected || !!equipping} onClick={() => equip(character.id)} aria-label={selected ? `${character.shortName} equipped` : `Equip ${character.shortName}`}
                 className={`px-btn mt-auto h-8 w-full text-base ${selected ? "bg-amber-300/15 text-amber-200" : "bg-[#25415a] text-cyan-100 hover:bg-[#31566e] disabled:opacity-50"}`}>
                 {selected ? "✓ Equipped" : equipping === character.id ? "Equipping…" : "Equip ▸"}
-              </button> : <button type="button" onClick={() => { playClick(); setFilter("all"); setView("badges"); setShowRequirement(character.achievementId); }}
+              </button> : chestRarity || UPDATE_LIVE ? <p className="mt-auto min-h-8 text-sm leading-tight" style={{ color: chestRarity ? TREASURE_RARITY_COLORS[chestRarity] : "#fcd34d" }}>
+                ◇ Find in {chestRarity && /^[aeiou]/.test(chestRarity) ? "an" : "a"} <span className="capitalize">{chestRarity ?? "treasure"}</span> chest
+              </p> : <button type="button" onClick={() => { playClick(); setFilter("all"); setView("badges"); setShowRequirement(character.achievementId); }}
                 className="mt-auto min-h-8 text-left text-sm leading-tight text-slate-400 underline-offset-2 hover:text-amber-200 hover:underline" aria-label={`View ${requirement?.title} requirement`}>
                 ◇ Earn {requirement?.title}
               </button>}
@@ -138,8 +282,8 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
       </div>
 
       {UPDATE_LIVE && <section className="mt-6 border-t border-white/10 pt-4" aria-labelledby="chest-recruits-title">
-        <h3 id="chest-recruits-title" className="mb-1 flex items-baseline justify-between font-pixel-display text-base text-amber-100">Treasure Recruits <small className="text-sm text-slate-400">{chestRecruits}/{CHEST_CHARACTERS.length}</small></h3>
-        <p className="mb-3 text-base leading-tight text-slate-400">A separate crew found only in Treasure Chests. Achievement recruits never drop from chests.</p>
+        <h3 id="chest-recruits-title" className="mb-1 flex items-baseline justify-between font-pixel-display text-base text-amber-100">Treasure Recruits <small className="text-sm text-slate-400">{chestRecruits}/{treasureRoster.length}</small></h3>
+        <p className="mb-3 text-base leading-tight text-slate-400">The rest of the crew, found only in Treasure Chests.</p>
         <div className="mb-3 flex flex-wrap gap-1.5" aria-label="Filter treasure recruits by rarity">
           {(["all", ...[...CHEST_RARITIES].reverse()] as const).map(tier => <button key={tier} type="button" aria-pressed={chestTier === tier}
             onClick={() => { playClick(); setChestTier(tier); }}
@@ -147,8 +291,8 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
             style={chestTier === tier && tier !== "all" ? { borderColor: TREASURE_RARITY_COLORS[tier], color: TREASURE_RARITY_COLORS[tier] } : undefined}>{tier}</button>)}
         </div>
         {tiers.map(tier => {
-          const roster = CHEST_CHARACTERS.filter(character => character.rarity === tier);
-          const owned = roster.filter(character => chestUnlockedIds.has(character.id)).length;
+          const roster = treasureRoster.filter(character => character.rarity === tier);
+          const owned = roster.filter(character => ownedCharacterIds.has(character.id)).length;
           const color = TREASURE_RARITY_COLORS[tier];
           return <div key={tier} className="mb-4" data-chest-tier={tier}>
             <p className="mb-1.5 flex items-center gap-2 text-sm uppercase tracking-[.2em]" style={{ color }}>
@@ -156,7 +300,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
             </p>
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4" aria-label={`${tier} treasure recruits`}>
               {roster.map(character => {
-                const available = chestUnlockedIds.has(character.id);
+                const available = ownedCharacterIds.has(character.id);
                 const selected = character.id === equippedCharacter;
                 return <article key={character.id} data-crew={character.id} data-unlocked={available} data-equipped={selected}
                   className={`chest-card chest-card-${tier} flex flex-col border ${selected ? "border-amber-300/70" : ""}`} style={{ "--chest-color": color } as CSSProperties}>
@@ -169,13 +313,37 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
                     {available ? <button type="button" disabled={selected || !!equipping} onClick={() => equip(character.id)} aria-label={selected ? `${character.shortName} equipped` : `Equip ${character.shortName}`}
                       className={`px-btn mt-1 h-6 w-full text-sm ${selected ? "bg-amber-300/15 text-amber-200" : "bg-[#25415a] text-cyan-100 hover:bg-[#31566e] disabled:opacity-50"}`}>
                       {selected ? "✓ Equipped" : equipping === character.id ? "…" : "Equip ▸"}
-                    </button> : <p className="mt-1 text-xs leading-tight" style={{ color }}>◇ Find in a {character.grade} chest</p>}
+                    </button> : <p className="mt-1 text-xs leading-tight" style={{ color }}>◇ Find in {/^[aeiou]/.test(tier) ? "an" : "a"} <span className="capitalize">{tier}</span> chest</p>}
                   </div>
                 </article>;
               })}
             </div>
           </div>;
         })}
+      </section>}
+
+      {legacyCharacters.length > 0 && <section className="mt-6 border-t border-white/10 pt-4" aria-labelledby="legacy-recruits-title">
+        <h3 id="legacy-recruits-title" className="mb-1 flex items-baseline justify-between font-pixel-display text-base text-amber-100">Legacy Recruits <small className="text-sm text-slate-400">{legacyCharacters.length}</small></h3>
+        <p className="mb-3 text-base leading-tight text-slate-400">Earned before the update and no longer found anywhere. Yours to keep.</p>
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4" aria-label="Legacy recruits">
+          {legacyCharacters.map(character => {
+            const selected = character.id === equippedCharacter;
+            return <article key={character.id} data-crew={character.id} data-unlocked="true" data-equipped={selected}
+              className={`chest-card flex flex-col border ${selected ? "border-amber-300/70" : ""}`} style={{ "--chest-color": character.color } as CSSProperties}>
+              <div className="chest-stage relative grid h-[4.5rem] place-items-center">
+                <CharacterPortrait characterId={character.id} size={64}/>
+                {selected && <span className="absolute right-1 top-0 text-sm text-amber-300">✓</span>}
+              </div>
+              <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-1">
+                <h4 className="truncate text-sm leading-tight text-slate-100" title={character.name}>{character.shortName}</h4>
+                <button type="button" disabled={selected || !!equipping} onClick={() => equip(character.id)} aria-label={selected ? `${character.shortName} equipped` : `Equip ${character.shortName}`}
+                  className={`px-btn mt-1 h-6 w-full text-sm ${selected ? "bg-amber-300/15 text-amber-200" : "bg-[#25415a] text-cyan-100 hover:bg-[#31566e] disabled:opacity-50"}`}>
+                  {selected ? "✓ Equipped" : equipping === character.id ? "…" : "Equip ▸"}
+                </button>
+              </div>
+            </article>;
+          })}
+        </div>
       </section>}
     </> : <>
       <div className="mb-3 flex gap-1.5" aria-label="Filter achievements">
@@ -184,8 +352,28 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
         <button type="button" aria-label="Refresh achievements" onClick={() => { playClick(); setRetry(n => n + 1); }} className="ml-auto px-2 text-xl text-slate-400 hover:text-cyan-200">↻</button>
       </div>
       {report && <div className="space-y-2">
-        {badges.length === 0 && <p className="border border-dashed border-white/20 p-5 text-center text-slate-400">{filter === "earned" ? "Your first recruit is waiting. Set sail!" : "Every emblem earned. The entire crew is yours."}</p>}
-        {badges.map(a => {
+        {badges.length === 0 && <p className="border border-dashed border-white/20 p-5 text-center text-slate-400">{filter === "earned"
+          ? UPDATE_LIVE ? "Your first reward is waiting. Set sail!" : "Your first recruit is waiting. Set sail!"
+          : UPDATE_LIVE ? "Every emblem earned. The whole world knows your name." : "Every emblem earned. The entire crew is yours."}</p>}
+        {UPDATE_LIVE && badges.map(a => <article key={a.id} className={`achievement-card flex gap-3 p-3 ${a.unlocked ? "achievement-earned" : ""}`} data-achievement={a.id} data-earned={a.unlocked}>
+          <div className={`grid h-12 w-12 shrink-0 place-items-center border border-white/10 bg-[#081326] ${a.unlocked ? "" : "grayscale"}`}><PixelEmblem kind={a.emblem} size={40} dim={!a.unlocked}/></div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2"><h3 className={`font-pixel-display text-base leading-snug ${a.unlocked ? "text-amber-100" : "text-slate-200"}`}>{a.title}</h3><span className={`shrink-0 text-sm ${a.unlocked ? "text-amber-300" : "text-slate-500"}`}>{a.unlocked ? "✓" : "◇"}</span></div>
+            <p className="mt-0.5 text-base leading-tight text-slate-400">{a.description}</p>
+            <p className="mt-1 text-base leading-tight">Reward: <span className={a.unlocked ? "text-amber-200" : "text-slate-300"}>{formatBerries(a.berries ?? 0)} berries</span></p>
+            {a.unlocked ? <p className="mt-1 text-sm text-emerald-300">Earned{a.unlockedAt ? ` · ${dateLabel(a.unlockedAt)}` : ""}{a.claimed && <span className="text-slate-400"> · berries claimed</span>}</p> : <>
+              <p className="mt-1 text-sm leading-tight text-cyan-200/70">{a.progressLabel}</p>
+              <div role="progressbar" aria-label={`${a.title} progress`} aria-valuemin={0} aria-valuemax={a.target} aria-valuenow={a.progress} className="mt-1 h-1 bg-[#24334a]">
+                <div className="h-full bg-cyan-400/80 transition-[width]" style={{ width: `${Math.min(100, a.progress / a.target * 100)}%` }}/>
+              </div>
+            </>}
+            {a.claimable && <button type="button" disabled={!!claiming} onClick={() => claim("legacy", a.id)} className="px-btn ach-claim mt-2 h-9 w-full bg-amber-400 text-base tracking-wider text-amber-950 hover:bg-amber-300 disabled:opacity-60">
+              {claiming === a.id ? "Claiming…" : `CLAIM ${formatBerries(a.berries ?? 0)} BERRIES ▸`}
+            </button>}
+            <p className="mt-1.5 text-xs leading-snug text-slate-500">{a.detail}</p>
+          </div>
+        </article>)}
+        {!UPDATE_LIVE && badges.map(a => {
           const reward = characterById(a.rewardCharacter), selected = reward.id === equippedCharacter;
           const rewardOwned = a.unlocked;
           return <details key={a.id} className={`group achievement-card ${a.unlocked ? "achievement-earned" : ""}`} data-achievement={a.id} data-earned={a.unlocked}>
@@ -218,6 +406,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
         })}
       </div>}
     </>}
-    <p className="mt-4 text-sm leading-snug text-slate-400">Characters are cosmetic: same timer, score and travel distance. All recruits and your selected character are saved to your account. Niche means Rare or better. Leaderboard medals settle after the Eastern daily reset.</p>
+    {UPDATE_LIVE && mode === "voyage" && report?.achievements.some(a => a.claimable) && <p className="mt-3 border-l-2 border-amber-300 px-2 py-1 text-sm leading-snug text-amber-100">Claim your earned achievements to collect their berries for Treasure Chests. Achievements you earned before the update count too. Bounty now comes only from winning ranked battles.</p>}
+    <p className="mt-4 text-sm leading-snug text-slate-400">Characters are cosmetic: same timer, score and travel distance. {UPDATE_LIVE ? "Characters, berries" : "All recruits"} and your selected character are saved to your account. Niche means Rare or better. Leaderboard medals settle after the Eastern daily reset.</p>
   </section>;
 }

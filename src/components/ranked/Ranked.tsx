@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import RankedLobby from "./RankedLobby";
+import { LadderProvider } from "./RankedUsername";
 import RankedBattle from "./RankedBattle";
 import CaptainLog from "../CaptainLog";
 import type { Captain, FinishedVoyage, Progress } from "@/lib/voyage";
@@ -118,10 +119,10 @@ export default function Ranked() {
     }
   }
 
-  async function act(body: Record<string, unknown>) {
+  async function act(body: Record<string, unknown>): Promise<boolean> {
     if (!data?.captain) {
       void openAccount();
-      return;
+      return false;
     }
     setBusy(true);
     setError("");
@@ -132,12 +133,14 @@ export default function Ranked() {
         q: search,
         ...body,
       });
-      if (version !== scope.current) return;
+      if (version !== scope.current) return false;
       lastFeedbackRef.current = res.feedback;
       setData(res);
       if (res.activeMatch) setInspectingMatchId(res.activeMatch.id);
+      return true;
     } catch (e) {
       if (version === scope.current) setError(e instanceof Error ? e.message : "Action failed. Try again.");
+      return false;
     } finally {
       if (version === scope.current) setBusy(false);
     }
@@ -164,7 +167,7 @@ export default function Ranked() {
   const currentMatch: RankedMatchView | null = data.activeMatch;
 
   return (
-    <>
+    <LadderProvider leaderboard={data.leaderboard}>
       {accountOpen && (
         <CaptainLog
           captain={data.captain}
@@ -190,6 +193,8 @@ export default function Ranked() {
           onForfeit={() => {
             const prompt = currentMatch.mode === "friendly"
               ? "Forfeit this friendly battle?"
+              : currentMatch.mode === "bot"
+              ? "Forfeit this bot battle? You will lose a little RP and your win streak."
               : "Forfeit this ranked match? You will lose rank points.";
             if (window.confirm(prompt)) {
               void act({ action: "forfeit", matchId: currentMatch.id });
@@ -230,6 +235,19 @@ export default function Ranked() {
             playClick();
             void act({ action: "friendlyInvite", ...target });
           }}
+          onAddFriend={(target) => {
+            playClick();
+            void act({ action: "addFriend", ...target }).then((ok) => { if (ok) setSearch(""); });
+          }}
+          onPlayBot={() => {
+            playClick();
+            lastFeedbackRef.current = undefined;
+            void act({ action: "playBot" });
+          }}
+          onRemoveFriend={(targetId) => {
+            playClick();
+            void act({ action: "removeFriend", targetId });
+          }}
           onAcceptInvite={(challengeId) => {
             playClick();
             void act({ action: "acceptInvite", challengeId });
@@ -248,6 +266,6 @@ export default function Ranked() {
           }}
         />
       )}
-    </>
+    </LadderProvider>
   );
 }
