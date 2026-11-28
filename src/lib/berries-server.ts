@@ -5,6 +5,7 @@ import { ownedCharacterIdsFor } from "./crew-server";
 import { creditCoins } from "./currency-server";
 import { RequestProblem } from "./account-server";
 import { UPDATE_LIVE } from "./release";
+import { RANKED_SEASON } from "./ranked";
 import {
   BOUNTY_MILESTONES,
   RANKED_BERRY_ACHIEVEMENTS,
@@ -74,11 +75,15 @@ export async function unlockedCharacterCount(accountId: string): Promise<number>
   return owned.filter((id) => id !== "luffy" && id !== "gear-6").length;
 }
 
-/** Every finished ranked or bot battle this captain won (friendly battles don't count). */
+/**
+ * Every finished ranked or bot battle this captain won this season (friendly battles don't count).
+ * Records were reset to zero when Season 1 launched, so earlier wins don't count.
+ */
 async function lifetimeRankedWins(tx: Executor, accountId: string): Promise<number> {
   const [row] = await tx.select({ n: sql<number>`count(*)::int` }).from(rankedMatches).where(and(
     eq(rankedMatches.winnerId, accountId),
     eq(rankedMatches.status, "finished"),
+    gte(rankedMatches.updatedAt, new Date(RANKED_SEASON.startsAt)),
     sql`coalesce(${rankedMatches.state}->>'mode', 'ranked') <> 'friendly'`,
   ));
   return row?.n ?? 0;

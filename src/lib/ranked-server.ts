@@ -42,6 +42,7 @@ import {
   rankTierFor,
   type PlayerDeltaBreakdown,
   rankedSeasonOver,
+  RANKED_SEASON,
   RANKED_SEASON_OVER_MESSAGE,
 } from "./ranked";
 import type {
@@ -914,17 +915,21 @@ function dayEndsAt(day: string): Date {
   return todayKey(edt) !== day ? edt : new Date(Date.UTC(y, m - 1, d + 1, 5));
 }
 
-/** The ranked leaderboard's top 3 as it stood at `cutoff`, rebuilt from finished battles. */
+/**
+ * The ranked leaderboard's top 3 as it stood at `cutoff`, rebuilt from finished battles. Only
+ * Season 1 battles count: everyone was reset to 0 RP at launch, so older results don't apply.
+ */
 async function topThreeAt(tx: Tx, cutoff: Date): Promise<string[]> {
+  const seasonStart = new Date(RANKED_SEASON.startsAt);
   const result = await tx.execute(sql`
     WITH m AS (
       SELECT updated_at, player1_id AS acc, (state->'result'->'p1'->>'newPoints')::int AS pts, winner_id
         FROM ${rankedMatches}
-       WHERE status = 'finished' AND updated_at < ${cutoff} AND COALESCE(state->>'mode', 'ranked') <> 'friendly'
+       WHERE status = 'finished' AND updated_at >= ${seasonStart} AND updated_at < ${cutoff} AND COALESCE(state->>'mode', 'ranked') <> 'friendly'
       UNION ALL
       SELECT updated_at, player2_id, (state->'result'->'p2'->>'newPoints')::int, winner_id
         FROM ${rankedMatches}
-       WHERE status = 'finished' AND updated_at < ${cutoff} AND COALESCE(state->>'mode', 'ranked') = 'ranked'
+       WHERE status = 'finished' AND updated_at >= ${seasonStart} AND updated_at < ${cutoff} AND COALESCE(state->>'mode', 'ranked') = 'ranked'
     ), last AS (
       SELECT DISTINCT ON (acc) acc, pts FROM m WHERE pts IS NOT NULL ORDER BY acc, updated_at DESC
     ), w AS (
@@ -1137,6 +1142,7 @@ async function buildLobbyData(
         and(
           eq(rankedMatches.status, "finished"),
           or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
+          gte(rankedMatches.updatedAt, new Date(RANKED_SEASON.startsAt)), // Season 1 only (records reset at launch)
         ),
       )
       .orderBy(desc(rankedMatches.updatedAt))
