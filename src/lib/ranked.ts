@@ -161,13 +161,13 @@ export function botDifficulty(points: number, winStreak: number, wins = 1): numb
   return Math.max(BOT_FIRST_WIN_LEVEL, Math.min(0.95, base + Math.max(0, winStreak) * 0.045));
 }
 /**
- * Bronze showdown answer rate set by hand for longer win streaks: 80% at a 3 win streak,
- * 82.5% at 4 and at least 85% from 5 on. Returns null to use the normal botStyle rate.
+ * Bronze showdown answer rate set by hand by win streak: 70%, 72.5%, 75% at 0-2 wins in a row,
+ * 80% at 3, 82.5% at 4 and at least 85% from 5 on. Returns null to use the normal botStyle rate.
  */
 export function botShowdownChanceFor(points: number, winStreak: number, wins: number): number | null {
-  if (wins <= 0 || rankIndexFor(points) !== 0 || winStreak < 3) return null;
-  if (winStreak === 3) return 0.8;
-  if (winStreak === 4) return 0.825;
+  if (wins <= 0 || rankIndexFor(points) !== 0) return null;
+  const set = [0.7, 0.725, 0.75, 0.8, 0.825];
+  if (winStreak < set.length) return set[Math.max(0, winStreak)];
   return Math.max(0.85, botStyle(botDifficulty(points, winStreak, wins)).showdownChance);
 }
 /**
