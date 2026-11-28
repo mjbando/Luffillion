@@ -289,7 +289,7 @@ export default function RankedLobby({
                 </div>
               )}
             </div>
-            <div className="rk-fighter-slot is-right">
+            <div className={`rk-fighter-slot is-right ${inQueue ? "" : "has-wanted"}`}>
               {inQueue ? (
                 <>
                   <div className="rk-radar" />
