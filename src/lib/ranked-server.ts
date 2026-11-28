@@ -92,7 +92,7 @@ async function ensureBotAccount(tx: Tx): Promise<string> {
 }
 
 /**
- * Decide the bot's answer for a round. `level` (0–0.95, see botDifficulty) sets how often it
+ * Decide the bot's answer for a round. `level` (-1 to 0.95, see botDifficulty) sets how often it
  * answers, how niche its picks are and how fast it is, so it gets tougher as you rank up and
  * with every win in your current streak.
  */
@@ -129,7 +129,7 @@ async function createBotMatch(tx: Tx, humanId: string): Promise<MatchRow> {
   if (existing) throw new RequestProblem(409, "You're already in an active match.");
   const botId = await ensureBotAccount(tx);
   const human = await buildPlayerCard(tx, humanId, RANKED_STARTING_LIVES);
-  const botLevel = botDifficulty(human.rankPoints, human.winStreak);
+  const botLevel = botDifficulty(human.rankPoints, human.winStreak, human.wins);
   const [name, characterId] = BOT_CREWMATES[Math.floor(Math.random() * BOT_CREWMATES.length)];
   const bot: RankedPlayerCard = {
     accountId: botId,
