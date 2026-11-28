@@ -390,12 +390,28 @@ async function finalizeMatch(
     };
   };
 
+  // Beating the captain who is #1 on the leaderboard right now (same order as the ladder, and
+  // they need at least one win, like the Most Wanted poster) doubles the winner's RP.
+  let topRankedId: string | null = null;
+  if (!friendly && !vsBot && outcome !== "draw") {
+    const [top] = await tx
+      .select({ accountId: accounts.id, wins: rankedProfiles.wins })
+      .from(rankedProfiles)
+      .innerJoin(accounts, eq(accounts.id, rankedProfiles.accountId))
+      .where(ladderEligible())
+      .orderBy(desc(rankedProfiles.points), desc(rankedProfiles.wins), accounts.username)
+      .limit(1);
+    if (top && top.wins > 0) topRankedId = top.accountId;
+  }
+
   const p1Delta: PlayerDeltaBreakdown = friendly
     ? noRankChange(rp1.points, rp1.winStreak)
     : vsBot
       ? computeBotDelta(rp1.points, rp1.winStreak, p1Outcome)
-      : computeSingleDelta(rp1.points, rp2.points, rp1.winStreak, p1Outcome);
-  const p2Delta: PlayerDeltaBreakdown = friendly || vsBot ? noRankChange(rp2.points, rp2.winStreak) : computeSingleDelta(rp2.points, rp1.points, rp2.winStreak, p2Outcome);
+      : computeSingleDelta(rp1.points, rp2.points, rp1.winStreak, p1Outcome, topRankedId === fresh.player2Id);
+  const p2Delta: PlayerDeltaBreakdown = friendly || vsBot
+    ? noRankChange(rp2.points, rp2.winStreak)
+    : computeSingleDelta(rp2.points, rp1.points, rp2.winStreak, p2Outcome, topRankedId === fresh.player1Id);
 
   const nowDate = new Date();
   let p1Rewards: string[] = [];
