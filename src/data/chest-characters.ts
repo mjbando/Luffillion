@@ -158,7 +158,7 @@ const LEGENDARY = [
   ["rob-lucci-awakened", "Rob Lucci", "Rob Lucci", "Leopard of Egghead", "#e8c26a", "Lucci in white: top hat, purple rose, Hattori on his shoulder and a Rokuogan ready to fire."],
   ["law-awakened", "Trafalgar Law", "Trafalgar Law", "Surgeon of Death", "#5ccfd8", "Room glowing and Kikoku drawn."],
   ["kid-awakened", "Eustass Kid", "Eustass Kid", "Magnetic Emperor", "#ff5a3c", "A giant magnetic arm and the Damned Punk."],
-  ["sanji-ifrit-jambe", "Sanji · Jambe", "Jambe Sanji", "Blue Flame Kicker", "#5ab0ff", "Sanji's legs burning with blue flames."],
+  ["sanji-ifrit-jambe", "Sanji", "Sanji", "Blue Flame Kicker", "#5ab0ff", "Sanji's legs burning with blue flames."],
   ["vergo", "Vergo", "Vergo", "Demon Bamboo", "#b07ae8", "Armament Haki over his whole body, and a bamboo stick harder than steel."],
   ["killer-onigashima", "Killer", "Killer", "Kamazo", "#7fc0f0", "The striped mask, a wild blond mane and the Punisher's scythes."],
   ["enel", "Enel", "Enel", "God of Skypiea", "#f2d24a", "The self-proclaimed God of Skypiea: long earlobes, the thunder drums on his back, a golden staff and 200 million volts."],
