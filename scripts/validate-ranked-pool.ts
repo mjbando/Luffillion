@@ -2,6 +2,7 @@
 import { ORIGINAL_QUESTIONS, QUESTION_BANK, type Question } from "../src/data/questions";
 import { RANKED_POOL_QUESTIONS } from "../src/data/bank/ranked-pool";
 import { UNKNOWN_KEYS } from "../src/data/bank/ranked-pool/build";
+import { UNMATCHED_CORRECTIONS, RANKED_CORRECTIONS } from "../src/data/bank/ranked-corrections";
 import { RANKED_QUESTIONS } from "../src/lib/ranked-questions";
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -18,6 +19,8 @@ for (const q of [...ORIGINAL_QUESTIONS, ...RANKED_POOL_QUESTIONS]) {
 }
 for (const [id, n] of ids) if (n > 1) fail(`duplicate id ${id}`);
 for (const k of UNKNOWN_KEYS) fail(`unknown name key ${k}`);
+for (const u of UNMATCHED_CORRECTIONS) fail(`unmatched correction ${u}`);
+for (const cid of Object.keys(RANKED_CORRECTIONS)) if (!ids.has(cid)) fail(`correction for missing question id ${cid}`);
 
 // Answers of the shared category questions, to check spellings of fruits, crews, locations, arcs.
 const byId = new Map(QUESTION_BANK.map((q) => [q.id, q]));
@@ -41,5 +44,17 @@ console.log(`new pool: ${RANKED_POOL_QUESTIONS.length}`);
 console.log(`ranked total: ${RANKED_QUESTIONS.length}`);
 const req = ["q-fought-luffy","q-ate-fruit","q-haki","rk-pirate-crew","q-marines","q-impel-down","q-been-wano","rk-been-marineford","rk-been-sabaody","q-has-bounty","q-scarred","q-uses-sword","q-fought-zoro","rk-fought-sanji","q-east-blue","rk-appeared-grand-line","rk-appeared-new-world","q-warlords-former-current","q-worst-generation","rk-emperor-crew"];
 for (const id of req) if (!RANKED_QUESTIONS.some((q: Question) => q.id === id)) fail(`requested question missing from ranked: ${id}`);
+for (const q of RANKED_QUESTIONS) {
+  const seen = new Map<string, string>();
+  for (const ans of Object.values(q.tiers).flat()) {
+    const disp = ans.split("|")[0];
+    for (const part of ans.split("|")) {
+      const k = norm(part);
+      if (!k) continue;
+      if (seen.has(k) && seen.get(k) !== disp) fail(`alias collision in ${q.id}: "${disp}" vs "${seen.get(k)}" on "${part}"`);
+      else seen.set(k, disp);
+    }
+  }
+}
 console.log(problems ? `${problems} problem(s)` : "all good");
 process.exit(problems ? 1 : 0);
