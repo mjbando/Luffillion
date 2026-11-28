@@ -539,8 +539,8 @@ export default function RankedBattle({
                     {(result.you.topRankBonus ?? 0) > 0 && (
                       <span className="text-amber-300">Beat the #1 captain: ×2 (+{result.you.topRankBonus})</span>
                     )}
-                    {result.you.newPoints === 0 && result.you.oldPoints === 0 && result.outcome === "loss" && (
-                      <span className="text-cyan-200">Bronze 0 RP floor protected</span>
+                    {result.outcome === "loss" && (result.you.rankProtected || (result.you.newPoints === 0 && result.you.oldPoints === 0)) && (
+                      <span className="text-cyan-200">{rankTierFor(result.you.newPoints).name} rank protected ({rankTierFor(result.you.newPoints).min} RP floor)</span>
                     )}
                   </div>
                   {(result.you.bountyGain ?? 0) > 0 && (
