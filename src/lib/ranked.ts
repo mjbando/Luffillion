@@ -161,6 +161,16 @@ export function botDifficulty(points: number, winStreak: number, wins = 1): numb
   return Math.max(BOT_FIRST_WIN_LEVEL, Math.min(0.95, base + Math.max(0, winStreak) * 0.045));
 }
 /**
+ * Bronze showdown answer rate set by hand for longer win streaks: 80% at a 3 win streak,
+ * 82.5% at 4 and at least 85% from 5 on. Returns null to use the normal botStyle rate.
+ */
+export function botShowdownChanceFor(points: number, winStreak: number, wins: number): number | null {
+  if (wins <= 0 || rankIndexFor(points) !== 0 || winStreak < 3) return null;
+  if (winStreak === 3) return 0.8;
+  if (winStreak === 4) return 0.825;
+  return Math.max(0.85, botStyle(botDifficulty(points, winStreak, wins)).showdownChance);
+}
+/**
  * How a bot of difficulty `d` plays: answer chances, how niche its picks are, and how fast it answers.
  * 0 to 0.95 is the normal range. Below 0 the bot gets easier still: it misses more rounds, picks
  * more common answers and answers later (at -1 it misses almost half of all rounds).
