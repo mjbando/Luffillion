@@ -144,16 +144,42 @@ export function titleClass(title: string | null | undefined): string {
 }
 
 // ---------- Practice bot difficulty ----------
+/** Bot level for a captain who hasn't won a ranked battle yet: very beatable, so everyone gets a first win. */
+export const BOT_FIRST_WIN_LEVEL = -1;
+/** Bronze bots start a little below the old floor (0.06) and climb the same way with your win streak. */
+const BOT_BRONZE_BASE = -0.15;
 /**
- * 0 (easiest) to 0.95 (hardest). Climbs with your rank tier and with every win in your
+ * -1 (easiest) to 0.95 (hardest). Climbs with your rank tier and with every win in your
  * current streak: a Bronze captain on a 2-win streak should usually win, while a 10-win
- * streak makes the bot a real fight. Higher ranks start harder.
+ * streak makes the bot a real fight. Higher ranks start harder. Captains with no ranked
+ * wins yet always get the easiest bot.
  */
-export function botDifficulty(points: number, winStreak: number): number {
-  return Math.max(0, Math.min(0.95, 0.06 + rankIndexFor(points) * 0.1 + Math.max(0, winStreak) * 0.045));
+export function botDifficulty(points: number, winStreak: number, wins = 1): number {
+  if (wins <= 0) return BOT_FIRST_WIN_LEVEL;
+  const tier = rankIndexFor(points);
+  const base = tier === 0 ? BOT_BRONZE_BASE : 0.06 + tier * 0.1;
+  return Math.max(BOT_FIRST_WIN_LEVEL, Math.min(0.95, base + Math.max(0, winStreak) * 0.045));
 }
-/** How a bot of difficulty `d` plays: answer chances, how niche its picks are, and how fast it answers. */
+/**
+ * How a bot of difficulty `d` plays: answer chances, how niche its picks are, and how fast it answers.
+ * 0 to 0.95 is the normal range. Below 0 the bot gets easier still: it misses more rounds, picks
+ * more common answers and answers later (at -1 it misses almost half of all rounds).
+ */
 export function botStyle(d: number) {
+  if (d < 0) {
+    const e = Math.min(1, -d);
+    const ease = (a: number, b: number) => a + (b - a) * e;
+    return {
+      answerChance: ease(0.85, 0.55),
+      showdownChance: ease(0.74, 0.35),
+      weights: {
+        common: ease(58, 78), uncommon: ease(27, 18), rare: ease(11, 3.5), epic: ease(3.5, 0.5), luffillion: ease(0.5, 0),
+      } as Record<Tier, number>,
+      minDelayMs: Math.round(ease(2600, 4200)),
+      spread: 1,
+      skew: ease(1, 0.7),
+    };
+  }
   const mix = (a: number, b: number) => a + (b - a) * d;
   return {
     answerChance: mix(0.85, 0.99),
