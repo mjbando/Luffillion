@@ -532,6 +532,7 @@ export default function RankedLobby({
                 <p>• Win: +30 RP vs an even captain. Upsets pay big (up to +100); beating lower ranks pays less.</p>
                 <p>• Loss: -20 RP vs an even captain. Within your rank it stays between -12 and -28 depending on the RP gap; losing to lower ranks costs more (up to -80), losing to higher ranks costs little.</p>
                 <p>• Beat the #1 ranked captain: double RP for that win.</p>
+                <p>• Rank protection: once you reach a rank you can&apos;t drop out of it (Silver never goes below 250 RP, Gold below 500, and so on).</p>
                 <p>• Draw: +10 RP, more vs stronger captains.</p>
                 <p>• Rank gap and RP gap both count.</p>
                 <p>• Win streaks: +10 RP (3 wins), +20 RP (5 wins), +50 RP (10 wins), plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>

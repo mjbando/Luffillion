@@ -54,6 +54,14 @@ export function rankTierFor(points: number): RankTierInfo {
   return RANK_TIERS[rankIndexFor(points)];
 }
 
+/**
+ * Rank protection: once you reach a rank you can't drop out of it, so losses never take you
+ * below the lowest RP of your current rank (Silver stays at 250 or more, Gold at 500, ...).
+ */
+export function rankFloorFor(points: number): number {
+  return rankTierFor(points).min;
+}
+
 export function streakBonusFor(winStreak: number): number {
   if (winStreak >= 10) return 50;
   if (winStreak >= 5) return 20;
@@ -75,6 +83,8 @@ export interface PlayerDeltaBreakdown {
   bountyGain?: number;
   /** Extra RP for beating the #1 ranked captain (the win's RP is doubled). */
   topRankBonus?: number;
+  /** The loss would have dropped you out of your rank, so it stopped at the rank's lowest RP. */
+  rankProtected?: boolean;
 }
 
 /** Beating the #1 captain on the ranked leaderboard multiplies the RP you win by this. */
@@ -275,8 +285,10 @@ export function computeSingleDelta(
   // Beating the #1 ranked captain doubles everything the win pays.
   const topRankBonus = outcome === "win" && beatTopRanked ? (baseDelta + streakBonus) * (TOP_RANK_WIN_MULTIPLIER - 1) : 0;
 
-  const newPoints = Math.max(0, oldRp + baseDelta + streakBonus + topRankBonus); // Floor at 0
+  const raw = oldRp + baseDelta + streakBonus + topRankBonus;
+  const newPoints = Math.max(rankFloorFor(oldRp), raw); // Never below your rank's lowest RP
   return {
+    ...(raw < newPoints ? { rankProtected: true } : {}),
     ...(topRankBonus > 0 ? { topRankBonus } : {}),
     oldPoints: oldRp,
     newPoints,
@@ -301,8 +313,9 @@ export const BOT_RP_FACTOR = 0.5;
 export function computeBotDelta(playerPoints: number, streak: number, outcome: "win" | "loss" | "draw"): PlayerDeltaBreakdown {
   const oldRp = Math.max(0, playerPoints);
   const baseDelta = Math.round(baseRankDelta(oldRp, oldRp, outcome) * BOT_RP_FACTOR);
-  const newPoints = Math.max(0, oldRp + baseDelta);
+  const newPoints = Math.max(rankFloorFor(oldRp), oldRp + baseDelta); // Never below your rank's lowest RP
   return {
+    ...(oldRp + baseDelta < newPoints ? { rankProtected: true } : {}),
     oldPoints: oldRp,
     newPoints,
     delta: newPoints - oldRp,
