@@ -1,6 +1,7 @@
 import { ORIGINAL_QUESTIONS, type Question } from "@/data/questions";
 import { RANKED_POOL_QUESTIONS } from "@/data/bank/ranked-pool";
 import { withEveryTier } from "@/data/bank/ranked-pool/build";
+import { acceptEnglishFruitNames } from "@/lib/daily";
 
 const TIERS = ["common", "uncommon", "rare", "epic", "luffillion"] as const;
 
@@ -23,6 +24,7 @@ export const RANKED_QUESTIONS: Question[] = (() => {
     seen.add(promptKey(q));
     out.push(q);
   }
+  acceptEnglishFruitNames(out);
   return out;
 })();
 

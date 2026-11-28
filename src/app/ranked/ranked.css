@@ -982,7 +982,7 @@ button.rk-wanted:hover, button.rk-wanted:focus-visible { transform: translate(-2
   animation: rk-title-sheen 3.2s linear infinite;
   letter-spacing: .04em;
 }
-.rk-title-5, .rk-title-6 { position: relative; padding: 0 6px; letter-spacing: .06em; text-transform: uppercase; }
+.rk-title-5, .rk-title-6 { position: relative; letter-spacing: .06em; text-transform: uppercase; }
 .rk-title-5 { /* Warlord */
   background-image: linear-gradient(90deg, #e9d5ff, #a855f7, #f0abfc, #a855f7, #e9d5ff);
   background-size: 250% 100%;
@@ -996,13 +996,6 @@ button.rk-wanted:hover, button.rk-wanted:focus-visible { transform: translate(-2
   animation: rk-title-sheen 2s linear infinite, rk-title-pulse 1.6s ease-in-out infinite;
   font-weight: 700;
 }
-.rk-title-5::before, .rk-title-5::after, .rk-title-6::before, .rk-title-6::after {
-  -webkit-text-fill-color: currentColor; font-size: .8em; vertical-align: .1em;
-}
-.rk-title-5::before { content: "\2694\FE0E  "; color: #d8b4fe; }
-.rk-title-5::after { content: "  \2694\FE0E"; color: #d8b4fe; }
-.rk-title-6::before { content: "\2726 "; color: #fde047; }
-.rk-title-6::after { content: " \2726"; color: #fde047; }
 @keyframes rk-title-sheen { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
 @keyframes rk-title-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .rk-title { animation: none !important; } }
@@ -1014,8 +1007,6 @@ button.rk-wanted:hover, button.rk-wanted:focus-visible { transform: translate(-2
 .rk-poster-epithet .rk-title-4 { background-image: linear-gradient(90deg, #0c4a6e, #0369a1, #0c4a6e, #0369a1); }
 .rk-poster-epithet .rk-title-5 { background-image: linear-gradient(90deg, #4c1d95, #7e22ce, #86198f, #7e22ce, #4c1d95); }
 .rk-poster-epithet .rk-title-6 { background-image: linear-gradient(90deg, #991b1b, #c2410c, #b91c1c, #86198f, #991b1b, #c2410c); }
-.rk-poster-epithet .rk-title-5::before, .rk-poster-epithet .rk-title-5::after { color: #6b21a8; }
-.rk-poster-epithet .rk-title-6::before, .rk-poster-epithet .rk-title-6::after { color: #b45309; }
 
 /* The arena HUD is a wide centred column: let clicks through its empty space so the WANTED
    challenger poster beside it stays clickable, and keep the poster above the HUD. */

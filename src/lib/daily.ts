@@ -337,6 +337,28 @@ function deriveVariants(questionId: string, entry: ParsedEntry): string[] {
 // Keyed by the question object, not its id: a legacy day or Ranked can reuse an id with a different answer list.
 const indexCache = new WeakMap<Question, Map<string, ParsedEntry>>();
 
+// Every name the main Devil Fruits list gives a fruit, keyed by each of them: "suna suna no mi" ->
+// ["sand sand fruit"], "uo uo no mi model seiryu" -> ["fish fish fruit model azure dragon"], "smile" ->
+// ["artificial devil fruit"]. Only fruit-like answer keys look it up, so a character called "Nika" stays a character.
+let fruitNames: Map<string, string[]> | null = null;
+function getFruitNames(): Map<string, string[]> {
+  if (fruitNames) return fruitNames;
+  const map = new Map<string, string[]>();
+  const df = QUESTION_BANK.find((q) => q.id === "devil-fruits");
+  for (const raw of df ? TIER_ORDER.flatMap((t) => df.tiers[t]) : []) {
+    const keys = [...new Set(raw.split("|").map(normalize).filter(Boolean))];
+    for (const k of keys) map.set(k, [...new Set([...(map.get(k) ?? []), ...keys.filter((o) => o !== k)])]);
+  }
+  return (fruitNames = map);
+}
+
+/** Questions (Ranked's) whose Devil Fruit answers also take the fruit's English names. */
+const fruitAliasQuestions = new WeakSet<Question>();
+export function acceptEnglishFruitNames(questions: Question[]): void {
+  for (const q of questions) fruitAliasQuestions.add(q);
+}
+
+
 function getIndex(question: Question): Map<string, ParsedEntry> {
   const cached = indexCache.get(question);
   if (cached) return cached;
@@ -355,10 +377,26 @@ function getIndex(question: Question): Map<string, ParsedEntry> {
     }
   }
 
+  // The fruit's other names (English ones included) fill whatever the listed aliases left unclaimed, and feed the derived
+  // shortcuts below ("Sand-Sand", "Sand Sand Fruit"...) like a listed alias would.
+  const variantSource = new Map<ParsedEntry, ParsedEntry>();
+  if (fruitAliasQuestions.has(question)) {
+    const names = getFruitNames();
+    for (const entry of entries) {
+      const extra = entry.keys
+        .filter((k) => isFruitKey(k) || k === "smile")
+        .flatMap((k) => names.get(k) ?? [])
+        .filter((k) => !entry.keys.includes(k));
+      if (!extra.length) continue;
+      for (const k of extra) if (!map.has(k)) map.set(k, entry);
+      variantSource.set(entry, { ...entry, keys: [...entry.keys, ...new Set(extra)] });
+    }
+  }
+
   // Pass 2: Derived convenience aliases (only added when unambiguous across the whole question).
   const candidates = new Map<string, ParsedEntry | null>();
   for (const entry of entries) {
-    for (const variant of deriveVariants(question.matchAs ?? question.id, entry)) {
+    for (const variant of deriveVariants(question.matchAs ?? question.id, variantSource.get(entry) ?? entry)) {
       if (map.has(variant)) continue;
       const existing = candidates.get(variant);
       if (existing === undefined) {
