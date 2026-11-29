@@ -32,7 +32,9 @@ import {
   RANK_TIERS,
   RANKED_MAX_TIER_GAP,
   LEADERBOARD_SIZE,
+  botAllowedTiersForStreak,
   botDifficulty,
+  botGuaranteedHitForStreak,
   botShowdownChanceFor,
   botStyle,
   bountyTitle,
@@ -95,16 +97,30 @@ async function ensureBotAccount(tx: Tx): Promise<string> {
 /**
  * Decide the bot's answer for a round. `level` (-1 to 0.95, see botDifficulty) sets how often it
  * answers, how niche its picks are and how fast it is, so it gets tougher as you rank up and
- * with every win in your current streak.
+ * with every win in your current streak. At a 7+ win streak the bot hits 100% of rounds with
+ * Rare+ answers only; at a 10+ win streak it hits 100% of rounds with Epic+ answers only.
  */
-function planBotPick(questionId: string, startedAt: number, endsAt: number, showdown: boolean, level = 0.1, showdownChance?: number): RankedRoundPick | null {
+function planBotPick(
+  questionId: string,
+  startedAt: number,
+  endsAt: number,
+  showdown: boolean,
+  level = 0.1,
+  showdownChance?: number,
+  winStreak = 0,
+): RankedRoundPick | null {
   const style = botStyle(level);
-  if (Math.random() >= (showdown ? (showdownChance ?? style.showdownChance) : style.answerChance)) return null;
+  const guaranteed = botGuaranteedHitForStreak(winStreak);
+  const hitChance = guaranteed ? 1 : (showdown ? (showdownChance ?? style.showdownChance) : style.answerChance);
+  if (!guaranteed && Math.random() >= hitChance) return null;
   const question = rankedQuestion(questionId);
   if (!question) return null;
   const entries = parseEntries(question);
   if (!entries.length) return null;
-  const tiers = [...new Set(entries.map((e) => e.tier))];
+  const allTiers = [...new Set(entries.map((e) => e.tier))];
+  const allowed = botAllowedTiersForStreak(winStreak);
+  const filtered = allowed ? allTiers.filter((t) => allowed.includes(t)) : allTiers;
+  const tiers = filtered.length ? filtered : allTiers;
   const total = tiers.reduce((sum, t) => sum + style.weights[t], 0);
   let roll = Math.random() * total;
   let tier = tiers[0];
@@ -116,7 +132,7 @@ function planBotPick(questionId: string, startedAt: number, endsAt: number, show
   const pick = options[Math.floor(Math.random() * options.length)];
   const earliest = startedAt + style.minDelayMs;
   const window = Math.max(0, endsAt - 1200 - earliest) * style.spread;
-  const answeredAt = Math.round(earliest + Math.pow(Math.random(), style.skew) * window);
+  const answeredAt = Math.min(endsAt - 200, Math.round(earliest + Math.pow(Math.random(), style.skew) * window));
   return { answer: pick.name, tier: pick.tier, answeredAt };
 }
 
@@ -176,7 +192,7 @@ async function createBotMatch(tx: Tx, humanId: string): Promise<MatchRow> {
         p2: null,
         p1Attempts: 0,
         p2Attempts: 0,
-        botPick: planBotPick(questions[0].id, roundStartAt, roundEndAt, false, botLevel, botShowdownChance),
+        botPick: planBotPick(questions[0].id, roundStartAt, roundEndAt, false, botLevel, botShowdownChance, human.winStreak),
       },
     },
   };
@@ -629,7 +645,7 @@ async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
       p1Attempts: 0,
       p2Attempts: 0,
       showdown: nextShowdown,
-      ...(state.mode === "bot" ? { botPick: planBotPick(state.questionIds[nextIdx], nextStart, p2EndsAt, nextShowdown, state.botLevel, state.botShowdownChance) } : {}),
+      ...(state.mode === "bot" ? { botPick: planBotPick(state.questionIds[nextIdx], nextStart, p2EndsAt, nextShowdown, state.botLevel, state.botShowdownChance, state.p1.winStreak) } : {}),
     };
     break;
   }
