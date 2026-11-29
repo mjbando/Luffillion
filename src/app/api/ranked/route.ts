@@ -12,32 +12,20 @@ export async function GET(req: NextRequest) {
     const captain = await currentCaptain(req);
     const q = req.nextUrl.searchParams.get("q") ?? "";
     const matchId = req.nextUrl.searchParams.get("match");
-    // Award yesterday's end-of-day honors on lobby loads (skip on sub-second battle polls).
-    if (!matchId) {
+    const queuePoll = req.nextUrl.searchParams.get("queue") === "1";
+    // Award yesterday's end-of-day honors on idle lobby loads (skip on fast battle/queue polls).
+    if (!matchId && !queuePoll) {
       await settleRankedDailyHonors().catch((err) => console.error("ranked honors", err));
     }
-    const lobby = await readRankedLobby(captain?.id ?? null, q, matchId);
+    const lobby = await readRankedLobby(captain?.id ?? null, q, matchId, queuePoll);
     const res = privateJson({ captain, ...lobby });
     ensureGuest(req, res);
     return res;
   } catch (err) {
-    if (err instanceof RequestProblem) return failure(err);
-    console.error("Ranked lobby unavailable:", err);
-    const res = privateJson({
-      captain: null,
-      profile: null,
-      inQueue: false,
-      onlineCount: 0,
-      friends: [],
-      searchResult: null,
-      friendlyInvites: [],
-      activeMatch: null,
-      recentMatches: [],
-      leaderboard: [],
-      serverNow: Date.now(),
-    });
-    ensureGuest(req, res);
-    return res;
+    if (!(err instanceof RequestProblem)) {
+      console.error("Ranked lobby unavailable:", err);
+    }
+    return failure(err);
   }
 }
 

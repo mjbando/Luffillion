@@ -14,13 +14,19 @@ const isLocal = rawDatabaseUrl.includes("127.0.0.1") || rawDatabaseUrl.includes(
 const isSupabase = rawDatabaseUrl.includes("supabase.com") || rawDatabaseUrl.includes("supabase.co");
 
 /**
- * Strip sslmode/supa query params on Supabase pooler URLs so node-postgres v8 uses
- * encrypted TLS without failing on Supabase's pooler CA chain (SELF_SIGNED_CERT_IN_CHAIN).
+ * Normalize Supabase pooler URLs:
+ * 1. Switch Supavisor Session Mode (:5432, 15-client cap) to Transaction Mode (:6543, 200-client cap)
+ *    so serverless workers release backend Postgres slots immediately after each query/transaction.
+ * 2. Strip sslmode/supa query params so node-postgres v8 uses encrypted TLS without failing on
+ *    Supabase's pooler CA chain (SELF_SIGNED_CERT_IN_CHAIN).
  */
 function normalizeConnectionString(urlStr: string): string {
   if (!isSupabase) return urlStr;
   try {
     const u = new URL(urlStr);
+    if (u.hostname.endsWith(".pooler.supabase.com") && (!u.port || u.port === "5432")) {
+      u.port = "6543";
+    }
     u.searchParams.delete("sslmode");
     u.searchParams.delete("supa");
     return u.toString();
@@ -37,8 +43,8 @@ function makePool() {
   const p = new Pool({
     connectionString: normalizeConnectionString(rawDatabaseUrl!),
     ...(isSupabase ? { ssl: { rejectUnauthorized: false } } : {}),
-    max: isLocal ? 10 : 6,
-    idleTimeoutMillis: 10_000,
+    max: isLocal ? 10 : 2,
+    idleTimeoutMillis: 4_000,
     connectionTimeoutMillis: 10_000,
     allowExitOnIdle: !isLocal,
   });

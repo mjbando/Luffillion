@@ -302,10 +302,8 @@ async function createMatch(tx: Tx, p1Id: string, p2Id: string, mode: "ranked" | 
     .limit(1);
   if (existing) throw new RequestProblem(409, "One of the captains is already in an active match.");
 
-  const [p1Card, p2Card] = await Promise.all([
-    buildPlayerCard(tx, p1Id, RANKED_STARTING_LIVES),
-    buildPlayerCard(tx, p2Id, RANKED_STARTING_LIVES),
-  ]);
+  const p1Card = await buildPlayerCard(tx, p1Id, RANKED_STARTING_LIVES);
+  const p2Card = await buildPlayerCard(tx, p2Id, RANKED_STARTING_LIVES);
 
   const now = Date.now();
   const roundStartAt = now + RANKED_INTRO_MS;
@@ -746,72 +744,6 @@ function serializeMatch(match: MatchRow, viewerId: string, now: number): RankedM
   };
 }
 
-async function tryPairFromQueue(tx: Tx, accountId: string): Promise<MatchRow | null> {
-  if (rankedSeasonOver()) return null;
-  const cutoff = new Date(Date.now() - ONLINE_MS);
-  const [self] = await tx
-    .select({ points: rankedProfiles.points })
-    .from(rankedProfiles)
-    .where(eq(rankedProfiles.accountId, accountId))
-    .limit(1);
-  const selfPoints = self?.points ?? 0;
-  const selfTier = rankIndexFor(selfPoints);
-  // RP window covering every tier within RANKED_MAX_TIER_GAP of ours.
-  const lowTier = RANK_TIERS[Math.max(0, selfTier - RANKED_MAX_TIER_GAP)];
-  const highTier = RANK_TIERS[Math.min(RANK_TIERS.length - 1, selfTier + RANKED_MAX_TIER_GAP)];
-
-  const candidates = await tx
-    .select({
-      accountId: rankedProfiles.accountId,
-      points: rankedProfiles.points,
-      queuedAt: rankedProfiles.queuedAt,
-    })
-    .from(rankedProfiles)
-    .where(
-      and(
-        ne(rankedProfiles.accountId, accountId),
-        isNotNull(rankedProfiles.queuedAt),
-        gt(rankedProfiles.queuedAt, cutoff),
-        gt(rankedProfiles.lastSeenAt, cutoff),
-        gte(rankedProfiles.points, lowTier.min),
-        highTier.nextMin === null ? undefined : lt(rankedProfiles.points, highTier.nextMin),
-      ),
-    )
-    .orderBy(sql`abs(${rankedProfiles.points} - ${selfPoints})`)
-    .limit(20);
-
-  if (!candidates.length) return null;
-
-  // Only captains within RANKED_MAX_TIER_GAP ranks. Closest rank first, then
-  // closest RP, then whoever has waited longest.
-  const eligible = candidates.filter((c) => Math.abs(rankIndexFor(c.points) - selfTier) <= RANKED_MAX_TIER_GAP);
-  eligible.sort((a, b) => {
-    const ta = Math.abs(rankIndexFor(a.points) - selfTier);
-    const tb = Math.abs(rankIndexFor(b.points) - selfTier);
-    if (ta !== tb) return ta - tb;
-    const da = Math.abs(a.points - selfPoints);
-    const dbDiff = Math.abs(b.points - selfPoints);
-    if (da !== dbDiff) return da - dbDiff;
-    return (a.queuedAt?.getTime() ?? 0) - (b.queuedAt?.getTime() ?? 0);
-  });
-
-  for (const peer of eligible) {
-    const [busy] = await tx
-      .select({ id: rankedMatches.id })
-      .from(rankedMatches)
-      .where(
-        and(
-          eq(rankedMatches.status, "active"),
-          or(eq(rankedMatches.player1Id, peer.accountId), eq(rankedMatches.player2Id, peer.accountId)),
-        ),
-      )
-      .limit(1);
-    if (busy) continue;
-    return createMatch(tx, peer.accountId, accountId);
-  }
-  return null;
-}
-
 async function fetchLeaderboard(tx: Tx, viewerId: string | null): Promise<RankedLeaderboardEntry[]> {
   const rows = await tx
     .select({
@@ -1008,6 +940,8 @@ export async function settleRankedDailyHonors(): Promise<void> {
   honorsCheckedOn = today;
 }
 
+let lastChallengeSweepAt = 0;
+
 async function buildLobbyData(
   tx: Tx,
   accountId: string | null,
@@ -1017,11 +951,14 @@ async function buildLobbyData(
   const nowDate = new Date();
   const cutoff = new Date(nowDate.getTime() - ONLINE_MS);
 
-  // Expire stale pending challenges
-  await tx
-    .update(rankedChallenges)
-    .set({ status: "expired" })
-    .where(and(eq(rankedChallenges.status, "pending"), sql`${rankedChallenges.expiresAt} < ${nowDate}`));
+  // Expire stale pending challenges at most once every 15s per worker
+  if (nowDate.getTime() - lastChallengeSweepAt >= 15_000) {
+    lastChallengeSweepAt = nowDate.getTime();
+    await tx
+      .update(rankedChallenges)
+      .set({ status: "expired" })
+      .where(and(eq(rankedChallenges.status, "pending"), sql`${rankedChallenges.expiresAt} < ${nowDate}`));
+  }
 
   // Active match IDs for status flags
   const activeMatches = await tx
@@ -1228,10 +1165,116 @@ function maybeTouchBattlePresence(accountId: string): void {
   lastSeenTouchAt.set(accountId, now);
   if (lastSeenTouchAt.size > 2000) lastSeenTouchAt.clear();
   const nowDate = new Date(now);
-  void Promise.all([
-    db.update(rankedProfiles).set({ lastSeenAt: nowDate }).where(eq(rankedProfiles.accountId, accountId)),
-    touchPresence(db as unknown as Tx, `a:${accountId}`),
-  ]).catch(() => {});
+  void (async () => {
+    await db.update(rankedProfiles).set({ lastSeenAt: nowDate }).where(eq(rankedProfiles.accountId, accountId));
+    await touchPresence(db as unknown as Tx, `a:${accountId}`);
+  })().catch(() => {});
+}
+
+/**
+ * Deadlock-free queue pairing:
+ * 1. Reads candidate peers outside any transaction (1 fast query when waiting alone).
+ * 2. When a candidate exists, locks `accounts` in sorted UUID order FIRST before touching
+ *    `ranked_profiles`, preventing lock-order inversion when two captains pair simultaneously.
+ * 3. If our peer's concurrent poll already paired us while waiting on `lockAccounts`, returns
+ *    that newly created match instead of throwing 409 Conflict.
+ */
+async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
+  if (rankedSeasonOver()) return null;
+  const cutoff = new Date(Date.now() - ONLINE_MS);
+  const [self] = await db
+    .select({ points: rankedProfiles.points, queuedAt: rankedProfiles.queuedAt })
+    .from(rankedProfiles)
+    .where(eq(rankedProfiles.accountId, accountId))
+    .limit(1);
+  if (!self?.queuedAt || self.queuedAt <= cutoff) return null;
+
+  const selfPoints = self.points ?? 0;
+  const selfTier = rankIndexFor(selfPoints);
+  const lowTier = RANK_TIERS[Math.max(0, selfTier - RANKED_MAX_TIER_GAP)];
+  const highTier = RANK_TIERS[Math.min(RANK_TIERS.length - 1, selfTier + RANKED_MAX_TIER_GAP)];
+
+  const candidates = await db
+    .select({
+      accountId: rankedProfiles.accountId,
+      points: rankedProfiles.points,
+      queuedAt: rankedProfiles.queuedAt,
+    })
+    .from(rankedProfiles)
+    .where(
+      and(
+        ne(rankedProfiles.accountId, accountId),
+        isNotNull(rankedProfiles.queuedAt),
+        gt(rankedProfiles.queuedAt, cutoff),
+        gt(rankedProfiles.lastSeenAt, cutoff),
+        gte(rankedProfiles.points, lowTier.min),
+        highTier.nextMin === null ? undefined : lt(rankedProfiles.points, highTier.nextMin),
+      ),
+    )
+    .orderBy(sql`abs(${rankedProfiles.points} - ${selfPoints})`)
+    .limit(20);
+
+  if (!candidates.length) return null;
+
+  const eligible = candidates.filter((c) => Math.abs(rankIndexFor(c.points) - selfTier) <= RANKED_MAX_TIER_GAP);
+  eligible.sort((a, b) => {
+    const ta = Math.abs(rankIndexFor(a.points) - selfTier);
+    const tb = Math.abs(rankIndexFor(b.points) - selfTier);
+    if (ta !== tb) return ta - tb;
+    const da = Math.abs(a.points - selfPoints);
+    const dbDiff = Math.abs(b.points - selfPoints);
+    if (da !== dbDiff) return da - dbDiff;
+    return (a.queuedAt?.getTime() ?? 0) - (b.queuedAt?.getTime() ?? 0);
+  });
+
+  for (const peer of eligible) {
+    const attempt = await db.transaction(async (tx): Promise<{ kind: "paired"; match: MatchRow } | { kind: "next" }> => {
+      await lockAccounts(tx, [peer.accountId, accountId]);
+      const pairCutoff = new Date(Date.now() - ONLINE_MS);
+
+      // If our opponent's concurrent poll just created our match, return it immediately!
+      const [alreadyMine] = await tx
+        .select()
+        .from(rankedMatches)
+        .where(
+          and(
+            eq(rankedMatches.status, "active"),
+            or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
+          ),
+        )
+        .orderBy(desc(rankedMatches.createdAt))
+        .limit(1);
+      if (alreadyMine) return { kind: "paired", match: alreadyMine };
+
+      const [peerProfile] = await tx
+        .select({ queuedAt: rankedProfiles.queuedAt, lastSeenAt: rankedProfiles.lastSeenAt })
+        .from(rankedProfiles)
+        .where(eq(rankedProfiles.accountId, peer.accountId))
+        .limit(1);
+      if (!peerProfile?.queuedAt || peerProfile.queuedAt <= pairCutoff || peerProfile.lastSeenAt <= pairCutoff) {
+        return { kind: "next" };
+      }
+
+      const [peerBusy] = await tx
+        .select({ id: rankedMatches.id })
+        .from(rankedMatches)
+        .where(
+          and(
+            eq(rankedMatches.status, "active"),
+            or(eq(rankedMatches.player1Id, peer.accountId), eq(rankedMatches.player2Id, peer.accountId)),
+          ),
+        )
+        .limit(1);
+      if (peerBusy) return { kind: "next" };
+
+      const match = await createMatch(tx, peer.accountId, accountId, "ranked");
+      return { kind: "paired", match };
+    });
+
+    if (attempt.kind === "paired") return attempt.match;
+  }
+
+  return null;
 }
 
 function matchNeedsAdvance(match: MatchRow, now: number): boolean {
@@ -1277,6 +1320,7 @@ export async function readRankedLobby(
   accountId: string | null,
   searchQuery = "",
   matchId?: string | null,
+  queuePoll = false,
 ): Promise<Omit<RankedLobbyResponse, "captain" | "feedback">> {
   // Fast lock-free path while polling an active battle every 800ms: only open a FOR UPDATE
   // transaction when a round deadline or bot pick actually needs advancing.
@@ -1315,67 +1359,137 @@ export async function readRankedLobby(
     }
   }
 
-  return db.transaction(async (tx) => {
-    let activeMatch: MatchRow | null = null;
-    if (accountId) {
-      await ensureRankedProfile(tx, accountId);
-      const nowDate = new Date();
-      await tx
-        .update(rankedProfiles)
-        .set({ lastSeenAt: nowDate })
-        .where(eq(rankedProfiles.accountId, accountId));
-      await touchPresence(tx, `a:${accountId}`);
-
-      if (isUuid(matchId)) {
-        const [found] = await tx
-          .select()
-          .from(rankedMatches)
-          .where(
-            and(
-              eq(rankedMatches.id, matchId),
-              or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
-            ),
-          )
-          .for("update")
-          .limit(1);
-        if (found) activeMatch = found.status === "active" ? await advanceMatch(tx, found) : found;
+  // Fast deadlock-free path while polling in matchmaking queue every 1.2s.
+  if (accountId && queuePoll && !searchQuery.trim() && !matchId) {
+    maybeTouchBattlePresence(accountId);
+    const [live] = await db
+      .select()
+      .from(rankedMatches)
+      .where(
+        and(
+          eq(rankedMatches.status, "active"),
+          or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
+        ),
+      )
+      .orderBy(desc(rankedMatches.createdAt))
+      .limit(1);
+    if (live) {
+      let current = live;
+      if (matchNeedsAdvance(live, Date.now())) {
+        current = await db.transaction(async (tx) => {
+          const [locked] = await tx.select().from(rankedMatches).where(eq(rankedMatches.id, live.id)).for("update").limit(1);
+          return locked && locked.status === "active" ? advanceMatch(tx, locked) : (locked ?? live);
+        });
       }
-
-      if (!activeMatch) {
-        const [live] = await tx
-          .select()
-          .from(rankedMatches)
-          .where(
-            and(
-              eq(rankedMatches.status, "active"),
-              or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
-            ),
-          )
-          .orderBy(desc(rankedMatches.createdAt))
-          .for("update")
-          .limit(1);
-        if (live) activeMatch = await advanceMatch(tx, live);
-      }
-
-      // If still queued and no active match yet, try pairing on poll too!
-      if (!activeMatch || activeMatch.status !== "active") {
-        const [self] = await tx
-          .select({ queuedAt: rankedProfiles.queuedAt })
-          .from(rankedProfiles)
-          .where(eq(rankedProfiles.accountId, accountId))
-          .limit(1);
-        if (self?.queuedAt && rankedSeasonOver()) {
-          // The season ended while this captain was searching: take them out of the queue.
-          await tx.update(rankedProfiles).set({ queuedAt: null }).where(eq(rankedProfiles.accountId, accountId));
-        } else if (self?.queuedAt && self.queuedAt.getTime() > Date.now() - ONLINE_MS) {
-          const paired = await tryPairFromQueue(tx, accountId);
-          if (paired) activeMatch = paired;
-        }
+      if (current.status === "active") {
+        return fastBattlePayload(current, accountId);
       }
     }
 
-    return buildLobbyData(tx, accountId, searchQuery, activeMatch);
-  });
+    const [self] = await db
+      .select({ queuedAt: rankedProfiles.queuedAt })
+      .from(rankedProfiles)
+      .where(eq(rankedProfiles.accountId, accountId))
+      .limit(1);
+    const cutoffMs = Date.now() - ONLINE_MS;
+    if (self?.queuedAt && rankedSeasonOver()) {
+      await db.update(rankedProfiles).set({ queuedAt: null }).where(eq(rankedProfiles.accountId, accountId));
+      return buildLobbyData(db as unknown as Tx, accountId, searchQuery, null);
+    }
+    const stillQueued = Boolean(self?.queuedAt && self.queuedAt.getTime() > cutoffMs);
+    if (stillQueued) {
+      const paired = await pairQueuedCaptain(accountId);
+      if (paired) {
+        return fastBattlePayload(paired, accountId);
+      }
+    }
+    const leaderboard = await getCachedBattleLeaderboard(accountId);
+    return {
+      profile: null,
+      inQueue: stillQueued,
+      onlineCount: 0,
+      friends: [],
+      searchResult: null,
+      friendlyInvites: [],
+      activeMatch: null,
+      recentMatches: [],
+      leaderboard,
+      serverNow: Date.now(),
+      partial: true,
+    };
+  }
+
+  let activeMatch: MatchRow | null = null;
+  if (accountId) {
+    await ensureRankedProfile(db as unknown as Tx, accountId);
+    const nowDate = new Date();
+    lastSeenTouchAt.set(accountId, nowDate.getTime());
+    await db
+      .update(rankedProfiles)
+      .set({ lastSeenAt: nowDate })
+      .where(eq(rankedProfiles.accountId, accountId));
+    await touchPresence(db as unknown as Tx, `a:${accountId}`);
+
+    if (isUuid(matchId)) {
+      const [found] = await db
+        .select()
+        .from(rankedMatches)
+        .where(
+          and(
+            eq(rankedMatches.id, matchId),
+            or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
+          ),
+        )
+        .limit(1);
+      if (found) {
+        activeMatch = found.status === "active" && matchNeedsAdvance(found, Date.now())
+          ? await db.transaction(async (tx) => {
+              const [locked] = await tx.select().from(rankedMatches).where(eq(rankedMatches.id, found.id)).for("update").limit(1);
+              return locked && locked.status === "active" ? advanceMatch(tx, locked) : (locked ?? found);
+            })
+          : found;
+      }
+    }
+
+    if (!activeMatch) {
+      const [live] = await db
+        .select()
+        .from(rankedMatches)
+        .where(
+          and(
+            eq(rankedMatches.status, "active"),
+            or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
+          ),
+        )
+        .orderBy(desc(rankedMatches.createdAt))
+        .limit(1);
+      if (live) {
+        activeMatch = matchNeedsAdvance(live, Date.now())
+          ? await db.transaction(async (tx) => {
+              const [locked] = await tx.select().from(rankedMatches).where(eq(rankedMatches.id, live.id)).for("update").limit(1);
+              return locked && locked.status === "active" ? advanceMatch(tx, locked) : (locked ?? live);
+            })
+          : live;
+      }
+    }
+
+    // If still queued and no active match yet, try deadlock-free pairing too!
+    if (!activeMatch || activeMatch.status !== "active") {
+      const [self] = await db
+        .select({ queuedAt: rankedProfiles.queuedAt })
+        .from(rankedProfiles)
+        .where(eq(rankedProfiles.accountId, accountId))
+        .limit(1);
+      if (self?.queuedAt && rankedSeasonOver()) {
+        await db.update(rankedProfiles).set({ queuedAt: null }).where(eq(rankedProfiles.accountId, accountId));
+      } else if (self?.queuedAt && self.queuedAt.getTime() > Date.now() - ONLINE_MS) {
+        const paired = await pairQueuedCaptain(accountId);
+        if (paired) activeMatch = paired;
+      }
+    }
+  }
+
+  return buildLobbyData(db as unknown as Tx, accountId, searchQuery, activeMatch);
 }
 
 export async function rankedAction(
@@ -1478,11 +1592,46 @@ export async function rankedAction(
     }
 
     cachedBattleLeaderboard = null;
-    const fullLobby = await db.transaction((tx) => buildLobbyData(tx, accountId, searchQuery, outcome.match));
+    const fullLobby = await buildLobbyData(db as unknown as Tx, accountId, searchQuery, outcome.match);
     return {
       ...fullLobby,
       ...(outcome.feedback ? { feedback: outcome.feedback } : {}),
     };
+  }
+
+  if (action === "queue") {
+    await ensureRankedProfile(db as unknown as Tx, accountId);
+    const [live] = await db
+      .select()
+      .from(rankedMatches)
+      .where(
+        and(
+          eq(rankedMatches.status, "active"),
+          or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
+        ),
+      )
+      .orderBy(desc(rankedMatches.createdAt))
+      .limit(1);
+    if (live) {
+      const advanced = matchNeedsAdvance(live, Date.now())
+        ? await db.transaction(async (tx) => {
+            const [locked] = await tx.select().from(rankedMatches).where(eq(rankedMatches.id, live.id)).for("update").limit(1);
+            return locked && locked.status === "active" ? advanceMatch(tx, locked) : (locked ?? live);
+          })
+        : live;
+      if (advanced.status === "active") {
+        return buildLobbyData(db as unknown as Tx, accountId, searchQuery, advanced);
+      }
+    }
+    if (rankedSeasonOver()) throw new RequestProblem(409, RANKED_SEASON_OVER_MESSAGE);
+    const nowDate = new Date();
+    lastSeenTouchAt.set(accountId, nowDate.getTime());
+    await db
+      .update(rankedProfiles)
+      .set({ queuedAt: nowDate, lastSeenAt: nowDate, updatedAt: nowDate })
+      .where(eq(rankedProfiles.accountId, accountId));
+    const matched = await pairQueuedCaptain(accountId);
+    return buildLobbyData(db as unknown as Tx, accountId, searchQuery, matched);
   }
 
   return db.transaction(async (tx) => {
@@ -1508,20 +1657,6 @@ export async function rankedAction(
       const advanced = await advanceMatch(tx, live);
       return advanced.status === "active" ? advanced : null;
     };
-
-    if (action === "queue") {
-      const current = await getLiveMatch();
-      if (current) {
-        return { ...(await buildLobbyData(tx, accountId, searchQuery, current)) };
-      }
-      if (rankedSeasonOver()) throw new RequestProblem(409, RANKED_SEASON_OVER_MESSAGE);
-      await tx
-        .update(rankedProfiles)
-        .set({ queuedAt: nowDate, updatedAt: nowDate })
-        .where(eq(rankedProfiles.accountId, accountId));
-      const matched = await tryPairFromQueue(tx, accountId);
-      return { ...(await buildLobbyData(tx, accountId, searchQuery, matched)) };
-    }
 
     if (action === "playBot") {
       const current = await getLiveMatch();
