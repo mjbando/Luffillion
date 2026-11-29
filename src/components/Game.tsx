@@ -795,9 +795,120 @@ export default function Game() {
         />
       )}
 
-      {/* ---------- Top HUD ---------- */}
-      <div className="pointer-events-none fixed inset-x-0 top-3 z-20 mx-auto flex max-w-3xl items-start justify-between gap-3 px-3">
-        <div className="px-box px-scan pointer-events-auto w-32 px-4 py-2 sm:w-44">
+      {/* ---------- Mobile & Tablet Compact Header (< md) ---------- */}
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-1.5 bg-gradient-to-b from-[#050a16]/90 via-[#050a16]/55 to-transparent px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:hidden">
+        <div className="pointer-events-auto flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setMenuTab((t) => (t ? null : "log"));
+              }}
+              aria-label={hamburgerOpen ? "Close game menu" : "Open game menu"}
+              aria-expanded={hamburgerOpen}
+              aria-controls="game-menu"
+              className="px-btn grid h-9 w-9 shrink-0 place-items-center border-2 border-[#2a3a5c] bg-[#122039]/95 text-slate-200 active:bg-[#24335a]"
+            >
+              {hamburgerOpen ? <CloseIcon size={16} aria-hidden="true" /> : <MenuIcon size={16} aria-hidden="true" />}
+            </button>
+            <div className="min-w-0 leading-none">
+              <p className="truncate font-pixel-display text-sm font-bold tracking-[0.18em] text-amber-200 [text-shadow:0_1px_0_#000]">
+                LUFFILLION
+              </p>
+              <p className="truncate text-xs tracking-[0.14em] text-slate-300 [text-shadow:0_1px_0_#000]">
+                {daily.archive ? `ARCHIVE · ${daily.day}` : `DAILY · ${daily.day}`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={openAccount}
+              aria-haspopup="dialog"
+              aria-expanded={accountOpen}
+              className="captain-entry px-btn inline-flex h-9 max-w-[9.5rem] items-center gap-1.5 border-2 border-[#354c6e] bg-[#122039]/95 px-2.5 text-sm text-cyan-100"
+            >
+              <LogIcon />
+              <span className="truncate">{daily.captain ? daily.captain.username : "Sign in"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
+              title={muted ? "Unmute sound effects" : "Mute sound effects"}
+              aria-pressed={muted}
+              className={`px-btn grid h-9 w-9 shrink-0 place-items-center border-2 border-[#2a3a5c] bg-[#122039]/95 ${muted ? "text-rose-300" : "text-slate-200"}`}
+            >
+              {UPDATE_LIVE ? <PixelSpeaker muted={muted} size={20} /> : <span className="text-base">{muted ? "🔇" : "🔊"}</span>}
+            </button>
+          </div>
+        </div>
+
+        <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-sm border border-[#243554] bg-[#0b1426]/90 px-2.5 py-1 shadow-[0_3px_0_rgba(0,0,0,0.35)]">
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[11px] tracking-[0.18em] text-slate-400">JOURNEY</span>
+              <span className="text-lg leading-none tabular-nums text-cyan-300">{world.pct}%</span>
+            </div>
+            <p className="truncate text-xs leading-tight text-slate-400">
+              {world.saga + 1}/{SAGAS.length} · {world.arc}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-col items-center">
+            <div className="flex gap-1">
+              {daily.questions.map((_, i) => {
+                const st = progress.q[i];
+                const solved = st?.status === "solved" && st.tier;
+                const expired = st?.status === "expired";
+                const current = i === viewIndex && !allDone;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => {
+                      if (i <= activeIndex) {
+                        playClick();
+                        setViewIndex(i);
+                      }
+                    }}
+                    disabled={i > activeIndex}
+                    aria-label={`Question ${i + 1}`}
+                    className={`h-3.5 w-3.5 border transition ${
+                      current
+                        ? waitingToStart
+                          ? "border-amber-300 bg-[#0b1426]"
+                          : "border-white bg-[#ff4f7b]"
+                        : solved
+                          ? "border-amber-200 bg-amber-300"
+                          : expired
+                            ? "border-rose-900 bg-rose-700/80"
+                            : "border-[#2a3c63] bg-[#091020]"
+                    } disabled:cursor-default`}
+                  />
+                );
+              })}
+            </div>
+            <span className="mt-0.5 text-[11px] leading-none tracking-[0.18em] text-slate-300">
+              {waitingToStart && activeIndex === 0 ? "READY" : `Q${shownQuestion}/${DAILY_QUESTION_COUNT}`}
+            </span>
+          </div>
+
+          <div className="min-w-0 flex-1 text-right leading-tight">
+            <div className="flex items-baseline justify-end gap-1.5">
+              <span className="text-[11px] tracking-[0.18em] text-slate-400">SCORE</span>
+              <span className="text-lg leading-none tabular-nums text-[#ff4f7b]">{totalScore}</span>
+            </div>
+            <p className="text-xs leading-tight text-slate-500">of {MAX_POINTS}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* ---------- Desktop Top HUD (md+) ---------- */}
+      <div className="pointer-events-none fixed inset-x-0 top-3 z-20 mx-auto hidden max-w-3xl items-start justify-between gap-3 px-3 md:flex">
+        <div className="px-box px-scan pointer-events-auto w-44 shrink-0 px-4 py-2">
           <p className="text-sm tracking-[0.3em] text-slate-400">JOURNEY</p>
           <p className="text-3xl leading-none tabular-nums text-cyan-300">{world.pct}%</p>
           <p className="truncate text-sm leading-tight text-slate-400">
@@ -824,7 +935,7 @@ export default function Game() {
                   }}
                   disabled={i > activeIndex}
                   aria-label={`Question ${i + 1}`}
-                  className={`h-4 w-4 border-2 transition sm:h-5 sm:w-5 ${
+                  className={`h-5 w-5 border-2 transition ${
                     current
                       ? waitingToStart
                         ? "border-amber-300 bg-[#0b1426]"
@@ -854,14 +965,14 @@ export default function Game() {
           </button>
         </div>
 
-        <div className="px-box px-scan pointer-events-auto w-32 px-4 py-2 text-right sm:w-44">
+        <div className="px-box px-scan pointer-events-auto w-44 shrink-0 px-4 py-2 text-right">
           <p className="text-sm tracking-[0.3em] text-slate-400">SCORE</p>
           <p className="text-3xl leading-none tabular-nums text-[#ff4f7b]">{totalScore}</p>
           <p className="text-sm leading-tight text-slate-500">of {MAX_POINTS}</p>
         </div>
       </div>
 
-      {/* ---------- Left: the hamburger menu (Shop, Ranked Achievements and Characters live in the Ranked menu) ---------- */}
+      {/* ---------- Desktop Side Controls (md+) ---------- */}
       <button
         type="button"
         onClick={() => {
@@ -871,7 +982,7 @@ export default function Game() {
         aria-label={hamburgerOpen ? "Close game menu" : "Open game menu"}
         aria-expanded={hamburgerOpen}
         aria-controls="game-menu"
-        className={`px-btn fixed left-3 top-[104px] z-[60] grid ${UPDATE_LIVE ? "h-10" : "h-9"} w-10 place-items-center border-2 border-[#2a3a5c] bg-[#1a2540]/95 text-slate-200 hover:bg-[#24335a]`}
+        className={`px-btn fixed left-3 top-[104px] z-[60] hidden md:grid ${UPDATE_LIVE ? "h-10" : "h-9"} w-10 place-items-center border-2 border-[#2a3a5c] bg-[#1a2540]/95 text-slate-200 hover:bg-[#24335a]`}
       >
         {hamburgerOpen ? <CloseIcon size={17} aria-hidden="true" /> : <MenuIcon size={17} aria-hidden="true" />}
       </button>
@@ -880,14 +991,14 @@ export default function Game() {
         <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
           title={muted ? "Unmute sound effects" : "Mute sound effects"}
           aria-pressed={muted} data-rail="sound"
-          className={`rail-square px-btn fixed right-3 top-[104px] z-30 ${muted ? "is-muted" : ""}`}>
+          className={`rail-square px-btn fixed right-3 top-[104px] z-30 !hidden md:!flex ${muted ? "is-muted" : ""}`}>
           <PixelSpeaker muted={muted} size={24} />
           <span>{muted ? "MUTED" : "SOUND"}</span>
         </button>
       ) : (
         <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
           title={muted ? "Unmute sound effects" : "Mute sound effects"}
-          className="px-btn fixed right-3 top-[104px] z-30 grid h-9 w-10 place-items-center border-2 border-[#2a3a5c] bg-[#1a2540]/95 text-lg text-slate-200 hover:bg-[#24335a]">
+          className="px-btn fixed right-3 top-[104px] z-30 hidden h-9 w-10 place-items-center border-2 border-[#2a3a5c] bg-[#1a2540]/95 text-lg text-slate-200 hover:bg-[#24335a] md:grid">
           {muted ? "🔇" : "🔊"}
         </button>
       )}
@@ -957,57 +1068,94 @@ export default function Game() {
       {daily.captain && unlockedToast.length > 0 && <AchievementToast unlocked={unlockedToast} onDone={dismissUnlock} />}
 
       {/* ---------- Center prompt card ---------- */}
-      <div className="pointer-events-none fixed inset-x-0 top-[112px] z-10 flex justify-center px-3 sm:top-[120px]">
+      <div className={`pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+98px)] z-10 flex justify-center px-2.5 md:top-[120px] md:px-3 ${menuTab ? "max-md:hidden" : ""}`}>
         <div
-          className={`px-box px-scan pointer-events-auto max-h-[calc(100vh-260px)] w-full max-w-xl overflow-y-auto px-6 py-5 ${
-            nopeOn ? "nope" : ""
-          }`}
+          className={`px-box px-scan pointer-events-auto w-full max-w-xl overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-5 ${
+            waitingToStart
+              ? "max-h-[calc(100dvh-116px)] md:max-h-[calc(100dvh-250px)]"
+              : "max-h-[calc(100dvh-188px)] md:max-h-[calc(100dvh-250px)]"
+          } ${nopeOn ? "nope" : ""}`}
         >
           {daily.archive && (
-            <div className="-mt-2 mb-2 flex items-center justify-between gap-2 border-b border-white/10 pb-1.5 text-sm">
-              <span className="tracking-[0.2em] text-cyan-200">ARCHIVE · {archiveDateLabel(daily.day).toUpperCase()}</span>
-              <button type="button" onClick={() => void openVoyageDay(null)} data-archive-back className="text-amber-200 underline-offset-2 hover:underline">◂ Today&apos;s voyage</button>
+            <div className="-mt-1 mb-2 flex items-center justify-between gap-2 border-b border-white/10 pb-1.5 text-xs sm:text-sm">
+              <span className="truncate tracking-[0.18em] text-cyan-200">ARCHIVE · {archiveDateLabel(daily.day).toUpperCase()}</span>
+              <button type="button" onClick={() => void openVoyageDay(null)} data-archive-back className="shrink-0 text-amber-200 underline-offset-2 hover:underline">◂ Today&apos;s voyage</button>
             </div>
           )}
           {waitingToStart ? (
             <div className="text-center">
-              <p className="text-base tracking-[0.35em] text-[#ff4f7b]">
-                {activeIndex === 0
-                  ? `${daily.archive ? "ARCHIVE VOYAGE" : "DAILY VOYAGE"} · ${daily.day}`
-                  : `QUESTION ${activeIndex + 1} OF ${DAILY_QUESTION_COUNT} · READY`}
+              <p className="text-xs tracking-[0.28em] text-[#ff4f7b] sm:text-base sm:tracking-[0.35em]">
+                {activeIndex === 0 ? (
+                  <>
+                    <span className="md:hidden">{daily.archive ? "ARCHIVE VOYAGE" : "DAILY VOYAGE"}</span>
+                    <span className="hidden md:inline">{`${daily.archive ? "ARCHIVE VOYAGE" : "DAILY VOYAGE"} · ${daily.day}`}</span>
+                  </>
+                ) : (
+                  `QUESTION ${activeIndex + 1} OF ${DAILY_QUESTION_COUNT} · READY`
+                )}
               </p>
-              <h2 className="mt-1 font-pixel-display text-2xl font-bold leading-tight text-white sm:text-3xl">
+              <h2 className="mt-0.5 font-pixel-display text-xl font-bold leading-tight text-white sm:mt-1 sm:text-3xl">
                 {activeIndex === 0 ? "Ready to Set Sail?" : `Ready for Question ${activeIndex + 1}?`}
               </h2>
-              <p className="mt-1.5 text-base leading-snug text-slate-300">
-                {activeIndex === 0
-                  ? `${DAILY_QUESTION_COUNT} One Piece questions · ${QUESTION_SECONDS} seconds each · infinite attempts, 1 correct answer. Rarer pulls score more points and send ${activeCharacter.shortName} farther toward Laugh Tale.`
-                  : `The question stays hidden until you begin. Hit Set Sail to start the ${QUESTION_SECONDS}-second timer.`}
+              <p className="mt-1 text-sm leading-snug text-slate-300 sm:mt-1.5 sm:text-base">
+                {activeIndex === 0 ? (
+                  <>
+                    <span className="sm:hidden">
+                      {DAILY_QUESTION_COUNT} questions · {QUESTION_SECONDS}s each · infinite tries. Rarer answers score higher &amp; sail farther!
+                    </span>
+                    <span className="hidden sm:inline">
+                      {DAILY_QUESTION_COUNT} One Piece questions · {QUESTION_SECONDS} seconds each · infinite attempts, 1 correct answer. Rarer pulls score more points and send {activeCharacter.shortName} farther toward Laugh Tale.
+                    </span>
+                  </>
+                ) : (
+                  `The question stays hidden until you begin. Hit Set Sail to start the ${QUESTION_SECONDS}-second timer.`
+                )}
               </p>
               {activeIndex === 0 && (
-                <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-sm">
+                <div className="mt-2.5 flex flex-wrap justify-center gap-1 text-xs sm:mt-3 sm:gap-1.5 sm:text-sm">
                   {TIER_ORDER.map((t) => (
-                    <span key={t} className={`px-2 py-0.5 ring-1 ${TIER_CONFIG[t].badge}`}>
-                      {TIER_LABELS[t]} · {TIER_CONFIG[t].points}
+                    <span key={t} className={`px-1.5 py-0.5 ring-1 sm:px-2 ${TIER_CONFIG[t].badge}`}>
+                      {t === "luffillion" ? (
+                        <>
+                          <span className="sm:hidden">Luffillion</span>
+                          <span className="hidden sm:inline">{TIER_LABELS[t]}</span>
+                        </>
+                      ) : (
+                        TIER_LABELS[t]
+                      )}{" "}
+                      · {TIER_CONFIG[t].points}
                     </span>
                   ))}
                 </div>
               )}
-              <p className="mt-2 text-sm text-slate-400">Sailing as <span style={{ color: activeCharacter.color }}>{activeCharacter.shortName}</span> · {activeCharacter.epithet}</p>
-              <div className="mt-4">
+              <p className="mt-2 text-xs text-slate-400 sm:text-sm">
+                Sailing as <span style={{ color: activeCharacter.color }}>{activeCharacter.shortName}</span> · {activeCharacter.epithet}
+              </p>
+              <div className="mt-2.5 sm:mt-4">
                 <button
                   type="button"
                   autoFocus
                   onClick={startActiveQuestion}
-                  className="px-btn h-12 bg-amber-400 px-7 font-pixel-display text-2xl font-bold tracking-[0.22em] text-amber-950 transition hover:bg-amber-300"
+                  className="px-btn h-11 w-full bg-amber-400 px-6 font-pixel-display text-xl font-bold tracking-[0.2em] text-amber-950 transition hover:bg-amber-300 sm:h-12 sm:w-auto sm:px-7 sm:text-2xl sm:tracking-[0.22em]"
                 >
                   ⚓ SET SAIL ▸
                 </button>
               </div>
               {activeIndex === 0 && (
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <div className="mt-2.5 grid grid-cols-2 gap-2 sm:mt-3">
                   <Link href="/adventure" onClick={playClick} className="daily-adventure-entry !mt-0">
-                    <span className="daily-adventure-mark">↗</span><span><strong>ADVENTURE MODE</strong><small>100 levels · 10 sagas · unlimited retries</small></span><span aria-hidden="true">▸</span>
+                    <span className="daily-adventure-mark">↗</span>
+                    <span className="min-w-0 flex-1">
+                      <strong>
+                        <span className="sm:hidden">ADVENTURE</span>
+                        <span className="hidden sm:inline">ADVENTURE MODE</span>
+                      </strong>
+                      <small>
+                        <span className="sm:hidden">100-level saga</span>
+                        <span className="hidden sm:inline">100 levels · 10 sagas · unlimited retries</span>
+                      </small>
+                    </span>
+                    <span aria-hidden="true" className="text-slate-400">▸</span>
                   </Link>
                   <RankedEntryLink />
                 </div>
@@ -1015,15 +1163,15 @@ export default function Game() {
             </div>
           ) : !allDone && question ? (
             <>
-              <p className="text-base tracking-[0.35em] text-[#ff4f7b]">
+              <p className="text-xs tracking-[0.28em] text-[#ff4f7b] sm:text-base sm:tracking-[0.35em]">
                 QUESTION {viewIndex + 1} OF {DAILY_QUESTION_COUNT}
               </p>
-              <h2 className="mt-1 font-pixel-display text-2xl font-bold leading-tight text-white sm:text-3xl">
+              <h2 className="mt-0.5 font-pixel-display text-xl font-bold leading-snug text-white sm:mt-1 sm:text-3xl sm:leading-tight">
                 {question.prompt}
               </h2>
-              <p className="mt-1 text-base leading-snug text-slate-400">{question.hint}</p>
+              <p className="mt-1 text-sm leading-snug text-slate-400 sm:text-base">{question.hint}</p>
               {!qs.status && (
-                <p className="mt-2 text-base tracking-[0.18em] text-slate-300">
+                <p className="mt-2 text-xs tracking-[0.14em] text-slate-300 sm:text-base sm:tracking-[0.18em]">
                   ▼ {Object.values(question.counts).reduce((a, b) => a + b, 0)} valid answers · rarer runs farther ▼
                 </p>
               )}
@@ -1036,40 +1184,41 @@ export default function Game() {
       </div>
 
       {/* ---------- Bottom answer bar ---------- */}
-      <div className="fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#040812] via-[#040812]/90 to-transparent pb-5 pt-12">
+      <div className={`fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#040812] via-[#040812]/90 to-transparent pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-8 sm:pb-5 sm:pt-12 ${waitingToStart ? "hidden md:block" : ""}`}>
         {!qs.status && !waitingToStart && !allDone && (qs.wrong.length > 0 || pendingGuess) && (
-          <div className="mx-auto mb-2 flex max-w-2xl flex-wrap justify-center gap-1 px-3">
+          <div className="mx-auto mb-1.5 flex max-w-2xl flex-wrap justify-center gap-1 px-2.5 sm:mb-2 sm:px-3">
             {pendingGuess && (
-              <span className="guess-pending bg-cyan-950/80 px-2 text-base text-cyan-100" role="status" aria-label={`Checking ${pendingGuess}`}>
+              <span className="guess-pending bg-cyan-950/80 px-2 text-sm text-cyan-100 sm:text-base" role="status" aria-label={`Checking ${pendingGuess}`}>
                 {pendingGuess}<span className="guess-pending-dots" aria-hidden="true">…</span>
               </span>
             )}
-            {qs.wrong.slice(0, 8).map((w) => (
-              <span key={w} className="bg-rose-950/80 px-2 text-base text-rose-200 line-through decoration-rose-400/70">
+            {qs.wrong.slice(0, 6).map((w) => (
+              <span key={w} className="max-w-[10rem] truncate bg-rose-950/80 px-2 text-sm text-rose-200 line-through decoration-rose-400/70 sm:max-w-none sm:text-base">
                 {w}
               </span>
             ))}
           </div>
         )}
-        {message && <p className="mb-2 text-center text-base text-rose-300">{message}</p>}
+        {message && <p className="mb-1.5 px-3 text-center text-sm text-rose-300 sm:mb-2 sm:text-base">{message}</p>}
         {suggestion && suggestion.q === viewIndex && timerRunning && (
-          <div className="mx-auto mb-2 flex max-w-2xl justify-center px-3">
+          <div className="mx-auto mb-2 flex max-w-2xl justify-center px-2.5 sm:px-3">
             <button
               type="button"
               onClick={acceptSuggestion}
-              className="suggest-pop px-btn flex items-center gap-2 border-2 border-amber-300/80 bg-[#1a2540]/95 px-3 py-1 text-lg text-slate-200 hover:bg-[#24335a]"
+              className="suggest-pop px-btn flex max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 border-2 border-amber-300/80 bg-[#1a2540]/95 px-2.5 py-1 text-base text-slate-200 hover:bg-[#24335a] sm:gap-2 sm:px-3 sm:text-lg"
             >
-              <span className="text-slate-400">
-                &ldquo;<span className="line-through decoration-rose-400/70">{suggestion.typed}</span>&rdquo; → did you mean
+              <span className="truncate text-slate-400">
+                &ldquo;<span className="line-through decoration-rose-400/70">{suggestion.typed}</span>&rdquo; →
               </span>
-              <span className="text-amber-200">{suggestion.name}</span>
-              <span className="text-slate-400">?</span>
-              <span className="ml-1 bg-amber-300 px-1.5 text-base text-amber-950">YES · TAB</span>
+              <span className="font-semibold text-amber-200">{suggestion.name}?</span>
+              <span className="ml-0.5 bg-amber-300 px-1.5 text-sm text-amber-950 sm:ml-1 sm:text-base">
+                YES<span className="hidden sm:inline"> · TAB</span>
+              </span>
             </button>
           </div>
         )}
 
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-3">
+        <div className="mx-auto flex max-w-2xl items-center gap-2 px-2.5 sm:gap-3 sm:px-3">
           {waitingToStart ? (
             <div className="mx-auto flex items-center gap-3">
               <TimerRing remainingMs={LIMIT_MS} seconds={QUESTION_SECONDS} low={false} />
@@ -1080,8 +1229,8 @@ export default function Game() {
           ) : timerRunning ? (
             <>
               <TimerRing remainingMs={remainingMs} seconds={remainingSec} low={lowTime} />
-              <form onSubmit={submitGuess} className="flex flex-1 items-center gap-3">
-                <div className="flex-1">
+              <form onSubmit={submitGuess} className="flex min-w-0 flex-1 items-start gap-2 sm:gap-3">
+                <div className="min-w-0 flex-1">
                   <input
                     ref={inputRef}
                     autoFocus
@@ -1096,7 +1245,7 @@ export default function Game() {
                     maxLength={80}
                     placeholder="type one answer…"
                     aria-label="Your answer"
-                    className="h-11 w-full border-2 border-cyan-400/70 bg-[#0a1428] px-3 text-xl tracking-wider text-white placeholder:text-slate-500 outline-none focus:border-cyan-300"
+                    className="h-11 w-full rounded-none border-2 border-cyan-400/70 bg-[#0a1428] px-3 text-xl tracking-wider text-white placeholder:text-slate-500 outline-none focus:border-cyan-300"
                   />
                   <div className="mt-1 h-1 bg-white/10">
                     <div
@@ -1108,28 +1257,28 @@ export default function Game() {
                 <button
                   type="submit"
                   disabled={!guess.trim()}
-                  className="px-btn -mt-2 h-11 bg-[#c2345f] px-5 text-xl tracking-[0.3em] text-white transition hover:bg-[#d8406d] disabled:opacity-50"
+                  className="px-btn h-11 shrink-0 bg-[#c2345f] px-4 text-lg tracking-[0.2em] text-white transition hover:bg-[#d8406d] disabled:opacity-50 sm:px-5 sm:text-xl sm:tracking-[0.3em]"
                 >
                   {busy && !guess.trim() ? "…" : "RUN"}
                 </button>
               </form>
             </>
           ) : allDone ? (
-            <div className="mx-auto flex gap-3">
+            <div className="mx-auto flex w-full justify-center gap-2 sm:w-auto sm:gap-3">
               <button
                 type="button"
                 onClick={() => {
                   playClick();
                   setShowCountdown(true);
                 }}
-                className="px-btn h-11 bg-amber-400 px-5 text-xl tracking-[0.2em] text-amber-950 hover:bg-amber-300"
+                className="px-btn h-11 flex-1 bg-amber-400 px-3 text-base tracking-[0.14em] text-amber-950 hover:bg-amber-300 sm:flex-none sm:px-5 sm:text-xl sm:tracking-[0.2em]"
               >
                 {daily.archive ? "ARCHIVE RESULT ▸" : `⏳ NEXT RUN ${formatCountdown(nextRunAt - now)}`}
               </button>
               <button
                 type="button"
                 onClick={shareResults}
-                className="px-btn h-11 bg-[#c2345f] px-5 text-xl tracking-[0.25em] text-white hover:bg-[#d8406d]"
+                className="px-btn h-11 shrink-0 bg-[#c2345f] px-4 text-base tracking-[0.2em] text-white hover:bg-[#d8406d] sm:px-5 sm:text-xl sm:tracking-[0.25em]"
               >
                 {copied ? "COPIED!" : "SHARE"}
               </button>
@@ -1138,7 +1287,7 @@ export default function Game() {
             <button
               type="button"
               onClick={nextQuestion}
-              className="px-btn mx-auto h-11 bg-[#c2345f] px-6 text-xl tracking-[0.3em] text-white hover:bg-[#d8406d]"
+              className="px-btn mx-auto h-11 w-full max-w-xs bg-[#c2345f] px-6 text-xl tracking-[0.3em] text-white hover:bg-[#d8406d] sm:w-auto"
             >
               {viewIndex === DAILY_QUESTION_COUNT - 1
                 ? "SEE RESULTS ▸"
@@ -1158,7 +1307,7 @@ function TimerRing({ remainingMs, seconds, low }: { remainingMs: number; seconds
   const circ = 2 * Math.PI * r;
   const frac = remainingMs / LIMIT_MS;
   return (
-    <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#0a1428] ring-2 ring-[#1c2a4a]">
+    <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#0a1428] ring-2 ring-[#1c2a4a] sm:h-14 sm:w-14">
       <svg viewBox="0 0 56 56" className="absolute inset-0 -rotate-90">
         <circle cx="28" cy="28" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="4" />
         <circle
@@ -1172,7 +1321,7 @@ function TimerRing({ remainingMs, seconds, low }: { remainingMs: number; seconds
           strokeDashoffset={circ * (1 - frac)}
         />
       </svg>
-      <span className={`relative text-2xl tabular-nums ${low ? "timer-low text-rose-400" : "text-cyan-300"}`}>{seconds}</span>
+      <span className={`relative text-xl tabular-nums sm:text-2xl ${low ? "timer-low text-rose-400" : "text-cyan-300"}`}>{seconds}</span>
     </div>
   );
 }
@@ -1413,8 +1562,8 @@ function CountdownScreen({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-[#05070f]/80 px-4 py-6 backdrop-blur-sm">
-      <div className="px-box px-scan countdown-pop w-full max-w-md px-7 py-6 text-center">
+    <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-[#05070f]/80 px-3 py-4 backdrop-blur-sm sm:px-4 sm:py-6">
+      <div className="px-box px-scan countdown-pop w-full max-w-md px-4 py-5 text-center sm:px-7 sm:py-6">
         <p className="text-base tracking-[0.4em] text-[#ff4f7b]">TODAY&apos;S VOYAGE IS OVER</p>
         <p className="mt-1 font-pixel-display text-3xl font-bold text-white">
           {score} <span className="text-lg text-slate-400">/ {MAX_POINTS} pts</span>
@@ -1474,8 +1623,21 @@ function CountdownScreen({
             {copied ? "COPIED!" : "SHARE"}
           </button>
         </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <Link href="/adventure" onClick={playClick} className="daily-adventure-entry !mt-0"><span className="daily-adventure-mark">↗</span><span><strong>KEEP SAILING IN ADVENTURE</strong><small>A separate 100-level journey awaits</small></span><span aria-hidden="true">▸</span></Link>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Link href="/adventure" onClick={playClick} className="daily-adventure-entry !mt-0">
+            <span className="daily-adventure-mark">↗</span>
+            <span className="min-w-0 flex-1">
+              <strong>
+                <span className="sm:hidden">ADVENTURE</span>
+                <span className="hidden sm:inline">KEEP SAILING IN ADVENTURE</span>
+              </strong>
+              <small>
+                <span className="sm:hidden">100-level saga</span>
+                <span className="hidden sm:inline">A separate 100-level journey awaits</span>
+              </small>
+            </span>
+            <span aria-hidden="true" className="text-slate-400">▸</span>
+          </Link>
           <RankedEntryLink />
         </div>
         {saveMessage && <p role="status" className="mt-3 text-sm text-slate-300">{saveMessage}</p>}
@@ -1526,8 +1688,17 @@ function RankedEntryLink() {
     return (
       <Link href="/ranked" onClick={playClick} className="daily-adventure-entry daily-ranked-entry !mt-0">
         <span className="daily-adventure-mark">⚔</span>
-        <span><strong>ONLINE RANKED</strong><small>{UPDATE_LIVE ? "10s 1v1 duels | Bronze to Legend" : "Coming soon"}</small></span>
-        <span aria-hidden="true">▸</span>
+        <span className="min-w-0 flex-1">
+          <strong>
+            <span className="sm:hidden">RANKED</span>
+            <span className="hidden sm:inline">ONLINE RANKED</span>
+          </strong>
+          <small>
+            <span className="sm:hidden">{UPDATE_LIVE ? "1v1 live duels" : "Coming soon"}</span>
+            <span className="hidden sm:inline">{UPDATE_LIVE ? "10s 1v1 duels | Bronze to Legend" : "Coming soon"}</span>
+          </small>
+        </span>
+        <span aria-hidden="true" className="text-rose-200/70">▸</span>
       </Link>
     );
   }
