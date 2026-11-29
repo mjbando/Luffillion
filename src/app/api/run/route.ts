@@ -19,8 +19,19 @@ function recentDay(day: unknown): day is string {
   return day === today || day === prior.toISOString().slice(0, 10);
 }
 
-async function buildStats(day: string, owner: Owner | null) {
-  const rows = await db.select({ score: runs.score, n: sql<number>`count(*)::int` }).from(runs).where(eq(runs.dayKey, day)).groupBy(runs.score);
+const runDistCache = new Map<string, { rows: { score: number; n: number }[]; expiresAt: number }>();
+
+async function buildStats(day: string, owner: Owner | null, bustCache = false) {
+  const now = Date.now();
+  const cached = !bustCache ? runDistCache.get(day) : undefined;
+  let rows: { score: number; n: number }[];
+  if (cached && now < cached.expiresAt) {
+    rows = cached.rows;
+  } else {
+    rows = await db.select({ score: runs.score, n: sql<number>`count(*)::int` }).from(runs).where(eq(runs.dayKey, day)).groupBy(runs.score);
+    if (runDistCache.size > 10) runDistCache.clear();
+    runDistCache.set(day, { rows, expiresAt: now + 30_000 });
+  }
   const bins = Array.from({ length: BIN_COUNT }, (_, i) => ({ from: i * BIN_SIZE, to: Math.min(MAX_POINTS, i * BIN_SIZE + BIN_SIZE - 1), count: 0 }));
   let total = 0, sum = 0, top = 0;
   for (const r of rows) {
@@ -77,6 +88,6 @@ export async function POST(req: NextRequest) {
     const mistakes = typeof body.mistakes === "number" ? body.mistakes : undefined;
     const { final: finished, newlyUnlocked } = await finishVoyage(owner, body.day, body.answers, { mistakes });
     if (!finished) throw new RequestProblem(409, "This voyage is already in a captain's log. Reload to continue.");
-    return privateJson({ ...await buildStats(body.day, owner), finished, newlyUnlocked });
+    return privateJson({ ...await buildStats(body.day, owner, true), finished, newlyUnlocked });
   } catch (err) { return failure(err); }
 }

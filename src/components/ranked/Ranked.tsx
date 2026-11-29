@@ -52,9 +52,9 @@ export default function Ranked() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // Poll faster during an active match or queue search, gentler in idle lobby, and pause idle tabs in the background.
+  // Poll faster during an active match or queue search, gently in idle lobby, and pause idle tabs in the background.
   const inAction = data?.activeMatch?.status === "active" || Boolean(data?.inQueue);
-  const pollMs = data?.activeMatch?.status === "active" ? 800 : data?.inQueue ? 1200 : 6000;
+  const pollMs = data?.activeMatch?.status === "active" ? 800 : data?.inQueue ? 1200 : 20_000;
   useEffect(() => {
     let live = true;
     const run = () => {

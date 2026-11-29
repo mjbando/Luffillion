@@ -26,15 +26,24 @@ export async function awardBounty(tx: any, accountId: string, day: string, gain:
   return gain;
 }
 
+let cachedTopBounties: { rows: { accountId: string; username: string; total: number }[]; expiresAt: number } | null = null;
+
 // Top 50: highest total bounties. Ties break on the account that last gained
 // earliest, then on username, so the board is stable and fair.
 export async function bountyBoard(tx: any, ownerId: string | null, today: string) {
-  const top = await tx
-    .select({ accountId: accounts.id, username: accounts.username, total: bounties.total })
-    .from(bounties)
-    .innerJoin(accounts, eq(accounts.id, bounties.accountId))
-    .orderBy(desc(bounties.total), bounties.lastDay, accounts.username)
-    .limit(50);
+  const now = Date.now();
+  let top: { accountId: string; username: string; total: number }[];
+  if (cachedTopBounties && now < cachedTopBounties.expiresAt) {
+    top = cachedTopBounties.rows;
+  } else {
+    top = await tx
+      .select({ accountId: accounts.id, username: accounts.username, total: bounties.total })
+      .from(bounties)
+      .innerJoin(accounts, eq(accounts.id, bounties.accountId))
+      .orderBy(desc(bounties.total), bounties.lastDay, accounts.username)
+      .limit(50);
+    cachedTopBounties = { rows: top, expiresAt: now + 60_000 };
+  }
   const ranked = top.map((row: { accountId: string; username: string; total: number }, i: number) => ({ rank: i + 1, username: row.username, total: row.total, isYou: row.accountId === ownerId }));
   let you = null;
   if (ownerId) {
