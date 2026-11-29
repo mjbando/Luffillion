@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
-import { Flag, Swords, Volume2, VolumeX } from "lucide-react";
+import { Flag, Swords, Volume2, VolumeX, X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
 import RankedUsername from "./RankedUsername";
 import StreakFlame from "./StreakFlame";
@@ -12,11 +12,11 @@ import { TREASURE_RARITY_COLORS } from "@/lib/treasure";
 import { TIER_CONFIG, type Tier } from "@/data/tiers";
 import {
   BOUNTY_FLAWLESS_BONUS, BOUNTY_PER_WIN, BOUNTY_UPSET_ONE, BOUNTY_UPSET_TWO,
-  RANKED_MAX_ROUNDS, RANKED_SECONDS, RANKED_SHOWDOWN_STREAK, RANKED_STARTING_LIVES, RANKED_TIER_BONUS_SECONDS, rankTierFor, titleClass,
+  RANKED_MAX_ROUNDS, RANKED_SECONDS, RANKED_SHOWDOWN_STREAK, RANKED_STARTING_LIVES, RANKED_TIER_BONUS_SECONDS, rankIndexFor, rankTierFor, titleClass,
 } from "@/lib/ranked";
 import type { RankedLobbyResponse, RankedMatchView, RankedPlayerCard, RankedRoundPick } from "@/lib/ranked-types";
 import {
-  duckBattleMusic, playBeam, playClash, playClick, playDefeat, playFight, playHit, playKO, playLunge, playPull, playRoundCall,
+  duckBattleMusic, playBeam, playClash, playClick, playDefeat, playFight, playHit, playKO, playLunge, playPull, playRankUp, playRoundCall,
   playShowdown, playSuggest, playTick, playVersus, playVictory, playWrong, setBattleMusicIntensity, startBattleMusic,
 } from "@/lib/sound";
 
@@ -36,6 +36,25 @@ const TIER_SHOUT: Record<Tier, string> = {
 };
 
 type Pose = "enter" | "idle" | "charged" | "attack" | "hit" | "clash" | "ko" | "winner";
+
+const SPARK_VECTORS: readonly [number, number][] = [
+  [0, -92], [64, -68], [94, -8], [70, 62], [0, 88], [-70, 62], [-94, -8], [-64, -68],
+  [36, -84], [86, 30], [-36, 84], [-86, -30],
+];
+
+function RankShield({ points, size = 48 }: { points: number; size?: number }) {
+  const t = rankTierFor(points);
+  return (
+    <span
+      className={`rk-emblem is-${t.id}`}
+      style={{ "--tier": t.color, width: size, height: Math.round(size * 1.14), fontSize: Math.round(size * 0.5) } as CSSProperties}
+      aria-label={`${t.name} rank`}
+      role="img"
+    >
+      <span>{t.name[0]}</span>
+    </span>
+  );
+}
 
 /** Fighting-game life bar: one segment per life, the newest loss shatters. */
 function HudSide({ player, side, breakingKey }: { player: RankedPlayerCard; side: "left" | "right"; breakingKey: string | null }) {
@@ -305,8 +324,22 @@ export default function RankedBattle({
   // lobby's polling (a fresh match.result every second) can't cancel it before it plays;
   // it's only cancelled if you leave the battle screen.
   const outcomeSoundTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (outcomeSoundTimer.current) clearTimeout(outcomeSoundTimer.current); }, []);
+  const rankUpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wasActiveRef = useRef(match.status === "active");
+  const rankUpShownRef = useRef("");
+  const [rankUpOpen, setRankUpOpen] = useState(false);
+  const [rankUpRun, setRankUpRun] = useState(0);
+  useEffect(() => {
+    if (match.status === "active") wasActiveRef.current = true;
+  }, [match.status]);
+  useEffect(() => () => {
+    if (outcomeSoundTimer.current) clearTimeout(outcomeSoundTimer.current);
+    if (rankUpTimer.current) clearTimeout(rankUpTimer.current);
+  }, []);
   const finishedOutcome = match.status === "finished" ? match.result?.outcome : undefined;
+  const oldRankIdx = match.result ? rankIndexFor(match.result.you.oldPoints) : 0;
+  const newRankIdx = match.result ? rankIndexFor(match.result.you.newPoints) : 0;
+  const promoted = Boolean(match.status === "finished" && match.result && match.mode !== "friendly" && newRankIdx > oldRankIdx);
   useEffect(() => {
     if (!finishedOutcome || finishedSoundRef.current === match.id) return;
     finishedSoundRef.current = match.id;
@@ -316,6 +349,29 @@ export default function RankedBattle({
       if (finishedOutcome === "win") playVictory(); else playDefeat();
     }, 900);
   }, [finishedOutcome, match.id]);
+
+  // Rank-up ceremony: launches automatically right after a live match promotes you to a higher tier.
+  useEffect(() => {
+    if (!promoted || rankUpShownRef.current === match.id) return;
+    const seenKey = `luffillion:rankup:${match.id}`;
+    let alreadySeen = false;
+    try { alreadySeen = sessionStorage.getItem(seenKey) === "1"; } catch { /* ignore */ }
+    if (!wasActiveRef.current || alreadySeen) return;
+    rankUpShownRef.current = match.id;
+    try { sessionStorage.setItem(seenKey, "1"); } catch { /* ignore */ }
+    rankUpTimer.current = setTimeout(() => {
+      rankUpTimer.current = null;
+      setRankUpRun((n) => n + 1);
+      setRankUpOpen(true);
+      playRankUp(newRankIdx);
+    }, 1550);
+  }, [promoted, match.id, newRankIdx]);
+
+  function replayRankUp() {
+    setRankUpRun((n) => n + 1);
+    setRankUpOpen(true);
+    playRankUp(newRankIdx);
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -520,6 +576,30 @@ export default function RankedBattle({
                       : "FINAL DECISION"}
               </p>
               <h1 className={`rk-final-title is-${result.outcome}`}>{finishedTitle}</h1>
+
+              {promoted && (
+                <div
+                  className="rk-rankup-inline mx-auto mt-4 max-w-md"
+                  style={{ "--new-tier": rankTierFor(result.you.newPoints).color } as CSSProperties}
+                >
+                  <div className="flex items-center gap-2.5 text-left">
+                    <RankShield points={result.you.oldPoints} size={30} />
+                    <span className="font-pixel-display text-lg text-amber-200">▸</span>
+                    <RankShield points={result.you.newPoints} size={38} />
+                    <div className="ml-1 min-w-0">
+                      <p className="rk-eyebrow">PROMOTED · RANK UP!</p>
+                      <p className="font-pixel-display text-xl text-white">
+                        <span style={{ color: rankTierFor(result.you.oldPoints).color }}>{rankTierFor(result.you.oldPoints).name}</span>
+                        {" ▸ "}
+                        <span style={{ color: rankTierFor(result.you.newPoints).color }}>{rankTierFor(result.you.newPoints).name}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <button type="button" onClick={replayRankUp} className="rk-btn-gold shrink-0 px-3 py-1.5 text-sm">
+                    REPLAY ▸
+                  </button>
+                </div>
+              )}
 
               {match.mode !== "friendly" && (
                 <div className="mx-auto mt-4 max-w-md border border-white/15 bg-white/[.04] p-4">
@@ -748,6 +828,104 @@ export default function RankedBattle({
           ) : null}
         </section>
       </div>
+
+      {promoted && result && rankUpOpen && (() => {
+        const oldT = rankTierFor(result.you.oldPoints);
+        const newT = rankTierFor(result.you.newPoints);
+        const rankChest = result.rewards
+          .map((id) => RANKED_ACHIEVEMENTS.find((a) => a.id === id))
+          .find((a) => a && a.tier !== "bronze");
+        return (
+          <div
+            key={rankUpRun}
+            className="rk-rankup-backdrop"
+            style={{ "--old-tier": oldT.color, "--new-tier": newT.color } as CSSProperties}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rk-rankup-title"
+            onKeyDown={(e) => { if (e.key === "Escape") { playClick(); setRankUpOpen(false); } }}
+            onMouseDown={(e) => { if (e.target === e.currentTarget) { playClick(); setRankUpOpen(false); } }}
+          >
+            <div className="rk-rankup-rays" aria-hidden="true" />
+            <div className="rk-rankup-flash" aria-hidden="true" />
+            <div className="rk-rankup-card px-scan">
+              <button
+                type="button"
+                aria-label="Close rank up celebration"
+                onClick={() => { playClick(); setRankUpOpen(false); }}
+                className="rk-icon-btn absolute right-3 top-3"
+              >
+                <X size={17} />
+              </button>
+              <p className="rk-rankup-eyebrow">⚡ GRAND LINE PROMOTION ⚡</p>
+              <h2 id="rk-rankup-title" className="rk-rankup-headline">RANK UP!</h2>
+
+              <div className="rk-rankup-stage" aria-hidden="true">
+                <div className="rk-rankup-halo" />
+                <div className="rk-rankup-ring" />
+                {SPARK_VECTORS.map(([dx, dy], i) => (
+                  <span
+                    key={i}
+                    className="rk-rankup-spark"
+                    style={{ "--dx": `${dx}px`, "--dy": `${dy}px` } as CSSProperties}
+                  />
+                ))}
+                <div className="rk-rankup-old">
+                  <RankShield points={result.you.oldPoints} size={74} />
+                </div>
+                <div className="rk-rankup-new">
+                  <RankShield points={result.you.newPoints} size={92} />
+                </div>
+              </div>
+
+              <p className="rk-rankup-tier-name">{newT.name.toUpperCase()} TIER</p>
+              <div className="rk-rankup-shift">
+                <span style={{ color: oldT.color }}>{oldT.name}</span>
+                <span className="text-amber-300">▸</span>
+                <strong className="font-normal" style={{ color: newT.color }}>{newT.name}</strong>
+                <span className="text-slate-400">·</span>
+                <span className="tabular-nums text-white">{result.you.newPoints} RP</span>
+              </div>
+
+              <div className="rk-rankup-bar" aria-hidden="true">
+                {Array.from({ length: 10 }, (_, i) => (
+                  <i key={i} style={{ animationDelay: `${i * 55}ms` }} />
+                ))}
+              </div>
+
+              <p className="rk-rankup-meta">
+                Rank protected at <strong className="font-normal text-white">{newT.min} RP</strong> — you can&apos;t drop out of <span style={{ color: newT.color }}>{newT.name}</span>!
+              </p>
+
+              {rankChest && (
+                <div
+                  className="rk-reward mx-auto mt-3 max-w-sm"
+                  style={{ "--rk-reward": TREASURE_RARITY_COLORS[rankChest.chest], animationDelay: "1.05s" } as CSSProperties}
+                >
+                  <PixelChest chest={rankChest.chest} size={42} className="shrink-0" />
+                  <div className="min-w-0 flex-1 text-left">
+                    <p className="rk-eyebrow">RANK CHEST UNLOCKED</p>
+                    <p className="text-base text-white">
+                      <span style={{ color: TREASURE_RARITY_COLORS[rankChest.chest] }} className="capitalize">{rankChest.chest} Chest</span> added to your unopened chests!
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-5 flex justify-center">
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => { playClick(); setRankUpOpen(false); }}
+                  className="rk-btn-gold h-11 px-8"
+                >
+                  CONTINUE ▸
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </main>
   );
 }

@@ -1044,3 +1044,131 @@ button.rk-wanted:hover, button.rk-wanted:focus-visible { transform: translate(-2
 @media (max-width: 420px) {
   .rk-port .rk-fighter-slot.is-right.has-wanted { right: 1%; bottom: 30%; }
 }
+
+/* ---------- Rank Up Ceremony ---------- */
+.rk-rankup-backdrop {
+  position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; padding: 16px; overflow: hidden;
+  background: radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--new-tier) 26%, #061024) 0%, #020611f2 68%);
+  animation: rk-fade-in .22s steps(3) both;
+}
+.rk-rankup-rays {
+  position: absolute; left: 50%; top: 46%; width: max(180vmax, 1200px); aspect-ratio: 1; translate: -50% -50%; pointer-events: none;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--new-tier) 22%, transparent) 0 9deg, transparent 9deg 18deg);
+  animation: rk-rays 16s linear infinite, rk-rankup-rays-in .45s ease-out both .62s;
+}
+@keyframes rk-rankup-rays-in { from { opacity: 0; scale: .55; } to { opacity: 1; scale: 1; } }
+.rk-rankup-flash {
+  position: absolute; inset: 0; pointer-events: none; background: #fff; opacity: 0;
+  animation: rk-rankup-screenflash .5s ease-out both .6s;
+}
+@keyframes rk-rankup-screenflash { 0% { opacity: 0; } 22% { opacity: .78; } 100% { opacity: 0; } }
+
+.rk-rankup-card {
+  position: relative; z-index: 2; width: min(460px, 100%); padding: 24px 20px 20px; text-align: center;
+  background: linear-gradient(180deg, #0d1b33f5, #071020fa);
+  border: 2px solid color-mix(in srgb, var(--new-tier) 75%, #fff);
+  border-top-width: 5px;
+  box-shadow: 0 0 0 3px #040812, 0 0 46px color-mix(in srgb, var(--new-tier) 48%, transparent), 0 24px 60px #000d;
+  animation: rk-rankup-card-pop .32s cubic-bezier(.2, 1.35, .4, 1) both;
+}
+@keyframes rk-rankup-card-pop { from { opacity: 0; transform: scale(.86) translateY(14px); } to { opacity: 1; transform: none; } }
+
+.rk-rankup-eyebrow {
+  font-family: "Pixelify Sans", monospace; font-size: 13px; letter-spacing: .28em; color: #fde68a;
+  text-shadow: 1px 1px 0 #050a14;
+}
+.rk-rankup-headline {
+  margin-top: 4px; font-family: "Pixelify Sans", monospace; font-weight: 700; font-size: clamp(32px, 7vw, 46px); letter-spacing: 3px;
+  color: #fff; text-shadow: 3px 3px 0 #050a14, 0 0 20px var(--new-tier);
+  animation: rk-rankup-slam .42s cubic-bezier(.18, 1.65, .36, 1) both .64s;
+}
+@keyframes rk-rankup-slam { from { opacity: 0; transform: scale(2.3) rotate(-5deg); } to { opacity: 1; transform: scale(1) rotate(0deg); } }
+
+.rk-rankup-stage {
+  position: relative; height: 144px; margin: 10px auto 6px; display: grid; place-items: center;
+}
+.rk-rankup-halo {
+  position: absolute; width: 128px; height: 128px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--new-tier) 62%, #fff) 0%, transparent 70%);
+  animation: rk-rankup-halo-in .5s ease-out both .62s, rk-emblem-glow 1.5s steps(2) infinite 1.15s;
+}
+@keyframes rk-rankup-halo-in { from { opacity: 0; transform: scale(.2); } to { opacity: .85; transform: scale(1); } }
+
+.rk-rankup-ring {
+  position: absolute; width: 36px; height: 36px; border: 4px solid var(--new-tier); pointer-events: none; opacity: 0;
+  box-shadow: 0 0 16px var(--new-tier);
+  animation: rk-rankup-shockwave .68s cubic-bezier(.16, .84, .3, 1) both .63s;
+}
+@keyframes rk-rankup-shockwave {
+  0% { opacity: 1; transform: scale(.4) rotate(45deg); }
+  100% { opacity: 0; transform: scale(4.4) rotate(45deg); border-width: 1px; }
+}
+
+.rk-rankup-old {
+  position: absolute; display: grid; place-items: center;
+  animation: rk-rankup-old-charge .64s ease-in forwards;
+}
+@keyframes rk-rankup-old-charge {
+  0% { opacity: 1; transform: scale(1); filter: brightness(1); }
+  25% { transform: translate(-3px, 1px) scale(1.04); }
+  45% { transform: translate(3px, -2px) scale(1.08); filter: brightness(1.4); }
+  65% { transform: translate(-4px, 2px) scale(1.12); filter: brightness(1.9); }
+  85% { opacity: 1; transform: translate(4px, -2px) scale(1.18); filter: brightness(3) drop-shadow(0 0 18px #fff); }
+  100% { opacity: 0; transform: scale(.35); filter: brightness(4); pointer-events: none; }
+}
+
+.rk-rankup-new {
+  position: relative; display: grid; place-items: center;
+  filter: drop-shadow(0 0 18px var(--new-tier)) drop-shadow(0 6px 0 #050a14);
+  animation: rk-rankup-new-slam .52s cubic-bezier(.18, 1.6, .35, 1) both .63s, rk-rankup-float 2.4s ease-in-out infinite 1.2s;
+}
+@keyframes rk-rankup-new-slam {
+  0% { opacity: 0; transform: scale(2.5) translateY(-18px); filter: brightness(3) drop-shadow(0 0 32px #fff); }
+  65% { opacity: 1; transform: scale(.93); filter: brightness(1.3) drop-shadow(0 0 22px var(--new-tier)); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes rk-rankup-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+
+.rk-rankup-spark {
+  position: absolute; width: 8px; height: 8px; background: #fef08a; box-shadow: 0 0 8px var(--new-tier);
+  opacity: 0; pointer-events: none;
+  animation: rk-rankup-spark-fly .75s cubic-bezier(.15, .85, .3, 1) both .64s;
+}
+@keyframes rk-rankup-spark-fly {
+  0% { opacity: 1; transform: translate(0, 0) scale(1.2) rotate(45deg); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2) rotate(135deg); }
+}
+
+.rk-rankup-tier-name {
+  font-family: "Pixelify Sans", monospace; font-weight: 700; font-size: clamp(26px, 5.6vw, 36px); letter-spacing: 2px;
+  color: var(--new-tier); text-shadow: 2px 2px 0 #050a14, 0 0 16px color-mix(in srgb, var(--new-tier) 65%, transparent);
+  animation: rk-reward-in .4s steps(4) both .78s;
+}
+.rk-rankup-shift {
+  margin-top: 6px; display: inline-flex; align-items: center; gap: 10px; padding: 4px 14px;
+  background: #ffffff0a; border: 1px solid #ffffff1f; font-size: 17px;
+  animation: rk-reward-in .4s steps(4) both .88s;
+}
+.rk-rankup-bar {
+  display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; max-width: 280px; margin: 12px auto 0;
+}
+.rk-rankup-bar i {
+  height: 9px; background: var(--new-tier); border: 1px solid color-mix(in srgb, var(--new-tier) 55%, #000);
+  box-shadow: 0 0 7px var(--new-tier); animation: rk-xp-in .22s steps(2) both;
+}
+.rk-rankup-meta {
+  margin-top: 10px; font-size: 16px; color: #cbd5e1; animation: rk-reward-in .4s steps(4) both .98s;
+}
+.rk-rankup-inline {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--new-tier) 75%, #fff);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--new-tier) 24%, #0b1628), #0b1628);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--new-tier) 30%, transparent);
+  animation: rk-reward-in .45s steps(5) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk-rankup-rays, .rk-rankup-flash, .rk-rankup-card, .rk-rankup-headline, .rk-rankup-halo,
+  .rk-rankup-ring, .rk-rankup-new, .rk-rankup-spark, .rk-rankup-bar i, .rk-rankup-inline { animation: none !important; }
+  .rk-rankup-old { display: none; }
+}
+
