@@ -175,11 +175,28 @@ export function botDifficulty(points: number, winStreak: number, wins = 1): numb
   const base = tier === 0 ? BOT_BRONZE_BASE : 0.06 + tier * 0.1;
   return Math.max(BOT_FIRST_WIN_LEVEL, Math.min(0.95, base + Math.max(0, winStreak) * 0.045));
 }
+export const BOT_RARE_ONLY_STREAK = 7;
+export const BOT_EPIC_ONLY_STREAK = 10;
+const BOT_RARE_OR_BETTER: readonly Tier[] = ["rare", "epic", "luffillion"];
+const BOT_EPIC_OR_BETTER: readonly Tier[] = ["epic", "luffillion"];
+
+/** At a 7+ win streak the bot never misses; at 7+ it only pulls Rare+, and at 10+ only Epic+. */
+export function botGuaranteedHitForStreak(winStreak: number): boolean {
+  return winStreak >= BOT_RARE_ONLY_STREAK;
+}
+
+export function botAllowedTiersForStreak(winStreak: number): readonly Tier[] | null {
+  if (winStreak >= BOT_EPIC_ONLY_STREAK) return BOT_EPIC_OR_BETTER;
+  if (winStreak >= BOT_RARE_ONLY_STREAK) return BOT_RARE_OR_BETTER;
+  return null;
+}
+
 /**
  * Bronze showdown answer rate set by hand by win streak: 70%, 72.5%, 75% at 0-2 wins in a row,
- * 80% at 3, 82.5% at 4 and at least 85% from 5 on. Returns null to use the normal botStyle rate.
+ * 80% at 3, 82.5% at 4 and at least 85% from 5 on (100% at 7+). Returns null to use the normal botStyle rate.
  */
 export function botShowdownChanceFor(points: number, winStreak: number, wins: number): number | null {
+  if (botGuaranteedHitForStreak(winStreak)) return 1;
   if (wins <= 0 || rankIndexFor(points) !== 0) return null;
   const set = [0.7, 0.725, 0.75, 0.8, 0.825];
   if (winStreak < set.length) return set[Math.max(0, winStreak)];
