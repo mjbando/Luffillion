@@ -12,8 +12,10 @@ export async function GET(req: NextRequest) {
     const captain = await currentCaptain(req);
     const q = req.nextUrl.searchParams.get("q") ?? "";
     const matchId = req.nextUrl.searchParams.get("match");
-    // Award yesterday's end-of-day honors (cheap no-op once today's check has run).
-    await settleRankedDailyHonors().catch((err) => console.error("ranked honors", err));
+    // Award yesterday's end-of-day honors on lobby loads (skip on sub-second battle polls).
+    if (!matchId) {
+      await settleRankedDailyHonors().catch((err) => console.error("ranked honors", err));
+    }
     const lobby = await readRankedLobby(captain?.id ?? null, q, matchId);
     const res = privateJson({ captain, ...lobby });
     ensureGuest(req, res);
@@ -52,6 +54,9 @@ export async function POST(req: NextRequest) {
     const result = await rankedAction(captain.id, body);
     return privateJson({ captain, ...result });
   } catch (err) {
+    if (!(err instanceof RequestProblem)) {
+      console.error("Ranked action failed:", err);
+    }
     return failure(err);
   }
 }

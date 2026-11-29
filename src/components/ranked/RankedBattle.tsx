@@ -171,15 +171,15 @@ export default function RankedBattle({
   error: string;
   muted: boolean;
   onMute: () => void;
-  onGuess: (guess: string) => void;
+  onGuess: (guess: string) => Promise<boolean>;
   onForfeit: () => void;
   onDone: () => void;
   onPlayAgain: () => void;
 }) {
   const [guess, setGuess] = useState("");
-  const [now, setNow] = useState(0);
+  const [clientNow, setClientNow] = useState(() => Date.now());
   const [fx, setFx] = useState<{ id: number; tier: Tier; round: number } | null>(null);
-  const [clock, setClock] = useState({ server: serverNow, perf: 0 });
+  const [serverOffset, setServerOffset] = useState(() => serverNow - Date.now());
   const inputRef = useRef<HTMLInputElement>(null);
   const lastRoundRef = useRef(-1);
   const lastTickRef = useRef("");
@@ -191,20 +191,20 @@ export default function RankedBattle({
   const roundCallRef = useRef("");
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const perf = performance.now();
-      setClock({ server: serverNow, perf });
-      setNow(perf);
-    });
-    return () => cancelAnimationFrame(frame);
+    const id = setTimeout(() => {
+      const nowMs = Date.now();
+      setServerOffset(serverNow - nowMs);
+      setClientNow(nowMs);
+    }, 0);
+    return () => clearTimeout(id);
   }, [serverNow]);
 
   useEffect(() => {
-    const id = setInterval(() => setNow(performance.now()), 50);
+    const id = setInterval(() => setClientNow(Date.now()), 50);
     return () => clearInterval(id);
   }, []);
 
-  const currentServerMs = clock.server + (now - clock.perf);
+  const currentServerMs = clientNow + serverOffset;
   const round = match.round;
   const phase = !round
     ? "finished"
@@ -375,10 +375,15 @@ export default function RankedBattle({
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!guess.trim() || busy || phase !== "answering" || remainingMs <= 0 || round?.yourPick) return;
+    const trimmed = guess.trim();
+    if (!trimmed || busy || phase !== "answering" || round?.yourPick) return;
     playClick();
-    onGuess(guess.trim());
-    setGuess("");
+    void onGuess(trimmed).then((ok) => {
+      if (ok) {
+        setGuess("");
+        requestAnimationFrame(() => inputRef.current?.focus());
+      }
+    });
   }
 
   // ---------- Stage choreography ----------
@@ -796,7 +801,9 @@ export default function RankedBattle({
                           disabled={busy}
                           onClick={() => {
                             playSuggest();
-                            onGuess(feedback.suggestion!);
+                            void onGuess(feedback.suggestion!).then((ok) => {
+                              if (ok) setGuess("");
+                            });
                           }}
                           className="border border-amber-300/70 bg-[#1a2540] px-3 py-1 text-amber-200 hover:bg-[#24335a]"
                         >
@@ -814,11 +821,16 @@ export default function RankedBattle({
                       value={guess}
                       onChange={(e) => setGuess(e.target.value)}
                       maxLength={80}
+                      enterKeyHint="send"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
                       placeholder="Type an answer to attack…"
                       aria-label="Ranked answer"
                       className={`rk-answer-input h-12 flex-1 px-3 text-xl ${feedback?.kind === "wrong" ? "is-miss" : ""}`}
                     />
-                    <button type="submit" disabled={busy || !guess.trim() || remainingMs <= 0} className="rk-btn-gold rk-attack-btn h-12 px-6">
+                    <button type="submit" disabled={busy || !guess.trim()} className="rk-btn-gold rk-attack-btn h-12 px-6">
                       {busy ? "…" : "ATTACK ▸"}
                     </button>
                   </form>

@@ -37,9 +37,9 @@ function makePool() {
   const p = new Pool({
     connectionString: normalizeConnectionString(rawDatabaseUrl!),
     ...(isSupabase ? { ssl: { rejectUnauthorized: false } } : {}),
-    max: isLocal ? 10 : 2,
+    max: isLocal ? 10 : 6,
     idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 8_000,
+    connectionTimeoutMillis: 10_000,
     allowExitOnIdle: !isLocal,
   });
   // Prevent scale-to-zero / pooler idle socket resets from crashing the worker process.
