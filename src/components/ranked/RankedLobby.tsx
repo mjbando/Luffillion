@@ -538,6 +538,7 @@ export default function RankedLobby({
                 <p>• Win streaks: +10 RP (3 wins), +20 RP (5 wins), +50 RP (10 wins), plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
                 <p>• Rank chests: reach a rank to earn its treasure chest (Bronze is free for everyone, Legend is mythic).</p>
                 <p>• Matchmaking: closest rank first, never more than {RANKED_MAX_TIER_GAP} ranks apart.</p>
+                <p>• Bot battles (half RP): bots get increasingly more difficult according to your win streak.</p>
                 <p>• Bounty (never goes down): +฿10,000 a win, +฿5,000 more if you keep every life. Beat a captain 1 rank above you for ฿50,000, or 2+ ranks above for ฿100,000.</p>
                 <p>
                   • Titles by bounty:{" "}
@@ -559,6 +560,7 @@ export default function RankedLobby({
                 <li><b className="text-cyan-300">+</b><span>Rarer answers add bonus seconds to your next round.</span></li>
                 <li><b className="text-rose-300">⚡</b><span>Both answer 5 in a row: <strong>SHOWDOWN</strong>. The less niche pull loses a life; same rarity, the slower answer does.</span></li>
                 <li><b className="text-amber-300">∞</b><span>After round 12 it&apos;s <strong>OVERTIME</strong>: every round is a Showdown until a K.O.</span></li>
+                <li><b className="text-orange-300">🤖</b><span>Bots get <strong>increasingly more difficult</strong> according to your win streak.</span></li>
               </ul>
             </div>
           </aside>
@@ -771,11 +773,12 @@ export default function RankedLobby({
             <p className="rk-eyebrow">STRUGGLING TO FIND A MATCH?</p>
             <h2 id="rk-bot-offer-title" className="font-pixel-display text-2xl text-white">No captains in range yet</h2>
             <p className="mt-2 text-base leading-snug text-slate-300">
-              We&apos;ve been searching for {elapsed}s for a captain within {RANKED_MAX_TIER_GAP} ranks of you. Want to battle a bot instead? It gets tougher as you rank up and as your win streak grows.
+              We&apos;ve been searching for {elapsed}s for a captain within {RANKED_MAX_TIER_GAP} ranks of you. Want to battle a bot instead?
             </p>
             <ul className="rk-bot-offer-rules">
               <li><b>½</b><span>Half RP: win <strong className="text-emerald-300">+{BOT_WIN_RP}</strong> · loss <strong className="text-rose-300">{BOT_LOSS_RP}</strong> · draw <strong>+{BOT_DRAW_RP}</strong></span></li>
               <li><b>🔥</b><span>Counts for your record, win streak, berries and bounty (+฿10,000 a win).</span></li>
+              <li><b>⚔</b><span>Bots get <strong>increasingly more difficult</strong> according to your win streak{profile && profile.winStreak > 0 ? ` (current streak: ${profile.winStreak})` : ""}.</span></li>
             </ul>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <button type="button" autoFocus disabled={busy} onClick={onPlayBot} className="rk-btn-gold h-11 px-5">

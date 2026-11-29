@@ -163,22 +163,26 @@ export function titleClass(title: string | null | undefined): string {
 export const BOT_FIRST_WIN_LEVEL = -1;
 /** Bronze bots start a little below the old floor (0.06) and climb the same way with your win streak. */
 const BOT_BRONZE_BASE = -0.15;
-/**
- * -1 (easiest) to 0.95 (hardest). Climbs with your rank tier and with every win in your
- * current streak: a Bronze captain on a 2-win streak should usually win, while a 10-win
- * streak makes the bot a real fight. Higher ranks start harder. Captains with no ranked
- * wins yet always get the easiest bot.
- */
-export function botDifficulty(points: number, winStreak: number, wins = 1): number {
-  if (wins <= 0) return BOT_FIRST_WIN_LEVEL;
-  const tier = rankIndexFor(points);
-  const base = tier === 0 ? BOT_BRONZE_BASE : 0.06 + tier * 0.1;
-  return Math.max(BOT_FIRST_WIN_LEVEL, Math.min(0.95, base + Math.max(0, winStreak) * 0.045));
-}
+export const BOT_HARD_STREAK = 5;
 export const BOT_RARE_ONLY_STREAK = 7;
 export const BOT_EPIC_ONLY_STREAK = 10;
 const BOT_RARE_OR_BETTER: readonly Tier[] = ["rare", "epic", "luffillion"];
 const BOT_EPIC_OR_BETTER: readonly Tier[] = ["epic", "luffillion"];
+
+/**
+ * -1 (easiest) to 0.95 (hardest). Climbs with your rank tier and with every win in your
+ * current streak, with clear jumps at 5+, 7+, and 10+ wins in a row. Captains with no ranked
+ * wins yet always get the easiest bot.
+ */
+export function botDifficulty(points: number, winStreak: number, wins = 1): number {
+  if (wins <= 0) return BOT_FIRST_WIN_LEVEL;
+  if (winStreak >= BOT_EPIC_ONLY_STREAK) return 0.95;
+  const tier = rankIndexFor(points);
+  const base = tier === 0 ? BOT_BRONZE_BASE : 0.06 + tier * 0.1;
+  const linear = base + Math.max(0, winStreak) * 0.045;
+  const floor = winStreak >= BOT_RARE_ONLY_STREAK ? 0.75 : winStreak >= BOT_HARD_STREAK ? 0.55 : BOT_FIRST_WIN_LEVEL;
+  return Math.max(floor, Math.min(0.95, linear));
+}
 
 /** At a 7+ win streak the bot never misses; at 7+ it only pulls Rare+, and at 10+ only Epic+. */
 export function botGuaranteedHitForStreak(winStreak: number): boolean {
