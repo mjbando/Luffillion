@@ -11,14 +11,24 @@ const globalForDb = globalThis as typeof globalThis & {
   __arenaNextJsPostgresqlPool?: Pool;
 };
 
-export const pool =
-  globalForDb.__arenaNextJsPostgresqlPool ??
-  new Pool({
-    connectionString: databaseUrl,
-  });
+const isLocal = databaseUrl.includes("127.0.0.1") || databaseUrl.includes("localhost");
 
-if (process.env.NODE_ENV !== "production") {
-  globalForDb.__arenaNextJsPostgresqlPool = pool;
+function makePool() {
+  const p = new Pool({
+    connectionString: databaseUrl,
+    max: isLocal ? 10 : 2,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 8_000,
+    allowExitOnIdle: !isLocal,
+  });
+  // Prevent Neon scale-to-zero / idle socket resets from crashing the worker process.
+  p.on("error", (err) => {
+    console.error("Postgres idle client error:", err.message);
+  });
+  return p;
 }
+
+export const pool = globalForDb.__arenaNextJsPostgresqlPool ?? makePool();
+globalForDb.__arenaNextJsPostgresqlPool = pool;
 
 export const db = drizzle(pool);

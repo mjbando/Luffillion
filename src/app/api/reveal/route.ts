@@ -19,11 +19,16 @@ export async function GET(request: Request) {
     return Response.json({ error: "Invalid question." }, { status: 400 });
   }
 
-  const rows = await db
-    .select({ answer: solves.answer, found: sql<number>`count(*)::int` })
-    .from(solves)
-    .where(and(eq(solves.dayKey, day), eq(solves.questionId, question.id)))
-    .groupBy(solves.answer);
+  let rows: { answer: string; found: number }[] = [];
+  try {
+    rows = await db
+      .select({ answer: solves.answer, found: sql<number>`count(*)::int` })
+      .from(solves)
+      .where(and(eq(solves.dayKey, day), eq(solves.questionId, question.id)))
+      .groupBy(solves.answer);
+  } catch (err) {
+    console.error("Reveal solve counts unavailable:", err);
+  }
 
   const foundMap = new Map(rows.map((r) => [r.answer, r.found]));
   const totalFound = rows.reduce((sum, r) => sum + r.found, 0);

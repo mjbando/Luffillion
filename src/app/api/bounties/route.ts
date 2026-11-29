@@ -14,6 +14,7 @@ export async function GET(req: NextRequest) {
     const { top, you } = await bountyBoard(db, captain?.id ?? null, todayKey());
     return privateJson({ top, you, today: todayKey(), total: top.length });
   } catch (err) {
-    return failure(err);
+    console.error("Bounty board unavailable:", err);
+    return privateJson({ top: [], you: null, today: todayKey(), total: 0 });
   }
 }
