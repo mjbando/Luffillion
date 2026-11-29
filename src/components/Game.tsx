@@ -20,7 +20,7 @@ import CaptainLog, { LogIcon } from "./CaptainLog";
 import BountiesPanel from "./BountiesPanel";
 import MenuPanel, { type MenuTab } from "./MenuPanel";
 import PixelSpeaker from "./PixelSpeaker";
-import { RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
+import { OVERFLOW_MAINTENANCE_MESSAGE, RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
 import AchievementsPanel from "./AchievementsPanel";
 import ArchivePanel from "./ArchivePanel";
 import AchievementToast from "./AchievementToast";
@@ -1530,7 +1530,7 @@ function RankedEntryLink() {
         className="daily-adventure-entry daily-ranked-entry !mt-0 w-full text-left"
       >
         <span className="daily-adventure-mark">⚔</span>
-        <span><strong>ONLINE RANKED</strong><small>Back soon · maintenance</small></span>
+        <span><strong>ONLINE RANKED</strong><small>Back tomorrow at 12</small></span>
         <span aria-hidden="true">▸</span>
       </button>
       {open && (
@@ -1551,12 +1551,12 @@ function RankedEntryLink() {
             >
               <CloseIcon size={16} />
             </button>
-            <p className="text-sm tracking-[0.3em] text-amber-300">⚔ ONLINE RANKED</p>
+            <p className="text-sm tracking-[0.3em] text-amber-300">⚔ SERVER OVERFLOW</p>
             <h2 id="ranked-maint-title" className="mt-1 font-pixel-display text-2xl font-bold text-white sm:text-3xl">
-              Technical Difficulties
+              Back Tomorrow at 12!
             </h2>
             <p className="mt-3 text-lg leading-snug text-slate-200">
-              We&apos;re currently experiencing technical difficulties with Online Ranked. Our crew is working on it and Ranked will be back on soon!
+              {OVERFLOW_MAINTENANCE_MESSAGE}
             </p>
             <button
               type="button"
