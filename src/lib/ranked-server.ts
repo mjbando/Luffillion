@@ -108,9 +108,10 @@ function planBotPick(
   level = 0.1,
   showdownChance?: number,
   winStreak = 0,
+  forceAnswer = false,
 ): RankedRoundPick | null {
   const style = botStyle(level);
-  const guaranteed = botGuaranteedHitForStreak(winStreak);
+  const guaranteed = forceAnswer || botGuaranteedHitForStreak(winStreak);
   const hitChance = guaranteed ? 1 : (showdown ? (showdownChance ?? style.showdownChance) : style.answerChance);
   if (!guaranteed && Math.random() >= hitChance) return null;
   const question = rankedQuestion(questionId);
@@ -645,7 +646,7 @@ async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
       p1Attempts: 0,
       p2Attempts: 0,
       showdown: nextShowdown,
-      ...(state.mode === "bot" ? { botPick: planBotPick(state.questionIds[nextIdx], nextStart, p2EndsAt, nextShowdown, state.botLevel, state.botShowdownChance, state.p1.winStreak) } : {}),
+      ...(state.mode === "bot" ? { botPick: planBotPick(state.questionIds[nextIdx], nextStart, p2EndsAt, nextShowdown, state.botLevel, state.botShowdownChance, state.p1.winStreak, !p2Answered) } : {}),
     };
     break;
   }

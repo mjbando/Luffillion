@@ -159,10 +159,10 @@ export function titleClass(title: string | null | undefined): string {
 }
 
 // ---------- Practice bot difficulty ----------
-/** Bot level for a captain who hasn't won a ranked battle yet: very beatable, so everyone gets a first win. */
-export const BOT_FIRST_WIN_LEVEL = -1;
-/** Bronze bots start a little below the old floor (0.06) and climb the same way with your win streak. */
-const BOT_BRONZE_BASE = -0.15;
+/** Bot level for a captain who hasn't won a ranked battle yet: forgiving, without going AFK. */
+export const BOT_FIRST_WIN_LEVEL = -0.35;
+/** Bronze bots start just below Silver (0.16) so they put up a real fight and climb with your win streak. */
+const BOT_BRONZE_BASE = 0.10;
 export const BOT_HARD_STREAK = 5;
 export const BOT_RARE_ONLY_STREAK = 7;
 export const BOT_EPIC_ONLY_STREAK = 10;
@@ -172,14 +172,14 @@ const BOT_EPIC_OR_BETTER: readonly Tier[] = ["epic", "luffillion"];
 /**
  * -1 (easiest) to 0.95 (hardest). Climbs with your rank tier and with every win in your
  * current streak, with clear jumps at 5+, 7+, and 10+ wins in a row. Captains with no ranked
- * wins yet always get the easiest bot.
+ * wins yet get a forgiving starter bot.
  */
 export function botDifficulty(points: number, winStreak: number, wins = 1): number {
   if (wins <= 0) return BOT_FIRST_WIN_LEVEL;
   if (winStreak >= BOT_EPIC_ONLY_STREAK) return 0.95;
   const tier = rankIndexFor(points);
   const base = tier === 0 ? BOT_BRONZE_BASE : 0.06 + tier * 0.1;
-  const linear = base + Math.max(0, winStreak) * 0.045;
+  const linear = base + Math.max(0, winStreak) * 0.05;
   const floor = winStreak >= BOT_RARE_ONLY_STREAK ? 0.75 : winStreak >= BOT_HARD_STREAK ? 0.55 : BOT_FIRST_WIN_LEVEL;
   return Math.max(floor, Math.min(0.95, linear));
 }
@@ -196,15 +196,15 @@ export function botAllowedTiersForStreak(winStreak: number): readonly Tier[] | n
 }
 
 /**
- * Bronze showdown answer rate set by hand by win streak: 70%, 72.5%, 75% at 0-2 wins in a row,
- * 80% at 3, 82.5% at 4 and at least 85% from 5 on (100% at 7+). Returns null to use the normal botStyle rate.
+ * Bronze showdown answer rate set by hand by win streak: 75%, 78%, 81%, 84%, 87% at 0-4 wins in a row,
+ * at least 90% at 5-6, and 100% from 7 on. Returns null to use the normal botStyle rate.
  */
 export function botShowdownChanceFor(points: number, winStreak: number, wins: number): number | null {
   if (botGuaranteedHitForStreak(winStreak)) return 1;
   if (wins <= 0 || rankIndexFor(points) !== 0) return null;
-  const set = [0.7, 0.725, 0.75, 0.8, 0.825];
+  const set = [0.75, 0.78, 0.81, 0.84, 0.87];
   if (winStreak < set.length) return set[Math.max(0, winStreak)];
-  return Math.max(0.85, botStyle(botDifficulty(points, winStreak, wins)).showdownChance);
+  return Math.max(0.9, botStyle(botDifficulty(points, winStreak, wins)).showdownChance);
 }
 /**
  * How a bot of difficulty `d` plays: answer chances, how niche its picks are, and how fast it answers.
