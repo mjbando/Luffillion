@@ -14,4 +14,4 @@
 export const UPDATE_LIVE = process.env.NEXT_PUBLIC_TREASURE_UPDATE === "on";
 
 /** Temporary maintenance switch for Online Ranked while backend maintenance is underway. */
-export const RANKED_MAINTENANCE = true;
+export const RANKED_MAINTENANCE = false;
