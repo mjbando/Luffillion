@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 
 // A flickering pixel flame with the win-streak count inside it.
 // Three hand-generated frames sit side by side in one SVG strip; CSS slides the strip one
@@ -48,7 +48,7 @@ function frame(sway: number, lick: number): Frame {
 
 const FRAMES = [frame(0, 0), frame(1, 1), frame(-1, 2)];
 
-export default function StreakFlame({ streak, size = 22, className = "" }: { streak: number; size?: number; className?: string }) {
+function StreakFlame({ streak, size = 22, className = "" }: { streak: number; size?: number; className?: string }) {
   const heat = streak >= 10 ? "inferno" : streak >= 5 ? "blaze" : "hot";
   const width = Math.round((size * W) / H);
   return (
@@ -69,3 +69,4 @@ export default function StreakFlame({ streak, size = 22, className = "" }: { str
     </span>
   );
 }
+export default memo(StreakFlame);

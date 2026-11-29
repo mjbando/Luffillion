@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Flag, Swords, Volume2, VolumeX, X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
 import RankedUsername from "./RankedUsername";
@@ -57,7 +57,7 @@ function RankShield({ points, size = 48 }: { points: number; size?: number }) {
 }
 
 /** Fighting-game life bar: one segment per life, the newest loss shatters. */
-function HudSide({ player, side, breakingKey }: { player: RankedPlayerCard; side: "left" | "right"; breakingKey: string | null }) {
+const HudSide = memo(function HudSide({ player, side, breakingKey }: { player: RankedPlayerCard; side: "left" | "right"; breakingKey: string | null }) {
   const tier = rankTierFor(player.rankPoints);
   return (
     <div className={`rk-hud-side is-${side}`}>
@@ -78,9 +78,9 @@ function HudSide({ player, side, breakingKey }: { player: RankedPlayerCard; side
       </div>
     </div>
   );
-}
+});
 
-function Fighter({
+const Fighter = memo(function Fighter({
   player, side, pose, poseKey, aura, bubble, shout, damage, burning,
 }: {
   player: RankedPlayerCard;
@@ -112,9 +112,9 @@ function Fighter({
       {pose === "hit" && <div key={`spark:${poseKey}`} className="rk-impact" aria-hidden="true" />}
     </div>
   );
-}
+});
 
-function PullCard({ who, pick, side, won }: { who: ReactNode; pick: RankedRoundPick | null; side: "left" | "right"; won: boolean | null }) {
+const PullCard = memo(function PullCard({ who, pick, side, won }: { who: ReactNode; pick: RankedRoundPick | null; side: "left" | "right"; won: boolean | null }) {
   const color = pick ? RANKED_TIER_COLORS[pick.tier] : "#fb7185";
   return (
     <div className={`rk-pull is-${side} ${won ? "is-winner" : won === false ? "is-loser" : ""}`} style={{ "--pull": color } as CSSProperties}>
@@ -129,7 +129,7 @@ function PullCard({ who, pick, side, won }: { who: ReactNode; pick: RankedRoundP
       )}
     </div>
   );
-}
+});
 
 /** Seconds from the round opening to a correct answer, e.g. "3.4". */
 function answerSeconds(pick: RankedRoundPick, startedAt: number) {
@@ -137,7 +137,7 @@ function answerSeconds(pick: RankedRoundPick, startedAt: number) {
 }
 
 /** Fills one flame per round where both players answer; full = Showdown. */
-function ShowdownMeter({ filled, live, suddenDeath, overtime }: { filled: number; live: boolean; suddenDeath: boolean; overtime: boolean }) {
+const ShowdownMeter = memo(function ShowdownMeter({ filled, live, suddenDeath, overtime }: { filled: number; live: boolean; suddenDeath: boolean; overtime: boolean }) {
   return (
     <div className={`rk-meter ${live ? "is-live" : ""} ${filled >= RANKED_SHOWDOWN_STREAK - 1 && !live ? "is-close" : ""}`}
       aria-label={live ? "Showdown round" : `Showdown meter ${filled} of ${RANKED_SHOWDOWN_STREAK}`}>
@@ -149,7 +149,41 @@ function ShowdownMeter({ filled, live, suddenDeath, overtime }: { filled: number
       </span>
     </div>
   );
-}
+});
+
+/** GPU-composited countdown bar updated directly via rAF without re-rendering RankedBattle. */
+const BattleFuseBar = memo(function BattleFuseBar({
+  endsAt,
+  durationMs,
+  serverOffset,
+  danger,
+}: {
+  endsAt: number;
+  durationMs: number;
+  serverOffset: number;
+  danger: boolean;
+}) {
+  const fillRef = useRef<HTMLDivElement>(null);
+  const sparkRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const rem = Math.max(0, endsAt - (Date.now() + serverOffset));
+      const pct = Math.max(0, Math.min(1, rem / Math.max(1, durationMs)));
+      if (fillRef.current) fillRef.current.style.transform = `scaleX(${pct})`;
+      if (sparkRef.current) sparkRef.current.style.left = `${pct * 100}%`;
+      if (rem > 0) raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [endsAt, durationMs, serverOffset]);
+  return (
+    <div className={`rk-fuse ${danger ? "is-danger" : ""}`}>
+      <div ref={fillRef} className="rk-fuse-fill" />
+      <span ref={sparkRef} className="rk-fuse-spark" />
+    </div>
+  );
+});
 
 export default function RankedBattle({
   match,
@@ -190,6 +224,11 @@ export default function RankedBattle({
   const introSoundRef = useRef(new Set<string>());
   const roundCallRef = useRef("");
 
+  const roundStartsAt = match.round?.startsAt ?? 0;
+  const roundEndsAt = match.round?.endsAt ?? 0;
+  const isFinished = match.status === "finished" || !match.round;
+  const lastBucketRef = useRef("");
+
   useEffect(() => {
     const id = setTimeout(() => {
       const nowMs = Date.now();
@@ -199,10 +238,25 @@ export default function RankedBattle({
     return () => clearTimeout(id);
   }, [serverNow]);
 
+  // Only trigger a React state update when the displayed second or phase actually changes (~1x/sec),
+  // instead of re-rendering the entire battle tree 20x/sec while the player is typing.
   useEffect(() => {
-    const id = setInterval(() => setClientNow(Date.now()), 50);
+    if (isFinished) return;
+    const check = () => {
+      const nowMs = Date.now();
+      const srv = nowMs + serverOffset;
+      const bucket = srv < roundStartsAt
+        ? `p:${Math.max(1, Math.ceil((roundStartsAt - srv) / 1000))}`
+        : `a:${Math.ceil(Math.max(0, roundEndsAt - srv) / 1000)}`;
+      if (bucket !== lastBucketRef.current) {
+        lastBucketRef.current = bucket;
+        setClientNow(nowMs);
+      }
+    };
+    check();
+    const id = setInterval(check, 100);
     return () => clearInterval(id);
-  }, []);
+  }, [isFinished, roundStartsAt, roundEndsAt, serverOffset]);
 
   const currentServerMs = clientNow + serverOffset;
   const round = match.round;
@@ -772,11 +826,7 @@ export default function RankedBattle({
                 <span className="rk-eyebrow">ROUND {round.roundNumber} · {RANKED_SECONDS}{round.bonusSeconds ? ` + ${round.bonusSeconds}` : ""}S {round.showdown ? "SHOWDOWN" : "BLITZ"}</span>
                 {round.opponentLocked && !round.yourPick && <span className="rk-pressure">⚡ OPPONENT LOCKED IN</span>}
               </div>
-              <div className={`rk-fuse ${danger ? "is-danger" : ""}`}>
-                <div className="rk-fuse-fill" style={{ width: `${(remainingMs / roundDurationMs) * 100}%` }}>
-                  <span className="rk-fuse-spark" />
-                </div>
-              </div>
+              <BattleFuseBar endsAt={round.endsAt} durationMs={roundDurationMs} serverOffset={serverOffset} danger={danger} />
               <h1 key={round.roundNumber} className="rk-prompt">{round.prompt}</h1>
               <p className="mt-1 text-base text-slate-400">{round.hint}</p>
 

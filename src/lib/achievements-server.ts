@@ -8,6 +8,15 @@ import { RequestProblem } from "./account-server";
 import { UPDATE_LIVE } from "./release";
 
 type AchievementDB = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type ScoreBucket = { day: string; score: number; count: number };
+
+/** Past Eastern calendar days (< today) are immutable; cache their score histograms per worker. */
+const finalizedDayBuckets = new Map<string, ScoreBucket[]>();
+const recentDailyAchievementCheck = new Map<string, number>();
+
+export function invalidateDailyAchievementCheck(accountId: string) {
+  recentDailyAchievementCheck.delete(accountId);
+}
 
 /** Called with the captain row locked by the caller's transaction. */
 export async function evaluateAchievementsFor(tx: AchievementDB, accountId: string): Promise<AchievementReport> {
@@ -28,14 +37,15 @@ export async function evaluateAchievementsFor(tx: AchievementDB, accountId: stri
   // A rank at submission is provisional. Use the actual scores of ALL players
   // for that daily challenge once its Eastern calendar day has ended.
   const days = [...new Set(rows.map(r => r.dayKey).filter(day => day < today))];
-  const scores = days.length ? await tx.select({ day: runs.dayKey, score: runs.score, count: sql<number>`count(*)::int` })
-    .from(runs).where(inArray(runs.dayKey, days)).groupBy(runs.dayKey, runs.score) : [];
-  const byDay = new Map<string, typeof scores>();
-  for (const score of scores) {
-    const buckets = byDay.get(score.day) ?? [];
-    buckets.push(score);
-    byDay.set(score.day, buckets);
+  const uncachedDays = days.filter((d) => !finalizedDayBuckets.has(d));
+  if (uncachedDays.length) {
+    const freshScores = await tx.select({ day: runs.dayKey, score: runs.score, count: sql<number>`count(*)::int` })
+      .from(runs).where(inArray(runs.dayKey, uncachedDays)).groupBy(runs.dayKey, runs.score);
+    for (const d of uncachedDays) finalizedDayBuckets.set(d, []);
+    for (const row of freshScores) finalizedDayBuckets.get(row.day)!.push(row);
   }
+  const byDay = new Map<string, ScoreBucket[]>();
+  for (const d of days) byDay.set(d, finalizedDayBuckets.get(d) ?? []);
   for (const row of rows) {
     const buckets = byDay.get(row.dayKey) ?? [];
     row.standing = {
@@ -87,4 +97,15 @@ export async function loadAchievements(accountId: string): Promise<AchievementRe
     await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
     return evaluateAchievementsFor(tx, accountId);
   });
+}
+
+/** Throttled check for /api/daily page loads so opening the home page or account modal stays fast. */
+export async function loadAchievementsForDailyLoad(accountId: string): Promise<{ newlyUnlocked: string[] }> {
+  const now = Date.now();
+  const prev = recentDailyAchievementCheck.get(accountId) ?? 0;
+  if (now - prev < 60_000) return { newlyUnlocked: [] };
+  if (recentDailyAchievementCheck.size > 2000) recentDailyAchievementCheck.clear();
+  recentDailyAchievementCheck.set(accountId, now);
+  const report = await loadAchievements(accountId);
+  return { newlyUnlocked: report.newlyUnlocked };
 }

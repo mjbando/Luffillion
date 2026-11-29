@@ -194,6 +194,12 @@ function drawRecruit(id: Exclude<AchievementCharacterId, "luffy">, pose: Pose): 
   }
 }
 
+const luffyCached = {
+  idle: { width: 16, height: 16, rows: luffyFrame(false, 0), palette: LUFFY_PAL, goldHat: { x: 0, y: 0 } } satisfies RunnerSprite,
+  left: { width: 16, height: 16, rows: luffyFrame(true, 0), palette: LUFFY_PAL, goldHat: { x: 0, y: 0 } } satisfies RunnerSprite,
+  right: { width: 16, height: 16, rows: luffyFrame(true, 110), palette: LUFFY_PAL, goldHat: { x: 0, y: 0 } } satisfies RunnerSprite,
+};
+
 const cached = Object.fromEntries(PLAYABLE_CHARACTERS.filter(c => c.id !== "luffy").map(c => [c.id, {
   idle: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy">, -1),
   left: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy">, 0),
@@ -202,7 +208,7 @@ const cached = Object.fromEntries(PLAYABLE_CHARACTERS.filter(c => c.id !== "luff
 
 export function runnerSprite(characterId: CharacterId, running = false, time = 0): RunnerSprite {
   if (isChestCharacterId(characterId)) return chestSprite(characterId, running ? Math.floor(time / 110) % 2 === 0 ? 1 : 2 : 0);
-  if (characterId === "luffy") return { width: 16, height: 16, rows: luffyFrame(running, time), palette: LUFFY_PAL, goldHat: { x: 0, y: 0 } };
+  if (characterId === "luffy") return running ? (Math.floor(time / 110) % 2 === 0 ? luffyCached.left : luffyCached.right) : luffyCached.idle;
   const sprites = cached[characterId];
   return running ? Math.floor(time / 110) % 2 === 0 ? sprites.left : sprites.right : sprites.idle;
 }
@@ -224,14 +230,23 @@ export function portraitSprite(characterId: CharacterId, running = false, time =
   return runnerSprite(characterId, running, time);
 }
 
+const portraitAuraCache = new Map<CharacterId, RunnerSprite[]>();
 /**
  * Extra glow frames for a standing portrait (same pose as portraitSprite, later aura frames), so
  * the glow can flicker on its own: none for Epics, one for Legendaries, three for Mythics.
  */
 export function portraitAuraFrames(characterId: CharacterId): RunnerSprite[] {
   if (!UPDATE_LIVE && !isChestCharacterId(characterId)) return [];
-  if (isChestCharacterId(characterId) && chestCharacterById(characterId)?.rarity === "mythic")
-    return [1, 2, 3].map((f) => mythicHdAuraFrame(characterId, f));
-  if (characterId !== "gear-6" && isLegendaryArt(characterId)) return [legendaryHdAuraFrame(characterId, 1)];
-  return [];
+  let cachedFrames = portraitAuraCache.get(characterId);
+  if (!cachedFrames) {
+    if (isChestCharacterId(characterId) && chestCharacterById(characterId)?.rarity === "mythic") {
+      cachedFrames = [1, 2, 3].map((f) => mythicHdAuraFrame(characterId, f));
+    } else if (characterId !== "gear-6" && isLegendaryArt(characterId)) {
+      cachedFrames = [legendaryHdAuraFrame(characterId, 1)];
+    } else {
+      cachedFrames = [];
+    }
+    portraitAuraCache.set(characterId, cachedFrames);
+  }
+  return cachedFrames;
 }

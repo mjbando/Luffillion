@@ -15,7 +15,7 @@
   /* Three columns with equal outer tracks, so the brand sits exactly in the middle of the bar. */
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem;
   min-height: 64px; padding: 10px max(20px, calc((100vw - 1240px) / 2));
-  background: #0a1426ee; border-bottom: 1px solid #3c4f6b; backdrop-filter: blur(8px);
+  background: #0a1426f7; border-bottom: 1px solid #3c4f6b;
 }
 .rk-topbar > :first-child { grid-column: 1; grid-row: 1; justify-self: start; }
 .rk-topbar > .rk-brand { grid-column: 2; grid-row: 1; justify-self: center; text-align: center; }
@@ -164,12 +164,17 @@
 .rk-cloud.c3 { top: 9%; left: 82%; animation-duration: 44s; }
 @keyframes rk-drift { from { translate: 0 0; } to { translate: -120vw 0; } }
 .rk-sea {
-  position: absolute; left: 0; right: 0; bottom: 20%; height: 18%;
-  background: repeating-linear-gradient(90deg, #ffffff30 0 14px, transparent 14px 46px) 0 30% / 92px 2px no-repeat, linear-gradient(#1e3a8a, #0f2557);
-  background-repeat: repeat-x, no-repeat; animation: rk-waves 2.4s steps(6) infinite;
+  position: absolute; left: 0; right: 0; bottom: 20%; height: 18%; overflow: hidden;
+  background: linear-gradient(#1e3a8a, #0f2557);
 }
-.is-friendly .rk-sea { background: repeating-linear-gradient(90deg, #ffffff60 0 14px, transparent 14px 46px) 0 30% / 92px 2px repeat-x, linear-gradient(#2563eb, #1e40af); }
-@keyframes rk-waves { to { background-position: 92px 30%, 0 0; } }
+.rk-sea::before {
+  content: ""; position: absolute; top: 30%; left: -92px; right: 0; height: 2px;
+  background: repeating-linear-gradient(90deg, #ffffff30 0 14px, transparent 14px 46px);
+  will-change: transform; animation: rk-waves 2.4s steps(6) infinite;
+}
+.is-friendly .rk-sea { background: linear-gradient(#2563eb, #1e40af); }
+.is-friendly .rk-sea::before { background: repeating-linear-gradient(90deg, #ffffff60 0 14px, transparent 14px 46px); }
+@keyframes rk-waves { to { transform: translateX(92px); } }
 .rk-deck {
   position: absolute; left: 0; right: 0; bottom: 0; height: 21%;
   background: linear-gradient(#2b170b 0 6px, #8a5a2b 6px 9px, transparent 9px), repeating-linear-gradient(90deg, #7a4c25 0 58px, #5c3818 58px 61px), #7a4c25;
@@ -340,9 +345,9 @@
 /* ---------- Panel ---------- */
 .rk-battle .rk-arena { max-width: 760px; }
 .rk-fuse { position: relative; height: 12px; margin-top: 8px; background: #111c2e; border: 2px solid #050a14; box-shadow: 0 0 0 1px #334155; }
-.rk-fuse-fill { position: relative; height: 100%; background: linear-gradient(90deg, #0891b2, #22d3ee); transition: width 75ms linear; }
+.rk-fuse-fill { position: relative; width: 100%; height: 100%; transform-origin: left center; will-change: transform; background: linear-gradient(90deg, #0891b2, #22d3ee); }
 .rk-fuse.is-danger .rk-fuse-fill { background: linear-gradient(90deg, #9f1239, #fb7185); }
-.rk-fuse-spark { position: absolute; right: -7px; top: 50%; width: 12px; height: 12px; margin-top: -6px; background: #fef08a; box-shadow: 0 0 10px 3px #fbbf24; animation: rk-spark .16s steps(2) infinite; }
+.rk-fuse-spark { position: absolute; left: 100%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; pointer-events: none; background: #fef08a; box-shadow: 0 0 8px 2px #fbbf24; animation: rk-spark .16s steps(2) infinite; }
 @keyframes rk-spark { 50% { transform: scale(.6) rotate(45deg); background: #fff; } }
 .rk-prompt { margin-top: 16px; font-family: "Pixelify Sans", monospace; font-size: clamp(22px, 3.2vw, 30px); font-weight: 700; color: #fff; line-height: 1.15; animation: rk-prompt-in .35s steps(4) both; }
 @keyframes rk-prompt-in { from { opacity: 0; transform: translateY(8px); clip-path: inset(0 100% 0 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
@@ -541,7 +546,8 @@
   animation: rk-sail 46s linear infinite;
 }
 @keyframes rk-sail { to { translate: calc(100vw + 180px) 0; } }
-.rk-port .rk-sea { background: repeating-linear-gradient(90deg, #c7d2fe40 0 14px, transparent 14px 46px) 0 30% / 92px 2px repeat-x, linear-gradient(#1e2a6b, #0b1440); }
+.rk-port .rk-sea { background: linear-gradient(#1e2a6b, #0b1440); }
+.rk-port .rk-sea::before { background: repeating-linear-gradient(90deg, #c7d2fe40 0 14px, transparent 14px 46px); }
 .rk-port .rk-sea::after { content: ""; position: absolute; top: 0; right: 9%; width: 58px; height: 100%; background: repeating-linear-gradient(#e0e7ff55 0 3px, transparent 3px 9px); opacity: .6; }
 .rk-lantern { position: absolute; bottom: 20%; z-index: 2; width: 6px; height: 46px; background: #3b2412; }
 .rk-lantern::before { content: ""; position: absolute; top: -14px; left: -6px; width: 18px; height: 16px; background: #fbbf24; box-shadow: 0 0 18px 6px #f59e0b88, 0 0 50px 16px #f59e0b33; animation: rk-flicker 1.6s steps(3) infinite; }
@@ -603,14 +609,13 @@
   position: relative; display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; padding: 12px 34px;
   font-family: "Pixelify Sans", monospace; font-size: 26px; font-weight: 700; letter-spacing: 3px; color: #241a04;
   background: linear-gradient(#fde68a 0 45%, #f5c542 45%); border: 3px solid #050a14;
-  box-shadow: inset 0 -5px 0 #b7861f, 0 0 0 3px #fbbf24, 5px 5px 0 3px #050a14, 0 0 34px #fbbf2499;
-  animation: rk-find-pulse 1.6s ease-in-out infinite; overflow: hidden;
+  box-shadow: inset 0 -5px 0 #b7861f, 0 0 0 3px #fbbf24, 5px 5px 0 3px #050a14, 0 0 28px #fbbf2488;
+  overflow: hidden;
 }
-.rk-find-btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: #ffffff88; transform: skewX(-20deg); animation: rk-shine 2.6s ease-in-out infinite; }
+.rk-find-btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: #ffffff88; will-change: transform; animation: rk-shine 2.8s ease-in-out infinite; }
 .rk-find-btn:hover:not(:disabled) { filter: brightness(1.08); translate: 0 -2px; }
 .rk-find-btn:active:not(:disabled) { translate: 2px 2px; box-shadow: inset 0 -2px 0 #b7861f, 0 0 0 3px #fbbf24, 2px 2px 0 3px #050a14; }
-@keyframes rk-find-pulse { 50% { box-shadow: inset 0 -5px 0 #b7861f, 0 0 0 3px #fbbf24, 5px 5px 0 3px #050a14, 0 0 54px #fbbf24cc; } }
-@keyframes rk-shine { 0%, 55% { left: -40%; } 100% { left: 130%; } }
+@keyframes rk-shine { 0%, 55% { transform: translateX(-160%) skewX(-20deg); } 100% { transform: translateX(460%) skewX(-20deg); } }
 .rk-port-note { font-size: 15px; color: #a5b4fc; text-shadow: 1px 1px 0 #050a14; }
 .rk-search { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .rk-search-title { font-family: "Pixelify Sans", monospace; font-size: 20px; letter-spacing: 3px; color: #fda4af; text-shadow: 2px 2px 0 #050a14; }
@@ -708,7 +713,7 @@
 .place-3 .rk-podium-block { height: 32px; background: linear-gradient(#fdba74, #b45309); }
 .rk-podium-spot.is-you .rk-podium-name { color: #fde68a; }
 .rk-podium-spot:hover .rk-podium-block { filter: brightness(1.12); }
-.rk-board-row { display: flex; width: 100%; align-items: center; gap: 8px; padding: 6px 10px; text-align: left; border: 1px solid #ffffff0d; background: #ffffff08; }
+.rk-board-row { display: flex; width: 100%; align-items: center; gap: 8px; padding: 6px 10px; text-align: left; border: 1px solid #ffffff0d; background: #ffffff08; content-visibility: auto; contain-intrinsic-size: auto 44px; }
 .rk-board-row:hover { border-color: #67e8f980; background: #67e8f90f; }
 .rk-board-row.is-you { border-color: #fbbf2499; background: #fbbf241a; }
 

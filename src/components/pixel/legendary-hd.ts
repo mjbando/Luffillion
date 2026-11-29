@@ -1097,14 +1097,18 @@ export function legendaryHdAuraFrame(id: LegendaryArtId, frame: number): RunnerS
   return sprite;
 }
 
-const cache = new Map<LegendaryArtId, RunnerSprite[]>();
+const cache = new Map<LegendaryArtId, (RunnerSprite | undefined)[]>();
 /** High-detail legendary sprite (2 pixels per world pixel). frame 0 = idle, 1/2 = strides. */
 export function legendaryHdSprite(id: LegendaryArtId, frame: 0 | 1 | 2): RunnerSprite {
   let frames = cache.get(id);
   if (!frames) {
-    frames = [buildLegendary(id, -1, 0), buildLegendary(id, 0, 1), buildLegendary(id, 1, 2)];
+    frames = [undefined, undefined, undefined];
     cache.set(id, frames);
   }
-  return frames[frame];
+  if (!frames[frame]) {
+    const pose: Pose = frame === 0 ? -1 : frame === 1 ? 0 : 1;
+    frames[frame] = buildLegendary(id, pose, frame);
+  }
+  return frames[frame]!;
 }
 

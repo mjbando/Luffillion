@@ -71,6 +71,9 @@ const ONLINE_MS = 45_000;
 const CHALLENGE_TTL_MS = 60_000;
 const MATCH_STALE_ABORT_MS = 3 * 60_000;
 
+let cachedBattleLeaderboard: { rows: RankedLeaderboardEntry[]; expiresAt: number } | null = null;
+const lastSeenTouchAt = new Map<string, number>();
+
 // ---------- Practice bot (offered when matchmaking takes a while) ----------
 const BOT_USERNAME_KEY = "~marine-bot";
 const BOT_CREWMATES: readonly [string, CharacterId][] = [
@@ -517,6 +520,7 @@ async function finalizeMatch(
     .where(eq(rankedMatches.id, fresh.id))
     .returning();
 
+  cachedBattleLeaderboard = null;
   return saved;
 }
 
@@ -1053,13 +1057,43 @@ async function buildLobbyData(
   let recentMatches: RankedMatchView[] = [];
 
   if (accountId) {
-    profile = await buildPlayerCard(tx, accountId);
-    const [rp] = await tx
-      .select({ queuedAt: rankedProfiles.queuedAt })
-      .from(rankedProfiles)
-      .where(eq(rankedProfiles.accountId, accountId))
+    await ensureRankedProfile(tx, accountId);
+    const [selfRow] = await tx
+      .select({
+        accountId: accounts.id,
+        username: accounts.username,
+        equippedCharacter: accounts.equippedCharacter,
+        points: rankedProfiles.points,
+        wins: rankedProfiles.wins,
+        losses: rankedProfiles.losses,
+        draws: rankedProfiles.draws,
+        winStreak: rankedProfiles.winStreak,
+        bounty: rankedProfiles.bounty,
+        queuedAt: rankedProfiles.queuedAt,
+      })
+      .from(accounts)
+      .innerJoin(rankedProfiles, eq(rankedProfiles.accountId, accounts.id))
+      .where(eq(accounts.id, accountId))
       .limit(1);
-    inQueue = Boolean(rp?.queuedAt && rp.queuedAt > cutoff);
+    if (selfRow) {
+      const tier = rankTierFor(selfRow.points);
+      profile = {
+        accountId: selfRow.accountId,
+        username: selfRow.username,
+        title: bountyTitle(selfRow.bounty ?? 0),
+        bounty: selfRow.bounty ?? 0,
+        rankPoints: selfRow.points,
+        rankTier: tier.id,
+        rankName: tier.name,
+        winStreak: selfRow.winStreak,
+        wins: selfRow.wins,
+        losses: selfRow.losses,
+        draws: selfRow.draws,
+        characterId: isCharacterId(selfRow.equippedCharacter) ? selfRow.equippedCharacter : DEFAULT_CHARACTER,
+        lives: RANKED_STARTING_LIVES,
+      };
+      inQueue = Boolean(selfRow.queuedAt && selfRow.queuedAt > cutoff);
+    }
 
     const chRows = await tx
       .select()
@@ -1125,7 +1159,17 @@ async function buildLobbyData(
 
   const onlineCount = await onlineCaptains(tx);
 
-  const leaderboard = await fetchLeaderboard(tx, accountId);
+  const isRootDb = tx === (db as unknown as Tx);
+  const leaderboard = isRootDb && cachedBattleLeaderboard && Date.now() < cachedBattleLeaderboard.expiresAt
+    ? await getCachedBattleLeaderboard(accountId)
+    : await (async () => {
+        const rows = await fetchLeaderboard(tx, accountId);
+        cachedBattleLeaderboard = {
+          rows: rows.map((r) => ({ ...r, isYou: false })),
+          expiresAt: Date.now() + 15_000,
+        };
+        return rows;
+      })();
   const freshNow = Date.now();
   const activeMatch = activeMatchRow && accountId ? serializeMatch(activeMatchRow, accountId, freshNow) : null;
 
@@ -1142,9 +1186,6 @@ async function buildLobbyData(
     serverNow: freshNow,
   };
 }
-
-let cachedBattleLeaderboard: { rows: RankedLeaderboardEntry[]; expiresAt: number } | null = null;
-const lastSeenTouchAt = new Map<string, number>();
 
 async function getCachedBattleLeaderboard(viewerId: string | null): Promise<RankedLeaderboardEntry[]> {
   const now = Date.now();
