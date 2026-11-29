@@ -47,6 +47,7 @@ function SeasonOutNow() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (pathname?.startsWith("/ranked")) return;
     if (Date.now() >= RANKED_SEASON.endsAt) return;
     let seen = false;
     try { seen = sessionStorage.getItem(LIVE_SEEN_KEY) === "1"; } catch { /* storage blocked: show it anyway */ }
