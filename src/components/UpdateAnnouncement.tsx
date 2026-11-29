@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import PixelEmblem from "./pixel-emblems";
 import { playClick } from "@/lib/sound";
-import { UPDATE_LIVE } from "@/lib/release";
+import { RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
 import { RANKED_SEASON } from "@/lib/ranked";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -32,6 +32,7 @@ function countdown(ms: number) {
  * switch is still off. It never shows once the update is live, or after the launch time has passed.
  */
 export default function UpdateAnnouncement() {
+  if (RANKED_MAINTENANCE) return null;
   return UPDATE_LIVE ? <SeasonOutNow /> : <PreLaunch />;
 }
 

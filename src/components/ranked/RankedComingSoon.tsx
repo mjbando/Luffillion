@@ -27,7 +27,7 @@ function PixelSwords() {
   </svg>;
 }
 
-export default function RankedComingSoon() {
+export default function RankedComingSoon({ maintenance = false }: { maintenance?: boolean } = {}) {
   return <main className="ranked-shell rk-soon">
     <header className="rk-topbar">
       <Link href="/" className="rk-link">◂ Back to the Daily Voyage</Link>
@@ -35,9 +35,13 @@ export default function RankedComingSoon() {
     </header>
     <section className="rk-soon-card px-box px-scan" aria-labelledby="rk-soon-title">
       <PixelSwords />
-      <p className="rk-eyebrow">THE ARENA IS BEING BUILT</p>
-      <h1 id="rk-soon-title" className="rk-soon-title">COMING SOON</h1>
-      <p className="rk-soon-copy">Online Ranked is getting ready to set sail. Ten-second 1v1 duels, Bronze to Legend ranks, and friendly battles with your crew are almost here.</p>
+      <p className="rk-eyebrow">{maintenance ? "TEMPORARY MAINTENANCE" : "THE ARENA IS BEING BUILT"}</p>
+      <h1 id="rk-soon-title" className="rk-soon-title">{maintenance ? "TECHNICAL DIFFICULTIES" : "COMING SOON"}</h1>
+      <p className="rk-soon-copy">
+        {maintenance
+          ? "We’re currently experiencing technical difficulties with Online Ranked. Our crew is working on a fix and Ranked will be back on soon!"
+          : "Online Ranked is getting ready to set sail. Ten-second 1v1 duels, Bronze to Legend ranks, and friendly battles with your crew are almost here."}
+      </p>
       <div className="rk-soon-dots" aria-hidden="true"><span /><span /><span /></div>
       <Link href="/" className="px-btn rk-soon-cta">⚓ PLAY TODAY&apos;S VOYAGE ▸</Link>
       <Link href="/adventure" className="rk-link rk-soon-alt">Or keep sailing in Adventure Mode ▸</Link>
