@@ -23,26 +23,51 @@ export default function Ranked() {
   const [inspectingMatchId, setInspectingMatchId] = useState<string | null>(null);
   const lastFeedbackRef = useRef<RankedLobbyResponse["feedback"]>(undefined);
   const scope = useRef(0);
+  const actionSeq = useRef(0);
+  const pollBusyRef = useRef(false);
+  const actBusyRef = useRef(false);
 
   const poll = useCallback(
-    async (query: string, matchId: string | null) => {
+    async (query: string, matchId: string | null, force = false) => {
+      if (!force && (pollBusyRef.current || actBusyRef.current)) return;
+      pollBusyRef.current = true;
       const version = scope.current;
-      const params = new URLSearchParams();
-      if (query.trim()) params.set("q", query.trim());
-      if (matchId) params.set("match", matchId);
-      const url = `/api/ranked${params.toString() ? `?${params.toString()}` : ""}`;
-      const d = await voyageRequest<RankedLobbyResponse>(url);
-      if (version !== scope.current) return;
-      setData((prev) => ({
-        ...d,
-        feedback: d.activeMatch?.id === prev?.activeMatch?.id && d.activeMatch?.round?.roundNumber === prev?.activeMatch?.round?.roundNumber
-          ? lastFeedbackRef.current
-          : undefined,
-      }));
-      if (d.activeMatch?.status === "active") {
-        setInspectingMatchId(d.activeMatch.id);
+      const startActionSeq = actionSeq.current;
+      try {
+        const params = new URLSearchParams();
+        if (query.trim()) params.set("q", query.trim());
+        if (matchId) params.set("match", matchId);
+        const url = `/api/ranked${params.toString() ? `?${params.toString()}` : ""}`;
+        const d = await voyageRequest<RankedLobbyResponse>(url);
+        if (version !== scope.current || startActionSeq !== actionSeq.current) return;
+        setData((prev) => {
+          const keepFeedback =
+            d.activeMatch?.id === prev?.activeMatch?.id &&
+            d.activeMatch?.round?.roundNumber === prev?.activeMatch?.round?.roundNumber
+              ? lastFeedbackRef.current
+              : undefined;
+          if (d.partial && prev) {
+            return {
+              ...prev,
+              captain: d.captain,
+              activeMatch: d.activeMatch,
+              leaderboard: d.leaderboard.length ? d.leaderboard : prev.leaderboard,
+              serverNow: Math.max(prev.serverNow, d.serverNow),
+              feedback: keepFeedback,
+            };
+          }
+          return {
+            ...d,
+            feedback: keepFeedback,
+          };
+        });
+        if (d.activeMatch?.status === "active") {
+          setInspectingMatchId(d.activeMatch.id);
+        }
+        setError("");
+      } finally {
+        pollBusyRef.current = false;
       }
-      setError("");
     },
     [],
   );
@@ -116,7 +141,7 @@ export default function Ranked() {
     scope.current++;
     setInspectingMatchId(null);
     lastFeedbackRef.current = undefined;
-    await poll(search, null);
+    await poll(search, null, true);
     setAccountOpen(false);
     if (prior && prior !== captain?.id) clearCaptainCache(prior);
     if (linkedGuest && authProgress) clearLinkedGuest(authProgress.day);
@@ -132,6 +157,8 @@ export default function Ranked() {
       void openAccount();
       return false;
     }
+    actionSeq.current++;
+    actBusyRef.current = true;
     setBusy(true);
     setError("");
     const version = scope.current;
@@ -142,14 +169,28 @@ export default function Ranked() {
         ...body,
       });
       if (version !== scope.current) return false;
+      actionSeq.current++;
       lastFeedbackRef.current = res.feedback;
-      setData(res);
+      setData((prev) => {
+        if (res.partial && prev) {
+          return {
+            ...prev,
+            captain: res.captain,
+            activeMatch: res.activeMatch,
+            leaderboard: res.leaderboard.length ? res.leaderboard : prev.leaderboard,
+            serverNow: Math.max(prev.serverNow, res.serverNow),
+            feedback: res.feedback,
+          };
+        }
+        return res;
+      });
       if (res.activeMatch) setInspectingMatchId(res.activeMatch.id);
       return true;
     } catch (e) {
       if (version === scope.current) setError(e instanceof Error ? e.message : "Action failed. Try again.");
       return false;
     } finally {
+      actBusyRef.current = false;
       if (version === scope.current) setBusy(false);
     }
   }
@@ -162,9 +203,9 @@ export default function Ranked() {
         {error && (
           <>
             <p role="alert">{error}</p>
-            <button type="button" onClick={() => void poll(search, inspectingMatchId)}>
-              Try again
-            </button>
+        <button type="button" onClick={() => void poll(search, null, true)}>
+          Try again
+        </button>
           </>
         )}
         <Link href="/">← Daily voyage</Link>
@@ -197,7 +238,7 @@ export default function Ranked() {
           error={error}
           muted={muted}
           onMute={toggleMute}
-          onGuess={(guess) => void act({ action: "guess", matchId: currentMatch.id, guess })}
+          onGuess={(guess) => act({ action: "guess", matchId: currentMatch.id, guess })}
           onForfeit={() => {
             const prompt = currentMatch.mode === "friendly"
               ? "Forfeit this friendly battle?"
@@ -212,7 +253,7 @@ export default function Ranked() {
             playClick();
             lastFeedbackRef.current = undefined;
             setInspectingMatchId(null);
-            void poll(search, null);
+            void poll(search, null, true);
           }}
           onPlayAgain={() => {
             playClick();
@@ -270,7 +311,7 @@ export default function Ranked() {
           }}
           onInspectMatch={(m) => {
             setInspectingMatchId(m.id);
-            void poll(search, m.id);
+            void poll(search, m.id, true);
           }}
         />
       )}

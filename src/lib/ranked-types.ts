@@ -213,6 +213,8 @@ export interface RankedLobbyResponse {
   recentMatches: RankedMatchView[];
   leaderboard: RankedLeaderboardEntry[];
   serverNow: number;
+  /** True when returning a fast active-battle update without re-querying static lobby lists. */
+  partial?: boolean;
   feedback?: {
     kind: "correct" | "wrong";
     suggestion?: string | null;

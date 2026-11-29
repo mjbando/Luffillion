@@ -1189,7 +1189,8 @@ async function buildLobbyData(
   const onlineCount = await onlineCaptains(tx);
 
   const leaderboard = await fetchLeaderboard(tx, accountId);
-  const activeMatch = activeMatchRow && accountId ? serializeMatch(activeMatchRow, accountId, nowDate.getTime()) : null;
+  const freshNow = Date.now();
+  const activeMatch = activeMatchRow && accountId ? serializeMatch(activeMatchRow, accountId, freshNow) : null;
 
   return {
     profile,
@@ -1201,7 +1202,74 @@ async function buildLobbyData(
     activeMatch,
     recentMatches,
     leaderboard,
-    serverNow: nowDate.getTime(),
+    serverNow: freshNow,
+  };
+}
+
+let cachedBattleLeaderboard: { rows: RankedLeaderboardEntry[]; expiresAt: number } | null = null;
+const lastSeenTouchAt = new Map<string, number>();
+
+async function getCachedBattleLeaderboard(viewerId: string | null): Promise<RankedLeaderboardEntry[]> {
+  const now = Date.now();
+  if (!cachedBattleLeaderboard || now >= cachedBattleLeaderboard.expiresAt) {
+    const rows = await fetchLeaderboard(db as unknown as Tx, null);
+    cachedBattleLeaderboard = { rows, expiresAt: now + 15_000 };
+  }
+  return cachedBattleLeaderboard.rows.map((entry) => ({
+    ...entry,
+    isYou: entry.accountId === viewerId,
+  }));
+}
+
+function maybeTouchBattlePresence(accountId: string): void {
+  const now = Date.now();
+  const prev = lastSeenTouchAt.get(accountId) ?? 0;
+  if (now - prev < 20_000) return;
+  lastSeenTouchAt.set(accountId, now);
+  if (lastSeenTouchAt.size > 2000) lastSeenTouchAt.clear();
+  const nowDate = new Date(now);
+  void Promise.all([
+    db.update(rankedProfiles).set({ lastSeenAt: nowDate }).where(eq(rankedProfiles.accountId, accountId)),
+    touchPresence(db as unknown as Tx, `a:${accountId}`),
+  ]).catch(() => {});
+}
+
+function matchNeedsAdvance(match: MatchRow, now: number): boolean {
+  if (match.status !== "active") return false;
+  const state = match.state;
+  if (now - match.updatedAt.getTime() > MATCH_STALE_ABORT_MS && now > state.roundEndAt + MATCH_STALE_ABORT_MS) {
+    return true;
+  }
+  const r = state.rounds[state.roundIndex];
+  if (!r) return false;
+  if (state.mode === "bot" && r.botPick && !r.p2 && now >= r.botPick.answeredAt) {
+    return true;
+  }
+  const p1Done = Boolean(r.p1) || now >= (r.p1EndsAt ?? r.endsAt);
+  const p2Done = Boolean(r.p2) || now >= (r.p2EndsAt ?? r.endsAt);
+  return p1Done && p2Done;
+}
+
+async function fastBattlePayload(
+  match: MatchRow,
+  accountId: string,
+  feedback?: RankedLobbyResponse["feedback"],
+): Promise<Omit<RankedLobbyResponse, "captain">> {
+  const leaderboard = await getCachedBattleLeaderboard(accountId);
+  const freshNow = Date.now();
+  return {
+    profile: null,
+    inQueue: false,
+    onlineCount: 0,
+    friends: [],
+    searchResult: null,
+    friendlyInvites: [],
+    activeMatch: serializeMatch(match, accountId, freshNow),
+    recentMatches: [],
+    leaderboard,
+    serverNow: freshNow,
+    partial: true,
+    ...(feedback ? { feedback } : {}),
   };
 }
 
@@ -1210,6 +1278,43 @@ export async function readRankedLobby(
   searchQuery = "",
   matchId?: string | null,
 ): Promise<Omit<RankedLobbyResponse, "captain" | "feedback">> {
+  // Fast lock-free path while polling an active battle every 800ms: only open a FOR UPDATE
+  // transaction when a round deadline or bot pick actually needs advancing.
+  if (accountId && isUuid(matchId) && !searchQuery.trim()) {
+    const [found] = await db
+      .select()
+      .from(rankedMatches)
+      .where(
+        and(
+          eq(rankedMatches.id, matchId),
+          or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
+        ),
+      )
+      .limit(1);
+
+    if (found && found.status === "active") {
+      maybeTouchBattlePresence(accountId);
+      let current = found;
+      if (matchNeedsAdvance(found, Date.now())) {
+        current = await db.transaction(async (tx) => {
+          const [locked] = await tx
+            .select()
+            .from(rankedMatches)
+            .where(eq(rankedMatches.id, matchId))
+            .for("update")
+            .limit(1);
+          if (!locked || locked.status !== "active") return locked ?? found;
+          return advanceMatch(tx, locked);
+        });
+      }
+      if (current.status === "active") {
+        return fastBattlePayload(current, accountId);
+      }
+      // Match just finished: invalidate cached leaderboard and fall through to full lobby summary.
+      cachedBattleLeaderboard = null;
+    }
+  }
+
   return db.transaction(async (tx) => {
     let activeMatch: MatchRow | null = null;
     if (accountId) {
@@ -1279,6 +1384,106 @@ export async function rankedAction(
 ): Promise<Omit<RankedLobbyResponse, "captain">> {
   const action = typeof body.action === "string" ? body.action : "";
   const searchQuery = typeof body.q === "string" ? body.q : "";
+
+  // Ultra-fast dedicated path for live answer submissions: lock ONLY ranked_matches by PK,
+  // validate & save the guess, and release the lock immediately without running 12 lobby queries.
+  if (action === "guess") {
+    const matchId = body.matchId;
+    if (!isUuid(matchId)) throw new RequestProblem(400, "Invalid match.");
+    const guess = typeof body.guess === "string" ? body.guess.trim().slice(0, 80) : "";
+    if (!guess) throw new RequestProblem(400, "Type an answer.");
+
+    maybeTouchBattlePresence(accountId);
+
+    const outcome = await db.transaction(async (tx): Promise<{ match: MatchRow; feedback?: RankedLobbyResponse["feedback"] }> => {
+      const nowDate = new Date();
+      const now = nowDate.getTime();
+      const [rawMatch] = await tx
+        .select()
+        .from(rankedMatches)
+        .where(
+          and(
+            eq(rankedMatches.id, matchId),
+            or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
+          ),
+        )
+        .for("update")
+        .limit(1);
+      if (!rawMatch) throw new RequestProblem(404, "Match not found.");
+
+      let match = await advanceMatch(tx, rawMatch);
+      if (match.status !== "active") {
+        return { match };
+      }
+
+      const role: "p1" | "p2" = match.player1Id === accountId ? "p1" : "p2";
+      const state: RankedMatchState = structuredClone(match.state);
+      const r = state.rounds[state.roundIndex];
+      if (!r || now + 250 < r.startedAt) {
+        throw new RequestProblem(409, "Wait for the round timer to start.");
+      }
+      const personalEndsAt = role === "p1" ? (r.p1EndsAt ?? r.endsAt) : (r.p2EndsAt ?? r.endsAt);
+      if (now >= personalEndsAt) {
+        match = await advanceMatch(tx, match);
+        return { match };
+      }
+
+      const alreadyPicked = role === "p1" ? r.p1 : r.p2;
+      if (alreadyPicked) {
+        return { match };
+      }
+
+      const question = rankedQuestion(r.questionId);
+      if (!question) throw new RequestProblem(500, "Question missing.");
+
+      if (role === "p1") r.p1Attempts++;
+      else r.p2Attempts++;
+
+      const hit = checkGuess(question, guess);
+      if (!hit) {
+        const [saved] = await tx
+          .update(rankedMatches)
+          .set({ state, updatedAt: nowDate })
+          .where(eq(rankedMatches.id, match.id))
+          .returning();
+        return {
+          match: saved ?? match,
+          feedback: { kind: "wrong", suggestion: suggestGuess(question, guess) },
+        };
+      }
+
+      const pick: RankedRoundPick = {
+        answer: hit.name,
+        tier: hit.tier,
+        answeredAt: Math.max(now, r.startedAt),
+      };
+      if (role === "p1") r.p1 = pick;
+      else r.p2 = pick;
+
+      const [saved] = await tx
+        .update(rankedMatches)
+        .set({ state, updatedAt: nowDate })
+        .where(eq(rankedMatches.id, match.id))
+        .returning();
+
+      const finalMatch = await advanceMatch(tx, saved ?? match);
+      return {
+        match: finalMatch,
+        feedback: { kind: "correct", pick },
+      };
+    });
+
+    if (outcome.match.status === "active") {
+      return fastBattlePayload(outcome.match, accountId, outcome.feedback);
+    }
+
+    cachedBattleLeaderboard = null;
+    const fullLobby = await db.transaction((tx) => buildLobbyData(tx, accountId, searchQuery, outcome.match));
+    return {
+      ...fullLobby,
+      ...(outcome.feedback ? { feedback: outcome.feedback } : {}),
+    };
+  }
 
   return db.transaction(async (tx) => {
     await ensureRankedProfile(tx, accountId);
