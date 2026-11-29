@@ -223,12 +223,16 @@ export function parseEntries(question: Question): ParsedEntry[] {
       const canonKey = normalize(names[0]);
       if (seenNames.has(canonKey)) continue;
       seenNames.add(canonKey);
+      const allKeys = [
+        ...names.map(normalize),
+        ...names.filter((n) => /['’]/.test(n)).map((n) => normalize(n.replace(/['’]/g, ""))),
+      ].filter(Boolean);
       out.push({
         name: names[0],
         tier,
         points: TIER_CONFIG[tier].points,
         rawParts: names,
-        keys: names.map(normalize).filter(Boolean),
+        keys: [...new Set(allKeys)],
       });
     }
   }
@@ -263,6 +267,11 @@ function deriveVariants(questionId: string, entry: ParsedEntry): string[] {
       }
       if (key.endsWith(" fruit")) {
         variants.add(key.slice(0, -6).trim());
+      }
+      const doubledFruit = /^([a-z0-9]+) \1 (fruit|no mi)$/.exec(key);
+      if (doubledFruit && !isLuffillion && doubledFruit[1].length >= 3) {
+        variants.add(`${doubledFruit[1]} fruit`);
+        variants.add(doubledFruit[1]);
       }
       // Zoan models: "Ryu Ryu no Mi, Model: Pteranodon" also takes "Pteranodon", "Model Pteranodon",
       // "Pteranodon Fruit", "Ryu Ryu Pteranodon", "Ryu Ryu Model Pteranodon"... (the bare family name
