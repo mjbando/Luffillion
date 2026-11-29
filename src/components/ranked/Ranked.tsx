@@ -22,13 +22,19 @@ export default function Ranked() {
   const [authProgress, setAuthProgress] = useState<Progress | undefined>();
   const [inspectingMatchId, setInspectingMatchId] = useState<string | null>(null);
   const lastFeedbackRef = useRef<RankedLobbyResponse["feedback"]>(undefined);
+  const dataRef = useRef<RankedLobbyResponse | null>(null);
+  const pollFailuresRef = useRef(0);
   const scope = useRef(0);
   const actionSeq = useRef(0);
   const pollBusyRef = useRef(false);
   const actBusyRef = useRef(false);
 
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
+
   const poll = useCallback(
-    async (query: string, matchId: string | null, force = false) => {
+    async (query: string, matchId: string | null, force = false, queueMode = false) => {
       if (!force && (pollBusyRef.current || actBusyRef.current)) return;
       pollBusyRef.current = true;
       const version = scope.current;
@@ -37,34 +43,57 @@ export default function Ranked() {
         const params = new URLSearchParams();
         if (query.trim()) params.set("q", query.trim());
         if (matchId) params.set("match", matchId);
+        else if (queueMode) params.set("queue", "1");
         const url = `/api/ranked${params.toString() ? `?${params.toString()}` : ""}`;
-        const d = await voyageRequest<RankedLobbyResponse>(url);
+        const maxAttempts = dataRef.current ? 1 : 3;
+        let d: RankedLobbyResponse | null = null;
+        let lastErr: unknown;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          try {
+            d = await voyageRequest<RankedLobbyResponse>(url);
+            break;
+          } catch (err) {
+            lastErr = err;
+            if (version !== scope.current || attempt + 1 >= maxAttempts) throw err;
+            await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
+          }
+        }
+        if (!d) throw lastErr ?? new Error("Could not connect to Ranked.");
         if (version !== scope.current || startActionSeq !== actionSeq.current) return;
+        pollFailuresRef.current = 0;
+        const next = d;
         setData((prev) => {
           const keepFeedback =
-            d.activeMatch?.id === prev?.activeMatch?.id &&
-            d.activeMatch?.round?.roundNumber === prev?.activeMatch?.round?.roundNumber
+            next.activeMatch?.id === prev?.activeMatch?.id &&
+            next.activeMatch?.round?.roundNumber === prev?.activeMatch?.round?.roundNumber
               ? lastFeedbackRef.current
               : undefined;
-          if (d.partial && prev) {
+          if (next.partial && prev) {
             return {
               ...prev,
-              captain: d.captain,
-              activeMatch: d.activeMatch,
-              leaderboard: d.leaderboard.length ? d.leaderboard : prev.leaderboard,
-              serverNow: Math.max(prev.serverNow, d.serverNow),
+              captain: next.captain ?? prev.captain,
+              inQueue: next.activeMatch ? false : next.inQueue,
+              activeMatch: next.activeMatch,
+              leaderboard: next.leaderboard.length ? next.leaderboard : prev.leaderboard,
+              serverNow: Math.max(prev.serverNow, next.serverNow),
               feedback: keepFeedback,
             };
           }
           return {
-            ...d,
+            ...next,
             feedback: keepFeedback,
           };
         });
-        if (d.activeMatch?.status === "active") {
-          setInspectingMatchId(d.activeMatch.id);
+        if (next.activeMatch?.status === "active") {
+          setInspectingMatchId(next.activeMatch.id);
         }
         setError("");
+      } catch (e) {
+        if (version !== scope.current) return;
+        pollFailuresRef.current++;
+        if (!dataRef.current || force || pollFailuresRef.current >= 3) {
+          setError(e instanceof Error ? e.message : "Could not connect to Ranked.");
+        }
       } finally {
         pollBusyRef.current = false;
       }
@@ -78,14 +107,15 @@ export default function Ranked() {
   }, []);
 
   // Poll faster during an active match or queue search, gently in idle lobby, and pause idle tabs in the background.
-  const inAction = data?.activeMatch?.status === "active" || Boolean(data?.inQueue);
-  const pollMs = data?.activeMatch?.status === "active" ? 800 : data?.inQueue ? 1200 : 20_000;
+  const isQueued = Boolean(data?.inQueue && data?.activeMatch?.status !== "active");
+  const inAction = data?.activeMatch?.status === "active" || isQueued;
+  const pollMs = data?.activeMatch?.status === "active" ? 800 : isQueued ? 1200 : 20_000;
   useEffect(() => {
     let live = true;
     const run = () => {
       if (!live) return;
       if (!inAction && typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      void poll(search, inspectingMatchId).catch((e) => setError(e instanceof Error ? e.message : "Could not connect to Ranked."));
+      void poll(search, inspectingMatchId, false, isQueued);
     };
     const onVisible = () => {
       if (document.visibilityState === "visible") run();
@@ -98,7 +128,7 @@ export default function Ranked() {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [poll, search, inspectingMatchId, pollMs, inAction]);
+  }, [poll, search, inspectingMatchId, pollMs, inAction, isQueued]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -175,7 +205,8 @@ export default function Ranked() {
         if (res.partial && prev) {
           return {
             ...prev,
-            captain: res.captain,
+            captain: res.captain ?? prev.captain,
+            inQueue: res.activeMatch ? false : res.inQueue,
             activeMatch: res.activeMatch,
             leaderboard: res.leaderboard.length ? res.leaderboard : prev.leaderboard,
             serverNow: Math.max(prev.serverNow, res.serverNow),

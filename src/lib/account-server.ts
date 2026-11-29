@@ -49,13 +49,26 @@ export async function readMutation(req: NextRequest, maxBytes = 4096): Promise<R
   } catch { throw new RequestProblem(400, "Invalid request."); }
 }
 
+const SESSION_CACHE_TTL_MS = 15_000;
+const sessionCache = new Map<string, { captain: Captain; until: number }>();
+
 export async function currentCaptain(req: NextRequest): Promise<Captain | null> {
   if (ACCOUNT_MAINTENANCE) return null;
   const token = req.cookies.get(SESSION)?.value;
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  const tokenHash = digest(token);
+  const now = Date.now();
+  const cached = sessionCache.get(tokenHash);
+  if (cached && now < cached.until) return cached.captain;
   const [captain] = await db.select({ id: accounts.id, username: accounts.username }).from(sessions)
     .innerJoin(accounts, eq(accounts.id, sessions.accountId))
-    .where(and(eq(sessions.tokenHash, digest(token)), gt(sessions.expiresAt, new Date()))).limit(1);
+    .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date(now)))).limit(1);
+  if (captain) {
+    if (sessionCache.size > 2000) sessionCache.clear();
+    sessionCache.set(tokenHash, { captain, until: now + SESSION_CACHE_TTL_MS });
+  } else {
+    sessionCache.delete(tokenHash);
+  }
   return captain ?? null;
 }
 

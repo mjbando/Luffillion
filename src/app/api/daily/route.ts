@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getDailyRun, msUntilNextDay, tierCounts, todayKey } from "@/lib/daily";
 import { QUESTION_SECONDS, MAX_POINTS } from "@/data/tiers";
-import { currentCaptain, ensureGuest, failure, guestId, privateJson, RequestProblem } from "@/lib/account-server";
+import { currentCaptain, ensureGuest, failure, guestId, privateJson, RequestProblem, SESSION } from "@/lib/account-server";
 import { archiveSave, dailySave, ownerOf } from "@/lib/voyage-server";
 import { isArchiveDay } from "@/lib/archive";
 import { UPDATE_LIVE } from "@/lib/release";
@@ -33,6 +33,7 @@ export async function GET(req: NextRequest) {
     let equippedCharacter = "luffy";
     let newlyUnlocked: Awaited<ReturnType<typeof loadAchievements>>["newlyUnlocked"] = [];
     let save: Awaited<ReturnType<typeof dailySave>> = { finished: null, checkpoint: null };
+    const hasSessionCookie = Boolean(req.cookies.get(SESSION)?.value);
     try {
       captain = await currentCaptain(req);
       const awards = captain ? await loadAchievements(captain.id) : null;
@@ -40,6 +41,9 @@ export async function GET(req: NextRequest) {
       newlyUnlocked = awards?.newlyUnlocked ?? [];
       save = await dailySave(day, ownerOf(captain?.id ?? null, guestId(req)));
     } catch (dbErr) {
+      // Never silently downgrade a signed-in captain to logged-out guest on a transient DB hiccup;
+      // let the client's retry loop re-request so their account & checkpoint stay intact.
+      if (hasSessionCookie) throw dbErr;
       console.error("Daily logbook unavailable; serving local-fallback voyage:", dbErr);
     }
     // Only the current player's submitted answers are included, never the answer bank.

@@ -1,19 +1,26 @@
 import { NextRequest } from "next/server";
-import { currentCaptain, ensureGuest, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
+import { currentCaptain, ensureGuest, failure, privateJson, readMutation, RequestProblem, SESSION } from "@/lib/account-server";
 import { adventureAction, readAdventure } from "@/lib/adventure-server";
 import { equippedCharacterFor } from "@/lib/crew-server";
 
 export const dynamic="force-dynamic";
 export async function GET(req: NextRequest) {
   try {
+    const hasSessionCookie = Boolean(req.cookies.get(SESSION)?.value);
     let captain = null;
-    try { captain = await currentCaptain(req); } catch { captain = null; }
+    try {
+      captain = await currentCaptain(req);
+    } catch (err) {
+      if (hasSessionCookie) throw err;
+      captain = null;
+    }
     let result;
     let equippedCharacter: Awaited<ReturnType<typeof equippedCharacterFor>> = "luffy";
     try {
       result = await readAdventure(captain?.id ?? null, req.nextUrl.searchParams.get("attempt"));
       if (captain) equippedCharacter = await equippedCharacterFor(captain.id);
-    } catch {
+    } catch (err) {
+      if (hasSessionCookie) throw err;
       captain = null;
       result = await readAdventure(null, null);
     }

@@ -20,12 +20,17 @@ export default function Adventure(){
   const inFlight=useRef(false),scope=useRef(0);
   const load=useCallback(async()=>{
     const version=++scope.current;
-    const d=await voyageRequest<AdventureResponse>('/api/adventure');
+    let d:AdventureResponse|undefined,lastErr:unknown;
+    for(let attempt=0;attempt<3;attempt++){
+      try{d=await voyageRequest<AdventureResponse>('/api/adventure');break;}
+      catch(e){lastErr=e;if(version!==scope.current||attempt===2)throw e;await new Promise(r=>setTimeout(r,350*(attempt+1)));}
+    }
+    if(!d)throw lastErr??new Error('Could not reach your sea chart.');
     if(version!==scope.current)return;
     setData(d);setError('');setBusy(false);inFlight.current=false;
     return d;
   },[]);
-  useEffect(()=>{setMutedState(isMuted());void load().catch(e=>setError(e.message));},[load]);
+  useEffect(()=>{const f=requestAnimationFrame(()=>setMutedState(isMuted()));void load().catch(e=>setError(e.message));return()=>cancelAnimationFrame(f);},[load]);
   useEffect(()=>{
     const listener=(event:StorageEvent)=>{if(event.key==='luffillion:session-changed'){setView('map');setAccountOpen(false);void load().catch(e=>setError(e.message));}};
     window.addEventListener('storage',listener);return()=>window.removeEventListener('storage',listener);
