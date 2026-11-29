@@ -17,6 +17,9 @@ export async function POST(req: NextRequest) {
     if (!captain) ensureGuest(req, res);
     return res;
   } catch (err) {
-    return failure(err);
+    if (err instanceof RequestProblem) return failure(err);
+    const res = privateJson({ ok: true });
+    ensureGuest(req, res);
+    return res;
   }
 }

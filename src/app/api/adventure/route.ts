@@ -6,12 +6,21 @@ import { equippedCharacterFor } from "@/lib/crew-server";
 export const dynamic="force-dynamic";
 export async function GET(req: NextRequest) {
   try {
-    const captain=await currentCaptain(req);
-    const result=await readAdventure(captain?.id??null,req.nextUrl.searchParams.get("attempt"));
-    const res=privateJson({...result,captain,equippedCharacter:captain?await equippedCharacterFor(captain.id):"luffy",serverNow:Date.now()});
-    ensureGuest(req,res);
+    let captain = null;
+    try { captain = await currentCaptain(req); } catch { captain = null; }
+    let result;
+    let equippedCharacter: Awaited<ReturnType<typeof equippedCharacterFor>> = "luffy";
+    try {
+      result = await readAdventure(captain?.id ?? null, req.nextUrl.searchParams.get("attempt"));
+      if (captain) equippedCharacter = await equippedCharacterFor(captain.id);
+    } catch {
+      captain = null;
+      result = await readAdventure(null, null);
+    }
+    const res = privateJson({ ...result, captain, equippedCharacter, serverNow: Date.now() });
+    ensureGuest(req, res);
     return res;
-  } catch(error){return failure(error);}
+  } catch (error) { return failure(error); }
 }
 export async function POST(req: NextRequest) {
   try {

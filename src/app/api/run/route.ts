@@ -40,10 +40,16 @@ async function buildStats(day: string, owner: Owner | null) {
 }
 
 export async function GET(req: NextRequest) {
+  const reqDay = req.nextUrl.searchParams.get("day");
+  const day = recentDay(reqDay) ? reqDay : todayKey();
   try {
-    const captain = await currentCaptain(req), day = req.nextUrl.searchParams.get("day");
-    return privateJson(await buildStats(recentDay(day) ? day : todayKey(), ownerOf(captain?.id ?? null, guestId(req))));
-  } catch (err) { return failure(err); }
+    const captain = await currentCaptain(req);
+    return privateJson(await buildStats(day, ownerOf(captain?.id ?? null, guestId(req))));
+  } catch (err) {
+    console.error("Run stats unavailable:", err);
+    const bins = Array.from({ length: BIN_COUNT }, (_, i) => ({ from: i * BIN_SIZE, to: Math.min(MAX_POINTS, i * BIN_SIZE + BIN_SIZE - 1), count: 0 }));
+    return privateJson({ day, total: 0, average: 0, top: 0, binSize: BIN_SIZE, bins, you: null });
+  }
 }
 
 export async function POST(req: NextRequest) {

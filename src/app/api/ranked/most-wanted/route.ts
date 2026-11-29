@@ -10,6 +10,7 @@ export async function GET() {
     if (!UPDATE_LIVE) throw new RequestProblem(404, "Coming soon.");
     return privateJson({ mostWanted: await readMostWanted() });
   } catch (err) {
-    return failure(err);
+    if (err instanceof RequestProblem) return failure(err);
+    return privateJson({ mostWanted: null });
   }
 }

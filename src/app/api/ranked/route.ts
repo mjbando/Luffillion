@@ -18,7 +18,23 @@ export async function GET(req: NextRequest) {
     ensureGuest(req, res);
     return res;
   } catch (err) {
-    return failure(err);
+    if (err instanceof RequestProblem) return failure(err);
+    console.error("Ranked lobby unavailable:", err);
+    const res = privateJson({
+      captain: null,
+      profile: null,
+      inQueue: false,
+      onlineCount: 0,
+      friends: [],
+      searchResult: null,
+      friendlyInvites: [],
+      activeMatch: null,
+      recentMatches: [],
+      leaderboard: [],
+      serverNow: Date.now(),
+    });
+    ensureGuest(req, res);
+    return res;
   }
 }
 
