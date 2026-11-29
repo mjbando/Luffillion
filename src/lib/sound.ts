@@ -1206,6 +1206,45 @@ export function playDefeat(): void {
   brass(ctx, out, t, [82.41, 123.47, 164.81, 196], 1.26, 1.4, 0.03, 900, 0.1);
 }
 
+/**
+ * Ranked promotion ceremony: a 0.62s crystal power-up charge as the old shield trembles,
+ * then a thunderous emblem slam at 0.64s into a soaring brass & bell promotion fanfare.
+ */
+export function playRankUp(rankIndex = 1): void {
+  const a = arena();
+  if (!a) return;
+  const { ctx, out, wet, t } = a;
+  const lift = Math.min(6, Math.max(1, rankIndex));
+  // 0.00–0.60s: rising XP ticks + upward air sweep while the old shield supercharges.
+  whoosh(ctx, out, t, 0.02, 0.58, 0.14, true);
+  playTone(ctx, out, t, { freq: 240, slideTo: 1320, start: 0.04, dur: 0.58, type: "sawtooth", vol: 0.035, attack: 0.25, filterHz: 3400 });
+  const chargeLadder = [329.63, 392, 440, 493.88, 587.33, 659.25, 783.99, 880, 987.77, 1174.66];
+  chargeLadder.forEach((f, i) => {
+    playTone(ctx, wet, t, { freq: f, start: i * 0.055, dur: 0.12, type: "square", vol: 0.028, attack: 0.003, filterHz: 3200 });
+  });
+  // 0.64s: shield evolution slam + radiant major chord + heroic ascending fanfare.
+  const slam = 0.64;
+  impact(ctx, out, wet, t, 1.15, slam);
+  crash(ctx, out, wet, t, slam, 0.14, 2.4);
+  metal(ctx, wet, t, 523.25, slam, 1.4, 0.06, [1, 2.0, 3.01, 4.5]);
+  const fanfare: [number, number, number][] = [
+    [523.25, slam, 0.16],
+    [659.25, slam + 0.15, 0.16],
+    [783.99, slam + 0.3, 0.18],
+    [1046.5, slam + 0.46, 0.95 + lift * 0.08],
+  ];
+  for (const [f, at, d] of fanfare) {
+    brass(ctx, out, t, [f / 2, f / 4], at, d, 0.055, 2900, 0.015);
+    playTone(ctx, wet, t, { freq: f, start: at, dur: d, type: "triangle", vol: 0.055, attack: 0.005 });
+  }
+  // Full C-major → G/B → Cmaj9 royal brass bed underneath.
+  brass(ctx, out, t, [130.81, 196, 261.63, 329.63, 392], slam + 0.46, 1.4, 0.036, 2700, 0.04);
+  // Crystal crown sparkles cascading over the held crest.
+  [1046.5, 1318.51, 1567.98, 2093, 2637.02].forEach((f, i) => {
+    playTone(ctx, wet, t, { freq: f, start: slam + 0.54 + i * 0.075, dur: 0.65, type: "sine", vol: 0.048, attack: 0.003 });
+  });
+}
+
 /* ---------- Ranked battle music ---------- */
 
 interface BattleMusic { ctx: AudioContext; bus: GainNode; tone: BiquadFilterNode; intensity: number; step: number; next: number; rig?: ShowdownRig }

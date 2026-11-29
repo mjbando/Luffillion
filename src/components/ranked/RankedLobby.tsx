@@ -15,7 +15,7 @@ import { RETIRED_RECRUITS } from "@/data/roster";
 import { BOT_RP_FACTOR, BOUNTY_TITLES, LEADERBOARD_SIZE, nextBountyTitle, RANKED_SEASON, RANK_TIERS, RANKED_MAX_TIER_GAP, RP_EVEN_DRAW, RP_EVEN_LOSS, RP_EVEN_WIN, rankTierFor, titleClass } from "@/lib/ranked";
 
 /** After this long in the queue, offer a half-RP bot battle. */
-const BOT_OFFER_SECONDS = 10;
+const BOT_OFFER_SECONDS = 20;
 const BOT_WIN_RP = Math.round(RP_EVEN_WIN * BOT_RP_FACTOR);
 const BOT_LOSS_RP = -Math.round(RP_EVEN_LOSS * BOT_RP_FACTOR);
 const BOT_DRAW_RP = Math.round(RP_EVEN_DRAW * BOT_RP_FACTOR);
