@@ -636,6 +636,11 @@ export default function RankedBattle({
                 ⚡ Both answer {RANKED_SHOWDOWN_STREAK} in a row → <strong>SHOWDOWN</strong>: the less niche pull loses a life. Same rarity? The faster answer wins.
                 {" "}Last captain standing wins. After round {RANKED_MAX_ROUNDS}, it&apos;s <strong>OVERTIME</strong>: every round is a Showdown.
               </p>
+              {match.mode === "bot" && (
+                <p className="mt-2 text-sm text-amber-200/90">
+                  🤖 Bots get <strong>increasingly more difficult</strong> according to your win streak.
+                </p>
+              )}
             </div>
           ) : phase === "reveal" && reveal ? (
             <div className="text-center">
