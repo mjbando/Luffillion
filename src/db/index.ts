@@ -1,27 +1,48 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-const databaseUrl = process.env.DATABASE_URL;
+const rawDatabaseUrl =
+  process.env.DATABASE_URL ||
+  process.env.POSTGRES_URL ||
+  process.env.POSTGRES_PRISMA_URL;
 
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is required");
+if (!rawDatabaseUrl) {
+  throw new Error("DATABASE_URL (or POSTGRES_URL) is required");
+}
+
+const isLocal = rawDatabaseUrl.includes("127.0.0.1") || rawDatabaseUrl.includes("localhost");
+const isSupabase = rawDatabaseUrl.includes("supabase.com") || rawDatabaseUrl.includes("supabase.co");
+
+/**
+ * Strip sslmode/supa query params on Supabase pooler URLs so node-postgres v8 uses
+ * encrypted TLS without failing on Supabase's pooler CA chain (SELF_SIGNED_CERT_IN_CHAIN).
+ */
+function normalizeConnectionString(urlStr: string): string {
+  if (!isSupabase) return urlStr;
+  try {
+    const u = new URL(urlStr);
+    u.searchParams.delete("sslmode");
+    u.searchParams.delete("supa");
+    return u.toString();
+  } catch {
+    return urlStr;
+  }
 }
 
 const globalForDb = globalThis as typeof globalThis & {
   __arenaNextJsPostgresqlPool?: Pool;
 };
 
-const isLocal = databaseUrl.includes("127.0.0.1") || databaseUrl.includes("localhost");
-
 function makePool() {
   const p = new Pool({
-    connectionString: databaseUrl,
+    connectionString: normalizeConnectionString(rawDatabaseUrl!),
+    ...(isSupabase ? { ssl: { rejectUnauthorized: false } } : {}),
     max: isLocal ? 10 : 2,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 8_000,
     allowExitOnIdle: !isLocal,
   });
-  // Prevent Neon scale-to-zero / idle socket resets from crashing the worker process.
+  // Prevent scale-to-zero / pooler idle socket resets from crashing the worker process.
   p.on("error", (err) => {
     console.error("Postgres idle client error:", err.message);
   });

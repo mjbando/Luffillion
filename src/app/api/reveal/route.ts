@@ -8,6 +8,8 @@ import { TIER_ORDER, type Tier } from "@/data/tiers";
 
 export const dynamic = "force-dynamic";
 
+const revealCache = new Map<string, { rows: { answer: string; found: number }[]; expiresAt: number }>();
+
 // Returns every possible answer for one of today's questions, grouped by tier,
 // with how many players have found each one. Called after a question is finished.
 export async function GET(request: Request) {
@@ -19,15 +21,24 @@ export async function GET(request: Request) {
     return Response.json({ error: "Invalid question." }, { status: 400 });
   }
 
+  const cacheKey = `${day}:${question.id}`;
+  const now = Date.now();
+  const hit = revealCache.get(cacheKey);
   let rows: { answer: string; found: number }[] = [];
-  try {
-    rows = await db
-      .select({ answer: solves.answer, found: sql<number>`count(*)::int` })
-      .from(solves)
-      .where(and(eq(solves.dayKey, day), eq(solves.questionId, question.id)))
-      .groupBy(solves.answer);
-  } catch (err) {
-    console.error("Reveal solve counts unavailable:", err);
+  if (hit && now < hit.expiresAt) {
+    rows = hit.rows;
+  } else {
+    try {
+      rows = await db
+        .select({ answer: solves.answer, found: sql<number>`count(*)::int` })
+        .from(solves)
+        .where(and(eq(solves.dayKey, day), eq(solves.questionId, question.id)))
+        .groupBy(solves.answer);
+      if (revealCache.size > 100) revealCache.clear();
+      revealCache.set(cacheKey, { rows, expiresAt: now + 45_000 });
+    } catch (err) {
+      console.error("Reveal solve counts unavailable:", err);
+    }
   }
 
   const foundMap = new Map(rows.map((r) => [r.answer, r.found]));
