@@ -52,20 +52,28 @@ export default function Ranked() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // Poll faster during an active match or queue search, gentler in idle lobby.
-  const pollMs = data?.activeMatch?.status === "active" ? 750 : data?.inQueue ? 1000 : 2500;
+  // Poll faster during an active match or queue search, gentler in idle lobby, and pause idle tabs in the background.
+  const inAction = data?.activeMatch?.status === "active" || Boolean(data?.inQueue);
+  const pollMs = data?.activeMatch?.status === "active" ? 800 : data?.inQueue ? 1200 : 6000;
   useEffect(() => {
     let live = true;
     const run = () => {
-      if (live) void poll(search, inspectingMatchId).catch((e) => setError(e instanceof Error ? e.message : "Could not connect to Ranked."));
+      if (!live) return;
+      if (!inAction && typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      void poll(search, inspectingMatchId).catch((e) => setError(e instanceof Error ? e.message : "Could not connect to Ranked."));
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") run();
     };
     run();
     const id = setInterval(run, pollMs);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       live = false;
       clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [poll, search, inspectingMatchId, pollMs]);
+  }, [poll, search, inspectingMatchId, pollMs, inAction]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
