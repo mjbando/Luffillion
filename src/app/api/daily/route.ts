@@ -6,7 +6,7 @@ import { archiveSave, dailySave, ownerOf } from "@/lib/voyage-server";
 import { isArchiveDay } from "@/lib/archive";
 import { UPDATE_LIVE } from "@/lib/release";
 
-import { loadAchievements } from "@/lib/achievements-server";
+import { loadAchievementsForDailyLoad } from "@/lib/achievements-server";
 import { equippedCharacterFor } from "@/lib/crew-server";
 
 export const dynamic = "force-dynamic";
@@ -31,12 +31,12 @@ export async function GET(req: NextRequest) {
     const questions = getDailyRun(day).map((q, index) => ({ index, id: q.id, prompt: q.prompt, hint: q.hint, counts: tierCounts(q) }));
     let captain = null;
     let equippedCharacter = "luffy";
-    let newlyUnlocked: Awaited<ReturnType<typeof loadAchievements>>["newlyUnlocked"] = [];
+    let newlyUnlocked: string[] = [];
     let save: Awaited<ReturnType<typeof dailySave>> = { finished: null, checkpoint: null };
     const hasSessionCookie = Boolean(req.cookies.get(SESSION)?.value);
     try {
       captain = await currentCaptain(req);
-      const awards = captain ? await loadAchievements(captain.id) : null;
+      const awards = captain ? await loadAchievementsForDailyLoad(captain.id) : null;
       equippedCharacter = captain ? await equippedCharacterFor(captain.id) : "luffy";
       newlyUnlocked = awards?.newlyUnlocked ?? [];
       save = await dailySave(day, ownerOf(captain?.id ?? null, guestId(req)));

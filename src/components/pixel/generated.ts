@@ -292,13 +292,17 @@ function drawChest(id: ChestCharacterId, pose: Pose, frame: number): RunnerSprit
   return p.finish(Math.max(0, f.hx - 3 + pad), Math.max(0, f.hy - 3 - top));
 }
 
-const cache = new Map<ChestCharacterId, RunnerSprite[]>();
+const cache = new Map<ChestCharacterId, (RunnerSprite | undefined)[]>();
 /** frame 0 = idle, 1 = left stride, 2 = right stride. */
 export function chestSprite(id: ChestCharacterId, frame: 0 | 1 | 2): RunnerSprite {
   let frames = cache.get(id);
   if (!frames) {
-    frames = [drawChest(id, -1, 0), drawChest(id, 0, 1), drawChest(id, 1, 2)];
+    frames = [undefined, undefined, undefined];
     cache.set(id, frames);
   }
-  return frames[frame];
+  if (!frames[frame]) {
+    const pose: Pose = frame === 0 ? -1 : frame === 1 ? 0 : 1;
+    frames[frame] = drawChest(id, pose, frame);
+  }
+  return frames[frame]!;
 }

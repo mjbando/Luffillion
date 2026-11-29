@@ -233,13 +233,17 @@ function buildRare(id: ChestCharacterId, pose: Pose, frame: number): RunnerSprit
     { margin: 4, aura: () => 0 });
 }
 
-const cache = new Map<ChestCharacterId, RunnerSprite[]>();
+const cache = new Map<ChestCharacterId, (RunnerSprite | undefined)[]>();
 /** High-detail rare sprite (2 pixels per world pixel). frame 0 = idle, 1/2 = strides. */
 export function rareHdSprite(id: ChestCharacterId, frame: 0 | 1 | 2): RunnerSprite {
   let frames = cache.get(id);
   if (!frames) {
-    frames = [buildRare(id, -1, 0), buildRare(id, 0, 1), buildRare(id, 1, 2)];
+    frames = [undefined, undefined, undefined];
     cache.set(id, frames);
   }
-  return frames[frame];
+  if (!frames[frame]) {
+    const pose: Pose = frame === 0 ? -1 : frame === 1 ? 0 : 1;
+    frames[frame] = buildRare(id, pose, frame);
+  }
+  return frames[frame]!;
 }

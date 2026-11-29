@@ -409,14 +409,23 @@ export default function Game() {
     return () => { live = false; clearTimeout(retry); };
   }, [daily, progress, runDone, loadRun, queueUnlocks]);
 
-  // Clock tick for the countdown.
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 100);
-    return () => clearInterval(id);
-  }, []);
-
   const activeIndex = runDone ? DAILY_QUESTION_COUNT : progress ? firstOpen(progress) : 0;
   const allDone = progress ? activeIndex >= DAILY_QUESTION_COUNT : false;
+  const activeQuestionClockRunning = Boolean(!runDone && progress?.q[activeIndex]?.started && !progress.q[activeIndex]?.status);
+  const nextVoyageClockRunning = Boolean(runDone && showCountdown && !daily?.archive);
+
+  // Only tick `now` while an active question timer (200ms) or the next-voyage clock (1s) is running,
+  // avoiding 10 full-page React re-renders/sec when idle, between questions, or browsing menus.
+  useEffect(() => {
+    if (!activeQuestionClockRunning && !nextVoyageClockRunning) return;
+    const stepMs = activeQuestionClockRunning ? 200 : 1000;
+    const frame = requestAnimationFrame(() => setNow(Date.now()));
+    const id = setInterval(() => setNow(Date.now()), stepMs);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearInterval(id);
+    };
+  }, [activeQuestionClockRunning, nextVoyageClockRunning]);
 
   // Time out the active question.
   useEffect(() => {

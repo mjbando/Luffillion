@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowLeft, Compass, Flame, Search, Shield, Swords, Trophy, Volume2, VolumeX, X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
@@ -48,7 +48,33 @@ function RankEmblem({ points, size = 48 }: { points: number; size?: number }) {
   );
 }
 
-function FriendRow({
+const ROULETTE_IDS: CharacterId[] = PLAYABLE_CHARACTERS
+  .filter((c) => c.id !== "gear-6" && !RETIRED_RECRUITS.has(c.id))
+  .map((c) => c.id);
+
+/** Isolated silhouette spinner so cycling challengers never re-renders the 50-row leaderboard. */
+const SearchingChallenger = memo(function SearchingChallenger() {
+  const [idx, setIdx] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setIdx((n) => (n + 1) % ROULETTE_IDS.length), 280);
+    return () => clearInterval(id);
+  }, []);
+  const spinId = ROULETTE_IDS[idx] ?? "luffy";
+  return (
+    <>
+      <div className="rk-radar" />
+      <div className="rk-flip">
+        <div key={spinId} className="rk-body rk-silhouette">
+          <CharacterPortrait characterId={spinId} size={150} />
+        </div>
+        <div className="rk-shadow" />
+      </div>
+      <div className="rk-port-plate is-unknown">??? <small>SCANNING…</small></div>
+    </>
+  );
+});
+
+const FriendRow = memo(function FriendRow({
   p,
   busy,
   signedIn,
@@ -103,7 +129,7 @@ function FriendRow({
       </div>
     </div>
   );
-}
+});
 
 export default function RankedLobby({
   data,
@@ -160,7 +186,6 @@ export default function RankedLobby({
     if (selectedProfileId) profileCloseButton.current?.focus();
   }, [selectedProfileId]);
   const [elapsed, setElapsed] = useState(0);
-  const [spin, setSpin] = useState(0);
   const [botOfferDismissed, setBotOfferDismissed] = useState(false);
   const { captain, profile, inQueue, onlineCount, friends, searchResult, friendlyInvites, leaderboard, recentMatches, serverNow } = data;
   const friendsOnline = friends.filter((f) => f.online).length;
@@ -169,15 +194,14 @@ export default function RankedLobby({
     ? Math.min(100, Math.round(((profile.rankPoints - tier.min) / (tier.nextMin - tier.min)) * 100))
     : 100;
 
-  // Searching: run the clock, spin the mystery challenger, ping the sonar.
+  // Searching: tick the clock once per second and ping the sonar.
   useEffect(() => {
     if (!inQueue) return;
     const started = performance.now();
     const frame = requestAnimationFrame(() => { setElapsed(0); setBotOfferDismissed(false); });
     const tick = setInterval(() => {
       setElapsed(Math.floor((performance.now() - started) / 1000));
-      setSpin((n) => n + 1);
-    }, 160);
+    }, 1000);
     playSonar();
     const sonar = setInterval(playSonar, 2400);
     return () => {
@@ -219,12 +243,6 @@ export default function RankedLobby({
 
   const form = recentMatches.slice(0, 5).map((m) => m.result?.outcome ?? "draw");
   const tierIndex = RANK_TIERS.findIndex((t) => t.id === tier.id);
-  const roulette = [...new Set<CharacterId>([
-    ...friends.map((p) => p.characterId),
-    ...leaderboard.map((e) => e.characterId),
-    ...PLAYABLE_CHARACTERS.filter((c) => c.id !== "gear-6" && !RETIRED_RECRUITS.has(c.id)).map((c) => c.id),
-  ])];
-  const spinId = roulette[spin % roulette.length];
   const searchClock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
   const podium = leaderboard.slice(0, 3);
   const segments = 10;
@@ -291,16 +309,7 @@ export default function RankedLobby({
             </div>
             <div className={`rk-fighter-slot is-right ${inQueue ? "" : "has-wanted"}`}>
               {inQueue ? (
-                <>
-                  <div className="rk-radar" />
-                  <div className="rk-flip">
-                    <div key={spinId} className="rk-body rk-silhouette">
-                      <CharacterPortrait characterId={spinId} size={150} />
-                    </div>
-                    <div className="rk-shadow" />
-                  </div>
-                  <div className="rk-port-plate is-unknown">??? <small>SCANNING…</small></div>
-                </>
+                <SearchingChallenger />
               ) : (
                 <button ref={wantedTrigger} type="button" className="rk-wanted" onClick={() => { playMapUnroll(); setWantedOpen(true); }}
                   aria-label="Open the Most Wanted poster" title="Most Wanted: the #1 captain on the ranked ladder">

@@ -337,10 +337,13 @@
 @keyframes chest-mythic-border { to { background-position: 0 0, 300% 0; } }
 /* Legendary art carries its glow inside the sprite. No CSS filter here: animating a filter on these
    pixelated SVG images rendered them as black silhouettes on some browsers. */
-.portrait-mythic:not(.brightness-0) { animation: portrait-mythic 2s ease-in-out infinite; }
+.portrait-mythic:not(.brightness-0) {
+  filter: drop-shadow(0 0 4px #fb7185cc) drop-shadow(0 0 9px #fbbf2466);
+  animation: portrait-mythic 2.2s ease-in-out infinite;
+}
 @keyframes portrait-mythic {
-  0%, 100% { filter: drop-shadow(0 0 3px #fb7185) drop-shadow(0 0 8px #fbbf2466); }
-  50% { filter: drop-shadow(0 0 6px #fde68a) drop-shadow(0 0 14px #a78bfa99); transform: translateY(-2px); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
 }
 /* Moving auras. The glow is its own layer behind the character and always stays locked to the
    body's outline (only opacity is animated, never size or position, and no filters on the pixel

@@ -127,8 +127,25 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
     resize();
     window.addEventListener("resize", resize);
 
+    let lastDrawAt = 0;
+
     const frame = (t: number) => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        raf = 0;
+        return;
+      }
       const r = runRef.current;
+      const celebratingNow = !r.running && finalRef.current.since > 0;
+      const lxPreview = worldX(r.pos);
+      const targetPreview = Math.max(0, Math.min(lxPreview - canvas.width * 0.3, WORLD_END - canvas.width));
+      const busyMotion = r.running || celebratingNow || cam < 0 || Math.abs(targetPreview - cam) > 0.15 || dust.length > 0;
+      // Full 60/120fps while running, celebrating, or panning; ~15fps while standing idle.
+      if (!busyMotion && t - lastDrawAt < 66) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      lastDrawAt = t;
+
       if (r.running) {
         const p = Math.min(1, (t - r.start) / r.dur);
         const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
@@ -261,10 +278,17 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       raf = requestAnimationFrame(frame);
     };
 
+    const onVis = () => {
+      if (document.visibilityState === "visible" && !raf) {
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
 
