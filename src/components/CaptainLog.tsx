@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { sagaAt } from "@/data/arcs";
 import { DAILY_QUESTION_COUNT, TIER_CONFIG } from "@/data/tiers";
 import { playClick } from "@/lib/sound";
+import { ACCOUNT_MAINTENANCE, OVERFLOW_MAINTENANCE_MESSAGE } from "@/lib/release";
 import AdventureLog from "./adventure/AdventureLog";
 import type { Captain, Progress, VoyageHistory } from "@/lib/voyage";
 import { checkpointBody, voyageRequest } from "@/lib/voyage-client";
@@ -116,7 +117,24 @@ export default function CaptainLog({ captain, progress, clockRunning, historyRev
         {clockRunning && <p role="status" className="mb-3 text-base text-amber-200">Your question timer is still running.</p>}
         {notice && <p role="status" className="mb-3 border-l-2 border-cyan-300 bg-cyan-300/5 px-3 py-1 text-cyan-200">{notice}</p>}
         {error && <p role="alert" className="mb-3 border-l-2 border-rose-400 px-3 text-rose-200">{error}</p>}
-        {!captain ? <>
+        {ACCOUNT_MAINTENANCE ? (
+          <div className="py-2 text-center">
+            <p className="text-sm tracking-[.28em] text-amber-300">SERVER OVERFLOW</p>
+            <h3 className="mt-1 font-pixel-display text-2xl font-bold text-white">Back Tomorrow at 12!</h3>
+            <p className="mt-3 text-lg leading-snug text-slate-200">{OVERFLOW_MAINTENANCE_MESSAGE}</p>
+            <p className="mt-3 border-y border-white/10 py-2.5 text-sm leading-snug text-cyan-200">
+              All existing accounts, unlocked characters, berries, and ranks are safe. You can keep playing today&apos;s Daily Voyage as a guest in the meantime!
+            </p>
+            <button
+              type="button"
+              autoFocus
+              onClick={close}
+              className="px-btn mt-4 h-11 w-full bg-amber-400 text-lg tracking-[.18em] text-amber-950 hover:bg-amber-300"
+            >
+              GOT IT ▸
+            </button>
+          </div>
+        ) : !captain ? <>
           <div className="mb-4 grid grid-cols-2 border border-[#344665] bg-[#091326] p-1" aria-label="Account options">
             {([['login', 'Sign in'], ['register', 'Create account']] as const).map(([value, label]) =>
               <button type="button" key={value} disabled={busy} onClick={() => choose(value)} aria-pressed={mode === value}

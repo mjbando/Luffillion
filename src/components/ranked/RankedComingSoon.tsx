@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OVERFLOW_MAINTENANCE_MESSAGE } from "@/lib/release";
 
 /** Pixel crossed cutlasses, drawn on a 16×16 grid. */
 const SWORDS = [
@@ -35,11 +36,11 @@ export default function RankedComingSoon({ maintenance = false }: { maintenance?
     </header>
     <section className="rk-soon-card px-box px-scan" aria-labelledby="rk-soon-title">
       <PixelSwords />
-      <p className="rk-eyebrow">{maintenance ? "TEMPORARY MAINTENANCE" : "THE ARENA IS BEING BUILT"}</p>
-      <h1 id="rk-soon-title" className="rk-soon-title">{maintenance ? "TECHNICAL DIFFICULTIES" : "COMING SOON"}</h1>
+      <p className="rk-eyebrow">{maintenance ? "SERVER OVERFLOW" : "THE ARENA IS BEING BUILT"}</p>
+      <h1 id="rk-soon-title" className="rk-soon-title">{maintenance ? "BACK TOMORROW AT 12" : "COMING SOON"}</h1>
       <p className="rk-soon-copy">
         {maintenance
-          ? "We’re currently experiencing technical difficulties with Online Ranked. Our crew is working on a fix and Ranked will be back on soon!"
+          ? OVERFLOW_MAINTENANCE_MESSAGE
           : "Online Ranked is getting ready to set sail. Ten-second 1v1 duels, Bronze to Legend ranks, and friendly battles with your crew are almost here."}
       </p>
       <div className="rk-soon-dots" aria-hidden="true"><span /><span /><span /></div>

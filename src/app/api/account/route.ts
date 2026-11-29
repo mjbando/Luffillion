@@ -8,18 +8,25 @@ import { todayKey } from "@/lib/daily";
 import { countMistakes } from "@/lib/achievements";
 import { firstOpen, type Captain } from "@/lib/voyage";
 import { DAILY_QUESTION_COUNT } from "@/data/tiers";
+import { ACCOUNT_MAINTENANCE, OVERFLOW_MAINTENANCE_MESSAGE } from "@/lib/release";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
-  try { return privateJson({ captain: await currentCaptain(req) }); }
+  try {
+    if (ACCOUNT_MAINTENANCE) return privateJson({ captain: null });
+    return privateJson({ captain: await currentCaptain(req) });
+  }
   catch (err) { return failure(err); }
 }
 
 export async function POST(req: NextRequest) {
   try {
     const body = await readMutation(req, 65536);
+    if (ACCOUNT_MAINTENANCE && body.action !== "logout") {
+      throw new RequestProblem(503, OVERFLOW_MAINTENANCE_MESSAGE);
+    }
     if (body.action === "logout") {
       const res = privateJson({ captain: null });
       let captain: Captain | null;

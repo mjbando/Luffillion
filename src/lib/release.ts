@@ -13,5 +13,8 @@
  */
 export const UPDATE_LIVE = process.env.NEXT_PUBLIC_TREASURE_UPDATE === "on";
 
-/** Temporary maintenance switch for Online Ranked while backend maintenance is underway. */
-export const RANKED_MAINTENANCE = false;
+/** Temporary maintenance switches & message while migrating accounts after player surge. */
+export const RANKED_MAINTENANCE = true;
+export const ACCOUNT_MAINTENANCE = true;
+export const OVERFLOW_MAINTENANCE_MESSAGE =
+  "Luffillion will be back up and running tomorrow at 12. Due to such an overflow of new players, the website couldn't handle it.";

@@ -3,6 +3,7 @@ import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { accounts, authWindows, sessions } from "@/db/schema";
+import { ACCOUNT_MAINTENANCE } from "./release";
 import type { Captain } from "./voyage";
 
 export const SESSION = "luffillion_session";
@@ -49,6 +50,7 @@ export async function readMutation(req: NextRequest, maxBytes = 4096): Promise<R
 }
 
 export async function currentCaptain(req: NextRequest): Promise<Captain | null> {
+  if (ACCOUNT_MAINTENANCE) return null;
   const token = req.cookies.get(SESSION)?.value;
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const [captain] = await db.select({ id: accounts.id, username: accounts.username }).from(sessions)
