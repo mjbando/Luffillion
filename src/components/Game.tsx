@@ -20,7 +20,7 @@ import CaptainLog, { LogIcon } from "./CaptainLog";
 import BountiesPanel from "./BountiesPanel";
 import MenuPanel, { type MenuTab } from "./MenuPanel";
 import PixelSpeaker from "./PixelSpeaker";
-import { UPDATE_LIVE } from "@/lib/release";
+import { RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
 import AchievementsPanel from "./AchievementsPanel";
 import ArchivePanel from "./ArchivePanel";
 import AchievementToast from "./AchievementToast";
@@ -1000,9 +1000,7 @@ export default function Game() {
                   <Link href="/adventure" onClick={playClick} className="daily-adventure-entry !mt-0">
                     <span className="daily-adventure-mark">↗</span><span><strong>ADVENTURE MODE</strong><small>100 levels · 10 sagas · unlimited retries</small></span><span aria-hidden="true">▸</span>
                   </Link>
-                  <Link href="/ranked" onClick={playClick} className="daily-adventure-entry daily-ranked-entry !mt-0">
-                    <span className="daily-adventure-mark">⚔</span><span><strong>ONLINE RANKED</strong><small>{UPDATE_LIVE ? "10s 1v1 duels | Bronze to Legend" : "Coming soon"}</small></span><span aria-hidden="true">▸</span>
-                  </Link>
+                  <RankedEntryLink />
                 </div>
               )}
             </div>
@@ -1469,7 +1467,7 @@ function CountdownScreen({
         </div>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <Link href="/adventure" onClick={playClick} className="daily-adventure-entry !mt-0"><span className="daily-adventure-mark">↗</span><span><strong>KEEP SAILING IN ADVENTURE</strong><small>A separate 100-level journey awaits</small></span><span aria-hidden="true">▸</span></Link>
-          <Link href="/ranked" onClick={playClick} className="daily-adventure-entry daily-ranked-entry !mt-0"><span className="daily-adventure-mark">⚔</span><span><strong>ONLINE RANKED</strong><small>{UPDATE_LIVE ? "10s 1v1 duels | Bronze to Legend" : "Coming soon"}</small></span><span aria-hidden="true">▸</span></Link>
+          <RankedEntryLink />
         </div>
         {saveMessage && <p role="status" className="mt-3 text-sm text-slate-300">{saveMessage}</p>}
         <button type="button" aria-haspopup="dialog" onClick={onAccount} className="mt-2 inline-flex items-center justify-center gap-2 py-1.5 text-base text-cyan-200 underline-offset-4 hover:underline">
@@ -1512,3 +1510,66 @@ function ArchiveDoneScreen({ day, score, solved, saveMessage, onToday, onArchive
     </div>
   );
 }
+
+function RankedEntryLink() {
+  const [open, setOpen] = useState(false);
+  if (!RANKED_MAINTENANCE) {
+    return (
+      <Link href="/ranked" onClick={playClick} className="daily-adventure-entry daily-ranked-entry !mt-0">
+        <span className="daily-adventure-mark">⚔</span>
+        <span><strong>ONLINE RANKED</strong><small>{UPDATE_LIVE ? "10s 1v1 duels | Bronze to Legend" : "Coming soon"}</small></span>
+        <span aria-hidden="true">▸</span>
+      </Link>
+    );
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => { playClick(); setOpen(true); }}
+        className="daily-adventure-entry daily-ranked-entry !mt-0 w-full text-left"
+      >
+        <span className="daily-adventure-mark">⚔</span>
+        <span><strong>ONLINE RANKED</strong><small>Back soon · maintenance</small></span>
+        <span aria-hidden="true">▸</span>
+      </button>
+      {open && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-[#05070f]/85 px-4 py-6 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ranked-maint-title"
+          onKeyDown={(e) => { if (e.key === "Escape") { playClick(); setOpen(false); } }}
+          onMouseDown={(e) => { if (e.target === e.currentTarget) { playClick(); setOpen(false); } }}
+        >
+          <div className="px-box px-scan countdown-pop relative w-full max-w-md border-t-4 border-t-amber-300 px-6 py-6 text-center">
+            <button
+              type="button"
+              aria-label="Close notice"
+              onClick={() => { playClick(); setOpen(false); }}
+              className="absolute right-3 top-3 grid h-8 w-8 place-items-center border border-white/15 bg-white/5 text-slate-300 hover:text-white"
+            >
+              <CloseIcon size={16} />
+            </button>
+            <p className="text-sm tracking-[0.3em] text-amber-300">⚔ ONLINE RANKED</p>
+            <h2 id="ranked-maint-title" className="mt-1 font-pixel-display text-2xl font-bold text-white sm:text-3xl">
+              Technical Difficulties
+            </h2>
+            <p className="mt-3 text-lg leading-snug text-slate-200">
+              We&apos;re currently experiencing technical difficulties with Online Ranked. Our crew is working on it and Ranked will be back on soon!
+            </p>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => { playClick(); setOpen(false); }}
+              className="px-btn mt-5 h-11 w-full bg-amber-400 text-xl tracking-[0.2em] text-amber-950 hover:bg-amber-300"
+            >
+              GOT IT ▸
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Ranked from "@/components/ranked/Ranked";
 import RankedComingSoon from "@/components/ranked/RankedComingSoon";
-import { UPDATE_LIVE } from "@/lib/release";
+import { RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
 import "./ranked.css";
 
 export const metadata: Metadata = {
@@ -10,5 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default function RankedPage() {
+  if (RANKED_MAINTENANCE) return <RankedComingSoon maintenance />;
   return UPDATE_LIVE ? <Ranked /> : <RankedComingSoon />;
 }
