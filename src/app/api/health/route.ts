@@ -48,6 +48,10 @@ export async function GET(req: NextRequest) {
         ranked_pvp_finished: number;
         ranked_bot_finished: number;
         ranked_friendly_finished: number;
+        ranked_players_total: number;
+        ranked_players_finished: number;
+        ranked_players_pvp: number;
+        ranked_ladder_players: number;
         captains_total: number;
         daily_by_day: { day: string; count: number }[] | null;
       }>(sql`
@@ -62,6 +66,26 @@ export async function GET(req: NextRequest) {
           (SELECT count(*)::int FROM ranked_matches WHERE status = 'finished' AND coalesce(state->>'mode', 'ranked') = 'ranked') AS ranked_pvp_finished,
           (SELECT count(*)::int FROM ranked_matches WHERE status = 'finished' AND state->>'mode' = 'bot') AS ranked_bot_finished,
           (SELECT count(*)::int FROM ranked_matches WHERE status = 'finished' AND state->>'mode' = 'friendly') AS ranked_friendly_finished,
+          (SELECT count(DISTINCT p.id)::int
+           FROM (SELECT player1_id AS id FROM ranked_matches UNION SELECT player2_id AS id FROM ranked_matches) p
+           JOIN captain_accounts ca ON ca.id = p.id
+           WHERE ca.username_key NOT LIKE '~%') AS ranked_players_total,
+          (SELECT count(DISTINCT p.id)::int
+           FROM (SELECT player1_id AS id FROM ranked_matches WHERE status = 'finished' UNION SELECT player2_id AS id FROM ranked_matches WHERE status = 'finished') p
+           JOIN captain_accounts ca ON ca.id = p.id
+           WHERE ca.username_key NOT LIKE '~%') AS ranked_players_finished,
+          (SELECT count(DISTINCT p.id)::int
+           FROM (
+             SELECT player1_id AS id FROM ranked_matches WHERE coalesce(state->>'mode', 'ranked') = 'ranked'
+             UNION
+             SELECT player2_id AS id FROM ranked_matches WHERE coalesce(state->>'mode', 'ranked') = 'ranked'
+           ) p
+           JOIN captain_accounts ca ON ca.id = p.id
+           WHERE ca.username_key NOT LIKE '~%') AS ranked_players_pvp,
+          (SELECT count(*)::int
+           FROM ranked_profiles rp
+           JOIN captain_accounts ca ON ca.id = rp.account_id
+           WHERE (rp.wins + rp.losses + rp.draws) > 0 AND ca.username_key NOT LIKE '~%') AS ranked_ladder_players,
           (SELECT count(*)::int FROM captain_accounts WHERE username_key NOT LIKE '~%') AS captains_total,
           (SELECT json_agg(json_build_object('day', day_key, 'count', n) ORDER BY day_key)
            FROM (SELECT day_key, count(*)::int AS n FROM runs GROUP BY day_key) d) AS daily_by_day
@@ -80,6 +104,10 @@ export async function GET(req: NextRequest) {
         rankedPvpFinished: row?.ranked_pvp_finished ?? 0,
         rankedBotFinished: row?.ranked_bot_finished ?? 0,
         rankedFriendlyFinished: row?.ranked_friendly_finished ?? 0,
+        rankedPlayersTotal: row?.ranked_players_total ?? 0,
+        rankedPlayersFinished: row?.ranked_players_finished ?? 0,
+        rankedPlayersPvp: row?.ranked_players_pvp ?? 0,
+        rankedLadderPlayers: row?.ranked_ladder_players ?? 0,
         captainsTotal: row?.captains_total ?? 0,
         dailyByDay: row?.daily_by_day ?? [],
       };
