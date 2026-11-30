@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, achievementUnlocks, characterUnlocks } from "@/db/schema";
 import { characterById, DEFAULT_CHARACTER, PLAYABLE_CHARACTERS, isCharacterId, isChestCharacter, type CharacterId } from "@/data/playable-characters";
@@ -37,6 +37,31 @@ async function ownsReplacedRecruit(reader: Reader, accountId: string, characterI
 
 const EQUIPPED_CACHE_TTL_MS = 30_000;
 const equippedCache = new Map<string, { id: CharacterId; until: number }>();
+let grantsAppliedInWorker = false;
+let grantsInFlight: Promise<void> | null = null;
+
+/** Idempotently ensures scheduled character skin grants exist in `character_unlocks`. */
+export async function ensureScheduledCharacterGrants(): Promise<void> {
+  if (grantsAppliedInWorker) return;
+  if (grantsInFlight) return grantsInFlight;
+  grantsInFlight = (async () => {
+    try {
+      await db.execute(sql`
+        INSERT INTO character_unlocks (account_id, character_id, source)
+        SELECT id, 'vergo', 'grant'
+        FROM captain_accounts
+        WHERE username_key = 'luffy'
+        ON CONFLICT (account_id, character_id) DO NOTHING
+      `);
+      grantsAppliedInWorker = true;
+    } catch (err) {
+      console.error("scheduled character grants", err);
+    } finally {
+      grantsInFlight = null;
+    }
+  })();
+  return grantsInFlight;
+}
 
 function cacheEquipped(accountId: string, id: CharacterId): CharacterId {
   if (equippedCache.size > 2000) equippedCache.clear();
@@ -64,6 +89,7 @@ export async function equippedCharacterFor(accountId: string): Promise<Character
 
 export async function chestUnlockedCharactersFor(accountId: string): Promise<CharacterId[]> {
   if (!UPDATE_LIVE) return [];
+  await ensureScheduledCharacterGrants();
   const rows = await db.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
     .where(eq(characterUnlocks.accountId, accountId));
   return [...new Set(rows.map((row) => row.id).filter((id): id is CharacterId => isChestCharacterId(id) || isFormerAchievementCharacter(id)).map(currentCharacterId))];
@@ -71,6 +97,7 @@ export async function chestUnlockedCharactersFor(accountId: string): Promise<Cha
 
 /** Treasure update: every character this captain can equip, decided on the server. */
 export async function ownedCharacterIdsFor(accountId: string): Promise<CharacterId[]> {
+  await ensureScheduledCharacterGrants();
   const [[account], earned, found] = await Promise.all([
     db.select({ usernameKey: accounts.usernameKey }).from(accounts).where(eq(accounts.id, accountId)).limit(1),
     db.select({ id: achievementUnlocks.achievementId }).from(achievementUnlocks).where(eq(achievementUnlocks.accountId, accountId)),

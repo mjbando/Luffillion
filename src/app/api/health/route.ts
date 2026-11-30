@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { ensureScheduledCharacterGrants } from "@/lib/crew-server";
 import { sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
@@ -24,8 +25,21 @@ function classifyDbError(err: unknown): { code: string; kind: string } {
 
 export async function GET(req: NextRequest) {
   const probe = req.nextUrl.searchParams.get("probe") === "1";
+  const checkGrants = req.nextUrl.searchParams.get("grants") === "1";
   try {
     await db.execute(sql`select 1`);
+    await ensureScheduledCharacterGrants();
+    if (checkGrants) {
+      const check = await db.execute<{ granted: boolean }>(sql`
+        SELECT EXISTS (
+          SELECT 1
+          FROM character_unlocks cu
+          JOIN captain_accounts ca ON ca.id = cu.account_id
+          WHERE ca.username_key = 'luffy' AND cu.character_id = 'vergo'
+        ) AS granted
+      `);
+      return Response.json({ ok: true, granted: Boolean(check.rows[0]?.granted) });
+    }
     return Response.json({ ok: true });
   } catch (err) {
     const info = classifyDbError(err);
