@@ -6,9 +6,11 @@ import { checkAuthBudget, currentCaptain, endSession, failure, guestId, hashPass
 import { claimGuestVoyages, finishVoyage, readCheckpoint, saveCheckpoint } from "@/lib/voyage-server";
 import { todayKey } from "@/lib/daily";
 import { countMistakes } from "@/lib/achievements";
+import { evaluateAchievementsFor } from "@/lib/achievements-server";
 import { firstOpen, type Captain } from "@/lib/voyage";
 import { DAILY_QUESTION_COUNT } from "@/data/tiers";
-import { ACCOUNT_MAINTENANCE, OVERFLOW_MAINTENANCE_MESSAGE } from "@/lib/release";
+import { ACCOUNT_MAINTENANCE, OVERFLOW_MAINTENANCE_MESSAGE, UPDATE_LIVE } from "@/lib/release";
+import { grantRankChests } from "@/lib/treasure-server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -82,6 +84,12 @@ export async function POST(req: NextRequest) {
       captain = { id: found.id, username: found.username };
     }
     const imported = guest ? await claimGuestVoyages(captain.id, guest, progress) : 0;
+    if (UPDATE_LIVE && body.action === "register") {
+      await grantRankChests(db, captain.id, 0).catch((e) => console.error("welcome chest grant", e));
+    }
+    if (imported > 0) {
+      await evaluateAchievementsFor(db, captain.id).catch((e) => console.error("imported voyage achievements", e));
+    }
     const res = privateJson({ captain, imported, linkedGuest: !!guest }, body.action === "register" ? 201 : 200);
     await startSession(req, res, captain.id);
     if (guest) rotateGuest(req, res);

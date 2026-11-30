@@ -52,6 +52,18 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
   const trigger = useRef<HTMLElement | null>(null);
   const captainId = captain?.id;
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("shop") !== "1") return;
+    const frame = window.requestAnimationFrame(() => {
+      setOpen("shop");
+      params.delete("shop");
+      const qs = params.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
   // Red dots: rewards waiting to be claimed or opened.
   useEffect(() => {
     if (!captainId) return;

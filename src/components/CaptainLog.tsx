@@ -1,11 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { sagaAt } from "@/data/arcs";
 import { DAILY_QUESTION_COUNT, TIER_CONFIG } from "@/data/tiers";
+import { COINS_PER_DAILY_VOYAGE } from "@/lib/coins";
 import { playClick } from "@/lib/sound";
-import { ACCOUNT_MAINTENANCE, OVERFLOW_MAINTENANCE_MESSAGE } from "@/lib/release";
+import { ACCOUNT_MAINTENANCE, OVERFLOW_MAINTENANCE_MESSAGE, UPDATE_LIVE } from "@/lib/release";
 import AdventureLog from "./adventure/AdventureLog";
+import BerryMark from "./BerryMark";
+import PixelChest from "./PixelChest";
 import type { Captain, Progress, VoyageHistory } from "@/lib/voyage";
 import { checkpointBody, voyageRequest } from "@/lib/voyage-client";
 
@@ -16,6 +20,8 @@ interface Props {
   clockRunning: boolean;
   historyRevision: string;
   saveMessage: string;
+  initialMode?: Mode;
+  claimRewardPrompt?: boolean;
   onSessionChange: (captain: Captain | null, linkedGuest: boolean) => Promise<void>;
   onClose: () => void;
 }
@@ -28,9 +34,19 @@ export function LogIcon() {
   </svg>;
 }
 
-export default function CaptainLog({ captain, progress, clockRunning, historyRevision, saveMessage, onSessionChange, onClose }: Props) {
+export default function CaptainLog({
+  captain,
+  progress,
+  clockRunning,
+  historyRevision,
+  saveMessage,
+  initialMode = "login",
+  claimRewardPrompt = false,
+  onSessionChange,
+  onClose,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -38,11 +54,14 @@ export default function CaptainLog({ captain, progress, clockRunning, historyRev
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [history, setHistory] = useState<VoyageHistory | null>(null);
-  const [historyError, setHistoryError] = useState("");
+  const [justRegistered, setJustRegistered] = useState(false);
+  const [loadedHistory, setLoadedHistory] = useState<{ key: string; data: VoyageHistory | null; error: string } | null>(null);
   const [olderBusy, setOlderBusy] = useState(false);
   const [retry, setRetry] = useState(0);
   const captainId = captain?.id;
+  const fetchKey = captainId ? `${captainId}:${historyRevision}:${retry}` : "";
+  const history = loadedHistory?.key === fetchKey ? loadedHistory.data : null;
+  const historyError = loadedHistory?.key === fetchKey ? loadedHistory.error : "";
 
   useEffect(() => {
     const el = dialog.current;
@@ -51,15 +70,13 @@ export default function CaptainLog({ captain, progress, clockRunning, historyRev
   }, []);
 
   useEffect(() => {
-    setHistory(null);
-    setHistoryError("");
-    if (!captainId) return;
+    if (!captainId || !fetchKey) return;
     const ctrl = new AbortController();
     voyageRequest<VoyageHistory>("/api/account/history", "GET", undefined, ctrl.signal)
-      .then(d => { if (!ctrl.signal.aborted) setHistory(d); })
-      .catch(e => { if (!ctrl.signal.aborted) setHistoryError(e.message || "Couldn't load the voyage log."); });
+      .then(d => { if (!ctrl.signal.aborted) setLoadedHistory({ key: fetchKey, data: d, error: "" }); })
+      .catch(e => { if (!ctrl.signal.aborted) setLoadedHistory({ key: fetchKey, data: null, error: e.message || "Couldn't load the voyage log." }); });
     return () => ctrl.abort();
-  }, [captainId, historyRevision, retry]);
+  }, [captainId, fetchKey]);
 
   function close() { if (!busy) { playClick(); onClose(); } }
   function choose(next: Mode) {
@@ -72,13 +89,15 @@ export default function CaptainLog({ captain, progress, clockRunning, historyRev
     if (mode === "register" && confirmation !== password) { setError("The passwords don't match."); return; }
     setBusy(true);
     try {
+      const wasRegister = mode === "register";
       const d = await voyageRequest<{ captain: Captain; imported: number; linkedGuest: boolean }>("/api/account", "POST", {
         action: mode, username, password, includeGuest,
         ...(includeGuest && progress ? { progress: checkpointBody(progress) } : {}),
       });
       setPassword(""); setConfirmation("");
+      if (wasRegister) setJustRegistered(true);
       await onSessionChange(d.captain, d.linkedGuest);
-      setNotice(`${mode === "register" ? "Welcome aboard" : "Welcome back"}, ${d.captain.username}!${d.imported ? ` ${d.imported} guest voyage${d.imported === 1 ? "" : "s"} added to your log.` : ""}`);
+      setNotice(`${wasRegister ? "Welcome aboard" : "Welcome back"}, ${d.captain.username}!${d.imported ? ` ${d.imported} guest voyage${d.imported === 1 ? "" : "s"} saved & berries credited.` : ""}`);
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't sign in. Please try again."); }
     finally { setBusy(false); }
   }
@@ -93,12 +112,16 @@ export default function CaptainLog({ captain, progress, clockRunning, historyRev
     finally { setBusy(false); }
   }
   async function older() {
-    if (olderBusy || !history?.nextBefore) return;
-    playClick(); setOlderBusy(true); setHistoryError("");
+    if (olderBusy || !history?.nextBefore || !fetchKey) return;
+    playClick(); setOlderBusy(true);
     try {
       const d = await voyageRequest<VoyageHistory>(`/api/account/history?before=${encodeURIComponent(history.nextBefore)}`);
-      setHistory(old => old ? { ...d, voyages: [...old.voyages, ...d.voyages] } : d);
-    } catch (e) { setHistoryError(e instanceof Error ? e.message : "Couldn't load older voyages."); }
+      setLoadedHistory(old => old && old.key === fetchKey && old.data
+        ? { key: fetchKey, data: { ...d, voyages: [...old.data.voyages, ...d.voyages] }, error: "" }
+        : { key: fetchKey, data: d, error: "" });
+    } catch (e) {
+      setLoadedHistory(old => ({ key: fetchKey, data: old?.key === fetchKey ? old.data : null, error: e instanceof Error ? e.message : "Couldn't load older voyages." }));
+    }
     finally { setOlderBusy(false); }
   }
 
@@ -135,6 +158,17 @@ export default function CaptainLog({ captain, progress, clockRunning, historyRev
             </button>
           </div>
         ) : !captain ? <>
+          {UPDATE_LIVE && claimRewardPrompt && (
+            <div className="mb-4 flex items-center gap-3 border border-amber-300/40 bg-amber-300/10 p-3">
+              <PixelChest chest="uncommon" size={44} className="shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold tracking-[0.2em] text-amber-300">REWARDS WAITING TO BE CLAIMED</p>
+                <p className="mt-0.5 text-base leading-snug text-white">
+                  Free <span className="text-emerald-300">Uncommon Chest</span> + <span className="inline-flex items-center gap-0.5 text-amber-200"><BerryMark size={13} />{COINS_PER_DAILY_VOYAGE}</span> Voyage Berries + save today&apos;s run!
+                </p>
+              </div>
+            </div>
+          )}
           <div className="mb-4 grid grid-cols-2 border border-[#344665] bg-[#091326] p-1" aria-label="Account options">
             {([['login', 'Sign in'], ['register', 'Create account']] as const).map(([value, label]) =>
               <button type="button" key={value} disabled={busy} onClick={() => choose(value)} aria-pressed={mode === value}
@@ -163,11 +197,29 @@ export default function CaptainLog({ captain, progress, clockRunning, historyRev
               </label>
             </fieldset>
             <button type="submit" disabled={busy} className="px-btn h-11 w-full bg-amber-400 text-lg tracking-[.15em] text-amber-950 hover:bg-amber-300 disabled:opacity-50">
-              {busy ? "OPENING LOG…" : mode === "register" ? "CREATE MY ACCOUNT ▸" : "SIGN IN ▸"}
+              {busy ? "OPENING LOG…" : mode === "register" ? (claimRewardPrompt && UPDATE_LIVE ? "CLAIM MY CHEST & CREATE ACCOUNT ▸" : "CREATE MY ACCOUNT ▸") : "SIGN IN ▸"}
             </button>
           </form>
           <button type="button" disabled={busy} onClick={close} className="mt-3 w-full py-1 text-base text-slate-400 underline-offset-4 hover:text-white hover:underline">Keep playing as a guest</button>
         </> : <>
+          {UPDATE_LIVE && justRegistered && (
+            <div className="mb-4 flex flex-col items-center gap-2.5 border border-emerald-400/40 bg-emerald-400/10 p-3 text-center">
+              <div className="flex items-center gap-2.5">
+                <PixelChest chest="uncommon" size={40} />
+                <div className="text-left">
+                  <p className="text-xs font-bold tracking-[0.2em] text-emerald-300">WELCOME CHEST READY!</p>
+                  <p className="text-sm leading-snug text-slate-100">Your free Uncommon Treasure Chest is waiting in the Shop.</p>
+                </div>
+              </div>
+              <Link
+                href="/ranked?shop=1"
+                onClick={playClick}
+                className="px-btn inline-flex h-10 w-full items-center justify-center bg-amber-400 px-4 text-base tracking-[0.16em] text-amber-950 hover:bg-amber-300"
+              >
+                OPEN FREE CHEST IN SHOP ▸
+              </Link>
+            </div>
+          )}
           {saveMessage && <p role="status" className="mb-2 text-sm text-cyan-200">{saveMessage}</p>}
           {historyError && <p role="alert" className="mb-3 text-rose-200">{historyError} <button type="button" className="underline" onClick={() => { playClick(); setRetry(n => n + 1); }}>Retry</button></p>}
           {!history && !historyError && <p role="status" className="py-5 text-cyan-200">Fetching your voyages…</p>}
