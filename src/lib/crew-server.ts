@@ -63,7 +63,7 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
         ),
         marker AS (
           INSERT INTO coin_backfill_migrations (migration_key)
-          SELECT 'set_luffy_rp_1116_v1'
+          SELECT 'set_luffy_rp_1116_v2'
           FROM target
           ON CONFLICT (migration_key) DO NOTHING
           RETURNING migration_key
