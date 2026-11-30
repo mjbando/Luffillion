@@ -23,12 +23,69 @@ function classifyDbError(err: unknown): { code: string; kind: string } {
   return { code, kind };
 }
 
+let cachedStats: { payload: Record<string, unknown>; until: number } | null = null;
+
 export async function GET(req: NextRequest) {
   const probe = req.nextUrl.searchParams.get("probe") === "1";
   const checkGrants = req.nextUrl.searchParams.get("grants") === "1";
+  const includeStats = req.nextUrl.searchParams.get("stats") === "1";
   try {
     await db.execute(sql`select 1`);
     await ensureScheduledCharacterGrants();
+    if (includeStats) {
+      const now = Date.now();
+      if (cachedStats && now < cachedStats.until) {
+        return Response.json(cachedStats.payload);
+      }
+      const res = await db.execute<{
+        daily_runs_total: number;
+        daily_runs_signed_in: number;
+        daily_runs_guest: number;
+        archive_runs_total: number;
+        ranked_matches_total: number;
+        ranked_matches_finished: number;
+        ranked_matches_active: number;
+        ranked_pvp_finished: number;
+        ranked_bot_finished: number;
+        ranked_friendly_finished: number;
+        captains_total: number;
+        daily_by_day: { day: string; count: number }[] | null;
+      }>(sql`
+        SELECT
+          (SELECT count(*)::int FROM runs) AS daily_runs_total,
+          (SELECT count(*)::int FROM runs WHERE account_id IS NOT NULL) AS daily_runs_signed_in,
+          (SELECT count(*)::int FROM runs WHERE account_id IS NULL) AS daily_runs_guest,
+          (SELECT count(*)::int FROM archive_runs) AS archive_runs_total,
+          (SELECT count(*)::int FROM ranked_matches) AS ranked_matches_total,
+          (SELECT count(*)::int FROM ranked_matches WHERE status = 'finished') AS ranked_matches_finished,
+          (SELECT count(*)::int FROM ranked_matches WHERE status = 'active') AS ranked_matches_active,
+          (SELECT count(*)::int FROM ranked_matches WHERE status = 'finished' AND coalesce(state->>'mode', 'ranked') = 'ranked') AS ranked_pvp_finished,
+          (SELECT count(*)::int FROM ranked_matches WHERE status = 'finished' AND state->>'mode' = 'bot') AS ranked_bot_finished,
+          (SELECT count(*)::int FROM ranked_matches WHERE status = 'finished' AND state->>'mode' = 'friendly') AS ranked_friendly_finished,
+          (SELECT count(*)::int FROM captain_accounts WHERE username_key NOT LIKE '~%') AS captains_total,
+          (SELECT json_agg(json_build_object('day', day_key, 'count', n) ORDER BY day_key)
+           FROM (SELECT day_key, count(*)::int AS n FROM runs GROUP BY day_key) d) AS daily_by_day
+      `);
+      const row = res.rows[0];
+      const payload = {
+        ok: true,
+        dailyRunsTotal: row?.daily_runs_total ?? 0,
+        dailyRunsSignedIn: row?.daily_runs_signed_in ?? 0,
+        dailyRunsGuest: row?.daily_runs_guest ?? 0,
+        archiveRunsTotal: row?.archive_runs_total ?? 0,
+        allVoyagesTotal: (row?.daily_runs_total ?? 0) + (row?.archive_runs_total ?? 0),
+        rankedMatchesTotal: row?.ranked_matches_total ?? 0,
+        rankedMatchesFinished: row?.ranked_matches_finished ?? 0,
+        rankedMatchesActive: row?.ranked_matches_active ?? 0,
+        rankedPvpFinished: row?.ranked_pvp_finished ?? 0,
+        rankedBotFinished: row?.ranked_bot_finished ?? 0,
+        rankedFriendlyFinished: row?.ranked_friendly_finished ?? 0,
+        captainsTotal: row?.captains_total ?? 0,
+        dailyByDay: row?.daily_by_day ?? [],
+      };
+      cachedStats = { payload, until: now + 30_000 };
+      return Response.json(payload);
+    }
     if (checkGrants) {
       const check = await db.execute<{ granted: boolean; rp_applied: boolean }>(sql`
         SELECT
