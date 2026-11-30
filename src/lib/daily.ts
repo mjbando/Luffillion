@@ -326,6 +326,19 @@ function deriveVariants(questionId: string, entry: ParsedEntry): string[] {
     } else if ((questionId === "swords" || questionId === "ships") && !isLuffillion) {
       const stripped = key.replace(/ (sword|swords|blade|blades|ship|boat)$/, "").trim();
       if (stripped.length >= 4) variants.add(stripped);
+    } else if (questionId === "q-seastone-item") {
+      const prefixes = ["seastone", "sea stone", "sea prism stone", "sea prism", "kairoseki"];
+      const matchPrefix = prefixes.find((p) => key.startsWith(`${p} `));
+      if (matchPrefix) {
+        const rest = key.slice(matchPrefix.length + 1).trim();
+        if (rest.length >= 3) {
+          for (const p of prefixes) variants.add(`${p} ${rest}`);
+          if (!isLuffillion) variants.add(rest);
+        }
+      }
+      if (key.includes(" seastone ")) {
+        for (const p of prefixes) variants.add(key.replace(" seastone ", ` ${p} `));
+      }
     }
   }
 
