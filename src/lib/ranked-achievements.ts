@@ -71,6 +71,7 @@ export function rewardChestLabel(source: string, ref: string): string {
   }
   if (source === RANKED_REWARD_SOURCE && LEGACY_STREAK_CHEST_TITLES[ref]) return `Ranked · ${LEGACY_STREAK_CHEST_TITLES[ref]}`;
   if (source === "code") return `Code · ${ref.split(":")[0]}`;
+  if (source === "compensation") return "Gift · Sorry for the Downtime!";
   return "Reward";
 }
 
