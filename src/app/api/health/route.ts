@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
           EXISTS (
             SELECT 1
             FROM coin_backfill_migrations
-            WHERE migration_key = 'set_luffy_rp_1116_v1'
+            WHERE migration_key = 'set_luffy_rp_1116_v2'
           ) AS rp_applied
       `);
       return Response.json({
