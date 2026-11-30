@@ -920,31 +920,42 @@ async function topThreeAt(tx: Tx, cutoff: Date): Promise<string[]> {
  * and the top 3 earn "Podium Finish" (one-time berry achievements). Runs lazily whenever ranked
  * achievements or the lobby load, so no scheduled job is needed.
  */
+let honorsInFlight: Promise<void> | null = null;
+
 export async function settleRankedDailyHonors(): Promise<void> {
   if (!UPDATE_LIVE) return;
   const today = todayKey();
   if (honorsCheckedOn === today) return;
-  const days: string[] = [];
-  for (let day = HONORS_START_DAY; day < today; day = nextDayKey(day)) days.push(day);
-  if (days.length) {
-    const settled = new Set((await db.select({ day: rankedDailyHonors.dayKey }).from(rankedDailyHonors)
-      .where(inArray(rankedDailyHonors.dayKey, days))).map((row) => row.day));
-    for (const day of days) {
-      if (settled.has(day)) continue;
-      await db.transaction(async (tx) => {
-        const winners = await topThreeAt(tx, dayEndsAt(day));
-        const fresh = await tx.insert(rankedDailyHonors).values({ dayKey: day, winners }).onConflictDoNothing()
-          .returning({ day: rankedDailyHonors.dayKey });
-        if (!fresh.length) return; // another request settled it first
-        if (winners[0]) await unlockRankedBerryAchievement(tx, winners[0], "ranked-day-most-wanted");
-        for (const id of winners) await unlockRankedBerryAchievement(tx, id, "ranked-day-top3");
-      });
+  if (honorsInFlight) return honorsInFlight;
+  honorsInFlight = (async () => {
+    try {
+      const days: string[] = [];
+      for (let day = HONORS_START_DAY; day < today; day = nextDayKey(day)) days.push(day);
+      if (days.length) {
+        const settled = new Set((await db.select({ day: rankedDailyHonors.dayKey }).from(rankedDailyHonors)
+          .where(inArray(rankedDailyHonors.dayKey, days))).map((row) => row.day));
+        for (const day of days) {
+          if (settled.has(day)) continue;
+          await db.transaction(async (tx) => {
+            const winners = await topThreeAt(tx, dayEndsAt(day));
+            const fresh = await tx.insert(rankedDailyHonors).values({ dayKey: day, winners }).onConflictDoNothing()
+              .returning({ day: rankedDailyHonors.dayKey });
+            if (!fresh.length) return; // another request settled it first
+            if (winners[0]) await unlockRankedBerryAchievement(tx, winners[0], "ranked-day-most-wanted");
+            for (const id of winners) await unlockRankedBerryAchievement(tx, id, "ranked-day-top3");
+          });
+        }
+      }
+      honorsCheckedOn = today;
+    } finally {
+      honorsInFlight = null;
     }
-  }
-  honorsCheckedOn = today;
+  })();
+  return honorsInFlight;
 }
 
 let lastChallengeSweepAt = 0;
+let cachedBusyIds: { ids: Set<string>; expiresAt: number } | null = null;
 
 async function buildLobbyData(
   tx: Tx,
@@ -964,15 +975,22 @@ async function buildLobbyData(
       .where(and(eq(rankedChallenges.status, "pending"), sql`${rankedChallenges.expiresAt} < ${nowDate}`));
   }
 
-  // Active match IDs for status flags
-  const activeMatches = await tx
-    .select({ p1: rankedMatches.player1Id, p2: rankedMatches.player2Id })
-    .from(rankedMatches)
-    .where(eq(rankedMatches.status, "active"));
-  const busyIds = new Set<string>();
-  for (const m of activeMatches) {
-    busyIds.add(m.p1);
-    busyIds.add(m.p2);
+  // Active match IDs for status flags (cached briefly on root pool to avoid repeated scans)
+  const isRootDb = tx === (db as unknown as Tx);
+  let busyIds: Set<string>;
+  if (isRootDb && cachedBusyIds && nowDate.getTime() < cachedBusyIds.expiresAt) {
+    busyIds = cachedBusyIds.ids;
+  } else {
+    const activeMatches = await tx
+      .select({ p1: rankedMatches.player1Id, p2: rankedMatches.player2Id })
+      .from(rankedMatches)
+      .where(eq(rankedMatches.status, "active"));
+    busyIds = new Set<string>();
+    for (const m of activeMatches) {
+      busyIds.add(m.p1);
+      busyIds.add(m.p2);
+    }
+    if (isRootDb) cachedBusyIds = { ids: busyIds, expiresAt: nowDate.getTime() + 5_000 };
   }
 
   const summaryColumns = {
@@ -1159,7 +1177,6 @@ async function buildLobbyData(
 
   const onlineCount = await onlineCaptains(tx);
 
-  const isRootDb = tx === (db as unknown as Tx);
   const leaderboard = isRootDb && cachedBattleLeaderboard && Date.now() < cachedBattleLeaderboard.expiresAt
     ? await getCachedBattleLeaderboard(accountId)
     : await (async () => {
@@ -1334,12 +1351,11 @@ function matchNeedsAdvance(match: MatchRow, now: number): boolean {
   return p1Done && p2Done;
 }
 
-async function fastBattlePayload(
+function fastBattlePayload(
   match: MatchRow,
   accountId: string,
   feedback?: RankedLobbyResponse["feedback"],
-): Promise<Omit<RankedLobbyResponse, "captain">> {
-  const leaderboard = await getCachedBattleLeaderboard(accountId);
+): Omit<RankedLobbyResponse, "captain"> {
   const freshNow = Date.now();
   return {
     profile: null,
@@ -1350,7 +1366,7 @@ async function fastBattlePayload(
     friendlyInvites: [],
     activeMatch: serializeMatch(match, accountId, freshNow),
     recentMatches: [],
-    leaderboard,
+    leaderboard: [],
     serverNow: freshNow,
     partial: true,
     ...(feedback ? { feedback } : {}),
@@ -1444,7 +1460,6 @@ export async function readRankedLobby(
         return fastBattlePayload(paired, accountId);
       }
     }
-    const leaderboard = await getCachedBattleLeaderboard(accountId);
     return {
       profile: null,
       inQueue: stillQueued,
@@ -1454,7 +1469,7 @@ export async function readRankedLobby(
       friendlyInvites: [],
       activeMatch: null,
       recentMatches: [],
-      leaderboard,
+      leaderboard: [],
       serverNow: Date.now(),
       partial: true,
     };

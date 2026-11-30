@@ -17,8 +17,15 @@ export async function GET(req: NextRequest) {
     let result;
     let equippedCharacter: Awaited<ReturnType<typeof equippedCharacterFor>> = "luffy";
     try {
-      result = await readAdventure(captain?.id ?? null, req.nextUrl.searchParams.get("attempt"));
-      if (captain) equippedCharacter = await equippedCharacterFor(captain.id);
+      const attemptParam = req.nextUrl.searchParams.get("attempt");
+      if (captain) {
+        [result, equippedCharacter] = await Promise.all([
+          readAdventure(captain.id, attemptParam),
+          equippedCharacterFor(captain.id),
+        ]);
+      } else {
+        result = await readAdventure(null, attemptParam);
+      }
     } catch (err) {
       if (hasSessionCookie) throw err;
       captain = null;

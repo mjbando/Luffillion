@@ -49,7 +49,7 @@ export async function readMutation(req: NextRequest, maxBytes = 4096): Promise<R
   } catch { throw new RequestProblem(400, "Invalid request."); }
 }
 
-const SESSION_CACHE_TTL_MS = 15_000;
+const SESSION_CACHE_TTL_MS = 60_000;
 const sessionCache = new Map<string, { captain: Captain; until: number }>();
 
 export async function currentCaptain(req: NextRequest): Promise<Captain | null> {
@@ -133,8 +133,10 @@ export async function endSession(req: NextRequest, res: NextResponse) {
   const token = req.cookies.get(SESSION)?.value;
   res.cookies.set(SESSION, "", cookieOptions(req, 0));
   if (token) {
+    const tokenHash = digest(token);
+    sessionCache.delete(tokenHash);
     try {
-      await db.delete(sessions).where(eq(sessions.tokenHash, digest(token)));
+      await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
     } catch (error) {
       console.error("Could not revoke the signed-out session.", error);
     }

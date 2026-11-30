@@ -21,10 +21,13 @@ export async function GET(req: NextRequest) {
       const captain = await currentCaptain(req);
       if (!captain) throw new RequestProblem(401, "Sign in to replay past voyages.");
       if (!isArchiveDay(requested, now)) throw new RequestProblem(400, "That voyage isn't in the archive.");
-      const save = await archiveSave(requested, captain.id);
+      const [save, equippedCharacter] = await Promise.all([
+        archiveSave(requested, captain.id),
+        equippedCharacterFor(captain.id),
+      ]);
       const questions = getDailyRun(requested).map((q, index) => ({ index, id: q.id, prompt: q.prompt, hint: q.hint, counts: tierCounts(q) }));
       return privateJson({ day: requested, runId: `archive:${requested}`, archive: true, questions, seconds: QUESTION_SECONDS, maxPoints: MAX_POINTS,
-        serverNow: now.getTime(), nextRunInMs: msUntilNextDay(now), captain, equippedCharacter: await equippedCharacterFor(captain.id),
+        serverNow: now.getTime(), nextRunInMs: msUntilNextDay(now), captain, equippedCharacter,
         newlyUnlocked: [], finished: save.finished, replayed: save.replayed, checkpoint: null });
     }
     const day = todayKey(now);
@@ -36,10 +39,18 @@ export async function GET(req: NextRequest) {
     const hasSessionCookie = Boolean(req.cookies.get(SESSION)?.value);
     try {
       captain = await currentCaptain(req);
-      const awards = captain ? await loadAchievementsForDailyLoad(captain.id) : null;
-      equippedCharacter = captain ? await equippedCharacterFor(captain.id) : "luffy";
-      newlyUnlocked = awards?.newlyUnlocked ?? [];
-      save = await dailySave(day, ownerOf(captain?.id ?? null, guestId(req)));
+      if (captain) {
+        const [charId, savedRun, awards] = await Promise.all([
+          equippedCharacterFor(captain.id),
+          dailySave(day, ownerOf(captain.id, guestId(req))),
+          loadAchievementsForDailyLoad(captain.id),
+        ]);
+        equippedCharacter = charId;
+        save = savedRun;
+        newlyUnlocked = awards.newlyUnlocked;
+      } else {
+        save = await dailySave(day, ownerOf(null, guestId(req)));
+      }
     } catch (dbErr) {
       // Never silently downgrade a signed-in captain to logged-out guest on a transient DB hiccup;
       // let the client's retry loop re-request so their account & checkpoint stay intact.
