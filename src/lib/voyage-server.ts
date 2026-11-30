@@ -1,4 +1,4 @@
-import { and, eq, isNull, notExists } from "drizzle-orm";
+import { and, eq, isNull, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { accounts, archiveRuns, checkpoints, runs } from "@/db/schema";
@@ -70,20 +70,18 @@ export function readCheckpoint(raw: unknown): Progress {
 
 export async function saveCheckpoint(accountId: string, incoming: Progress, importing = false) {
   return db.transaction(async tx => {
-    // Serialize changes for this captain, including completion, across tabs/devices.
-    await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
     const key = and(eq(checkpoints.accountId, accountId), eq(checkpoints.dayKey, incoming.day));
     const [complete] = await tx.select({ id: runs.id }).from(runs).where(and(eq(runs.accountId, accountId), eq(runs.dayKey, incoming.day))).limit(1);
-    if (complete) return { complete: true, progress: null, newlyUnlocked: [] };
-    const [old] = await tx.select({ p: checkpoints.progress }).from(checkpoints).where(key);
+    if (complete) return { complete: true, progress: null, newlyUnlocked: [] as string[] };
+    // Lock only this day's checkpoint row (if any) instead of the entire account row or running full achievement scans.
+    const [old] = await tx.select({ p: checkpoints.progress }).from(checkpoints).where(key).for("update");
     const progress = old && hasCurrentQuestionIds(old.p, incoming.day)
       ? (importing ? old.p : mergeProgress(old.p, incoming))
       : incoming;
     await tx.insert(checkpoints).values({ accountId, dayKey: progress.day, progress }).onConflictDoUpdate({
       target: [checkpoints.accountId, checkpoints.dayKey], set: { progress },
     });
-    const report = await evaluateAchievementsFor(tx, accountId);
-    return { complete: false, progress, newlyUnlocked: report.newlyUnlocked };
+    return { complete: false, progress, newlyUnlocked: [] as string[] };
   });
 }
 
@@ -124,10 +122,14 @@ export async function finishVoyage(owner: Owner, day: string, answers: string[],
     if (!saved) return { final: null, newlyUnlocked: [] };
     // Snapshot for the run recap only. Achievement evaluation recomputes the
     // final standing after this Eastern day closes (ties don't count as beaten).
-    const dayRows = await tx.select({ id: runs.id, score: runs.score }).from(runs).where(eq(runs.dayKey, day));
-    const others = dayRows.filter(r => r.id !== saved.id);
-    const beat = others.length ? 100 * others.filter(r => r.score < saved.score).length / others.length : 0;
-    const rank = 1 + others.filter(r => r.score > saved.score).length;
+    const [standing] = await tx.select({
+      others: sql<number>`count(*)::int`,
+      lower: sql<number>`count(*) filter (where ${runs.score} < ${saved.score})::int`,
+      higher: sql<number>`count(*) filter (where ${runs.score} > ${saved.score})::int`,
+    }).from(runs).where(and(eq(runs.dayKey, day), sql`${runs.id} <> ${saved.id}`));
+    const othersCount = standing?.others ?? 0;
+    const beat = othersCount ? (100 * (standing?.lower ?? 0)) / othersCount : 0;
+    const rank = 1 + (standing?.higher ?? 0);
     await tx.update(runs).set({ beat: Math.floor(beat), rank }).where(and(eq(runs.id, saved.id), isNull(runs.rank)));
     const [final] = await tx.select(runFields).from(runs).where(eq(runs.id, saved.id)).limit(1);
     if (owner.accountId) await tx.delete(checkpoints).where(and(eq(checkpoints.accountId, owner.accountId), eq(checkpoints.dayKey, day)));

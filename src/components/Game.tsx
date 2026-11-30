@@ -370,6 +370,8 @@ export default function Game() {
     return () => { live = false; clearInterval(id); };
   }, [runDone, showCountdown, daily]);
 
+  const lastImmediateCheckpointSig = useRef("");
+
   // Guest saves remain on this device. Captain saves are also checkpointed to Postgres.
   useEffect(() => {
     if (!progress || !daily) return;
@@ -381,7 +383,16 @@ export default function Game() {
     let retry: ReturnType<typeof setTimeout>;
     const version = scopeVersion.current;
     const current = () => live && version === scopeVersion.current;
+
+    // Sync immediately when a question starts or settles (solved/expired), and debounce rapid wrong-guess typing.
+    const milestoneSig = `${accountId}:${progress.day}:` + Object.entries(progress.q)
+      .map(([k, v]) => `${k}:${v.started ?? 0}:${v.status ?? ""}:${v.answer ?? ""}`)
+      .join("|");
+    const isMilestone = milestoneSig !== lastImmediateCheckpointSig.current;
+    const delayMs = isMilestone ? 0 : 1500;
+
     const sync = async () => {
+      lastImmediateCheckpointSig.current = milestoneSig;
       try {
         setSaveMessage("Saving checkpoint…");
         const saved = await voyageRequest<{ complete: boolean; progress: Progress | null; newlyUnlocked?: string[] }>("/api/account/progress", "PUT", {
@@ -397,16 +408,23 @@ export default function Game() {
           setViewIndex(firstOpen(saved.progress));
         }
         setSaveMessage("✓ Checkpoint saved. Your timer follows you across devices.");
-        queueUnlocks(saved.newlyUnlocked ?? []);
-        setAchievementRevision(n => n + 1);
+        if (saved.newlyUnlocked?.length) {
+          queueUnlocks(saved.newlyUnlocked);
+          setAchievementRevision(n => n + 1);
+        }
       } catch (e) {
         if (!current()) return;
         setSaveMessage(e instanceof Error ? e.message : "Checkpoint not synced. Retrying…");
         retry = setTimeout(sync, 6000);
       }
     };
-    void sync();
-    return () => { live = false; clearTimeout(retry); };
+    const debounceId = delayMs ? setTimeout(() => void sync(), delayMs) : null;
+    if (!delayMs) void sync();
+    return () => {
+      live = false;
+      if (debounceId) clearTimeout(debounceId);
+      clearTimeout(retry);
+    };
   }, [daily, progress, runDone, loadRun, queueUnlocks]);
 
   const activeIndex = runDone ? DAILY_QUESTION_COUNT : progress ? firstOpen(progress) : 0;
@@ -449,23 +467,33 @@ export default function Game() {
     }
   }, [now, progress, activeIndex]);
 
-  // Answer lists stay hidden until all 7 questions are over, then load for the recap.
+  // Answer lists stay hidden until all 7 questions are over, then load in one batch request for the recap.
   useEffect(() => {
-    if (!progress || !daily) return;
-    if (!runDone) return;
+    if (!progress || !daily || !runDone) return;
+    const missing = Array.from({ length: DAILY_QUESTION_COUNT }, (_, i) => i).some(
+      (i) => !reveals[i] && !revealLoading.current.has(i),
+    );
+    if (!missing) return;
     const version = scopeVersion.current;
-    for (let i = 0; i < DAILY_QUESTION_COUNT; i++) {
-      if (!reveals[i] && !revealLoading.current.has(i)) {
-        revealLoading.current.add(i);
-        fetch(`/api/reveal?q=${encodeURIComponent(daily.questions[i].id)}${daily.archive ? `&day=${daily.day}` : ""}`)
-          .then((r) => r.json())
-          .then((data: Reveal & { error?: string }) => {
-            if (version === scopeVersion.current && !data.error) setReveals((prev) => ({ ...prev, [i]: data }));
-          })
-          .catch(() => undefined)
-          .finally(() => { if (version === scopeVersion.current) revealLoading.current.delete(i); });
-      }
-    }
+    for (let i = 0; i < DAILY_QUESTION_COUNT; i++) revealLoading.current.add(i);
+    fetch(`/api/reveal?all=1${daily.archive ? `&day=${encodeURIComponent(daily.day)}` : ""}`)
+      .then((r) => r.json())
+      .then((data: { items?: (Reveal & { questionId: string })[]; error?: string }) => {
+        if (version !== scopeVersion.current || data.error || !Array.isArray(data.items)) return;
+        const byId = new Map(data.items.map((item) => [item.questionId, item]));
+        setReveals((prev) => {
+          const next = { ...prev };
+          daily.questions.forEach((q, idx) => {
+            const found = byId.get(q.id);
+            if (found) next[idx] = found;
+          });
+          return next;
+        });
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (version === scopeVersion.current) revealLoading.current.clear();
+      });
   }, [progress, daily, reveals, runDone]);
 
   const question = daily?.questions[viewIndex];

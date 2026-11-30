@@ -90,14 +90,39 @@ export async function readAdventure(accountId: string | null, attemptId?: string
     if (attemptId) throw new RequestProblem(401,"Sign in to resume your level.");
     return {profile:emptyAdventureProfile(),attempt:null};
   }
-  return db.transaction(async tx=>{
-    await lockedCaptain(tx,accountId);
-    let attempt: Attempt | undefined;
-    if (attemptId) attempt=await ownedAttempt(tx,accountId,attemptId);
-    else [attempt]=await tx.select().from(adventureAttempts).where(and(eq(adventureAttempts.accountId,accountId),eq(adventureAttempts.status,"active"))).orderBy(desc(adventureAttempts.createdAt)).limit(1);
-    if (attempt) attempt=await expire(tx,attempt);
-    return {profile:await profileFor(tx,accountId),attempt:serialize(attempt)};
-  });
+  const attemptQuery = attemptId
+    ? ownedAttempt(db as unknown as Tx, accountId, attemptId)
+    : db.select().from(adventureAttempts)
+        .where(and(eq(adventureAttempts.accountId, accountId), eq(adventureAttempts.status, "active")))
+        .orderBy(desc(adventureAttempts.createdAt))
+        .limit(1)
+        .then((rows) => rows[0]);
+  const [rawAttempt, [saved], clears] = await Promise.all([
+    attemptQuery,
+    db.select().from(adventureProgress).where(eq(adventureProgress.accountId, accountId)).limit(1),
+    db.select().from(adventureClears).where(eq(adventureClears.accountId, accountId)).orderBy(asc(adventureClears.level)),
+  ]);
+  const r = rawAttempt?.state.rounds[rawAttempt.state.cursor];
+  const needsExpire = Boolean(rawAttempt && rawAttempt.status === "active" && r && !r.status && Date.now() >= r.startedAt + duration);
+  if (needsExpire) {
+    return db.transaction(async tx=>{
+      await lockedCaptain(tx,accountId);
+      let attempt: Attempt | undefined;
+      if (attemptId) attempt=await ownedAttempt(tx,accountId,attemptId);
+      else [attempt]=await tx.select().from(adventureAttempts).where(and(eq(adventureAttempts.accountId,accountId),eq(adventureAttempts.status,"active"))).orderBy(desc(adventureAttempts.createdAt)).limit(1);
+      if (attempt) attempt=await expire(tx,attempt);
+      return {profile:await profileFor(tx,accountId),attempt:serialize(attempt)};
+    });
+  }
+  const completed = saved?.completed ?? 0;
+  const profile: AdventureProfile = {
+    completed,
+    unlockedThrough: Math.min(100, completed + 1),
+    clears: clears.map(c => ({ level: c.level, bestScore: c.bestScore, completedAt: c.clearedAt.toISOString() })),
+    badges: ADVENTURE_SAGAS.map(s => ({ saga: s.number, name: `${s.name} Conqueror`, earned: completed >= s.number * 10, emblem: s.emblem, atLevel: s.number * 10 })),
+    ultimate: { id: "adventure-pirate-king", title: "Pirate King", earned: completed === 100 },
+  };
+  return { profile, attempt: serialize(rawAttempt) };
 }
 
 export async function adventureAction(accountId: string, body: Record<string,unknown>) {

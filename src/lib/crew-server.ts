@@ -35,19 +35,31 @@ async function ownsReplacedRecruit(reader: Reader, accountId: string, characterI
   return false;
 }
 
+const EQUIPPED_CACHE_TTL_MS = 30_000;
+const equippedCache = new Map<string, { id: CharacterId; until: number }>();
+
+function cacheEquipped(accountId: string, id: CharacterId): CharacterId {
+  if (equippedCache.size > 2000) equippedCache.clear();
+  equippedCache.set(accountId, { id, until: Date.now() + EQUIPPED_CACHE_TTL_MS });
+  return id;
+}
+
 export async function equippedCharacterFor(accountId: string): Promise<CharacterId> {
+  const now = Date.now();
+  const hit = equippedCache.get(accountId);
+  if (hit && now < hit.until) return hit.id;
   const [account] = await db.select({ equipped: accounts.equippedCharacter, usernameKey: accounts.usernameKey }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
   let chosen = characterById(account?.equipped);
   if (UPDATE_LIVE) chosen = characterById(currentCharacterId(chosen.id));
-  if (chosen.id === "gear-6") return account?.usernameKey === "luffy" ? chosen.id : DEFAULT_CHARACTER;
+  if (chosen.id === "gear-6") return cacheEquipped(accountId, account?.usernameKey === "luffy" ? chosen.id : DEFAULT_CHARACTER);
   if (isChestCharacter(chosen)) {
-    if (!UPDATE_LIVE) return DEFAULT_CHARACTER;
+    if (!UPDATE_LIVE) return cacheEquipped(accountId, DEFAULT_CHARACTER);
     const [chestUnlock] = await db.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
       .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, chosen.id))).limit(1);
-    return chestUnlock || await ownsReplacedRecruit(db, accountId, chosen.id) ? chosen.id : DEFAULT_CHARACTER;
+    return cacheEquipped(accountId, chestUnlock || await ownsReplacedRecruit(db, accountId, chosen.id) ? chosen.id : DEFAULT_CHARACTER);
   }
-  if (!chosen.achievementId) return DEFAULT_CHARACTER;
-  return (await ownsFormerRecruit(db, accountId, chosen.id, chosen.achievementId)) ? chosen.id : DEFAULT_CHARACTER;
+  if (!chosen.achievementId) return cacheEquipped(accountId, DEFAULT_CHARACTER);
+  return cacheEquipped(accountId, (await ownsFormerRecruit(db, accountId, chosen.id, chosen.achievementId)) ? chosen.id : DEFAULT_CHARACTER);
 }
 
 export async function chestUnlockedCharactersFor(accountId: string): Promise<CharacterId[]> {
@@ -103,6 +115,7 @@ export async function equipCharacter(accountId: string, id: unknown) {
       throw new RequestProblem(403, `Earn ${title} to recruit ${character.name}.`);
     }
     await tx.update(accounts).set({ equippedCharacter: id }).where(eq(accounts.id, accountId));
+    cacheEquipped(accountId, id);
     return { equippedCharacter: id, accountId, newlyUnlocked: report.newlyUnlocked };
   });
 }

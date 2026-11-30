@@ -43,8 +43,11 @@ function makePool() {
   const p = new Pool({
     connectionString: normalizeConnectionString(rawDatabaseUrl!),
     ...(isSupabase ? { ssl: { rejectUnauthorized: false } } : {}),
-    max: isLocal ? 10 : 2,
-    idleTimeoutMillis: 4_000,
+    // Vercel Fluid Compute shares one Node worker across dozens of concurrent requests,
+    // while Supavisor Transaction Mode (:6543) supports 200 clients and releases backend
+    // Postgres slots immediately after each statement/transaction.
+    max: 10,
+    idleTimeoutMillis: 5_000,
     connectionTimeoutMillis: 10_000,
     allowExitOnIdle: !isLocal,
   });

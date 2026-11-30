@@ -7,7 +7,7 @@ import { todayKey } from "./daily";
 import { RequestProblem } from "./account-server";
 import { UPDATE_LIVE } from "./release";
 
-type AchievementDB = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type AchievementDB = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
 type ScoreBucket = { day: string; score: number; count: number };
 
 /** Past Eastern calendar days (< today) are immutable; cache their score histograms per worker. */
@@ -18,20 +18,40 @@ export function invalidateDailyAchievementCheck(accountId: string) {
   recentDailyAchievementCheck.delete(accountId);
 }
 
-/** Called with the captain row locked by the caller's transaction. */
+/** Called with a transaction client or root db pool (parallelizes reads when using root pool). */
 export async function evaluateAchievementsFor(tx: AchievementDB, accountId: string): Promise<AchievementReport> {
   const today = todayKey();
-  const rows: RunLike[] = await tx.select({ dayKey: runs.dayKey, score: runs.score, solved: runs.solved,
-    niche: runs.niche, mistakes: runs.mistakes, legs: runs.legs,
-  }).from(runs).where(and(eq(runs.accountId, accountId), lte(runs.dayKey, today)));
-  const active = await tx.select({ progress: checkpoints.progress }).from(checkpoints)
-    .where(and(eq(checkpoints.accountId, accountId), lte(checkpoints.dayKey, today)));
-  // Archive replays exist only once the treasure update (and its migration) is live.
-  const archived: RunLike[] = UPDATE_LIVE ? await tx.select({ dayKey: archiveRuns.dayKey, score: archiveRuns.score, solved: archiveRuns.solved,
-    niche: archiveRuns.niche, mistakes: archiveRuns.mistakes, legs: archiveRuns.legs,
-  }).from(archiveRuns).where(eq(archiveRuns.accountId, accountId)) : [];
-  const unlocked = await tx.select({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt })
-    .from(achievementUnlocks).where(eq(achievementUnlocks.accountId, accountId));
+  const isRootPool = tx === db;
+  let rows: RunLike[];
+  let active: { progress: RunLike extends never ? never : typeof checkpoints.$inferSelect["progress"] }[];
+  let archived: RunLike[];
+  let unlocked: { id: string; at: Date }[];
+
+  if (isRootPool) {
+    [rows, active, archived, unlocked] = await Promise.all([
+      db.select({ dayKey: runs.dayKey, score: runs.score, solved: runs.solved,
+        niche: runs.niche, mistakes: runs.mistakes, legs: runs.legs,
+      }).from(runs).where(and(eq(runs.accountId, accountId), lte(runs.dayKey, today))),
+      db.select({ progress: checkpoints.progress }).from(checkpoints)
+        .where(and(eq(checkpoints.accountId, accountId), lte(checkpoints.dayKey, today))),
+      UPDATE_LIVE ? db.select({ dayKey: archiveRuns.dayKey, score: archiveRuns.score, solved: archiveRuns.solved,
+        niche: archiveRuns.niche, mistakes: archiveRuns.mistakes, legs: archiveRuns.legs,
+      }).from(archiveRuns).where(eq(archiveRuns.accountId, accountId)) : Promise.resolve([] as RunLike[]),
+      db.select({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt })
+        .from(achievementUnlocks).where(eq(achievementUnlocks.accountId, accountId)),
+    ]);
+  } else {
+    rows = await tx.select({ dayKey: runs.dayKey, score: runs.score, solved: runs.solved,
+      niche: runs.niche, mistakes: runs.mistakes, legs: runs.legs,
+    }).from(runs).where(and(eq(runs.accountId, accountId), lte(runs.dayKey, today)));
+    active = await tx.select({ progress: checkpoints.progress }).from(checkpoints)
+      .where(and(eq(checkpoints.accountId, accountId), lte(checkpoints.dayKey, today)));
+    archived = UPDATE_LIVE ? await tx.select({ dayKey: archiveRuns.dayKey, score: archiveRuns.score, solved: archiveRuns.solved,
+      niche: archiveRuns.niche, mistakes: archiveRuns.mistakes, legs: archiveRuns.legs,
+    }).from(archiveRuns).where(eq(archiveRuns.accountId, accountId)) : [];
+    unlocked = await tx.select({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt })
+      .from(achievementUnlocks).where(eq(achievementUnlocks.accountId, accountId));
+  }
   const existing = new Map(unlocked.map(u => [u.id, u.at]));
 
   // A rank at submission is provisional. Use the actual scores of ALL players
@@ -93,19 +113,16 @@ export async function claimVoyageAchievement(accountId: string, id: unknown): Pr
 
 // Opening the collection also backfills eligible old voyages and finalized leaderboards.
 export async function loadAchievements(accountId: string): Promise<AchievementReport> {
-  return db.transaction(async tx => {
-    await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
-    return evaluateAchievementsFor(tx, accountId);
-  });
+  return evaluateAchievementsFor(db, accountId);
 }
 
-/** Throttled check for /api/daily page loads so opening the home page or account modal stays fast. */
+/** Throttled lock-free check for /api/daily page loads so opening the home page stays fast. */
 export async function loadAchievementsForDailyLoad(accountId: string): Promise<{ newlyUnlocked: string[] }> {
   const now = Date.now();
   const prev = recentDailyAchievementCheck.get(accountId) ?? 0;
-  if (now - prev < 60_000) return { newlyUnlocked: [] };
+  if (now - prev < 300_000) return { newlyUnlocked: [] };
   if (recentDailyAchievementCheck.size > 2000) recentDailyAchievementCheck.clear();
   recentDailyAchievementCheck.set(accountId, now);
-  const report = await loadAchievements(accountId);
+  const report = await evaluateAchievementsFor(db, accountId);
   return { newlyUnlocked: report.newlyUnlocked };
 }

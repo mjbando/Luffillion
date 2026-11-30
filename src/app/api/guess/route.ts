@@ -1,11 +1,32 @@
 import { after } from "next/server";
 import { db } from "@/db";
 import { solves } from "@/db/schema";
-import { checkGuess, getQuestionById, suggestGuess, todayKey, warmQuestion } from "@/lib/daily";
+import { checkGuess, getDailyRun, getQuestionById, suggestGuess, todayKey, warmQuestion } from "@/lib/daily";
 import { isArchiveDay } from "@/lib/archive";
 import { UPDATE_LIVE } from "@/lib/release";
 
 export const dynamic = "force-dynamic";
+
+type PendingSolve = typeof solves.$inferInsert;
+const pendingSolves: PendingSolve[] = [];
+let flushScheduled = false;
+let warmedDay = "";
+
+function ensureTodayWarmed(day: string) {
+  if (warmedDay === day) return;
+  warmedDay = day;
+  for (const q of getDailyRun(day)) warmQuestion(q);
+}
+
+async function flushSolves() {
+  if (!pendingSolves.length) return;
+  const batch = pendingSolves.splice(0, 200);
+  try {
+    await db.insert(solves).values(batch);
+  } catch (error) {
+    console.error("Could not record solve batch.", error);
+  }
+}
 
 interface GuessBody {
   questionId?: unknown;
@@ -29,7 +50,9 @@ export async function POST(request: Request) {
   // Archive replays never count toward the day's "found by" stats.
   const archiveDay = UPDATE_LIVE && body.day != null ? (isArchiveDay(body.day) ? body.day : null) : undefined;
   if (archiveDay === null) return Response.json({ error: "That voyage isn't in the archive." }, { status: 400 });
-  const question = getQuestionById(questionId, archiveDay ?? todayKey());
+  const today = todayKey();
+  if (!archiveDay) ensureTodayWarmed(today);
+  const question = getQuestionById(questionId, archiveDay ?? today);
   if (!question) return Response.json({ error: "Invalid question." }, { status: 400 });
   if (body.warm === true) {
     warmQuestion(question);
@@ -45,16 +68,19 @@ export async function POST(request: Request) {
 
   if (archiveDay) return Response.json({ correct: true, name: match.name, tier: match.tier, points: match.points });
 
-  // Record the "found by" stat after the response is sent, so the player sees the result without
-  // waiting on the database.
-  const dayKey = todayKey();
-  after(async () => {
-    try {
-      await db.insert(solves).values({ dayKey, questionId: question.id, answer: match.name, tier: match.tier, points: match.points });
-    } catch (error) {
-      console.error("Could not record a solve.", error);
-    }
-  });
+  // Coalesce "found by" stat writes into batched multi-row inserts after responding,
+  // preventing pool contention during midnight rollover spikes.
+  pendingSolves.push({ dayKey: today, questionId: question.id, answer: match.name, tier: match.tier, points: match.points });
+  if (pendingSolves.length >= 40) {
+    after(flushSolves);
+  } else if (!flushScheduled) {
+    flushScheduled = true;
+    after(async () => {
+      await new Promise((r) => setTimeout(r, 1200));
+      flushScheduled = false;
+      await flushSolves();
+    });
+  }
 
   return Response.json({ correct: true, name: match.name, tier: match.tier, points: match.points });
 }
