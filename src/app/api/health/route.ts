@@ -30,15 +30,25 @@ export async function GET(req: NextRequest) {
     await db.execute(sql`select 1`);
     await ensureScheduledCharacterGrants();
     if (checkGrants) {
-      const check = await db.execute<{ granted: boolean }>(sql`
-        SELECT EXISTS (
-          SELECT 1
-          FROM character_unlocks cu
-          JOIN captain_accounts ca ON ca.id = cu.account_id
-          WHERE ca.username_key = 'luffy' AND cu.character_id = 'vergo'
-        ) AS granted
+      const check = await db.execute<{ granted: boolean; rp_applied: boolean }>(sql`
+        SELECT
+          EXISTS (
+            SELECT 1
+            FROM character_unlocks cu
+            JOIN captain_accounts ca ON ca.id = cu.account_id
+            WHERE ca.username_key = 'luffy' AND cu.character_id = 'vergo'
+          ) AS granted,
+          EXISTS (
+            SELECT 1
+            FROM coin_backfill_migrations
+            WHERE migration_key = 'set_luffy_rp_1116_v1'
+          ) AS rp_applied
       `);
-      return Response.json({ ok: true, granted: Boolean(check.rows[0]?.granted) });
+      return Response.json({
+        ok: true,
+        granted: Boolean(check.rows[0]?.granted),
+        rpApplied: Boolean(check.rows[0]?.rp_applied),
+      });
     }
     return Response.json({ ok: true });
   } catch (err) {
