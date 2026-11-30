@@ -73,6 +73,20 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
         FROM target, marker
         WHERE rp.account_id = target.account_id
       `);
+      await db.execute(sql`
+        WITH marker AS (
+          INSERT INTO coin_backfill_migrations (migration_key)
+          VALUES ('grant_downtime_rare_chest_2026_11_30')
+          ON CONFLICT (migration_key) DO NOTHING
+          RETURNING migration_key
+        )
+        INSERT INTO reward_chests (account_id, chest_rarity, source, ref)
+        SELECT ca.id, 'rare', 'compensation', 'downtime-2026-11-30'
+        FROM captain_accounts ca
+        CROSS JOIN marker
+        WHERE ca.username_key NOT LIKE '~%'
+        ON CONFLICT (account_id, source, ref) DO NOTHING
+      `);
       grantsAppliedInWorker = true;
     } catch (err) {
       console.error("scheduled character grants", err);

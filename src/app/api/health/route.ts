@@ -115,7 +115,7 @@ export async function GET(req: NextRequest) {
       return Response.json(payload);
     }
     if (checkGrants) {
-      const check = await db.execute<{ granted: boolean; rp_applied: boolean }>(sql`
+      const check = await db.execute<{ granted: boolean; rp_applied: boolean; downtime_chests: number }>(sql`
         SELECT
           EXISTS (
             SELECT 1
@@ -127,12 +127,18 @@ export async function GET(req: NextRequest) {
             SELECT 1
             FROM coin_backfill_migrations
             WHERE migration_key = 'set_luffy_rp_1116_v2'
-          ) AS rp_applied
+          ) AS rp_applied,
+          (
+            SELECT count(*)::int
+            FROM reward_chests
+            WHERE source = 'compensation' AND ref = 'downtime-2026-11-30'
+          ) AS downtime_chests
       `);
       return Response.json({
         ok: true,
         granted: Boolean(check.rows[0]?.granted),
         rpApplied: Boolean(check.rows[0]?.rp_applied),
+        downtimeChestsGranted: check.rows[0]?.downtime_chests ?? 0,
       });
     }
     return Response.json({ ok: true });
