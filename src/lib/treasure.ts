@@ -73,3 +73,64 @@ export function rollRarity(chest: ChestRarity, ticket: number): TreasureRarity {
 export function rarityRank(rarity: TreasureRarity): number {
   return TREASURE_CHESTS.indexOf(rarity);
 }
+
+export interface DailyShopOffer {
+  characterId: CharacterId;
+  rarity: "legendary" | "epic";
+  price: number;
+  originalPrice: number;
+}
+
+const PINNED_DAILY_SHOP: Record<string, readonly [CharacterId, CharacterId]> = {
+  "2026-11-30": ["marco", "boa-hancock"],
+};
+
+function shopSeed(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function priorDayKey(day: string): string {
+  const dt = new Date(`${day}T12:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return "";
+  dt.setUTCDate(dt.getUTCDate() - 1);
+  return dt.toISOString().slice(0, 10);
+}
+
+function rawDailyPick(day: string): readonly [CharacterId, CharacterId] {
+  const pinned = PINNED_DAILY_SHOP[day];
+  if (pinned) return pinned;
+  const legendPool = CHARACTER_POOLS.legendary;
+  const epicPool = CHARACTER_POOLS.epic;
+  const leg = legendPool[shopSeed(`shop:legendary:${day}`) % legendPool.length];
+  const ep = epicPool[shopSeed(`shop:epic:${day}`) % epicPool.length];
+  return [leg, ep];
+}
+
+/** Deterministic daily rotating shop characters (resets at 12:00 AM Eastern with `todayKey()`). */
+export function getDailyShopOffers(day: string): DailyShopOffer[] {
+  const pinned = PINNED_DAILY_SHOP[day];
+  if (pinned) {
+    return [
+      { characterId: pinned[0], rarity: "legendary", price: 1500, originalPrice: 2000 },
+      { characterId: pinned[1], rarity: "epic", price: 750, originalPrice: 1000 },
+    ];
+  }
+  const prev = priorDayKey(day);
+  const [prevLeg, prevEp] = prev ? rawDailyPick(prev) : ["", ""];
+  const legendChoices = CHARACTER_POOLS.legendary.filter((id) => id !== prevLeg);
+  const epicChoices = CHARACTER_POOLS.epic.filter((id) => id !== prevEp);
+  const legPool = legendChoices.length ? legendChoices : CHARACTER_POOLS.legendary;
+  const epPool = epicChoices.length ? epicChoices : CHARACTER_POOLS.epic;
+  const leg = legPool[shopSeed(`shop:legendary:${day}`) % legPool.length];
+  const ep = epPool[shopSeed(`shop:epic:${day}`) % epPool.length];
+  return [
+    { characterId: leg, rarity: "legendary", price: 1500, originalPrice: 2000 },
+    { characterId: ep, rarity: "epic", price: 750, originalPrice: 1000 },
+  ];
+}
+

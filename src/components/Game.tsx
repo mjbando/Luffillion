@@ -17,9 +17,13 @@ import {
 import PixelWorld, { type RunSignal, type WorldStatus } from "./PixelWorld";
 import Effects from "./Effects";
 import CaptainLog, { LogIcon } from "./CaptainLog";
+import BerryMark from "./BerryMark";
+import PixelChest from "./PixelChest";
+import WantedPosterModal, { buildViralShareText, WantedPosterPreview, type WantedPosterProps } from "./WantedPoster";
 import BountiesPanel from "./BountiesPanel";
 import MenuPanel, { type MenuTab } from "./MenuPanel";
 import PixelSpeaker from "./PixelSpeaker";
+import { COINS_PER_DAILY_VOYAGE } from "@/lib/coins";
 import { OVERFLOW_MAINTENANCE_MESSAGE, RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
 import AchievementsPanel from "./AchievementsPanel";
 import ArchivePanel from "./ArchivePanel";
@@ -32,6 +36,7 @@ import { cacheRun, checkpointBody, clearCaptainCache, clearLinkedGuest, readLoca
 import {
   isMuted,
   playClick,
+  playMapUnroll,
   playNext,
   playPull,
   playSaga,
@@ -149,6 +154,9 @@ export default function Game() {
   const [stats, setStats] = useState<RunStats | null>(null);
   const [muted, setMutedState] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountMode, setAccountMode] = useState<"login" | "register">("login");
+  const [claimRewardPrompt, setClaimRewardPrompt] = useState(false);
+  const [posterOpen, setPosterOpen] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const scopeVersion = useRef(0);
   const revealLoading = useRef(new Set<number>());
@@ -234,8 +242,9 @@ export default function Game() {
     }
   }
 
-  function openAccount() { playClick(); setMenuTab(null); setAccountOpen(true); }
-  function openAccountForMenu(tab: MenuTab) { playClick(); returnToMenu.current = tab; setMenuTab(null); setAccountOpen(true); }
+  function openAccount() { playClick(); setMenuTab(null); setAccountMode("login"); setClaimRewardPrompt(false); setAccountOpen(true); }
+  function openClaimChest() { playClick(); setMenuTab(null); setAccountMode("register"); setClaimRewardPrompt(true); setAccountOpen(true); }
+  function openAccountForMenu(tab: MenuTab) { playClick(); returnToMenu.current = tab; setMenuTab(null); setAccountMode("login"); setClaimRewardPrompt(false); setAccountOpen(true); }
   async function sessionChanged(captain: Captain | null, linkedGuest: boolean) {
     const previous = daily?.captain?.id;
     if (archiveRequest.current) { archiveRequest.current = null; syncArchiveUrl(null); }
@@ -729,16 +738,17 @@ export default function Game() {
   function shareResults() {
     playClick();
     if (!progress || !daily) return;
-    const grid = daily.questions
-      .map((_, i) => {
-        const st = progress.q[i];
-        return st?.status === "solved" && st.tier ? TIER_CONFIG[st.tier].emoji : "⬛";
-      })
-      .join("");
-    const beat = stats?.you && stats.total > 1 ? `\nBeat ${stats.you.beat}% of players` : "";
-    const result = daily.finished && !daily.finished.legs && firstOpen(progress) < DAILY_QUESTION_COUNT
-      ? `${daily.finished.solved}/${DAILY_QUESTION_COUNT} answered` : grid;
-    const text = `Luffillion ${daily.day}: ${totalScore}/${MAX_POINTS}${beat}\n${result}`;
+    const tiers = daily.questions.map((_, i) => {
+      const st = progress.q[i];
+      if (st?.status === "solved" && st.tier) return st.tier;
+      return daily.finished?.legs?.[i]?.tier ?? null;
+    });
+    const hasLegRecap = tiers.some(Boolean) || firstOpen(progress) >= DAILY_QUESTION_COUNT;
+    const beatPercent = stats?.you && stats.total > 1 ? stats.you.beat : null;
+    const rankNum = stats?.you ? shownRank(stats.you.rank) : null;
+    const text = hasLegRecap
+      ? buildViralShareText({ day: daily.day, score: totalScore, tiers, beatPercent, rank: rankNum })
+      : `🏴‍☠️ Luffillion ${daily.day}: ${totalScore}/${MAX_POINTS} pts (${daily.finished?.solved ?? 0}/${DAILY_QUESTION_COUNT} answered)${beatPercent !== null ? `\nBeat ${beatPercent}% of pirates` : ""}\nPlay today's voyage: https://luffillion.com`;
     navigator.clipboard?.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
@@ -770,12 +780,31 @@ export default function Game() {
 
   const lowTime = remainingSec <= 8;
   const shownQuestion = !allDone ? viewIndex + 1 : DAILY_QUESTION_COUNT;
+  const solvedCount = daily.finished?.solved ?? daily.questions.filter((_, i) => progress.q[i]?.status === "solved").length;
+  const posterData: WantedPosterProps = {
+    day: daily.day,
+    score: totalScore,
+    solved: solvedCount,
+    saga: world.arc,
+    captainName: daily.captain?.username ?? null,
+    characterId: equippedCharacter,
+    tiers: daily.questions.map((_, i) => {
+      const st = progress.q[i];
+      if (st?.status === "solved" && st.tier) return st.tier;
+      return daily.finished?.legs?.[i]?.tier ?? null;
+    }),
+    beatPercent: stats?.you && stats.total > 1 ? stats.you.beat : (daily.finished?.beat ?? null),
+    rank: stats?.you ? shownRank(stats.you.rank) : (daily.finished?.rank ?? null),
+    totalPlayers: stats ? shownPlayers(stats.total) : null,
+  };
 
   return (
     <div id="game-root" className="fixed inset-0 overflow-hidden bg-[#05070f]">
-      {accountOpen && <CaptainLog captain={daily.captain} progress={progress} clockRunning={Boolean(progress.q[activeIndex]?.started && !progress.q[activeIndex]?.status)}
+      {accountOpen && <CaptainLog key={`${accountMode}:${claimRewardPrompt ? "claim" : "std"}`} captain={daily.captain} progress={progress} clockRunning={Boolean(progress.q[activeIndex]?.started && !progress.q[activeIndex]?.status)}
         historyRevision={`${daily.day}:${stats?.you?.score ?? "pending"}`} saveMessage={saveMessage}
+        initialMode={accountMode} claimRewardPrompt={claimRewardPrompt}
         onSessionChange={sessionChanged} onClose={() => setAccountOpen(false)} />}
+      {posterOpen && allDone && <WantedPosterModal poster={posterData} onClose={() => setPosterOpen(false)} />}
       <PixelWorld key={`${daily.day}:${daily.captain?.id ?? "guest"}`} storageKey={daily.captain ? undefined : `luffillion-pos:${daily.day}`} signal={runSignal} initialPos={Math.max(initialPos, journeyPos)} goldHat={hasGoldHat} characterId={equippedCharacter} onStatus={handleWorld} />
       {sagaBanner && (
         <div
@@ -809,8 +838,11 @@ export default function Game() {
           score={totalScore}
           saga={world.arc}
           travelerName={activeCharacter.shortName}
-          solved={daily.finished?.solved ?? daily.questions.filter((_, i) => progress.q[i]?.status === "solved").length}
+          solved={solvedCount}
           onAccount={openAccount}
+          onClaimChest={openClaimChest}
+          onOpenPoster={() => setPosterOpen(true)}
+          poster={posterData}
           signedIn={!!daily.captain}
           saveMessage={saveMessage}
           copied={copied}
@@ -1292,21 +1324,31 @@ export default function Game() {
               </form>
             </>
           ) : allDone ? (
-            <div className="mx-auto flex w-full justify-center gap-2 sm:w-auto sm:gap-3">
+            <div className="mx-auto flex w-full justify-center gap-1.5 sm:w-auto sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   playClick();
                   setShowCountdown(true);
                 }}
-                className="px-btn h-11 flex-1 bg-amber-400 px-3 text-base tracking-[0.14em] text-amber-950 hover:bg-amber-300 sm:flex-none sm:px-5 sm:text-xl sm:tracking-[0.2em]"
+                className="px-btn h-11 flex-1 bg-amber-400 px-2.5 text-sm tracking-[0.12em] text-amber-950 hover:bg-amber-300 sm:flex-none sm:px-5 sm:text-xl sm:tracking-[0.2em]"
               >
-                {daily.archive ? "ARCHIVE RESULT ▸" : `⏳ NEXT RUN ${formatCountdown(nextRunAt - now)}`}
+                {daily.archive ? "ARCHIVE RESULT ▸" : `⏳ NEXT ${formatCountdown(nextRunAt - now)}`}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playMapUnroll();
+                  setPosterOpen(true);
+                }}
+                className="px-btn h-11 shrink-0 bg-[#25415a] px-3 text-sm tracking-[0.14em] text-cyan-100 hover:bg-[#31566e] sm:px-4 sm:text-lg sm:tracking-[0.2em]"
+              >
+                POSTER
               </button>
               <button
                 type="button"
                 onClick={shareResults}
-                className="px-btn h-11 shrink-0 bg-[#c2345f] px-4 text-base tracking-[0.2em] text-white hover:bg-[#d8406d] sm:px-5 sm:text-xl sm:tracking-[0.25em]"
+                className="px-btn h-11 shrink-0 bg-[#c2345f] px-3 text-sm tracking-[0.16em] text-white hover:bg-[#d8406d] sm:px-5 sm:text-xl sm:tracking-[0.25em]"
               >
                 {copied ? "COPIED!" : "SHARE"}
               </button>
@@ -1565,7 +1607,7 @@ function ScoreGraph({ stats }: { stats: RunStats }) {
 }
 
 function CountdownScreen({
-  onAccount, signedIn, saveMessage,
+  onAccount, onClaimChest, onOpenPoster, poster, signedIn, saveMessage,
   msLeft,
   score,
   saga,
@@ -1577,6 +1619,9 @@ function CountdownScreen({
   onClose,
 }: {
   onAccount: () => void;
+  onClaimChest: () => void;
+  onOpenPoster: () => void;
+  poster: WantedPosterProps;
   signedIn: boolean;
   saveMessage: string;
   msLeft: number;
@@ -1599,6 +1644,32 @@ function CountdownScreen({
         <p className="text-base text-slate-400">
           {solved} of {DAILY_QUESTION_COUNT} answered · {travelerName} reached <span className="text-amber-200">{saga}</span>
         </p>
+
+        {!signedIn && UPDATE_LIVE && (
+          <div className="mt-3.5 border-2 border-amber-300/60 bg-gradient-to-b from-amber-300/15 via-[#13223b] to-[#0b1629] p-3 text-left shadow-[0_6px_20px_rgba(0,0,0,0.45)]">
+            <div className="flex items-center gap-3">
+              <PixelChest chest="uncommon" size={46} className="shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold tracking-[0.22em] text-emerald-300">UNCLAIMED VOYAGE CHEST!</p>
+                <p className="mt-0.5 font-pixel-display text-base leading-snug text-white">
+                  Claim Free Chest + <span className="inline-flex items-center gap-0.5 text-amber-200"><BerryMark size={13} />{COINS_PER_DAILY_VOYAGE}</span> Berries
+                </p>
+                <p className="mt-0.5 text-sm leading-tight text-slate-300">
+                  Save today&apos;s {score}-pt score &amp; open your first character chest. No email needed.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClaimChest}
+              className="px-btn mt-2.5 h-10 w-full bg-amber-400 px-4 text-base tracking-[0.16em] text-amber-950 hover:bg-amber-300"
+            >
+              🎁 CLAIM YOUR CHEST &amp; SAVE RUN ▸
+            </button>
+          </div>
+        )}
+
+        <WantedPosterPreview poster={poster} onClick={onOpenPoster} />
 
         <div className="mt-4 border-t border-white/10 pt-3">
           <p className="text-sm tracking-[0.35em] text-slate-400">HOW EVERYONE DID TODAY</p>
@@ -1635,20 +1706,20 @@ function CountdownScreen({
         </p>
         <p className="text-sm text-slate-500">New questions for everyone at 12:00 AM EST every day.</p>
 
-        <div className="mt-5 flex justify-center gap-3">
+        <div className="mt-5 flex justify-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-btn h-11 bg-amber-400 px-5 text-xl tracking-[0.2em] text-amber-950 hover:bg-amber-300"
+            className="px-btn h-11 bg-amber-400 px-4 text-lg tracking-[0.16em] text-amber-950 hover:bg-amber-300 sm:px-5 sm:text-xl sm:tracking-[0.2em]"
           >
             VIEW ANSWERS
           </button>
           <button
             type="button"
             onClick={onShare}
-            className="px-btn h-11 bg-[#c2345f] px-5 text-xl tracking-[0.25em] text-white hover:bg-[#d8406d]"
+            className="px-btn h-11 bg-[#c2345f] px-4 text-lg tracking-[0.18em] text-white hover:bg-[#d8406d] sm:px-5 sm:text-xl sm:tracking-[0.22em]"
           >
-            {copied ? "COPIED!" : "SHARE"}
+            {copied ? "COPIED LINK!" : "SHARE LINK"}
           </button>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1670,7 +1741,7 @@ function CountdownScreen({
         </div>
         {saveMessage && <p role="status" className="mt-3 text-sm text-slate-300">{saveMessage}</p>}
         <button type="button" aria-haspopup="dialog" onClick={onAccount} className="mt-2 inline-flex items-center justify-center gap-2 py-1.5 text-base text-cyan-200 underline-offset-4 hover:underline">
-          <LogIcon />{signedIn ? "Open my Captain's Log" : "Sign in or create an account to keep this voyage"} ▸
+          <LogIcon />{signedIn ? "Open my Captain's Log" : "Already have an account? Sign in"} ▸
         </button>
         <AdSlot slot={RESULTS_AD_SLOT} />
       </div>
