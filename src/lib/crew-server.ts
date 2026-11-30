@@ -40,7 +40,7 @@ const equippedCache = new Map<string, { id: CharacterId; until: number }>();
 let grantsAppliedInWorker = false;
 let grantsInFlight: Promise<void> | null = null;
 
-/** Idempotently ensures scheduled character skin grants exist in `character_unlocks`. */
+/** Idempotently ensures scheduled character skin grants and one-time account adjustments exist. */
 export async function ensureScheduledCharacterGrants(): Promise<void> {
   if (grantsAppliedInWorker) return;
   if (grantsInFlight) return grantsInFlight;
@@ -52,6 +52,26 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
         FROM captain_accounts
         WHERE username_key = 'luffy'
         ON CONFLICT (account_id, character_id) DO NOTHING
+      `);
+      await db.execute(sql`
+        WITH target AS (
+          SELECT rp.account_id
+          FROM ranked_profiles rp
+          JOIN captain_accounts ca ON ca.id = rp.account_id
+          WHERE ca.username_key = 'luffy'
+          LIMIT 1
+        ),
+        marker AS (
+          INSERT INTO coin_backfill_migrations (migration_key)
+          SELECT 'set_luffy_rp_1116_v1'
+          FROM target
+          ON CONFLICT (migration_key) DO NOTHING
+          RETURNING migration_key
+        )
+        UPDATE ranked_profiles rp
+        SET points = 1116, updated_at = now()
+        FROM target, marker
+        WHERE rp.account_id = target.account_id
       `);
       grantsAppliedInWorker = true;
     } catch (err) {
