@@ -199,4 +199,14 @@ export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
   "mihawk-strongest": { h: "#1e1e28", hs: "short", t: "#1a1a24", sl: "#7a1a2a", l: "#c8b8e0", sh: "#1a1a20", hat: "plume", hc: "#1a1a24", coat: "#6a1424", fx: "#ffd24a", x: ["goatee:#1e1e28", "spark:#ffd24a"], w: "greatsword", wc: "#0e0e18", ow: true },
   sengoku: { b: "giant", sk: "#d9a43a", h: "#ffd23a", hs: "afro", t: "#ffd84a", l: "#e8b83a", sh: "#b8862a", hand: "#ffe070", coat: "#f0b830", fx: "#ffd84a", x: ["braid:#7a5414", "halo:#fff6c0", "spark:#fff6c0"] },
   loki: { b: "giant", sk: "#e8a878", h: "#f08ac0", hs: "long", t: "#e8a878", l: "#1e1a30", sh: "#1e1a30", hand: "#1a1a22", hat: "helmet", hc: "#1e1e26", coat: "#a87ad8", fx: "#b98cff", x: [], ow: true },
+
+  // ---------------- Divine ----------------
+  "sun-god-nika": { sk: "#f6cda4", h: "#ffffff", hs: "flame", t: "#ffffff", l: "#f8f4e8", sh: "#d99b4e", fx: "#fff4b8", x: ["grin", "sash:#f59e0b", "halo:#fff4b8", "spark:#38f8ff"], w: "spear", wc: "#ffd700", ow: true },
+  "joy-boy-true": { sk: "#f0be92", h: "#f8fafc", hs: "flame", t: "#1e293b", l: "#e2e8f0", sh: "#92400e", coat: "#b91c1c", hat: "straw", hc: "#fbbf24", fx: "#38f8ff", x: ["grin", "sash:#38f8ff", "spark:#ffffff"], ow: true },
+  "imu-abyssal": { b: "big", sk: "#1e1035", h: "#0b0518", hs: "long", t: "#120826", l: "#090414", sh: "#090414", hand: "#2e1065", coat: "#070312", hat: "tall", hc: "#e879f9", fx: "#c084fc", x: ["^wings:#1e0b3a", "halo:#e879f9", "spark:#ff2d55"], ow: true },
+  "ryuma-sword-god": { sk: "#edd0b0", h: "#111827", hs: "topknot", t: "#f8fafc", l: "#0f172a", sh: "#1e293b", coat: "#134e4a", fx: "#2dd4bf", x: ["scar:#991b1b", "sash:#f59e0b", "spark:#2dd4bf"], w: "katana", wc: "#090d16", ow: true },
+  "rocks-demon-king": { b: "giant", sk: "#d9a072", h: "#1d4ed8", hs: "wild", t: "#181024", l: "#0f0a19", sh: "#090612", coat: "#450a1a", fx: "#ff2d55", x: ["grin", "scar:#ef4444", "fire:#ff2d55", "spark:#fbbf24"], w: "greatsword", wc: "#1f1235", ow: true },
+  "roger-laugh-tale": { b: "big", sk: "#ecc096", h: "#18181b", hs: "wild", t: "#fef3c7", l: "#1e1b4b", sh: "#18181b", coat: "#991b1b", hat: "bicorne", hc: "#b91c1c", fx: "#ffd700", x: ["stache:#18181b", "grin", "sash:#fbbf24", "spark:#ff2d55"], w: "greatsword", wc: "#ffd700", ow: true },
+  "whitebeard-prime": { b: "giant", sk: "#ecc096", h: "#fde047", hs: "long", t: "#ecc096", l: "#1e293b", sh: "#0f172a", coat: "#f8fafc", hat: "bicorne", hc: "#1e293b", fx: "#7dd3fc", x: ["crescent:#fef08a", "sash:#fbbf24", "spark:#7dd3fc"], w: "bisento", wc: "#fbbf24", ow: true },
+  "shanks-haki-god": { b: "big", sk: "#f0c299", h: "#dc2626", hs: "long", t: "#f8fafc", l: "#1f2937", sh: "#111827", coat: "#0f0714", fx: "#ff477e", x: ["scar:#991b1b", "sash:#fbbf24", "spark:#ff477e", "fire:#fbbf24"], w: "greatsword", wc: "#ff2d55", ow: true },
 };

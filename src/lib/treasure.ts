@@ -1,11 +1,11 @@
 import type { CharacterId } from "@/data/playable-characters";
 import { TREASURE_POOLS } from "@/data/roster";
 
-export const TREASURE_CHESTS = ["common", "uncommon", "rare", "epic", "legendary", "mythic"] as const;
+export const TREASURE_CHESTS = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "divine"] as const;
 export type ChestRarity = (typeof TREASURE_CHESTS)[number];
 export type TreasureRarity = ChestRarity;
 
-export const TREASURE_RARITIES: TreasureRarity[] = ["mythic", "legendary", "epic", "rare", "uncommon", "common"];
+export const TREASURE_RARITIES: TreasureRarity[] = ["divine", "mythic", "legendary", "epic", "rare", "uncommon", "common"];
 
 export const CHEST_PRICES: Record<ChestRarity, number> = {
   common: 50,
@@ -14,15 +14,17 @@ export const CHEST_PRICES: Record<ChestRarity, number> = {
   epic: 1000,
   legendary: 2000,
   mythic: 3000,
+  divine: 5000,
 };
 
 const CHEST_ODDS_BPS: Record<ChestRarity, Record<TreasureRarity, number>> = {
-  common: { mythic: 10, legendary: 50, epic: 300, rare: 500, uncommon: 2000, common: 7000 },
-  uncommon: { mythic: 50, legendary: 100, epic: 500, rare: 1000, uncommon: 6000, common: 2000 },
-  rare: { mythic: 100, legendary: 300, epic: 1000, rare: 5500, uncommon: 2000, common: 1000 },
-  epic: { mythic: 500, legendary: 1000, epic: 5000, rare: 2000, uncommon: 1000, common: 500 },
-  legendary: { mythic: 1000, legendary: 5000, epic: 2000, rare: 1000, uncommon: 500, common: 100 },
-  mythic: { mythic: 2500, legendary: 7500, epic: 0, rare: 0, uncommon: 0, common: 0 },
+  common: { divine: 2, mythic: 10, legendary: 50, epic: 300, rare: 500, uncommon: 2000, common: 7138 },
+  uncommon: { divine: 5, mythic: 50, legendary: 100, epic: 500, rare: 1000, uncommon: 6345, common: 2000 },
+  rare: { divine: 15, mythic: 100, legendary: 300, epic: 1000, rare: 5585, uncommon: 2000, common: 1000 },
+  epic: { divine: 40, mythic: 500, legendary: 1000, epic: 5960, rare: 2000, uncommon: 1000, common: 500 },
+  legendary: { divine: 100, mythic: 1000, legendary: 5300, epic: 2000, rare: 1000, uncommon: 500, common: 100 },
+  mythic: { divine: 350, mythic: 2500, legendary: 7150, epic: 0, rare: 0, uncommon: 0, common: 0 },
+  divine: { divine: 1500, mythic: 8500, legendary: 0, epic: 0, uncommon: 0, rare: 0, common: 0 },
 };
 
 /** Chest drops: the chest-only crew plus the former achievement recruits (achievements now pay bounty). */
@@ -35,10 +37,18 @@ export const TREASURE_RARITY_COLORS: Record<TreasureRarity, string> = {
   epic: "#c084fc",
   legendary: "#fbbf24",
   mythic: "#fb7185",
+  divine: "#38f8ff",
 };
 
 /** Achievement-era grades mapped to the rarity colours, so every label of one rarity matches. */
-const GRADE_RARITY: Record<string, TreasureRarity> = { starter: "common", crew: "rare", elite: "epic", legendary: "legendary", mythic: "mythic" };
+const GRADE_RARITY: Record<string, TreasureRarity> = {
+  starter: "common",
+  crew: "rare",
+  elite: "epic",
+  legendary: "legendary",
+  mythic: "mythic",
+  divine: "divine",
+};
 export const CREATOR_COLOR = "#f2c56b";
 export function rarityLabelColor(rarityOrGrade: string): string {
   const key = rarityOrGrade.toLowerCase();

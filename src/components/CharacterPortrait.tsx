@@ -19,8 +19,8 @@ function split(sprite: RunnerSprite) {
   return h;
 }
 
-/** Tiers whose glow moves: Epics barely breathe, Legendaries pulse and flicker, Mythics surge. */
-const MOVING_AURA = new Set(["epic", "legendary", "mythic"]);
+/** Tiers whose glow moves: Epics barely breathe, Legendaries pulse and flicker, Mythics surge, Divines ascend. */
+const MOVING_AURA = new Set(["epic", "legendary", "mythic", "divine"]);
 
 function CharacterPortrait({ characterId, size = 64, dim = false, className = "" }: {
   characterId: CharacterId;
@@ -46,7 +46,11 @@ function CharacterPortrait({ characterId, size = 64, dim = false, className = ""
     <g opacity={dim ? 0.5 : 1}>
       {layered
         ? <>
-          {(auraTier === "mythic" ? ["aura-layer", "aura-layer aura-boost"] : ["aura-layer"]).map((cls) =>
+          {(auraTier === "divine"
+            ? ["aura-layer", "aura-layer aura-boost", "aura-layer aura-divine-flare"]
+            : auraTier === "mythic"
+              ? ["aura-layer", "aura-layer aura-boost"]
+              : ["aura-layer"]).map((cls) =>
             <g key={cls} className={`${cls} aura-${auraTier}`}>
               {[layered.aura, ...extra].map((frame, i, all) =>
                 <image key={i} href={spriteDataUrl(frame)} x={left} y={top} width={sprite.width} height={sprite.height}
