@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Anchor, ArrowLeft, Check, Compass, LockKeyhole, Swords, Trophy } from "lucide-react";
 import IslandArt from "./IslandArt";
 import CharacterPortrait from "../CharacterPortrait";
+import MatchAnalyticsButton from "../MatchAnalytics";
 import { ADVENTURE_LEVELS, ADVENTURE_SAGAS, ADVENTURE_MAX } from "@/data/adventure/levels";
 import type { AdventureResponse } from "@/lib/adventure-types";
 import { playClick } from "@/lib/sound";
@@ -22,7 +23,10 @@ export default function AdventureMap({data,busy,error,onSelect,onResume,onAbando
     <header className="adv-topbar">
       <Link href="/" onClick={playClick} className="adv-back"><ArrowLeft size={16}/> Daily voyage</Link>
       <div className="adv-brand"><Anchor size={20}/><span>LUFFILLION <small>ADVENTURE</small></span></div>
-      <button type="button" onClick={onAccount} className="adv-account">{captain?captain.username:"Sign in / Join the crew"}</button>
+      <div className="flex items-center gap-2">
+        <MatchAnalyticsButton captain={captain} variant="adventure" />
+        <button type="button" onClick={onAccount} className="adv-account">{captain?captain.username:"Sign in / Join the crew"}</button>
+      </div>
     </header>
     <div className="adv-page">
       <section className="adv-intro">

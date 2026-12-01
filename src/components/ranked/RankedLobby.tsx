@@ -10,6 +10,7 @@ import StreakFlame from "./StreakFlame";
 import WantedPoster from "./WantedPoster";
 import RankedMenu from "./RankedMenu";
 import SeasonCountdown, { useSeasonClock } from "./SeasonCountdown";
+import MatchAnalyticsButton from "../MatchAnalytics";
 import { PLAYABLE_CHARACTERS, characterById, type CharacterId } from "@/data/playable-characters";
 import { RETIRED_RECRUITS } from "@/data/roster";
 import { BOT_RP_FACTOR, BOUNTY_TITLES, LEADERBOARD_SIZE, nextBountyTitle, RANKED_SEASON, RANK_TIERS, RANKED_MAX_TIER_GAP, RP_EVEN_DRAW, RP_EVEN_LOSS, RP_EVEN_WIN, rankTierFor, titleClass } from "@/lib/ranked";
@@ -266,6 +267,7 @@ export default function RankedLobby({
           </span>
         </div>
         <div className="flex items-center gap-2">
+          <MatchAnalyticsButton captain={captain} variant="ranked" />
           <button
             type="button"
             onClick={onMute}

@@ -84,12 +84,15 @@ function cookieOptions(req: NextRequest, maxAge: number) {
     ...(embedded ? { partitioned: true } : {}), maxAge };
 }
 
-export function ensureGuest(req: NextRequest, res: NextResponse) {
-  if (guestId(req)) return;
+export function ensureGuest(req: NextRequest, res: NextResponse): string {
+  const existing = guestId(req);
+  if (existing) return existing;
   // The previous game used a random v4 UUID as its anonymous bearer credential.
   // Migrate that device credential once; never accept an account ID here.
   const oldKey = req.headers.get("x-voyage-legacy-guest");
-  res.cookies.set(GUEST, oldKey && uuid4.test(oldKey) ? oldKey : randomUUID(), cookieOptions(req, 365 * 86400));
+  const nextId = oldKey && uuid4.test(oldKey) ? oldKey : randomUUID();
+  res.cookies.set(GUEST, nextId, cookieOptions(req, 365 * 86400));
+  return nextId;
 }
 export function rotateGuest(req: NextRequest, res: NextResponse) {
   res.cookies.set(GUEST, randomUUID(), cookieOptions(req, 365 * 86400));
