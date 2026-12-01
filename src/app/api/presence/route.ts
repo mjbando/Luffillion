@@ -10,11 +10,15 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     if (!UPDATE_LIVE) throw new RequestProblem(404, "Coming soon.");
-    const captain = await currentCaptain(req);
-    const key = captain ? `a:${captain.id}` : guestId(req) ? `g:${guestId(req)}` : null;
-    if (key) await touchPresence(db, key);
     const res = privateJson({ ok: true });
-    if (!captain) ensureGuest(req, res);
+    const captain = await currentCaptain(req);
+    if (captain) {
+      const priorGuest = guestId(req);
+      await touchPresence(db, `a:${captain.id}`, priorGuest ? `g:${priorGuest}` : null);
+    } else {
+      const gid = ensureGuest(req, res);
+      await touchPresence(db, `g:${gid}`);
+    }
     return res;
   } catch (err) {
     if (err instanceof RequestProblem) return failure(err);

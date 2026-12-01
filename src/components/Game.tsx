@@ -23,6 +23,7 @@ import WantedPosterModal, { buildViralShareText, WantedPosterPreview, type Wante
 import BountiesPanel from "./BountiesPanel";
 import MenuPanel, { type MenuTab } from "./MenuPanel";
 import PixelSpeaker from "./PixelSpeaker";
+import MatchAnalyticsButton from "./MatchAnalytics";
 import { COINS_PER_DAILY_VOYAGE } from "@/lib/coins";
 import { OVERFLOW_MAINTENANCE_MESSAGE, RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
 import AchievementsPanel from "./AchievementsPanel";
@@ -883,6 +884,7 @@ export default function Game() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            <MatchAnalyticsButton captain={daily.captain} variant="daily-mobile" />
             <button
               type="button"
               onClick={openAccount}
@@ -1019,10 +1021,13 @@ export default function Game() {
             LUFFILLION · {daily.archive ? "ARCHIVE" : "DAILY"} · {daily.day}
           </p>
 
-          <button type="button" onClick={openAccount} aria-haspopup="dialog" aria-expanded={accountOpen}
-            className="captain-entry px-btn mt-1 inline-flex h-7 max-w-48 items-center gap-1.5 border border-[#415674] bg-[#122039] px-2 text-sm text-cyan-100 hover:border-cyan-300">
-            <LogIcon /><span className="truncate">{daily.captain ? `Log · ${daily.captain.username}` : "Sign in / Create account"}</span>
-          </button>
+          <div className="mt-1 flex items-center gap-1.5">
+            <button type="button" onClick={openAccount} aria-haspopup="dialog" aria-expanded={accountOpen}
+              className="captain-entry px-btn inline-flex h-7 max-w-48 items-center gap-1.5 border border-[#415674] bg-[#122039] px-2 text-sm text-cyan-100 hover:border-cyan-300">
+              <LogIcon /><span className="truncate">{daily.captain ? `Log · ${daily.captain.username}` : "Sign in / Create account"}</span>
+            </button>
+            <MatchAnalyticsButton captain={daily.captain} variant="daily-desktop" />
+          </div>
         </div>
 
         <div className="px-box px-scan pointer-events-auto w-44 shrink-0 px-4 py-2 text-right">
