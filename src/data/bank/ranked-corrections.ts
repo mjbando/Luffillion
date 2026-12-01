@@ -25,7 +25,7 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   "q-fought-luffy": {"remove": ["Diamante", "Ohm", "Shura", "Gan Fall", "Sugar", "Chew", "Kuroobi", "Pekoms", "Tamago", "Charlotte Oven", "Charlotte Daifuku", "Charlotte Galette", "Charlotte Amande", "Charlotte Mont-d'Or", "Jack"]},
   "q-fought-zoro": {"remove": ["Kuro", "Jango", "Shura", "Smoker", "Absalom", "Kumadori", "Chew", "Gin", "Kalifa", "Yamato", "Who's-Who", "Jack", "Hyogoro", "Shimotsuki Ushimaru", "Daifugo", "Babanuki", "Satori", "Carrot", "Wanda", "Denjiro", "Kurozumi Kanjuro", "Kikunojo", "Picca", "Gladius", "Diamante", "Bellamy", "Nezumi", "Boodle"]},
   "q-uses-sword": {"remove": ["Mr. 7", "Nero", "Orlumbus", "Tamago"]},
-  "q-died": {"remove": ["Vergo", "Higuma", "Porchemy", "Atlas"]},
+  "q-died": {"remove": ["Atlas"]},
   "q-royalty": {"remove": ["Sai", "Chinjao", "Nefertari Vivi"]},
   "q-ate-fruit": {"remove": ["SSnake", "SHawk", "SBear", "SShark"], "add": ["Jozu", "Inazuma", "Blamenco", "Charlotte Opera", "Stussy", "S-Snake|S Snake", "S-Hawk|S Hawk", "S-Bear|S Bear", "S-Shark|S Shark"]},
   "q-haki": {"remove": ["Mont Blanc Noland", "Conis", "Charlotte Pudding", "Charlotte Brulee", "Carrot", "Wanda", "Shinobu", "Uta"]},

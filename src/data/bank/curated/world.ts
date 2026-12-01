@@ -43,8 +43,8 @@ export const CURATED_WORLD: Question[] = [
   ranked("q-villain-ruled", "Name an island or place ruled by a powerful villain.", "Places controlled by a tyrant or villainous crew.",
     "Dressrosa, Wano Country|Wano, Whole Cake Island|Totto Land, Alabasta|Arabasta, Arlong Park, Cocoyasi Village, Conomi Islands, Thriller Bark, Skypiea, Drum Island|Drum Kingdom, Punk Hazard, Onigashima, Shells Town, Orange Town, Mary Geoise|Mariejois, Hachinosu|Pirate Island|Fullalead, Sorbet Kingdom, Egghead|Egghead Island, Evil Black Drum Kingdom", LOC),
 
-  ranked("q-destroyed-loc", "Name a location that has been destroyed.", "Islands or places wiped out or heavily ruined.",
-    "Ohara, Marineford, Enies Lobby, Arlong Park, Lulusia Kingdom|Lulusia, God Valley, Flevance, Gray Terminal, Punk Hazard, Shandora, Banaro Island, Onigashima, Egghead|Egghead Island, Orange Town, Baltigo", LOC),
+  ranked("q-destroyed-loc", "Name a location that has been destroyed.", "Islands, kingdoms, towns, or landmarks wiped out or leveled in the story.",
+    "Ohara, Lulusia Kingdom|Lulusia, God Valley, Marineford, Enies Lobby, Arlong Park, Punk Hazard, Egghead|Egghead Island, Onigashima, Flevance|White City, Gray Terminal, Shandora|City of Gold, Dressrosa, Baltigo, Whole Cake Chateau, Birka, Angel Island, Thriller Bark, Banaro Island|Banaro, Orange Town, Ancient Kingdom|Great Kingdom, Oden Castle|Kuri Castle, SMILE Factory, Franky House, Kurau City, Okobore Town, Bakura Town, Elegia, Minion Island, Vegapunk's Lab|Baldimore Lab|Karakuri Lab, Gosa Village, Erumalu", LOC),
 
   ranked("q-reunion-loc", "Name a location where the Straw Hats have reunited.", "Where the crew came back together.",
     "Sabaody Archipelago|Sabaody, Zou, Wano Country|Wano, Whole Cake Island|Totto Land, Water 7|Water Seven, Kuri, Shakky's Rip-Off Bar|Shakky's Bar, Flower Capital, Thousand Sunny, Enies Lobby, Onigashima, Dressrosa, Alabasta", LOC),
@@ -53,8 +53,8 @@ export const CURATED_WORLD: Question[] = [
   ranked("q-bounty-100m", "Name a character with a bounty over 100 million berries.", "Any known bounty strictly above 100,000,000.",
     "Luffy, Zoro, Sanji, Nami, Usopp, Robin, Franky, Brook, Jinbe, Law, Kid, Shanks, Kaido, BigMom, Blackbeard, Whitebeard, Roger, Ace, Sabo, Dragon, Mihawk, Crocodile, Buggy, Doflamingo, Hancock, Marco, Katakuri, Killer, Bonney, Hawkins, Drake, Bege, Apoo, Urouge, Cavendish, Bartolomeo, King, Queen, Jack, Smoothie, Cracker, Perospero, Oven, Daifuku, Snack, Pekoms, Tamago, Shiryu, Burgess, Augur, Laffitte, DocQ, Devon, Wolf, Shot, Pizarro, Ulti, PageOne, WhosWho, BlackMaria, Sasaki, Weevil, Kuma, Moria, Bellamy, Yamato, Ivankov, Karasu, Morley, BeloBetty, Lindbergh, Caribou, Coribou, FisherTiger, Dorry, Brogy, Ideo, Leo, Sai, Orlumbus, Hajrudin, Chinjao, Elizabello, Abdullah, Jeet, BlueGilly, Suleiman, Brulee, Caesar", C),
 
-  ranked("q-bounty-500m", "Name a character with a bounty over 500 million berries.", "Any known bounty strictly above 500,000,000.",
-    "Luffy, Zoro, Shanks, Kaido, BigMom, Blackbeard, Whitebeard, Roger, Law, Kid, Mihawk, Crocodile, Buggy, Sanji, Hancock, Marco, Katakuri, Doflamingo, Jinbe, King, Queen, Jack, Ace, Sabo, Smoothie, Cracker, Perospero, Robin, Usopp, Franky, Brook, Killer, Weevil, Dorry, Brogy, Chinjao, LittleOarsJr, Izou", C),
+  ranked("q-bounty-500m", "Name a character with a bounty of 500 million berries or more.", "Any confirmed World Government or Cross Guild bounty of 500,000,000 or higher.",
+    "Luffy, Zoro, Sanji, Roger, Whitebeard, Shanks, Blackbeard, Kaido, BigMom, Law, Kid, Buggy, Mihawk, Ace, Sabo, Jinbe, Robin, Usopp, Hancock, Crocodile, Katakuri, King, Marco, Queen, Jack, Akainu, Garp, Koby, Kizaru, Fujitora, Ryokugyu, Loki, Cracker, Smoothie, Perospero, Dorry, Brogy, Snack, WhosWho, LittleOarsJr, Chinjao, ByrnndiWorld, Izou", C),
 
   ranked("q-bounty-1b", "Name a character with a bounty over 1 billion berries.", "Any known bounty strictly above 1,000,000,000.",
     "Luffy, Shanks, Kaido, BigMom, Blackbeard, Whitebeard, Roger, Zoro, Law, Kid, Sanji, Mihawk, Crocodile, Buggy, Hancock, Jinbe, Katakuri, Marco, King, Queen, Dorry, Brogy", C),
@@ -145,8 +145,8 @@ export const CURATED_WORLD: Question[] = [
   ranked("q-baroque", "Name a character who has been part of Baroque Works.", "Agents, partners, and Billions/Millions.",
     "Crocodile, Robin, BonClay, Daz, Mr3, Doublefinger, Goldenweek, Mr4, MerryXmas, Mr5, Valentine, Vivi, Igaram, Mr9, Mr7, MissFathersDay, Mr11, MissMonday, Lassoo, Mr13, MissFriday, MissCatherina, MrBeans", C),
 
-  ranked("q-cp", "Name a character who has been part of CP9 or CP0.", "Agents of Cipher Pol's secret units.",
-    "Lucci, Kaku, Kalifa, Jabra, Blueno, Kumadori, Fukurou, Spandam, Spandine, Stussy, Hattori, WhosWho, Joseph, Gismonda, Guernica, Maha, Alpha", C),
+  ranked("q-cp", "Name a character who has been part of CP9 or CP0.", "Past or present members of Cipher Pol No. 9 or Cipher Pol Aigis Zero.",
+    "Lucci, Kaku, Stussy, Spandam, Jabra, Blueno, Kalifa, Kumadori, Fukurou, WhosWho, Hattori, Guernica|Guernika, Nero, Spandine, Funkfreed, Maha, Joseph, Gismonda, Zayne, Laskey", C),
 
   ranked("q-pre-post-skip", "Name a character who has appeared both before and after the time skip.", "Characters shown in both halves of the story.",
     "Luffy, Zoro, Nami, Usopp, Sanji, Chopper, Robin, Franky, Brook, Jinbe, Shanks, Buggy, Smoker, Koby, Helmeppo, Garp, Blackbeard, Law, Kid, Killer, Hawkins, Drake, Bege, Apoo, Bonney, Urouge, Hancock, Sandersonia, Marigold, Gloriosa, Marguerite, Mihawk, Crocodile, Daz, BonClay, Mr3, Vivi, Cobra, Igaram, Pell, Chaka, Koza, Karoo, Doflamingo, Akainu, Kizaru, Aokiji, Sengoku, Tsuru, Hina, Tashigi, Momonga, Onigumo, Sentomaru, Rayleigh, Shakky, Duval, Perona, Moria, Hogback, Absalom, Bellamy, Sarquiss, Wapol, Dalton, Kureha, Makino, Dadan, WoopSlap, Kaya, Merry, Johnny, Yosaku, Nojiko, Genzo, Hatchan, Camie, Pappag, Laboon, Crocus, Dorry, Brogy, Oimo, Kashii, Iceburg, Paulie, Kokoro, Chimney, Tilestone, PeepleyLulu, Yokozuna, Ivankov, Inazuma, Dragon, Sabo, Koala, Kuma, Magellan, Hannyabal, Domino, Sadie, Saldeath, Shiryu, Burgess, Augur, Laffitte, DocQ, Devon, Wolf, Shot, Pizarro, Lucci, Kaku, Jabra, Blueno, Kalifa, Kumadori, Fukurou, Spandam, Hattori, Marco, Jozu, Vista, Whitebeard, Ace, Roger, Sterry, Lola, Pandaman", C),
