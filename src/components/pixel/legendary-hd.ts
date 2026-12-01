@@ -468,18 +468,53 @@ const PAINTERS: Partial<Record<LegendaryArtId, Painter>> = {
     for (const [x, y] of [[tx - 12, ty - 10], [tx + tw + 12, ty - 12], [tx - 8, ty + 14], [tx + tw + 9, ty + 16]]) d.u(x, y, 2, 2, "#ffd84a").u(x, y, 1, 1, "#fff4a0");
   },
   jozu: (d) => {
-    const { hx, hy, hw, tc, ty, th } = d;
-    d.eyes("glare", "#3a5a7a").mouth("line");
-    d.f(hx + 1, hy + 4, 2, 8, "#2a2d3a").f(hx + hw - 3, hy + 4, 2, 8, "#2a2d3a"); // sideburns
-    d.r(hx + 3, hy + 1, 4, 1, shade(d.sk, 0.4)).d(hx + 4, hy + 2, white);
-    // Diamond body: hard facets with bright edges, prism glints and refracted colours.
-    facets(d, "#c9e8ff");
-    d.recolor("#c9e8ff", 0, ty, d.W, d.p.height - ty, (x, y) => (x * 2 - y + 80) % 11 === 0 ? "#ffd0f0" : (x + y * 2) % 13 === 0 ? "#b0fff0" : null);
-    for (let i = 0; i < 4; i++) d.line(tc - 8 + i * 5, ty + 2, tc - 10 + i * 5, ty + th - 6, "#8ab8e0");
-    d.belt("#2a2d3a", "#c9e8ff", ty + th - 6);
-    // Diamond shoulder spikes catching the light.
-    d.asBody(() => { for (const [x, s] of [[d.lx, -1], [d.rx + d.aw - 1, 1]] as [number, number][]) for (let k = 0; k < 5; k++) d.r(x + s * k, ty - 1 - k, 2, 1, k > 2 ? "#ffffff" : "#a8d8ff"); });
-    for (const [x, y] of [[d.lx - 6, d.lhy - 10], [d.rx + d.aw + 5, d.rhy - 14], [tc, ty - 18], [d.lx - 2, d.lhy + 6]]) d.sparkle(x, y, "#e0f4ff");
+    const { hx, hy, hw, cx, tc, tx, ty, tw, th, lx, rx, aw, lhy, rhy } = d;
+    const black = "#1a1c23", skin = "#c98769", skinShade = "#a45f4b";
+    const red = "#923940", redDark = "#592c33", redLight = "#bc5d55";
+    const brass = "#a79a67", diamond = "#b5dcff", blue = "#6092d4", deep = "#445caa";
+    // His sharply pointed mohawk is made of a central crest with small rounded knots.
+    d.asBody(() => {
+      d.r(cx - 2, hy - 8, 4, 8, black).r(cx - 1, hy - 11, 2, 3, black);
+      d.r(cx - 4, hy - 5, 8, 2, black).r(cx - 5, hy - 3, 2, 2, black).r(cx + 3, hy - 3, 2, 2, black);
+      d.r(cx - 4, hy - 7, 2, 2, black).r(cx + 2, hy - 7, 2, 2, black);
+    });
+    d.eyes("glare", "#25262c", black).mouth("none");
+    // Heavy brow, long nose, squared jaw, three pointed goatee tufts and sideburns.
+    d.r(hx + 1, hy + 5, 3, 8, black).r(hx + hw - 4, hy + 5, 3, 8, black);
+    d.r(cx - 1, hy + 7, 2, 4, skinShade).r(cx, hy + 7, 1, 3, "#e5a083");
+    d.r(cx - 4, hy + 12, 8, 2, black).r(cx - 3, hy + 12, 6, 1, "#f4ddc7");
+    d.r(cx - 5, hy + 15, 2, 3, black).r(cx - 1, hy + 16, 2, 3, black).r(cx + 3, hy + 15, 2, 3, black);
+    // Broad bare upper chest over the oxblood armor and its olive shoulder straps.
+    d.r(tx + 1, ty + 1, tw - 2, 6, skin).r(tx + 2, ty + 5, tw - 4, 1, skinShade);
+    d.r(tx + 1, ty + 7, tw - 2, th - 8, redDark).r(tx + 2, ty + 8, tw - 4, th - 10, red);
+    for (let y = ty + 10; y < ty + th - 3; y += 4) {
+      d.r(tx + 2, y, tw - 4, 1, redDark);
+      for (let x = tx + 5; x < tx + tw - 3; x += 6) d.r(x, y + 1, 2, 2, black);
+    }
+    d.r(tx + 2, ty + 7, tw - 4, 1, brass);
+    for (const x of [tx + 3, tx + tw - 6]) {
+      d.r(x, ty - 1, 3, 11, "#544d3b").r(x + 1, ty, 1, 9, brass);
+      for (let y = ty + 1; y < ty + 8; y += 3) d.d(x + 1, y, "#675d41");
+    }
+    d.r(tx + 3, ty + 9, 2, 1, redLight);
+    d.belt("#34373d", "#a6b9c3", ty + th - 4);
+    // Massive studded shoulder guards: one dark, the other transformed into diamond.
+    d.asBody(() => {
+      d.r(lx - 4, ty + 1, 10, 11, black).r(lx - 3, ty + 2, 8, 9, "#403332");
+      d.r(lx - 2, ty + 2, 2, 2, "#a2a6a7").r(lx + 1, ty + 6, 2, 2, "#858f99");
+      d.r(rx + aw - 5, ty + 1, 10, 11, black).r(rx + aw - 4, ty + 2, 8, 9, blue);
+      d.r(rx + aw - 3, ty + 2, 6, 7, diamond);
+      d.line(rx + aw - 4, ty + 4, rx + aw + 2, ty + 10, deep);
+      d.line(rx + aw + 2, ty + 3, rx + aw - 3, ty + 10, "#f0faff");
+      d.r(rx + aw - 2, ty + 4, 3, 3, "#eefaff").d(rx + aw - 1, ty + 5, blue);
+      // Exposed left arm, diamond right forearm and huge clenched fists.
+      d.r(lx - 1, ty + 12, 6, 6, skinShade).r(lx, ty + 12, 4, 5, skin);
+      d.r(lx - 1, lhy, 6, 4, black).r(lx, lhy, 4, 3, skin);
+      d.r(rx, ty + 12, 6, 6, deep).r(rx + 1, ty + 12, 4, 5, diamond);
+      d.line(rx + 1, ty + 13, rx + 4, ty + 16, blue).line(rx + 4, ty + 13, rx + 1, ty + 16, "#f4fcff");
+      d.r(rx, rhy, 6, 4, black).r(rx + 1, rhy, 4, 3, diamond);
+    });
+    d.sparkle(rx + aw + 5, ty + 2, "#e0f4ff");
   },
   "edward-weevil": (d) => {
     const { cx, hy, hx, hw, tc, ty, tx, tw, th } = d;
