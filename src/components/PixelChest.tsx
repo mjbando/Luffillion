@@ -8,6 +8,7 @@ const CHEST_STYLE: Record<ChestRarity, { metal: string; shine: string; wood: str
   epic: { metal: "#a660ec", shine: "#e6c9ff", wood: "#5e3a5e", woodDark: "#3c2440", woodLight: "#7b4d7b" },
   legendary: { metal: "#e9ae22", shine: "#fff0b3", wood: "#6b2f1d", woodDark: "#451c10", woodLight: "#8a4127" },
   mythic: { metal: "#f0506e", shine: "#ffd1dc", wood: "#2f2346", woodDark: "#1c142c", woodLight: "#45346a" },
+  divine: { metal: "#38f8ff", shine: "#ffffff", wood: "#130d2e", woodDark: "#070414", woodLight: "#2d1f66" },
 };
 
 const OUTLINE = "#1a0f08";
@@ -53,11 +54,23 @@ export default function PixelChest({ chest, glow, size = 96, className = "" }: {
         <rect x={6} y={2} width={1} height={9} fill={c.shine} />
         <rect x={23} y={2} width={1} height={9} fill={c.shine} />
         <rect x={3} y={11} width={26} height={1} fill={c.metal} />
+        {chest === "divine" && (
+          <>
+            {/* Celestial crown & golden wing-crests on the Divine Vault */}
+            <rect x={12} y={0} width={8} height={2} fill="#fde047" />
+            <rect x={15} y={0} width={2} height={1} fill="#ffffff" />
+            <rect x={0} y={4} width={2} height={4} fill="#fde047" />
+            <rect x={30} y={4} width={2} height={4} fill="#fde047" />
+            <rect x={1} y={3} width={1} height={2} fill="#ffffff" />
+            <rect x={30} y={3} width={1} height={2} fill="#ffffff" />
+            <rect x={11} y={5} width={10} height={1} fill="#fde047" />
+          </>
+        )}
       </g>
       {/* Lock plate + glowing keyhole */}
       <g className="pc-lock">
         <rect x={13} y={9} width={6} height={8} fill={OUTLINE} />
-        <rect x={14} y={10} width={4} height={6} fill={c.metal} />
+        <rect x={14} y={10} width={4} height={6} fill={chest === "divine" ? "#fde047" : c.metal} />
         <rect x={14} y={10} width={4} height={1} fill={c.shine} />
         <rect x={15} y={12} width={2} height={2} fill={light} className="pc-keyhole" />
         <rect x={15.5} y={14} width={1} height={1} fill={light} className="pc-keyhole" />
