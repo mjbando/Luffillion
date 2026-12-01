@@ -171,6 +171,30 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
         WHERE rp.account_id = target.account_id
       `);
       await db.execute(sql`
+        WITH target AS (
+          SELECT rp.account_id
+          FROM ranked_profiles rp
+          JOIN captain_accounts ca ON ca.id = rp.account_id
+          WHERE ca.username_key = 'luffy'
+          LIMIT 1
+        ),
+        marker AS (
+          INSERT INTO coin_backfill_migrations (migration_key)
+          SELECT 'set_luffy_rp_1239_streak_2_v1'
+          FROM target
+          ON CONFLICT (migration_key) DO NOTHING
+          RETURNING migration_key
+        )
+        UPDATE ranked_profiles rp
+        SET
+          points = 1239,
+          win_streak = 2,
+          best_streak = GREATEST(rp.best_streak, 2),
+          updated_at = now()
+        FROM target, marker
+        WHERE rp.account_id = target.account_id
+      `);
+      await db.execute(sql`
         WITH marker AS (
           INSERT INTO coin_backfill_migrations (migration_key)
           VALUES ('grant_downtime_rare_chest_2026_11_30')
