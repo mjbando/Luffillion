@@ -194,6 +194,31 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
         FROM target, marker
         WHERE rp.account_id = target.account_id
       `);
+      // One-time account adjustment. The marker and profile update are atomic,
+      // so restarting a worker cannot award the seven wins more than once.
+      await db.execute(sql`
+        WITH target AS (
+          SELECT id FROM captain_accounts WHERE username_key = 'luffy'
+        ), marker AS (
+          INSERT INTO coin_backfill_migrations (migration_key)
+          SELECT 'luffy_crocodile_rp_1362_streak_7_plus7wins_v1' FROM target
+          ON CONFLICT (migration_key) DO NOTHING
+          RETURNING migration_key
+        )
+        INSERT INTO ranked_profiles (account_id, points, wins, win_streak, best_streak, updated_at)
+        SELECT target.id, 1362, 7, 7, 7, now() FROM target CROSS JOIN marker
+        ON CONFLICT (account_id) DO UPDATE SET
+          points = 1362,
+          wins = ranked_profiles.wins + 7,
+          win_streak = 7,
+          best_streak = GREATEST(ranked_profiles.best_streak, 7),
+          updated_at = now()
+      `);
+      await db.execute(sql`
+        INSERT INTO character_unlocks (account_id, character_id, source)
+        SELECT id, 'crocodile', 'grant' FROM captain_accounts WHERE username_key = 'luffy'
+        ON CONFLICT (account_id, character_id) DO NOTHING
+      `);
       await db.execute(sql`
         WITH marker AS (
           INSERT INTO coin_backfill_migrations (migration_key)
