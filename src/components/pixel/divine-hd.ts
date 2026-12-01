@@ -1,5 +1,5 @@
 import type { ChestCharacterId } from "@/data/chest-characters";
-import { ink, shade, type Pixels, type Pose, type RunnerSprite } from "./kit";
+import { gold, ink, shade, type Pixels, type Pose, type RunnerSprite } from "./kit";
 import { buildFigure } from "./generated";
 import { Detail, renderHd, type Painter } from "./mythic-hd";
 
@@ -7,6 +7,7 @@ const HAKI_RED = "#ff2d55";
 const HAKI_DARK = "#1a0618";
 const ASTRAL_CYAN = "#38f8ff";
 const SOLAR_GOLD = "#fde047";
+const GOLD_DEEP = "#b45309";
 
 export type DivineCharacterId =
   | "sun-god-nika"
@@ -31,6 +32,57 @@ const DIVINE_ACCENT_SECOND: Record<DivineCharacterId, string> = {
 
 function isDivineId(id: string): id is DivineCharacterId {
   return id in DIVINE_ACCENT_SECOND;
+}
+
+/** Paint sculpted pectorals & abdominal definition on an open/bare chest. */
+function paintSculptedTorso(d: Detail, width = 8) {
+  const { tc, ty, th, sk } = d;
+  const half = Math.floor(width / 2);
+  const hi = shade(sk, 0.16);
+  const ab = shade(sk, -0.24);
+  d.r(tc - half, ty + 2, width, th - 8, sk);
+  d.r(tc - half, ty + 2, 1, th - 9, hi);
+  d.r(tc - half + 1, ty + 5, half - 1, 1, ab).r(tc + 1, ty + 5, half - 1, 1, ab);
+  d.r(tc, ty + 3, 1, Math.max(3, th - 10), ab);
+  for (let y = ty + 8; y < ty + th - 8; y += 3) {
+    d.r(tc - 3, y, 2, 1, ab).r(tc + 1, y, 2, 1, ab);
+  }
+}
+
+/** Paint a dramatic flaring ankle-length sovereign greatcoat/cloak behind the character (`d.u`). */
+function paintFlaringGreatcoat(
+  d: Detail,
+  outer: string,
+  lining: string,
+  trimColor = SOLAR_GOLD,
+  maxSpread = 7,
+) {
+  const { tx, tw, ty, bottom } = d;
+  const outerDark = shade(outer, -0.28);
+  d.asBody(() => {
+    for (let y = ty; y < bottom - 1; y++) {
+      const k = y - ty;
+      const spread = Math.min(maxSpread, Math.floor(k / 3));
+      const w = 3 + spread;
+      const linW = Math.min(2, Math.max(1, Math.floor(k / 5)));
+      for (const side of [-1, 1] as const) {
+        for (let i = 0; i < w; i++) {
+          const x = side < 0 ? tx - 1 - i : tx + tw + i;
+          const col =
+            i === w - 1
+              ? outerDark
+              : i < linW
+                ? lining
+                : i === linW
+                  ? trimColor
+                  : (x + y) % 7 === 0
+                    ? outerDark
+                    : outer;
+          d.u(x, y, 1, 1, col);
+        }
+      }
+    }
+  });
 }
 
 /** Draw an angled 2-tone HD weapon line with crisp dark outline. */
@@ -62,9 +114,10 @@ function drawGreatWeapon(
 
 function paintSunGodNika(d: Detail) {
   const { cx, hx, hy, hw, sk, tc, ty, th, tx, tw, lx, rx, lhy, rhy, aw } = d;
+  d.wipeScar();
   d.clear(hx - 4, hy - 8, hw + 8, 9);
   const puffs: [number, number, number][] = [
-    [-8, -1, 5], [-3, -5, 6], [4, -5, 6], [9, -1, 5], [0, -8, 4], [-11, 5, 4], [11, 5, 4],
+    [-9, -1, 5], [-3, -5, 6], [4, -5, 6], [10, -1, 5], [0, -8, 5], [-12, 5, 4], [12, 5, 4],
   ];
   d.asBody(() => {
     for (const [ox, oy, r] of puffs) {
@@ -75,44 +128,46 @@ function paintSunGodNika(d: Detail) {
             const py = hy + oy + dy;
             if (py < 0) continue;
             if (px > hx - 1 && px < hx + hw && py >= hy + 3 && py < ty) continue;
-            const c = dy < -r / 2 ? "#ffffff" : dy > r / 2 ? "#e9d5ff" : "#fffbeb";
+            const c = dy < -r / 2 ? "#ffffff" : dy > r / 2 ? "#ddd6fe" : (px + py) % 5 === 0 ? "#fef9c3" : "#fffbeb";
             d.r(px, py, 1, 1, c);
           }
         }
       }
     }
-    // Floating hagoromo liberation cloud scarf looping around shoulders
-    for (let a = -14; a <= 14; a++) {
+    // Floating hagoromo liberation cloud ribbon looping around shoulders & waist
+    for (let a = -15; a <= 15; a++) {
       const yOff = Math.round((a * a) / 28) - 3;
       if (Math.abs(a) > 7 || yOff < -1) {
-        d.r(cx + a - 1, Math.max(0, ty + yOff), 3, 3, "#f8fafc");
-        d.r(cx + a, Math.max(0, ty + yOff), 1, 1, "#ffffff");
+        d.u(cx + a - 1, Math.max(0, ty + yOff), 3, 3, "#e0f2fe");
+        d.u(cx + a, Math.max(0, ty + yOff), 2, 2, "#ffffff");
       }
     }
   });
 
   d.eyes("nika").mouth("laugh");
-  // Ancient Sun God tunic, golden solar sash & arm-rings
-  d.r(tc - 3, ty + 2, 6, th - 8, sk).r(tc - 2, ty + 3, 4, 4, shade(sk, 0.16));
+  paintSculptedTorso(d, 8);
+  // White ancient warrior tunic straps + golden solar medallion sash & armlets
+  d.r(tc - 5, ty + 1, 2, th - 8, "#ffffff").r(tc + 3, ty + 1, 2, th - 8, "#e2e8f0");
   const sy = ty + th - 7;
-  d.r(tx + 1, sy, tw - 2, 3, "#f59e0b").r(tx + 1, sy, tw - 2, 1, SOLAR_GOLD);
+  d.r(tx, sy, tw, 3, "#f59e0b").r(tx, sy, tw, 1, SOLAR_GOLD);
   d.r(tc - 2, sy - 1, 4, 4, SOLAR_GOLD).r(tc - 1, sy, 2, 2, "#ffffff");
   d.cuffs(SOLAR_GOLD);
+  d.folds("#f8f4e8", d.legY, 4);
 
-  // Spear of Dawn in right hand + Sun-Shield buckler on left arm
-  const spearX = rx + aw + 2;
+  // Spear of Dawn in right hand + Blazing Sun-Disc Shield on left arm
+  const spearX = rx + aw + 3;
   const spearTop = Math.max(2, hy - 4);
-  drawGreatWeapon(d, spearX - 2, d.bottom - 2, spearX + 3, spearTop + 4, SOLAR_GOLD, "#92400e", 1);
+  drawGreatWeapon(d, spearX - 2, d.bottom - 1, spearX + 3, spearTop + 5, SOLAR_GOLD, "#92400e", 1);
   d.asBody(() => {
     d.r(spearX + 1, spearTop, 5, 6, ink)
       .r(spearX + 2, spearTop + 1, 3, 5, SOLAR_GOLD)
       .r(spearX + 3, spearTop, 1, 6, "#ffffff");
-    const bx = lx - 3, by = lhy - 4;
-    for (let dy = -5; dy <= 5; dy++) {
-      for (let dx = -5; dx <= 5; dx++) {
-        if (dx * dx + dy * dy <= 27) {
-          const dist2 = dx * dx + dy * dy;
-          const col = dist2 >= 18 ? ink : dist2 >= 11 ? "#f59e0b" : dist2 <= 3 ? "#ffffff" : SOLAR_GOLD;
+    const bx = lx - 4, by = lhy - 4;
+    for (let dy = -6; dy <= 6; dy++) {
+      for (let dx = -6; dx <= 6; dx++) {
+        const dist2 = dx * dx + dy * dy;
+        if (dist2 <= 34) {
+          const col = dist2 >= 24 ? ink : dist2 >= 15 ? "#f59e0b" : dist2 <= 4 ? "#ffffff" : SOLAR_GOLD;
           d.r(bx + dx, by + dy, 1, 1, col);
         }
       }
@@ -122,7 +177,9 @@ function paintSunGodNika(d: Detail) {
 }
 
 function paintJoyBoyTrue(d: Detail) {
-  const { cx, hx, hy, hw, sk, tc, ty, th, tx, tw, lx, rx, lhy, rhy, aw } = d;
+  const { cx, hx, hy, hw, tc, ty, th, tx, tw, lx, rx, lhy, rhy, aw } = d;
+  d.wipeScar();
+  paintFlaringGreatcoat(d, "#b91c1c", "#1e293b", SOLAR_GOLD, 6);
   const crownTop = Math.max(1, hy - 6);
   d.asBody(() => {
     d.r(cx - 14, hy - 1, 28, 3, ink)
@@ -134,8 +191,8 @@ function paintJoyBoyTrue(d: Detail) {
       .r(cx - 8, hy - 2, 16, 2, "#dc2626")
       .r(cx - 8, hy - 2, 16, 1, "#ef4444");
     for (const side of [-1, 1] as const) {
-      for (let i = 0; i < 8; i++) {
-        const px = side < 0 ? hx - 2 - (i >> 2) : hx + hw + (i >> 2);
+      for (let i = 0; i < 9; i++) {
+        const px = side < 0 ? hx - 3 - (i >> 2) : hx + hw + 1 + (i >> 2);
         d.r(px, hy + 2 + i, 2, 2, i % 2 === 0 ? "#ffffff" : "#bae6fd");
       }
     }
@@ -143,103 +200,114 @@ function paintJoyBoyTrue(d: Detail) {
 
   d.eyes("stern", ASTRAL_CYAN, "#0f172a").mouth("grin");
   d.epaulettes(SOLAR_GOLD);
-  d.r(tc - 3, ty + 2, 6, th - 8, sk);
+  paintSculptedTorso(d, 8);
+  // Dawn sun-cross medallion over chest
   d.r(tc - 1, ty + 4, 2, 4, "#f59e0b").r(tc - 2, ty + 5, 4, 2, SOLAR_GOLD);
-  d.trim(d.look.coat ?? "#b91c1c", SOLAR_GOLD, ty + 2);
-  const sy = ty + th - 6;
-  d.r(tx + 1, sy, tw - 2, 3, "#0284c7").r(tx + 1, sy, tw - 2, 1, ASTRAL_CYAN);
+  const sy = ty + th - 7;
+  d.r(tx, sy, tw, 3, "#0284c7").r(tx, sy, tw, 1, ASTRAL_CYAN);
+  d.r(tc - 2, sy - 1, 4, 4, SOLAR_GOLD).r(tc - 1, sy, 2, 2, ASTRAL_CYAN);
+  d.folds("#e2e8f0", d.legY, 4);
 
-  // Glowing 800-year Haki Knot orb crackling in right hand
+  // Glowing 800-year Haki Knot orb crackling with astral & Conqueror's lightning
   d.asBody(() => {
-    const ox = rx + aw + 1, oy = rhy - 2;
-    for (let dy = -4; dy <= 4; dy++) {
-      for (let dx = -4; dx <= 4; dx++) {
-        if (dx * dx + dy * dy <= 18) {
-          const r2 = dx * dx + dy * dy;
-          d.r(ox + dx, oy + dy, 1, 1, r2 <= 3 ? "#ffffff" : r2 <= 10 ? ASTRAL_CYAN : "#0284c7");
+    const ox = rx + aw + 2, oy = rhy - 2;
+    for (let dy = -5; dy <= 5; dy++) {
+      for (let dx = -5; dx <= 5; dx++) {
+        const r2 = dx * dx + dy * dy;
+        if (r2 <= 24) {
+          d.r(ox + dx, oy + dy, 1, 1, r2 <= 4 ? "#ffffff" : r2 <= 13 ? ASTRAL_CYAN : "#0284c7");
         }
       }
     }
   });
-  d.bolt(rx + aw + 2, rhy - 6, 1, 7, ASTRAL_CYAN, "#ffffff");
-  d.bolt(lx - 2, lhy - 4, -1, 6, HAKI_RED, HAKI_DARK);
+  d.bolt(rx + aw + 3, rhy - 7, 1, 8, ASTRAL_CYAN, "#ffffff");
+  d.bolt(lx - 3, lhy - 4, -1, 7, HAKI_RED, HAKI_DARK);
 }
 
 function paintImuAbyssal(d: Detail) {
   const { cx, hy, tc, ty, th, lx, rx, lhy, aw, bottom } = d;
+  d.wipeScar();
+  paintFlaringGreatcoat(d, "#090414", "#4c1d95", "#c084fc", 7);
   d.asBody(() => {
+    // Cathedral-scale Abyssal Sovereign Wings spanning wide left & right!
     for (const side of [-1, 1] as const) {
       const baseX = side < 0 ? lx - 1 : rx + aw + 1;
-      for (let span = 0; span < 10; span++) {
+      for (let span = 0; span < 13; span++) {
         const wx = baseX + side * span;
-        const topY = Math.max(2, ty - 4 - Math.floor(span * 0.5));
-        const wingH = 14 - Math.floor(span * 0.7) + (span % 3 === 0 ? 3 : 0);
-        d.r(wx, topY - 1, 1, wingH + 2, ink);
-        d.r(wx, topY, 1, wingH, span % 3 === 0 ? "#4c1d95" : "#1e0b3a");
-        d.r(wx, topY, 1, 2, "#c084fc");
+        const topY = Math.max(2, ty - 5 - Math.floor(span * 0.55));
+        const wingH = 16 - Math.floor(span * 0.65) + (span % 3 === 0 ? 4 : 0);
+        d.u(wx, topY - 1, 1, wingH + 2, ink);
+        d.u(wx, topY, 1, wingH, span % 3 === 0 ? "#581c87" : "#1e0b3a");
+        d.u(wx, topY, 1, 2, span % 2 === 0 ? "#e879f9" : "#c084fc");
       }
     }
-    const spires: [number, number][] = [[-4, 6], [-2, 9], [0, 11], [2, 9], [4, 6]];
+    const spires: [number, number][] = [[-5, 6], [-3, 9], [0, 12], [3, 9], [5, 6]];
     for (const [ox, sh] of spires) {
       const syTop = Math.max(0, hy - sh);
       const shClamped = hy - syTop + 1;
       d.r(cx + ox - 1, syTop, 3, shClamped, ink);
-      d.r(cx + ox, syTop + 1, 1, Math.max(1, shClamped - 1), ox === 0 ? "#f5d0fe" : "#c084fc");
+      d.r(cx + ox, syTop + 1, 1, Math.max(1, shClamped - 1), ox === 0 ? "#ffffff" : "#e879f9");
     }
-    d.r(cx - 6, hy - 1, 12, 2, SOLAR_GOLD);
-    d.r(tc - 9, bottom - 5, 18, 6, "#090414");
-    d.r(tc - 8, bottom - 4, 16, 1, "#7e22ce");
+    d.r(cx - 7, hy - 1, 14, 2, SOLAR_GOLD).r(cx - 6, hy - 1, 12, 1, "#ffffff");
+    d.r(tc - 11, bottom - 4, 22, 5, "#090414");
+    d.r(tc - 9, bottom - 3, 18, 1, "#a855f7");
   });
 
   d.eyes("ring").mouth("none");
-  d.r(tc - 1, ty + 3, 2, th - 4, "#a855f7");
-  const spearTop = Math.max(3, hy - 3);
-  drawGreatWeapon(d, lx - 5, bottom - 1, lx - 2, spearTop, "#e879f9", HAKI_DARK, 1);
+  // Glowing royal void stole down chest
+  d.r(tc - 2, ty + 2, 4, th - 3, "#3b0764").r(tc - 1, ty + 2, 2, th - 3, "#c084fc");
+  const spearTop = Math.max(2, hy - 4);
+  drawGreatWeapon(d, lx - 6, bottom - 1, lx - 3, spearTop, "#e879f9", HAKI_DARK, 1);
   d.asBody(() => {
-    const ax = lx - 2, ay = Math.max(1, spearTop - 2);
-    d.r(ax - 2, ay, 5, 4, ink).r(ax - 1, Math.max(0, ay - 1), 3, 5, HAKI_RED).r(ax, Math.max(0, ay - 2), 1, 4, "#ffffff");
+    const ax = lx - 3, ay = Math.max(1, spearTop - 2);
+    d.r(ax - 3, ay, 7, 4, ink).r(ax - 2, Math.max(0, ay - 1), 5, 5, HAKI_RED).r(ax, Math.max(0, ay - 2), 1, 5, "#ffffff");
   });
-  d.bolt(rx + aw + 2, lhy - 5, 1, 8, HAKI_RED, "#c084fc");
+  d.bolt(rx + aw + 3, lhy - 6, 1, 9, HAKI_RED, "#c084fc");
 }
 
 function paintRyumaSwordGod(d: Detail) {
   const { cx, hx, hy, hw, tc, ty, th, tx, tw, rx, rhy, aw, bottom } = d;
+  d.wipeScar();
+  paintFlaringGreatcoat(d, "#134e4a", "#0f172a", "#2dd4bf", 6);
   const knotTop = Math.max(0, hy - 6);
   d.asBody(() => {
     d.r(cx - 3, knotTop, 6, hy - knotTop + 1, ink)
       .r(cx - 2, knotTop + 1, 4, Math.max(2, hy - knotTop - 1), "#1f2937")
       .r(cx - 3, hy - 2, 6, 2, "#f59e0b");
-    d.r(hx - 2, hy + 2, 2, 9, "#111827").r(hx + hw, hy + 2, 2, 9, "#111827");
+    d.r(hx - 2, hy + 2, 2, 10, "#111827").r(hx + hw, hy + 2, 2, 10, "#111827");
   });
   d.eyes("hawk", "#2dd4bf", "#0f172a").mouth("smirk");
-  d.line(d.L - 1, d.ey - 2, d.L + 3, d.ey + 4, "#991b1b");
+  // Clean 1px legendary samurai scar across left cheek & brow
+  d.line(d.L, d.ey - 3, d.L + 2, d.ey + 4, "#991b1b");
 
-  d.suit("#f8fafc", undefined, "#cbd5e1");
-  d.trim(d.look.coat ?? "#134e4a", "#2dd4bf", ty + 2);
-  const sy = ty + th - 6;
-  d.r(tx + 1, sy, tw - 2, 3, "#d97706").r(tx + 1, sy, tw - 2, 1, SOLAR_GOLD);
+  d.suit("#f8fafc", undefined, "#94a3b8");
+  const sy = ty + th - 7;
+  d.r(tx, sy, tw, 3, "#d97706").r(tx, sy, tw, 1, SOLAR_GOLD);
+  d.folds("#0f172a", d.legY, 3);
 
-  // Legendary Black Blade SHUSUI with crimson-teal hamon
-  const gx = rx + aw, gy = rhy - 1;
-  const bladeTop = Math.max(2, hy - 5);
-  drawGreatWeapon(d, gx, gy, gx + 9, bladeTop, "#e11d48", "#05070d", 2);
+  // Legendary Black Blade SHUSUI with crimson-violet sawtooth hamon!
+  const gx = rx + aw + 1, gy = rhy - 1;
+  const bladeTop = Math.max(2, hy - 6);
+  drawGreatWeapon(d, gx, gy, gx + 10, bladeTop, "#e11d48", "#05070d", 2);
   d.asBody(() => {
     d.r(gx - 2, gy - 1, 5, 3, SOLAR_GOLD);
-    d.r(gx - 3, gy + 1, 2, 3, "#312e81");
-    for (let i = 1; i <= 5; i++) {
-      const bx = gx + Math.round((9 * i) / 6);
-      const by = Math.round(gy + ((bladeTop - gy) * i) / 6);
+    d.r(gx - 3, gy + 1, 2, 4, "#312e81");
+    for (let i = 1; i <= 6; i++) {
+      const bx = gx + Math.round((10 * i) / 7);
+      const by = Math.round(gy + ((bladeTop - gy) * i) / 7);
       d.r(bx, by, 1, 1, i % 2 === 0 ? "#2dd4bf" : "#fb7185");
     }
-    d.r(tc - 8, bottom - 2, 4, 1, "#2dd4bf").r(tc + 5, bottom - 2, 4, 1, "#2dd4bf");
+    d.r(tc - 9, bottom - 2, 5, 1, "#2dd4bf").r(tc + 5, bottom - 2, 5, 1, "#2dd4bf");
   });
 }
 
 function paintRocksDemonKing(d: Detail) {
-  const { cx, hx, hy, hw, sk, tc, ty, th, rx, lx, rhy, lhy, aw } = d;
+  const { cx, hx, hy, hw, tc, ty, rx, lx, rhy, lhy, aw } = d;
+  d.wipeScar();
+  paintFlaringGreatcoat(d, "#3b0718", "#090414", HAKI_RED, 7);
   d.asBody(() => {
     const spikes: [number, number, number][] = [
-      [-9, 2, 6], [-6, 0, 8], [-2, -1, 9], [2, -1, 9], [6, 0, 8], [9, 2, 6],
+      [-10, 2, 7], [-6, 0, 9], [-2, -1, 10], [2, -1, 10], [6, 0, 9], [10, 2, 7],
     ];
     for (const [ox, syOff, len] of spikes) {
       for (let i = 0; i < len; i++) {
@@ -256,83 +324,98 @@ function paintRocksDemonKing(d: Detail) {
 
   d.eyes("ring").mouth("fangs");
   d.epaulettes(HAKI_RED);
-  d.r(tc - 3, ty + 2, 6, th - 8, sk);
-  d.line(tc - 2, ty + 3, tc + 2, ty + 8, "#7f1d1d");
-  d.trim(d.look.coat ?? "#450a1a", HAKI_RED, ty + 2);
+  paintSculptedTorso(d, 8);
+  d.line(tc - 3, ty + 3, tc + 2, ty + 9, "#991b1b");
   d.belt("#18181b", SOLAR_GOLD);
+  d.folds("#0f0a19", d.legY, 4);
 
-  const bladeTop = Math.max(2, hy - 5);
-  drawGreatWeapon(d, rx + aw, rhy, rx + aw + 8, bladeTop, HAKI_RED, HAKI_DARK, 2);
-  d.asBody(() => d.r(rx + aw - 2, rhy - 1, 5, 2, SOLAR_GOLD));
-  d.bolt(rx + aw + 4, bladeTop + 3, 1, 8, HAKI_RED, "#ffffff");
-  d.bolt(lx - 3, lhy - 5, -1, 8, HAKI_RED, "#a855f7");
+  const bladeTop = Math.max(2, hy - 6);
+  drawGreatWeapon(d, rx + aw + 1, rhy, rx + aw + 10, bladeTop, HAKI_RED, HAKI_DARK, 2);
+  d.asBody(() => d.r(rx + aw - 1, rhy - 1, 5, 2, SOLAR_GOLD));
+  d.bolt(rx + aw + 5, bladeTop + 3, 1, 9, HAKI_RED, "#ffffff");
+  d.bolt(lx - 4, lhy - 5, -1, 9, HAKI_RED, "#a855f7");
 }
 
 function paintRogerLaughTale(d: Detail) {
-  const { cx, hy, sk, tc, ty, th, tx, tw, rx, rhy, aw } = d;
+  const { cx, hy, ty, th, tx, tw, rx, rhy, aw } = d;
+  d.wipeScar();
+  paintFlaringGreatcoat(d, "#b91c1c", "#fef08a", SOLAR_GOLD, 7);
   const hatTop = Math.max(0, hy - 6);
   d.asBody(() => {
-    d.r(cx - 12, hy - 2, 24, 4, ink)
-      .r(cx - 11, hy - 1, 22, 3, "#991b1b")
+    d.r(cx - 13, hy - 2, 26, 4, ink)
+      .r(cx - 12, hy - 1, 24, 3, "#991b1b")
       .r(cx - 8, hatTop, 16, hy - hatTop, ink)
       .r(cx - 7, hatTop + 1, 14, Math.max(2, hy - hatTop - 1), "#dc2626")
-      .r(cx - 11, hy - 2, 22, 1, SOLAR_GOLD)
+      .r(cx - 12, hy - 2, 24, 1, SOLAR_GOLD)
       .r(cx - 2, hy - 4, 4, 3, SOLAR_GOLD)
       .r(cx - 1, hy - 3, 2, 2, "#ffffff");
   });
 
   d.eyes("glare", SOLAR_GOLD, "#18181b").mouth("laugh");
+  // Sweeping upturned Pirate King conqueror mustache!
   d.asBody(() => {
     d.r(cx - 6, hy + 10, 12, 2, "#18181b")
-      .r(cx - 8, hy + 9, 3, 2, "#18181b")
-      .r(cx + 5, hy + 9, 3, 2, "#18181b");
+      .r(cx - 9, hy + 9, 4, 2, "#18181b")
+      .r(cx + 5, hy + 9, 4, 2, "#18181b")
+      .r(cx - 10, hy + 8, 2, 1, "#18181b")
+      .r(cx + 8, hy + 8, 2, 1, "#18181b");
   });
 
   d.epaulettes(SOLAR_GOLD);
-  d.r(tc - 3, ty + 2, 6, th - 8, sk);
-  d.r(tc - 4, ty + 2, 1, th - 7, SOLAR_GOLD).r(tc + 3, ty + 2, 1, th - 7, SOLAR_GOLD);
-  const sy = ty + th - 6;
-  d.r(tx + 1, sy, tw - 2, 3, "#eab308").r(tx + 1, sy, tw - 2, 1, "#fef08a");
+  paintSculptedTorso(d, 8);
+  d.r(d.tc - 5, ty + 2, 1, th - 7, SOLAR_GOLD).r(d.tc + 4, ty + 2, 1, th - 7, SOLAR_GOLD);
+  const sy = ty + th - 7;
+  d.r(tx, sy, tw, 3, "#eab308").r(tx, sy, tw, 1, "#fef08a");
+  d.folds("#1e1b4b", d.legY, 4);
 
   const aceTop = Math.max(2, hy - 6);
-  drawGreatWeapon(d, rx + aw, rhy - 1, rx + aw + 9, aceTop, SOLAR_GOLD, HAKI_RED, 2);
-  d.asBody(() => d.r(rx + aw - 2, rhy - 2, 5, 3, SOLAR_GOLD));
-  d.bolt(rx + aw + 5, aceTop + 3, 1, 8, SOLAR_GOLD, HAKI_RED);
+  drawGreatWeapon(d, rx + aw + 1, rhy - 1, rx + aw + 10, aceTop, SOLAR_GOLD, HAKI_RED, 2);
+  d.asBody(() => d.r(rx + aw - 1, rhy - 2, 5, 3, SOLAR_GOLD));
+  d.bolt(rx + aw + 6, aceTop + 3, 1, 9, SOLAR_GOLD, HAKI_RED);
 }
 
 function paintWhitebeardPrime(d: Detail) {
-  const { cx, hx, hy, hw, sk, tc, ty, th, tx, tw, lx, rx, lhy, aw, bottom } = d;
+  const { cx, hx, hy, hw, tc, ty, th, tx, tw, lx, rx, lhy, aw, bottom } = d;
+  d.wipeScar(["crescent"]);
+  paintFlaringGreatcoat(d, "#f8fafc", "#991b1b", SOLAR_GOLD, 7);
   const hatTop = Math.max(0, hy - 5);
   d.asBody(() => {
+    // Flowing golden wavy mane cascading past shoulders!
     for (const side of [-1, 1] as const) {
-      const baseX = side < 0 ? hx - 3 : hx + hw;
-      for (let i = 0; i < 11; i++) {
-        d.r(baseX + (side < 0 ? -(i >> 2) : i >> 2), hy + 2 + i, 3, 2, i % 2 === 0 ? SOLAR_GOLD : "#f59e0b");
+      const baseX = side < 0 ? hx - 4 : hx + hw;
+      for (let i = 0; i < 13; i++) {
+        const wave = Math.round(Math.sin(i / 2.2));
+        d.r(baseX + wave + (side < 0 ? -(i >> 2) : i >> 2), hy + 1 + i, 4, 2, i % 2 === 0 ? SOLAR_GOLD : "#f59e0b");
       }
     }
-    d.r(cx - 11, hy - 2, 22, 3, ink)
-      .r(cx - 10, hy - 1, 20, 2, "#1e293b")
+    d.r(cx - 12, hy - 2, 24, 3, ink)
+      .r(cx - 11, hy - 1, 22, 2, "#1e293b")
       .r(cx - 7, hatTop, 14, hy - hatTop, "#0f172a")
-      .r(cx - 10, hy - 2, 20, 1, SOLAR_GOLD);
-    d.r(cx - 7, hy + 10, 14, 2, "#ffffff")
-      .r(cx - 10, hy + 8, 4, 2, "#ffffff")
-      .r(cx + 6, hy + 8, 4, 2, "#ffffff")
-      .r(cx - 11, hy + 7, 2, 2, "#fef9c3")
-      .r(cx + 9, hy + 7, 2, 2, "#fef9c3");
+      .r(cx - 11, hy - 2, 22, 1, SOLAR_GOLD);
+    // Iconic wide upward-curving ivory crescent mustache!
+    for (const side of [-1, 1] as const) {
+      for (let t = 0; t <= 12; t++) {
+        const mx = cx + side * t;
+        const my = hy + 11 - Math.floor((t * t) / 22);
+        const h = t < 5 ? 2 : 1;
+        d.r(mx, my, 1, h, "#ffffff");
+        if (t < 9) d.r(mx, my + h, 1, 1, "#e2e8f0");
+      }
+    }
   });
 
-  d.eyes("stern", SOLAR_GOLD, "#92400e").mouth("grin");
+  d.eyes("glare", SOLAR_GOLD, "#92400e").mouth("grin");
   d.epaulettes(SOLAR_GOLD);
-  d.r(tc - 4, ty + 2, 8, th - 8, sk);
-  d.line(tc - 2, ty + 5, tc + 2, ty + 5, "#b45309");
-  d.trim("#f8fafc", SOLAR_GOLD, ty + 2);
-  d.r(tx + 1, ty + th - 6, tw - 2, 3, "#1d4ed8").r(tx + 1, ty + th - 6, tw - 2, 1, ASTRAL_CYAN);
+  paintSculptedTorso(d, 10);
+  // Whitebeard's battle scars across his sculpted chest
+  d.line(tc - 4, ty + 4, tc - 1, ty + 8, GOLD_DEEP).line(tc + 4, ty + 5, tc + 1, ty + 9, GOLD_DEEP);
+  d.r(tx, ty + th - 7, tw, 3, "#1d4ed8").r(tx, ty + th - 7, tw, 1, ASTRAL_CYAN);
+  d.folds("#1e293b", d.legY, 4);
 
-  const mx = rx + aw + 2;
+  const mx = rx + aw + 3;
   drawGreatWeapon(d, mx, bottom, mx, hy + 5, SOLAR_GOLD, "#78350f", 2);
   d.asBody(() => {
-    // Grand curved Supreme-Grade Naginata MURAKUMOGIRI blade + golden dragon collar!
-    d.r(mx - 2, hy + 4, 6, 3, ink).r(mx - 1, hy + 4, 4, 2, SOLAR_GOLD);
+    d.r(mx - 2, hy + 4, 6, 3, ink).r(mx - 1, hy + 4, 4, 2, SOLAR_GOLD).r(mx + 3, hy + 6, 2, 5, HAKI_RED);
     for (let i = 0; i < 11; i++) {
       const curve = i > 6 ? 1 : 0;
       const w = i > 8 ? 3 : 4;
@@ -343,50 +426,53 @@ function paintWhitebeardPrime(d: Detail) {
       d.r(bx + w - 1, by, 1, 1, "#ffffff");
       d.r(bx, by, 1, 1, HAKI_RED);
     }
-    const qx = lx - 2, qy = lhy - 2;
-    for (let dy = -5; dy <= 5; dy++) {
-      for (let dx = -5; dx <= 5; dx++) {
+    const qx = lx - 3, qy = lhy - 2;
+    for (let dy = -6; dy <= 6; dy++) {
+      for (let dx = -6; dx <= 6; dx++) {
         const r2 = dx * dx + dy * dy;
-        if (r2 >= 14 && r2 <= 26) d.r(qx + dx, qy + dy, 1, 1, r2 >= 21 ? ASTRAL_CYAN : "#e0f2fe");
+        if (r2 >= 18 && r2 <= 34) d.r(qx + dx, qy + dy, 1, 1, r2 >= 26 ? ASTRAL_CYAN : "#e0f2fe");
       }
     }
-    d.line(qx - 5, qy - 2, qx, qy, "#ffffff").line(qx, qy, qx + 5, qy + 3, "#ffffff");
-    d.line(qx + 3, qy - 4, qx, qy, "#ffffff");
+    d.line(qx - 6, qy - 2, qx, qy, "#ffffff").line(qx, qy, qx + 6, qy + 3, "#ffffff");
+    d.line(qx + 3, qy - 5, qx, qy, "#ffffff");
   });
 }
 
 function paintShanksHakiGod(d: Detail) {
-  const { hx, hy, hw, sk, tc, ty, th, tx, tw, rx, rhy, aw } = d;
+  const { hx, hy, hw, ty, th, tx, tw, rx, rhy, aw } = d;
+  d.wipeScar();
+  paintFlaringGreatcoat(d, "#110c1d", "#7f1d1d", gold, 7);
   d.asBody(() => {
     d.r(hx - 2, Math.max(0, hy - 2), hw + 4, 5, "#b91c1c")
       .r(hx - 1, Math.max(0, hy - 3), hw + 2, 3, "#ef4444")
-      .r(hx - 3, hy + 2, 2, 7, "#991b1b")
-      .r(hx + hw + 1, hy + 2, 2, 7, "#991b1b");
+      .r(hx - 3, hy + 2, 2, 8, "#991b1b")
+      .r(hx + hw + 1, hy + 2, 2, 8, "#991b1b");
   });
 
   d.eyes("glare", HAKI_RED, "#7f1d1d").mouth("line");
-  // Three crisp diagonal-staggered red scars across Shanks's left eye without obscuring his scarlet pupil!
+  // Three crisp crimson scars over Shanks's left eye while keeping the glowing red pupil crystal-clear
   for (const ox of [0, 2]) {
     d.r(d.R + ox, d.ey - 3, 1, 2, "#991b1b");
     d.r(d.R + ox, d.ey + 2, 1, 2, "#991b1b");
   }
   d.r(d.R + 1, d.ey - 4, 1, 2, "#b91c1c").r(d.R + 1, d.ey + 3, 1, 2, "#b91c1c");
 
-  d.suit("#f8fafc", undefined, "#e2e8f0");
-  d.r(tc - 2, ty + 3, 4, 5, sk);
-  d.trim(d.look.coat ?? "#0f0714", HAKI_RED, ty + 2);
-  const sy = ty + th - 6;
-  d.r(tx + 1, sy, tw - 2, 3, "#b45309").r(tx + 1, sy, tw - 2, 1, SOLAR_GOLD);
+  d.suit("#f8fafc", undefined, "#cbd5e1");
+  paintSculptedTorso(d, 4);
+  const sy = ty + th - 7;
+  d.r(tx, sy, tw, 3, GOLD_DEEP).r(tx, sy, tw, 1, SOLAR_GOLD);
+  d.folds("#1f2937", d.legY, 3);
 
-  const gryphTop = Math.max(2, hy - 5);
-  drawGreatWeapon(d, rx + aw, rhy - 1, rx + aw + 9, gryphTop, "#ffffff", HAKI_RED, 2);
+  const gryphTop = Math.max(2, hy - 6);
+  drawGreatWeapon(d, rx + aw + 1, rhy - 1, rx + aw + 10, gryphTop, "#ffffff", HAKI_RED, 2);
   d.asBody(() => {
-    d.r(rx + aw - 2, rhy - 2, 4, 3, SOLAR_GOLD);
-    for (let i = 0; i < 8; i++) {
-      d.r(d.lx - 3 - (i >> 1), Math.max(1, ty - 1 - i), 3, 2, i > 5 ? "#ffffff" : i > 2 ? SOLAR_GOLD : HAKI_RED);
+    d.r(rx + aw - 1, rhy - 2, 4, 3, SOLAR_GOLD);
+    // Spectral Golden-Crimson Haki Gryphon pinion flaring over shoulder
+    for (let i = 0; i < 9; i++) {
+      d.u(d.lx - 4 - (i >> 1), Math.max(1, ty - 1 - i), 4, 2, i > 6 ? "#ffffff" : i > 3 ? SOLAR_GOLD : HAKI_RED);
     }
   });
-  d.bolt(rx + aw + 5, gryphTop + 3, 1, 8, HAKI_RED, SOLAR_GOLD);
+  d.bolt(rx + aw + 6, gryphTop + 3, 1, 9, HAKI_RED, SOLAR_GOLD);
 }
 
 const PAINTERS: Record<DivineCharacterId, Painter> = {
@@ -402,7 +488,7 @@ const PAINTERS: Record<DivineCharacterId, Painter> = {
 
 /**
  * 6-frame Celestial Divine Aura (`pad = 14`):
- *  - Full visible Sacred Astrolabe Halo Ring (`r = 25..28`) + 8 rotating compass star-rays (`r -> 33`)
+ *  - Full visible Sacred Astrolabe Halo Ring (`r = 25..28`) + 8 rotating compass star-rays (`r -> 31`)
  *  - 5-ring Prismatic Diamond-White → Signature Accent → Astral Cyan/Gold Silhouette Glow
  *  - Bold Sky-Splitting Conqueror's Haki Lightning arcs outside both flanks
  *  - Orbiting 4-point Astral Star-Diamonds
@@ -424,7 +510,7 @@ function divineAura(p: Pixels, body: boolean[][], primary: string, secondary: st
     }
   };
 
-  // 1. Distance-field 5-ring Prismatic Silhouette Glow FIRST so the Halo & Haki bolts shine cleanly around it!
+  // 1. Distance-field 5-ring Prismatic Silhouette Glow
   const dist = Array.from({ length: H }, () => Array<number>(W).fill(99));
   const queue: [number, number][] = [];
   for (let y = 0; y < H; y++) {
@@ -486,20 +572,18 @@ function divineAura(p: Pixels, body: boolean[][], primary: string, secondary: st
     }
   }
 
-  // 2. Full Visible Sacred Celestial Astrolabe Halo Ring + 8 Rotating Compass Star-Spikes!
+  // 2. Sacred Celestial Astrolabe Halo Ring + 8 Rotating Compass Star-Spikes
   const cy = pad + 15;
-  const rot = (frame * Math.PI) / 24; // 6 frames * pi/24 = pi/4 -> exact 8-ray seamless continuous rotation!
+  const rot = (frame * Math.PI) / 24;
   for (let y = Math.max(0, cy - 28); y <= Math.min(H - 1, cy + 15); y++) {
     for (let x = Math.max(0, cx - 28); x <= Math.min(W - 1, cx + 28); x++) {
       if (dist[y][x] <= 2) continue;
       const dx = x - cx;
       const dy = y - cy;
       const r2 = dx * dx + dy * dy;
-      // Inner sacred gold/diamond ring (r ~ 21)
       if (r2 >= 420 && r2 <= 468) {
         p.cells[y][x] = p.key((x + y + frame) % 3 === 0 ? "#ffffff" : primary);
       } else if (r2 >= 635 && r2 <= 705) {
-        // Outer astral astrolabe ring (r ~ 25.8)
         if ((x + y + frame) % 2 === 0) {
           p.cells[y][x] = p.key((x + frame) % 3 === 0 ? "#ffffff" : secondary);
         } else {
@@ -508,7 +592,6 @@ function divineAura(p: Pixels, body: boolean[][], primary: string, secondary: st
       }
     }
   }
-  // 8 rotating compass star-rays extending from r=21 out to r=31!
   for (let k = 0; k < 8; k++) {
     const a = rot + (k * Math.PI) / 4;
     const isMajor = k % 2 === 0;
@@ -522,12 +605,12 @@ function divineAura(p: Pixels, body: boolean[][], primary: string, secondary: st
     }
   }
 
-  // 3. Bold Sky-Splitting Conqueror's Haki Lightning Arcs outside both flanks!
+  // 3. Bold Sky-Splitting Conqueror's Haki Lightning Arcs outside both flanks
   const boltConfigs: [number, number, 1 | -1][] = [
-    [cx - 23 - (frame % 2), pad + 18 + ((frame * 3) % 7), -1],
-    [cx + 23 + ((frame + 1) % 2), pad + 16 + ((frame * 4) % 8), 1],
-    [cx - 20, pad + 36 + ((frame * 3) % 7), -1],
-    [cx + 20, pad + 34 + ((frame * 2) % 7), 1],
+    [cx - 24 - (frame % 2), pad + 18 + ((frame * 3) % 7), -1],
+    [cx + 24 + ((frame + 1) % 2), pad + 16 + ((frame * 4) % 8), 1],
+    [cx - 22, pad + 36 + ((frame * 3) % 7), -1],
+    [cx + 22, pad + 34 + ((frame * 2) % 7), 1],
   ];
   for (let b = 0; b < boltConfigs.length; b++) {
     let [bx, by] = boltConfigs[b];
@@ -574,7 +657,7 @@ function buildDivineHd(id: ChestCharacterId, pose: Pose, frame: number): RunnerS
     frame,
     pose,
     {
-      margin: 12,
+      margin: 14,
       aura: (p, body, accent, fr) => divineAura(p, body, accent, secondary, fr),
     },
   );
