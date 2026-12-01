@@ -272,9 +272,35 @@ export function figureFromLook(look: Look, accent: string, pose: Pose, slim = fa
   return { f, look, accent };
 }
 
+/** The daily runner keeps Jozu's armored silhouette and diamond power at world scale. */
+function drawJozuRunner(f: Frame) {
+  const { p, hx, hy, hw, cx, tx, ty, tw, th, lx, rx, g, lhy, rhy, sk } = f;
+  const dark = "#242125", red = "#923940", brass = "#a79a67", diamond = "#b5dcff";
+  // Topknot and side locks, narrowed brow, and pointed three-part beard.
+  p.r(cx - 1, hy - 4, 2, 4, dark).r(cx - 2, hy - 3, 4, 1, dark);
+  p.r(cx - 3, hy - 1, 1, 1, dark).r(cx + 2, hy - 1, 1, 1, dark);
+  p.r(hx + 1, hy + 3, 2, 1, dark).r(hx + hw - 3, hy + 3, 2, 1, dark);
+  p.r(hx + 1, hy + 4, 1, 3, dark).r(hx + hw - 2, hy + 4, 1, 3, dark);
+  p.r(cx - 2, hy + 7, 4, 1, dark).r(cx - 2, hy + 8, 1, 1, dark).r(cx, hy + 8, 1, 2, dark).r(cx + 1, hy + 8, 1, 1, dark);
+  // Bare chest, red plated armor, olive straps and black studs.
+  p.r(tx + 1, ty + 1, tw - 2, 3, sk).r(tx + 1, ty + 4, tw - 2, th - 5, red);
+  for (const x of [tx + 2, tx + tw - 3]) p.r(x, ty, 1, 6, brass);
+  p.r(tx + 2, ty + 4, tw - 4, 1, brass);
+  for (let y = ty + 6; y < ty + th - 1; y += 2) for (let x = tx + 4; x < tx + tw - 3; x += 4) p.r(x, y, 1, 1, dark);
+  // Studded pauldrons: one transformed into cut blue-white diamond.
+  p.r(lx, ty + 1, g.aw + 1, 5, dark).r(lx + 1, ty + 2, g.aw - 1, 3, "#4d3b38");
+  p.r(lx + 1, ty + 2, 1, 1, "#c2c5c1").r(lx + 2, ty + 4, 1, 1, "#929ba1");
+  p.r(rx - 1, ty + 1, g.aw + 1, 5, dark).r(rx, ty + 2, g.aw - 1, 3, diamond);
+  p.r(rx + 1, ty + 2, 1, 1, "#ffffff").r(rx + 2, ty + 4, 1, 1, "#567dc0");
+  p.r(rx, ty + 6, g.aw - 1, 3, "#80addf").r(rx + 1, ty + 7, 1, 1, "#ffffff");
+  p.r(lx, lhy, g.aw, 2, sk).r(rx, rhy, g.aw, 2, diamond);
+  p.r(tx + 1, ty + th - 2, tw - 2, 1, dark).r(cx - 1, ty + th - 2, 2, 1, "#b7c7d3");
+}
+
 function drawChest(id: ChestCharacterId, pose: Pose, frame: number): RunnerSprite {
   const { f, look, rarity, accent } = buildFigure(id, pose);
   const { p } = f;
+  if (id === "jozu") drawJozuRunner(f);
   const glowEye = rarity === "mythic" ? accent : null;
   if (glowEye && !look.special) {
     p.r(f.hx + 2, f.hy + 4, 1, 1, glowEye).r(f.hx + f.hw - 3, f.hy + 4, 1, 1, glowEye);

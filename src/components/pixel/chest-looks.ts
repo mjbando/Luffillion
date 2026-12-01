@@ -151,7 +151,7 @@ export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
   "kozuki-oden": { b: "big", h: "#2a2d3a", hs: "topknot", t: "#ef6d4a", l: "#3a3f52", x: ["beard:#2a2d3a", "open:#f4c69c"], w: "katana2" },
   yamato: { h: "#e8eef8", hs: "long", t: "#f2f2f2", l: "#d84040", x: ["^horns:#e85a4a", "sash:#7a4ac0"], w: "club", wc: "#4a4f66" },
   marco: { h: "#f0d070", hs: "mohawk", t: "#5a7aa8", l: "#3a3f52", x: ["open:#f4c69c", "fire:#4ad0ff", "^wings:#3ab8ff"] },
-  jozu: { b: "giant", h: "#2a2d3a", hs: "bald", t: "#c9e8ff", l: "#3a3f52", hand: "#c9e8ff", x: ["goatee:#2a2d3a"] },
+  jozu: { b: "giant", sk: "#c98769", h: "#171922", hs: "topknot", t: "#8f3439", sl: "#c98769", l: "#3a3f52", hand: "#c98769", x: ["goatee:#171922"] },
   vista: { h: "#2a2d3a", hs: "short", t: "#f2f2f2", l: "#3a3f52", hat: "top", hc: "#2a2d3a", x: ["stache:#2a2d3a", "fire:#ff8cae"], w: "katana2" },
   king: { b: "big", sk: DARK, h: "#f2f2f2", hs: "long", t: "#2a2d3a", l: "#2a2d3a", x: ["mask:#2a2d3a", "^wings:#1e1e28", "fire:#ff8a3a"], w: "katana" },
   queen: { b: "giant", h: "#2a2d3a", hs: "pomp", t: "#7cc96c", l: "#3a3f52", hand: "#c0c8d4", x: ["belly:#7cc96c", "shades:#f0c040", "grin"] },
