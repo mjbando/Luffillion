@@ -275,15 +275,9 @@ export function figureFromLook(look: Look, accent: string, pose: Pose, slim = fa
 function drawChest(id: ChestCharacterId, pose: Pose, frame: number): RunnerSprite {
   const { f, look, rarity, accent } = buildFigure(id, pose);
   const { p } = f;
-  const glowEye = rarity === "mythic" || rarity === "divine" ? accent : null;
+  const glowEye = rarity === "mythic" ? accent : null;
   if (glowEye && !look.special) {
     p.r(f.hx + 2, f.hy + 4, 1, 1, glowEye).r(f.hx + f.hw - 3, f.hy + 4, 1, 1, glowEye);
-  }
-  if (rarity === "divine" && !look.special) {
-    const star = ["#38f8ff", "#fde047", "#ff2d55"][frame % 3];
-    p.under(f.hx - 3, f.hy - 2 + (frame % 2), 1, 1, "#ffffff")
-      .under(f.hx + f.hw + 2, f.hy - 1 + ((frame + 1) % 2), 1, 1, star)
-      .under(f.cx - 1, f.hy - 4, 2, 1, "#fde047");
   }
   if (rarity === "epic") {
     // Two twinkles orbiting the head.
@@ -294,7 +288,6 @@ function drawChest(id: ChestCharacterId, pose: Pose, frame: number): RunnerSprit
   let pad = 0;
   if (rarity === "legendary") pad = p.aura(shade(accent, 0.15));
   if (rarity === "mythic") pad = p.aura(shade(accent, 0.2), MYTHIC_SHIMMER[frame], 2);
-  if (rarity === "divine") pad = p.aura("#ffffff", ["#38f8ff", "#fde047", "#ff2d55"][frame % 3], 2);
   top -= pad;
   return p.finish(Math.max(0, f.hx - 3 + pad), Math.max(0, f.hy - 3 - top));
 }

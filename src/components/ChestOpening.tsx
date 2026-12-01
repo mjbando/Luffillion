@@ -41,7 +41,6 @@ const BANNERS: Partial<Record<TreasureRarity, string>> = {
   epic: "EPIC!",
   legendary: "LEGENDARY!",
   mythic: "MYTHIC!!",
-  divine: "✦ DIVINE!! ✦",
 };
 
 interface Particle { id: number; dx: number; dy: number; size: number; delay: number; dur: number; color: string; star: boolean }
@@ -54,54 +53,7 @@ interface Bar { id: number; top: number; height: number; delay: number; color: s
 interface Twinkle { id: number; x: number; y: number; size: number; delay: number }
 
 const RAINBOW = ["#fb7185", "#fbbf24", "#4ade80", "#60a5fa", "#c084fc", "#ffffff"];
-const DIVINE_COLORS = ["#38f8ff", "#fde047", "#ffffff", "#ff2d55", "#c084fc", "#67e8f9"];
 const GOLDS = ["#fbbf24", "#fde68a", "#f59e0b", "#ffffff"];
-
-/** Divine celestial astrolabe halo: dual counter-rotating solar/astral compass rings. */
-function DivineAstrolabe({ className }: { className: string }) {
-  const rays = Array.from({ length: 16 }, (_, i) => (i * 22.5 * Math.PI) / 180);
-  const octagram = (r: number, off: number) =>
-    Array.from({ length: 4 }, (_, i) => {
-      const a = off + (i * Math.PI) / 2;
-      return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`;
-    }).join(" ");
-  return (
-    <div className={`tc-seal ${className}`} aria-hidden="true">
-      <svg viewBox="-110 -110 220 220">
-        <defs>
-          <linearGradient id="tc-divine-ink" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#38f8ff" />
-            <stop offset=".3" stopColor="#ffffff" />
-            <stop offset=".55" stopColor="#fde047" />
-            <stop offset=".8" stopColor="#ff2d55" />
-            <stop offset="1" stopColor="#c084fc" />
-          </linearGradient>
-        </defs>
-        <g className="tc-seal-outer" fill="none" stroke="url(#tc-divine-ink)">
-          <circle r="102" strokeWidth="2.4" />
-          <circle r="94" strokeWidth="1.1" strokeDasharray="4 4" />
-          {rays.map((a, i) => (
-            <line
-              key={i}
-              x1={Math.cos(a) * 76}
-              y1={Math.sin(a) * 76}
-              x2={Math.cos(a) * (i % 2 === 0 ? 100 : 88)}
-              y2={Math.sin(a) * (i % 2 === 0 ? 100 : 88)}
-              strokeWidth={i % 2 === 0 ? 2.6 : 1.2}
-            />
-          ))}
-        </g>
-        <g className="tc-seal-inner" fill="none" stroke="url(#tc-divine-ink)" strokeWidth="2">
-          <circle r="72" />
-          <polygon points={octagram(70, 0)} />
-          <polygon points={octagram(70, Math.PI / 4)} />
-          <circle r="40" strokeWidth="1.6" strokeDasharray="6 3" />
-          <circle r="16" stroke="#ffffff" strokeWidth="1.5" />
-        </g>
-      </svg>
-    </div>
-  );
-}
 
 /** Mythic summoning seal: two counter-rotating rune rings around a hexagram, in a rainbow stroke. */
 function Seal({ className }: { className: string }) {
@@ -243,37 +195,31 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
     const orbs: Orb[] = Array.from({ length: 28 }, (_, i) => ({
       id: i, angle: random() * 360, dist: 120 + random() * 110, delay: random() * 1.2, dur: 0.7 + random() * 0.6, size: 3 + random() * 4,
     }));
-    const confetti: Confetti[] = Array.from({ length: rank >= 3 ? 30 + rank * 14 : 0 }, (_, i) => ({
+    const confetti: Confetti[] = Array.from({ length: rank >= 3 ? 30 + rank * 12 : 0 }, (_, i) => ({
       id: i, left: random() * 100, delay: random() * 1.6, dur: 2.2 + random() * 1.8,
-      color: rank >= 6 ? DIVINE_COLORS[i % DIVINE_COLORS.length] : rank >= 5 ? ["#fb7185", "#fbbf24", "#4ade80", "#60a5fa", "#c084fc", "#ffffff"][i % 6] : [TREASURE_RARITY_COLORS[TREASURE_CHESTS[rank]], "#ffffff", "#fde68a"][i % 3],
+      color: rank >= 5 ? ["#fb7185", "#fbbf24", "#4ade80", "#60a5fa", "#c084fc", "#ffffff"][i % 6] : [TREASURE_RARITY_COLORS[TREASURE_CHESTS[rank]], "#ffffff", "#fde68a"][i % 3],
       drift: (random() - 0.5) * 120, spin: 360 + random() * 720,
     }));
-    // Legendary+: embers drifting up through the whole scene (gold, rainbow for Mythic, astral-solar for Divine).
-    const palette = rank >= 6 ? DIVINE_COLORS : rank >= 5 ? RAINBOW : GOLDS;
-    const embers: Ember[] = Array.from({ length: rank >= 6 ? 52 : rank >= 5 ? 36 : rank === 4 ? 18 : 0 }, (_, i) => ({
-      id: i, left: random() * 100, delay: random() * 3, dur: 2.2 + random() * 2.4, size: 2 + Math.round(random() * (rank >= 6 ? 5 : rank >= 5 ? 4 : 3)),
+    // Legendary+: embers drifting up through the whole scene (gold, or rainbow for Mythic).
+    const palette = rank >= 5 ? RAINBOW : GOLDS;
+    const embers: Ember[] = Array.from({ length: rank >= 5 ? 36 : rank === 4 ? 18 : 0 }, (_, i) => ({
+      id: i, left: random() * 100, delay: random() * 3, dur: 2.4 + random() * 2.6, size: 2 + Math.round(random() * (rank >= 5 ? 4 : 3)),
       drift: (random() - 0.5) * 140, color: palette[i % palette.length],
     }));
-    // Mythic & Divine: warp streaks bursting outward, meteors over the reveal and glitch bars.
-    const streakCount = rank >= 6 ? 48 : rank >= 5 ? 36 : 0;
-    const streaks: Streak[] = Array.from({ length: streakCount }, (_, i) => ({
-      id: i, angle: (i / Math.max(1, streakCount)) * 360 + random() * 6, delay: random() * 0.9, len: 70 + random() * 140, color: palette[i % palette.length],
+    // Mythic: warp streaks bursting outward, meteors over the reveal and glitch bars.
+    const streaks: Streak[] = Array.from({ length: rank >= 5 ? 36 : 0 }, (_, i) => ({
+      id: i, angle: (i / 36) * 360 + random() * 6, delay: random() * 0.9, len: 60 + random() * 120, color: RAINBOW[i % 5],
     }));
-    const meteors: Meteor[] = Array.from({ length: rank >= 6 ? 11 : rank >= 5 ? 7 : 0 }, (_, i) => ({
-      id: i, top: -10 + random() * 55, left: -20 + random() * 70, delay: i * 0.45 + random() * 0.4, dur: 1.0 + random() * 0.65, color: palette[i % palette.length],
+    const meteors: Meteor[] = Array.from({ length: rank >= 5 ? 7 : 0 }, (_, i) => ({
+      id: i, top: -10 + random() * 55, left: -20 + random() * 70, delay: i * 0.55 + random() * 0.4, dur: 1.1 + random() * 0.7, color: RAINBOW[i % 5],
     }));
-    const bars: Bar[] = Array.from({ length: rank >= 6 ? 12 : rank >= 5 ? 8 : 0 }, (_, i) => ({
-      id: i, top: random() * 92, height: 1 + random() * 5, delay: random() * 0.6, color: palette[i % palette.length],
+    const bars: Bar[] = Array.from({ length: rank >= 5 ? 8 : 0 }, (_, i) => ({
+      id: i, top: random() * 92, height: 1 + random() * 5, delay: random() * 0.6, color: RAINBOW[i % 5],
     }));
-    // Legendary & Divine: four-point celestial stars twinkling around the reveal card.
-    const twinkleCoords = rank >= 6
-      ? [[-162, -92], [162, -84], [-156, 30], [158, 36], [-138, 122], [142, 124], [-68, -162], [72, 166]]
-      : rank === 4
-        ? [[-150, -70], [148, -40], [-132, 92], [140, 110], [-60, -150], [72, 158]]
-        : [];
-    const twinkles: Twinkle[] = twinkleCoords.map(([x, y], i) => ({
-      id: i, x, y, size: (rank >= 6 ? 16 : 14) + Math.round(random() * 8), delay: i * 0.31 + random() * 0.2,
-    }));
+    // Legendary: still sparkles that twinkle in place around the reveal card.
+    const twinkles: Twinkle[] = rank === 4 ? [[-150, -70], [148, -40], [-132, 92], [140, 110], [-60, -150], [72, 158]].map(([x, y], i) => ({
+      id: i, x, y, size: 14 + Math.round(random() * 8), delay: i * 0.37 + random() * 0.2,
+    })) : [];
     return { particles, orbs, confetti, embers, streaks, meteors, bars, twinkles };
   }, [reward, rank, chest]);
 
@@ -305,18 +251,9 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
     >
       <div className="tc-backdrop" />
       <div className="tc-stars" aria-hidden="true" />
-      {/* Mythic & Divine: the lights go out and reality starts to tear before the lid blows. */}
+      {/* Mythic: the lights go out and reality starts to tear before the lid blows. */}
       {rank >= 5 && (phase === "crack" || phase === "burst") && <div className="tc-blackout" aria-hidden="true" />}
       {rank >= 5 && phase === "crack" && <div className="tc-vortex" aria-hidden="true" />}
-      {/* Divine: Sky-splitting Conqueror's Haki & Astral Rift lightning across the heavens! */}
-      {rank >= 6 && (phase === "crack" || phase === "burst" || phase === "rise") && (
-        <svg className="tc-haki-split" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-          <polyline points="0,140 240,340 190,410 500,500 810,370 760,310 1000,110" fill="none" stroke="#ff2d55" strokeWidth="7" />
-          <polyline points="0,140 240,340 190,410 500,500 810,370 760,310 1000,110" fill="none" stroke="#ffffff" strokeWidth="2.5" />
-          <polyline points="120,920 390,620 500,500 640,670 890,910" fill="none" stroke="#38f8ff" strokeWidth="6" />
-          <polyline points="120,920 390,620 500,500 640,670 890,910" fill="none" stroke="#fde047" strokeWidth="2" />
-        </svg>
-      )}
       {rank >= 5 && (phase === "crack" || phase === "burst") && (
         <div className="tc-glitch" aria-hidden="true">
           {fx.bars.map((b) => <span key={b.id} style={{ top: `${b.top}%`, height: `${b.height}%`, animationDelay: `${b.delay}s`, "--c": b.color } as CSSProperties} />)}
@@ -356,9 +293,7 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
         <p className="tc-title">{label(chest)} Chest</p>
 
         <div className="tc-chest-zone">
-          {rank === 5 && (phase === "crack" || phase === "burst" || phase === "rise") && <Seal className="tc-seal-floor" />}
-          {rank >= 6 && (phase === "crack" || phase === "burst" || phase === "rise") && <DivineAstrolabe className="tc-seal-floor tc-seal-divine" />}
-          {rank >= 6 && opened && <DivineAstrolabe className="tc-divine-halo" />}
+          {rank >= 5 && (phase === "crack" || phase === "burst" || phase === "rise") && <Seal className="tc-seal-floor" />}
           {opened && phase !== "reveal" && <div className="tc-beam" aria-hidden="true" />}
 
           {orbCount > 0 && (
@@ -417,8 +352,8 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
                   {fx.twinkles.map((tw) => <span key={tw.id} style={{ left: tw.x, top: tw.y, width: tw.size, height: tw.size, animationDelay: `${tw.delay}s` } as CSSProperties} />)}
                 </div>
               )}
-              <div className="tc-portrait"><CharacterPortrait characterId={reward.characterId} size={rank >= 6 ? 154 : 140} /></div>
-              <p className="tc-rarity">{rank >= 6 ? "✦ Divine Sovereign ✦" : rank >= 5 ? "✦ Mythic ✦" : label(reward.rewardRarity)}</p>
+              <div className="tc-portrait"><CharacterPortrait characterId={reward.characterId} size={140} /></div>
+              <p className="tc-rarity">{rank >= 5 ? "✦ Mythic ✦" : label(reward.rewardRarity)}</p>
               <p className="tc-name">{reward.characterName}</p>
               <p className="tc-epithet">{character.epithet}</p>
               <p className={reward.duplicateCoins ? "tc-dupe" : "tc-new"}>
@@ -450,25 +385,11 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
         {(shown === "intro" || shown === "waiting") && <p className="tc-hint">Unlocking…</p>}
         {climbing && (
           <>
-            <p className="tc-climb" key={phase === "crack" ? "crack" : glowRarity}>
-              {phase === "crack"
-                ? rank >= 6
-                  ? "THE HEAVENS SPLIT OPEN…"
-                  : rank >= 3
-                    ? "Something powerful stirs…"
-                    : "It's opening…"
-                : step >= 6
-                  ? "DIVINE!!"
-                  : `${label(glowRarity)}…`}
-            </p>
+            <p className="tc-climb" key={phase === "crack" ? "crack" : glowRarity}>{phase === "crack" ? (rank >= 3 ? "Something powerful stirs…" : "It's opening…") : `${label(glowRarity)}…`}</p>
             <p className="tc-hint">Tap to skip</p>
           </>
         )}
-        {phase === "rise" && reward && (
-          <p className="tc-climb tc-rise-text">
-            {rank >= 6 ? "A Divine Sovereign descends from the Void…" : `A ${label(reward.rewardRarity)} recruit appears…`}
-          </p>
-        )}
+        {phase === "rise" && reward && <p className="tc-climb tc-rise-text">A {label(reward.rewardRarity)} recruit appears…</p>}
 
         {phase === "reveal" && (
           <div className="tc-actions" onClick={(e) => e.stopPropagation()}>

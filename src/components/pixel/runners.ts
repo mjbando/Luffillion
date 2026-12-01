@@ -6,7 +6,6 @@ export type { RunnerSprite } from "./kit";
 import type { RunnerSprite } from "./kit";
 import { Pixels, feet, human, ink, skin, skinShade, cream, white, silver, gold, type Pose } from "./kit";
 import { chestSprite } from "./generated";
-import { divineHdAuraFrame, divineHdSprite } from "./divine-hd";
 import { mythicHdAuraFrame, mythicHdSprite } from "./mythic-hd";
 import { isLegendaryArt, legendaryHdAuraFrame, legendaryHdSprite } from "./legendary-hd";
 import { epicHdSprite, isEpicArt } from "./epic-hd";
@@ -220,8 +219,6 @@ export function portraitSprite(characterId: CharacterId, running = false, time =
   if (!UPDATE_LIVE && !isChestCharacterId(characterId)) return runnerSprite(characterId, running, time);
   if (characterId === "gear-6")
     return running ? gear6StrideSprite(Math.floor(time / 110) % 2 === 1) : gear6IdleSprite();
-  if (isChestCharacterId(characterId) && chestCharacterById(characterId)?.rarity === "divine")
-    return divineHdSprite(characterId, running ? Math.floor(time / 110) % 2 === 0 ? 1 : 2 : 0);
   if (isChestCharacterId(characterId) && chestCharacterById(characterId)?.rarity === "mythic")
     return mythicHdSprite(characterId, running ? Math.floor(time / 110) % 2 === 0 ? 1 : 2 : 0);
   if (isLegendaryArt(characterId))
@@ -242,9 +239,7 @@ export function portraitAuraFrames(characterId: CharacterId): RunnerSprite[] {
   if (!UPDATE_LIVE && !isChestCharacterId(characterId)) return [];
   let cachedFrames = portraitAuraCache.get(characterId);
   if (!cachedFrames) {
-    if (isChestCharacterId(characterId) && chestCharacterById(characterId)?.rarity === "divine") {
-      cachedFrames = [1, 2, 3, 4, 5].map((f) => divineHdAuraFrame(characterId, f));
-    } else if (isChestCharacterId(characterId) && chestCharacterById(characterId)?.rarity === "mythic") {
+    if (isChestCharacterId(characterId) && chestCharacterById(characterId)?.rarity === "mythic") {
       cachedFrames = [1, 2, 3].map((f) => mythicHdAuraFrame(characterId, f));
     } else if (characterId !== "gear-6" && isLegendaryArt(characterId)) {
       cachedFrames = [legendaryHdAuraFrame(characterId, 1)];

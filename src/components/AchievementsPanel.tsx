@@ -288,7 +288,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
           {(["all", ...[...CHEST_RARITIES].reverse()] as const).map(tier => <button key={tier} type="button" aria-pressed={chestTier === tier}
             onClick={() => { playClick(); setChestTier(tier); }}
             className={`border px-2.5 py-0.5 text-sm capitalize ${chestTier === tier ? "bg-white/10 text-white" : "border-white/10 text-slate-400 hover:text-white"}`}
-            style={chestTier === tier && tier !== "all" ? { borderColor: TREASURE_RARITY_COLORS[tier], color: TREASURE_RARITY_COLORS[tier] } : tier === "divine" ? { borderColor: "#38f8ff55", color: "#67e8f9" } : undefined}>{tier === "divine" ? "✦ divine" : tier}</button>)}
+            style={chestTier === tier && tier !== "all" ? { borderColor: TREASURE_RARITY_COLORS[tier], color: TREASURE_RARITY_COLORS[tier] } : undefined}>{tier}</button>)}
         </div>
         {tiers.map(tier => {
           const roster = treasureRoster.filter(character => character.rarity === tier);
@@ -296,7 +296,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
           const color = TREASURE_RARITY_COLORS[tier];
           return <div key={tier} className="mb-4" data-chest-tier={tier}>
             <p className="mb-1.5 flex items-center gap-2 text-sm uppercase tracking-[.2em]" style={{ color }}>
-              <span className="h-px flex-1" style={{ background: `linear-gradient(90deg, transparent, ${color})` }}/>{tier === "divine" ? `✦ DIVINE SOVEREIGNS · ${owned}/${roster.length} ✦` : `${tier} · ${owned}/${roster.length}`}<span className="h-px flex-1" style={{ background: `linear-gradient(90deg, ${color}, transparent)` }}/>
+              <span className="h-px flex-1" style={{ background: `linear-gradient(90deg, transparent, ${color})` }}/>{tier} · {owned}/{roster.length}<span className="h-px flex-1" style={{ background: `linear-gradient(90deg, ${color}, transparent)` }}/>
             </p>
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4" aria-label={`${tier} treasure recruits`}>
               {roster.map(character => {
