@@ -372,31 +372,13 @@ export default function TreasureShop({ captain, onSignIn }: { captain: Captain |
                 const odds = chestOdds(chest);
                 const color = TREASURE_RARITY_COLORS[chest];
                 const canAfford = data.coins >= price;
-                const isDivine = chest === "divine";
                 return (
-                  <article
-                    key={chest}
-                    className={`ts-card ts-card-${chest} p-3${isDivine ? " sm:col-span-2" : ""}`}
-                    style={{ "--ts-color": color } as CSSProperties}
-                  >
-                    {isDivine && (
-                      <p className="mb-2 flex items-center justify-between text-[11px] tracking-[.22em] text-cyan-200/90">
-                        <span>✦ CELESTIAL APEX VAULT</span>
-                        <span className="text-amber-200">GUARANTEED MYTHIC OR DIVINE</span>
-                      </p>
-                    )}
+                  <article key={chest} className={`ts-card ts-card-${chest} p-3`} style={{ "--ts-color": color } as CSSProperties}>
                     <div className="mb-2 flex items-center gap-3">
-                      <PixelChest chest={chest} size={isDivine ? 64 : 52} className="ts-card-chest shrink-0" />
+                      <PixelChest chest={chest} size={52} className="ts-card-chest shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-pixel-display text-lg leading-tight" style={{ color }}>
-                          {isDivine ? "✦ Divine Chest ✦" : `${displayRarity(chest)} Chest`}
-                        </h3>
+                        <h3 className="font-pixel-display text-lg leading-tight" style={{ color }}>{displayRarity(chest)} Chest</h3>
                         <span className="flex items-center gap-1 text-base text-amber-200"><BerryMark size={14} /> {price.toLocaleString()}</span>
-                        {isDivine && (
-                          <p className="mt-0.5 text-xs text-slate-300">
-                            Forged from Void Century Poneglyph stone — houses the Sovereign Gods of the Sea.
-                          </p>
-                        )}
                       </div>
                     </div>
                     <div className="mb-3 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
@@ -413,7 +395,7 @@ export default function TreasureShop({ captain, onSignIn }: { captain: Captain |
                       onClick={() => void open(chest)}
                       className="ts-btn ts-btn-gold h-9 w-full"
                     >
-                      {canAfford ? (isDivine ? "UNSEAL DIVINE VAULT" : "OPEN CHEST") : `NEED ${(price - data.coins).toLocaleString()} MORE BERRIES`}
+                      {canAfford ? "OPEN CHEST" : `NEED ${(price - data.coins).toLocaleString()} MORE BERRIES`}
                     </button>
                   </article>
                 );

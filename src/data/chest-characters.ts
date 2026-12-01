@@ -3,7 +3,7 @@
 // achievement rewards (Nami, Chopper, Robin, Jinbe, Shanks, Rayleigh, Kaido, …)
 // appear here as distinct era/form variants with their own ids.
 
-export type ChestCharacterRarity = "common" | "uncommon" | "rare" | "epic" | "legendary" | "mythic" | "divine";
+export type ChestCharacterRarity = "common" | "uncommon" | "rare" | "epic" | "legendary" | "mythic";
 
 // [id, full name, short name, epithet, accent colour, flavour text]
 type Row = readonly [string, string, string, string, string, string];
@@ -190,19 +190,8 @@ const MYTHIC = [
   ["loki", "Loki", "Loki", "Prince of Elbaph", "#b98cff", "The cursed giant prince of Elbaph: braided pink hair, a horned helm, a purple fur cape and the hammer Ragnir."],
 ] as const satisfies readonly Row[];
 
-const DIVINE = [
-  ["sun-god-nika", "Sun God Nika · Awakened", "Sun God Nika", "Warrior of the Dawn", "#fff4b8", "The ancient deity of liberation from the Elbaph mural: blazing solar-flame hair, sword and spear of dawn, and a sun-disc halo."],
-  ["joy-boy-true", "Joy Boy · Void Sovereign", "True Joy Boy", "First Pirate of the Sea", "#38f8ff", "Unveiled from the Void Century in his true glory: the giant straw crown and astral Conqueror's Haki that echoed across eight hundred years."],
-  ["imu-abyssal", "Imu · Abyssal Sovereign", "Abyssal Imu", "God of the Empty Throne", "#c084fc", "Unleashed above Mary Geoise with towering abyssal wings, a floating spire crown, and the crimson ringed eyes of eternity."],
-  ["ryuma-sword-god", "Shimotsuki Ryuma", "Sword God Ryuma", "God of the Blade", "#2dd4bf", "The legendary samurai of Wano who cut down a dragon in midair and forged Shusui into an eternal Black Blade."],
-  ["rocks-demon-king", "Rocks D. Xebec · God Valley", "God Valley Rocks", "Taboo of the World", "#ff2d55", "Xebec at the climax of God Valley, wreathed in apocalyptic crimson-black Haki storms that took both Roger and Garp to fell."],
-  ["roger-laugh-tale", "Gol D. Roger · Eternal King", "King Roger", "Conqueror of the Seas", "#ffd700", "The Pirate King unleashing sky-splitting Supreme King Haki with Ace ablaze in crimson-gold lightning."],
-  ["whitebeard-prime", "Edward Newgate · Prime", "Prime Whitebeard", "Rival of the King", "#7dd3fc", "Flowing golden mane, Murakumogiri coated in Conqueror's Haki, and twin Gura-Gura shock-spheres shattering the heavens."],
-  ["shanks-haki-god", "Shanks · Haki Sovereign", "God-Haki Shanks", "Observation Killer", "#ff477e", "Unbridled Conqueror's Haki roaring across leagues of ocean as Gryphon blazes with a crimson Haki spirit."],
-] as const satisfies readonly Row[];
-
-export const CHEST_RARITIES: readonly ChestCharacterRarity[] = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "divine"];
-const ROWS = { common: COMMON, uncommon: UNCOMMON, rare: RARE, epic: EPIC, legendary: LEGENDARY, mythic: MYTHIC, divine: DIVINE };
+export const CHEST_RARITIES: readonly ChestCharacterRarity[] = ["common", "uncommon", "rare", "epic", "legendary", "mythic"];
+const ROWS = { common: COMMON, uncommon: UNCOMMON, rare: RARE, epic: EPIC, legendary: LEGENDARY, mythic: MYTHIC };
 
 type AnyRow = (typeof ROWS)[ChestCharacterRarity][number];
 export type ChestCharacterId = AnyRow[0];

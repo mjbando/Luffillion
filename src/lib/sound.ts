@@ -516,12 +516,12 @@ export function playAchievement(): void {
 // Treasure chest sounds
 // =========================================================================
 
-/** Rattle + rising note as the chest's glow climbs one rarity step (0 = common … 6 = divine). */
+/** Rattle + rising note as the chest's glow climbs one rarity step (0 = common … 5 = mythic). */
 export function playChestCharge(step: number): void {
   const a = getAudio();
   if (!a) return;
   const t = a.ctx.currentTime;
-  const scale = [392.0, 440.0, 523.25, 659.25, 783.99, 987.77, 1318.51];
+  const scale = [392.0, 440.0, 523.25, 659.25, 783.99, 987.77];
   const f = scale[Math.max(0, Math.min(scale.length - 1, step))];
   playNoise(a.ctx, a.out, t, 0, 0.09, 0.07 + step * 0.012, "bandpass", 700 + step * 160, 300);
   playTone(a.ctx, a.out, t, { freq: f, start: 0.02, dur: 0.2, type: "triangle", vol: 0.16 + step * 0.01 });
@@ -533,7 +533,7 @@ export function playChestCharge(step: number): void {
     metal(a.ctx, wet, t, 1174.66, 0.02, 0.9, 0.06, [1, 2.76, 5.4]);
     coins(a.ctx, wet, t, 0.04, 6, 0.3, 0.03, 4);
   }
-  if (step === 5) {
+  if (step >= 5) {
     // The glow tears into the cosmos: a dark boom, a crackle and a reversed shimmer.
     const wet = getVerb(a.ctx, a.out);
     playTone(a.ctx, a.out, t, { freq: 72, slideTo: 30, dur: 0.6, type: "sine", vol: 0.42, attack: 0.002 });
@@ -541,28 +541,16 @@ export function playChestCharge(step: number): void {
     zap(a.ctx, pan(a.ctx, a.out, 0.6), t, 0.11, 0.08, 1.1);
     metal(a.ctx, wet, t, 1479.98, 0.02, 1.1, 0.05, [1, 2.4, 3.9]);
   }
-  if (step >= 6) {
-    // Divine: the heavens split — Conqueror's Haki thunderboom, Drums of Liberation double-beat & astral choir bell!
-    const wet = getVerb(a.ctx, a.out);
-    thunder(a.ctx, a.out, wet, t, 0, 0.16);
-    taiko(a.ctx, a.out, t, 0, 0.52, 0.85);
-    taiko(a.ctx, a.out, t, 0.14, 0.44, 1.05);
-    zap(a.ctx, pan(a.ctx, a.out, -0.8), t, 0.02, 0.09, 1.8);
-    zap(a.ctx, pan(a.ctx, a.out, 0.8), t, 0.09, 0.09, 1.5);
-    metal(a.ctx, wet, t, 1975.53, 0.01, 1.5, 0.07, [1, 2.0, 3.0, 4.2]);
-    choir(a.ctx, a.out, wet, t, [329.63, 493.88, 659.25], 0.04, 0.85, 0.03, 0.08);
-  }
 }
 
-/** Lid-burst fanfare that grows with the reward rarity (0 = common … 6 = divine). */
+/** Lid-burst fanfare that grows with the reward rarity (0 = common … 5 = mythic). */
 export function playChestBurst(rank: number): void {
   const a = getAudio();
   if (!a) return;
   const { ctx, out } = a;
   const t = ctx.currentTime;
   if (rank === 4) return legendaryBurst(ctx, out, getVerb(ctx, out), t);
-  if (rank === 5) return mythicBurst(ctx, out, getVerb(ctx, out), t);
-  if (rank >= 6) return divineBurst(ctx, out, getVerb(ctx, out), t);
+  if (rank >= 5) return mythicBurst(ctx, out, getVerb(ctx, out), t);
   // Lid pop for every chest.
   playNoise(ctx, out, t, 0, 0.18, 0.12, "lowpass", 2400, 300);
   playTone(ctx, out, t, { freq: 180, slideTo: 70, dur: 0.18, type: "sine", vol: 0.3 });
@@ -598,8 +586,7 @@ export function playChestCrack(rank: number): void {
   const { ctx, out } = a;
   const t = ctx.currentTime;
   if (rank === 4) return legendaryCrack(ctx, out, getVerb(ctx, out), t);
-  if (rank === 5) return mythicCrack(ctx, out, getVerb(ctx, out), t);
-  if (rank >= 6) return divineCrack(ctx, out, getVerb(ctx, out), t);
+  if (rank >= 5) return mythicCrack(ctx, out, getVerb(ctx, out), t);
   const beats = 2 + Math.min(3, Math.floor(rank / 2));
   for (let i = 0; i < beats; i++) {
     const s = i * Math.max(0.16, 0.34 - rank * 0.03);
@@ -609,27 +596,25 @@ export function playChestCrack(rank: number): void {
   playNoise(ctx, out, t, 0, 0.6 + rank * 0.1, 0.04, "bandpass", 300, 4200);
 }
 
-/** The recruit's silhouette floats out of the chest. Legendary, Mythic and Divine get full cinematic scores. */
+/** The recruit's silhouette floats out of the chest. Legendary and Mythic get a full build-up. */
 export function playChestRise(rank: number): void {
   const r = arena();
   if (!r) return;
   const { ctx, out, wet, t } = r;
   if (rank === 4) return legendaryRise(ctx, out, wet, t);
-  if (rank === 5) return mythicRise(ctx, out, wet, t);
-  if (rank >= 6) return divineRise(ctx, out, wet, t);
+  if (rank >= 5) return mythicRise(ctx, out, wet, t);
   const dur = 0.9 + rank * 0.15;
   playTone(ctx, out, t, { freq: 220, slideTo: 880 + rank * 120, dur, type: "triangle", vol: 0.08 });
   playTone(ctx, out, t, { freq: 330, slideTo: 1320 + rank * 160, dur, type: "sine", vol: 0.05 });
 }
 
-/** Final reveal sting: a short chord, a royal fanfare for Legendary, an epic finale for Mythic, a sovereign anthem for Divine. */
+/** Final reveal sting: a short chord, a royal fanfare for Legendary, an epic finale for Mythic. */
 export function playChestReveal(rank: number): void {
   const r = arena();
   if (!r) return;
   const { ctx, out, wet, t } = r;
   if (rank === 4) return legendaryReveal(ctx, out, wet, t);
-  if (rank === 5) return mythicReveal(ctx, out, wet, t);
-  if (rank >= 6) return divineReveal(ctx, out, wet, t);
+  if (rank >= 5) return mythicReveal(ctx, out, wet, t);
   const chord = [523.25, 659.25, 783.99];
   chord.forEach((f, i) => playTone(ctx, out, t, { freq: f, start: i * 0.03, dur: 0.6 + rank * 0.1, type: "triangle", vol: 0.1 }));
 }
@@ -796,119 +781,6 @@ function mythicReveal(ctx: AudioContext, out: AudioNode, wet: AudioNode, t: numb
   coins(ctx, wet, t, land + 0.3, 34, 2.2, 0.03, 21);
   playTone(ctx, out, t, { freq: 880, slideTo: 3520, start: land - 0.3, dur: 1.4, type: "sine", vol: 0.04 });
   playTone(ctx, out, t, { freq: 36.71, slideTo: 32, start: land, dur: 3.2, type: "sine", vol: 0.32, attack: 0.01 });
-}
-
-/* ---------- Divine: Drums of Liberation + Sky-Splitting Haki + Sovereign E-Major Anthem ----------
-   Phase lengths from ChestOpening (rank = 6): crack 1.99s, burst 2.31s, rise 2.53s. */
-
-function divineCrack(ctx: AudioContext, out: AudioNode, wet: AudioNode, t: number) {
-  drone(ctx, out, t, 0, 2.0, [41.2, 82.41, 123.47], 0.07, 340, 0.45);
-  growl(ctx, out, t, 0, 1.95, 41.2, 0.08);
-  // Iconic Drums of Liberation syncopated war-heartbeat ("DOOM-dut-da-da!")
-  const beats: readonly [number, number, number][] = [
-    [0.0, 0.52, 0.78], [0.24, 0.34, 1.1], [0.42, 0.38, 0.98], [0.58, 0.42, 1.15],
-    [0.86, 0.56, 0.82], [1.06, 0.38, 1.14], [1.22, 0.42, 1.04], [1.36, 0.48, 1.2],
-    [1.56, 0.58, 0.9], [1.72, 0.62, 1.25], [1.86, 0.66, 1.35],
-  ];
-  for (const [at, vol, pitch] of beats) {
-    taiko(ctx, out, t, at, vol, pitch);
-    taiko(ctx, wet, t, at, vol * 0.45, pitch);
-  }
-  for (let i = 0; i < 18; i++) {
-    zap(ctx, pan(ctx, out, i % 2 ? 0.85 : -0.85), t, 0.08 + i * 0.1, 0.06 + i * 0.004, 0.9 + (i % 5) * 0.45);
-  }
-  harp(ctx, wet, t, 0.25, [329.63, 493.88, 659.25, 830.61, 987.77, 1318.51, 1975.53, 2637.02], 0.14, 0.055);
-  shepard(ctx, out, t, 0.15, 1.8, 82.41, 0.055);
-  swell(ctx, wet, t, 0.85, 1.12, 0.24, 240, 12000);
-  swell(ctx, out, t, 1.35, 0.62, 0.15, 1800, 14000);
-}
-
-function divineBurst(ctx: AudioContext, out: AudioNode, wet: AudioNode, t: number) {
-  // Twin sky-splitting Conqueror's Haki clashes followed by a blinding astral E-major chord!
-  impact(ctx, out, wet, t, 1.85);
-  thunder(ctx, out, wet, t, 0, 0.26);
-  shatter(ctx, out, wet, t, 0.02, 0.16);
-  braam(ctx, out, wet, t, 0, [41.2, 82.41, 123.47, 164.81, 207.65, 246.94], 1.6, 0.06, 2600);
-  playTone(ctx, out, t, { freq: 58, slideTo: 22, dur: 1.8, type: "sine", vol: 0.5, attack: 0.002 });
-  crash(ctx, out, wet, t, 0, 0.17, 2.3);
-
-  impact(ctx, out, wet, t, 1.5, 0.58);
-  thunder(ctx, out, wet, t, 0.58, 0.2);
-  braam(ctx, out, wet, t, 0.58, [41.2, 82.41, 164.81, 207.65, 246.94, 329.63], 1.65, 0.058, 3200);
-  metal(ctx, wet, t, 987.77, 0.58, 2.2, 0.09, [1, 2.0, 3.0, 4.5]);
-  choir(ctx, out, wet, t, [164.81, 207.65, 246.94, 329.63, 493.88], 0.08, 2.15, 0.04, 0.14);
-  for (const f of [493.88, 659.25, 987.77]) {
-    riseTone(ctx, pan(ctx, wet, f === 659.25 ? 0 : f < 600 ? -0.7 : 0.7), t, 0.65, 1.55, f, f * 4, 0.032, "sine");
-  }
-  for (let i = 0; i < 14; i++) {
-    zap(ctx, pan(ctx, out, i % 2 ? -0.85 : 0.85), t, 1.4 + i * 0.06, 0.055 + i * 0.004, 1.2 + (i % 4) * 0.45);
-  }
-  swell(ctx, wet, t, 1.45, 0.84, 0.18, 450, 12000);
-}
-
-function divineRise(ctx: AudioContext, out: AudioNode, wet: AudioNode, t: number) {
-  // Cathedral choir ascending C#m -> A -> B -> E over thundering stereo war-drums & celestial harp!
-  drone(ctx, out, t, 0, 2.55, [41.2, 82.41], 0.085, 320, 0.65);
-  choir(ctx, out, wet, t, [138.59, 207.65, 277.18, 329.63], 0.0, 0.72, 0.036, 0.22);
-  choir(ctx, out, wet, t, [110.0, 220.0, 277.18, 329.63, 440.0], 0.65, 0.72, 0.038, 0.18);
-  choir(ctx, out, wet, t, [123.47, 246.94, 311.13, 369.99, 493.88], 1.3, 0.72, 0.042, 0.18);
-  choir(ctx, out, wet, t, [164.81, 246.94, 329.63, 415.3, 659.25], 1.92, 0.6, 0.046, 0.15);
-
-  let at = 0.04;
-  for (let i = 0; i < 24; i++) {
-    taiko(ctx, pan(ctx, out, i % 2 ? 0.45 : -0.45), t, at, 0.2 + i * 0.017, 0.78 + i * 0.02);
-    at += Math.max(0.042, 0.21 - i * 0.0085);
-  }
-  harp(ctx, wet, t, 0.9, [329.63, 415.3, 493.88, 659.25, 830.61, 987.77, 1318.51, 1661.22, 1975.53], 0.09, 0.05);
-  shepard(ctx, out, t, 0, 2.45, 164.81, 0.055);
-  riseTone(ctx, out, t, 0.5, 1.95, 1975.53, 7902.13, 0.022, "sine");
-  swell(ctx, wet, t, 1.35, 1.12, 0.24, 250, 12000);
-  swell(ctx, out, t, 1.9, 0.58, 0.15, 2200, 14000);
-}
-
-function divineReveal(ctx: AudioContext, out: AudioNode, wet: AudioNode, t: number) {
-  // The Sovereign Anthem: triple sky-splitting impact, C -> D -> E heroic stabs, then glorious E-major cathedral finale!
-  impact(ctx, out, wet, t, 1.9);
-  impact(ctx, out, wet, t, 1.55, 0.08);
-  thunder(ctx, out, wet, t, 0, 0.26);
-  shatter(ctx, out, wet, t, 0.01, 0.15);
-  braam(ctx, out, wet, t, 0, [32.7, 41.2, 82.41, 123.47, 164.81], 0.85, 0.06, 2600);
-  playTone(ctx, out, t, { freq: 52, slideTo: 22, dur: 2.0, type: "sine", vol: 0.52, attack: 0.002 });
-  crash(ctx, out, wet, t, 0, 0.18, 2.4);
-
-  for (const [at, notes] of [
-    [0.24, [130.81, 261.63, 329.63, 392.0, 523.25]],
-    [0.48, [146.83, 293.66, 369.99, 440.0, 587.33]],
-  ] as const) {
-    brass(ctx, out, t, [...notes], at, 0.2, 0.05, 3200, 0.008);
-    taiko(ctx, out, t, at, 0.6, 0.9);
-  }
-
-  const land = 0.74;
-  impact(ctx, out, wet, t, 1.75, land);
-  thunder(ctx, out, wet, t, land, 0.2);
-  braam(ctx, out, wet, t, land, [41.2, 82.41, 123.47, 164.81, 207.65, 246.94, 329.63], 3.4, 0.06, 3600);
-  metal(ctx, wet, t, 82.41, land, 4.5, 0.15, [1, 2.4, 3.9, 5.6, 7.3]);
-  crash(ctx, out, wet, t, land, 0.18, 2.9);
-  crash(ctx, out, wet, t, land + 0.03, 0.12, 3.1);
-  taiko(ctx, out, t, land, 0.72, 0.82);
-  taiko(ctx, out, t, land + 0.16, 0.54, 0.95);
-  taiko(ctx, out, t, land + 0.34, 0.6, 1.05);
-
-  brass(ctx, out, t, [164.81, 329.63, 415.3, 493.88, 659.25], land, 3.1, 0.055, 4000, 0.02);
-  brass(ctx, wet, t, [659.25, 830.61, 987.77], land + 0.02, 2.7, 0.03, 3500, 0.08);
-  choir(ctx, out, wet, t, [164.81, 329.63, 415.3, 493.88, 659.25, 830.61], land - 0.04, 3.8, 0.045, 0.18);
-
-  // Soaring sovereign lead: B5 slides up to E6, then G#6 -> F#6 -> E6!
-  lead(ctx, out, wet, t, land, 0.88, 1318.51, 0.065, 4600, 987.77);
-  ([[1661.22, land + 0.88, 0.28], [1479.98, land + 1.16, 0.28], [1318.51, land + 1.44, 1.65]] as const)
-    .forEach(([f, at, d]) => lead(ctx, out, wet, t, at, d, f, 0.06, 4600));
-
-  const arp = [659.25, 830.61, 987.77, 1318.51, 1661.22, 1975.53, 2637.02, 3322.44, 3951.07, 5274.04];
-  arp.forEach((f, i) => playTone(ctx, pan(ctx, wet, Math.sin(i * 1.25) * 0.88), t, { freq: f, start: land + 0.08 + i * 0.055, dur: 0.9, type: "sine", vol: 0.06 }));
-  arp.slice().reverse().forEach((f, i) => playTone(ctx, pan(ctx, wet, Math.cos(i * 1.25) * 0.88), t, { freq: f, start: land + 0.88 + i * 0.055, dur: 0.75, type: "sine", vol: 0.045 }));
-  coins(ctx, wet, t, land + 0.25, 42, 2.5, 0.032, 27);
-  playTone(ctx, out, t, { freq: 41.2, slideTo: 32.7, start: land, dur: 3.6, type: "sine", vol: 0.35, attack: 0.01 });
 }
 
 /* ---------- Chest sound building blocks ---------- */

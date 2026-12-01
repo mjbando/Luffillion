@@ -348,31 +348,7 @@
 /* The spinning rays are a big square centred on the stage (wider than its diagonal), so they cover
    the whole box at every angle; .chest-stage clips the overflow. */
 .chest-card-mythic[data-unlocked='true'] .chest-stage::before { content: ''; position: absolute; left: 50%; top: 60%; width: 300%; aspect-ratio: 1; translate: -50% -50%; background: repeating-conic-gradient(from 0deg at 50% 50%, #fbbf2418 0 10deg, transparent 10deg 30deg); animation: chest-spin 12s linear infinite; }
-.chest-card-divine { position: relative; }
-.chest-card-divine[data-unlocked='true'] {
-  border-color: transparent;
-  background:
-    linear-gradient(#091224, #091224) padding-box,
-    linear-gradient(120deg, #38f8ff, #fde047, #ffffff, #ff2d55, #c084fc, #38f8ff) border-box;
-  background-size: 100% 100%, 320% 100%;
-  box-shadow: 0 0 14px #38f8ff3b, inset 0 0 12px #38f8ff1f;
-  animation: chest-mythic-border 2.2s linear infinite;
-}
-.chest-card-divine[data-unlocked='true'] .chest-stage {
-  background: radial-gradient(ellipse at 50% 55%, #164e63, #1e1b4b 52%, #050814 82%);
-}
-.chest-card-divine[data-unlocked='true'] .chest-stage::before {
-  content: ''; position: absolute; left: 50%; top: 56%; width: 320%; aspect-ratio: 1; translate: -50% -50%;
-  background: repeating-conic-gradient(from 0deg at 50% 50%, #38f8ff26 0 8deg, transparent 8deg 22.5deg, #fde04722 22.5deg 30deg, transparent 30deg 45deg);
-  animation: chest-spin 9s linear infinite;
-}
-.chest-card-divine[data-unlocked='true'] .chest-stage::after {
-  content: ''; position: absolute; left: 50%; top: 50%; width: 76%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
-  border: 1px dashed #fde04755; box-shadow: 0 0 10px #38f8ff44;
-  animation: chest-spin-rev 14s linear infinite; pointer-events: none;
-}
 @keyframes chest-spin { to { rotate: 360deg; } }
-@keyframes chest-spin-rev { to { rotate: -360deg; } }
 @keyframes chest-mythic-border { to { background-position: 0 0, 300% 0; } }
 /* Legendary art carries its glow inside the sprite. No CSS filter here: animating a filter on these
    pixelated SVG images rendered them as black silhouettes on some browsers. */
@@ -380,46 +356,29 @@
   filter: drop-shadow(0 0 4px #fb7185cc) drop-shadow(0 0 9px #fbbf2466);
   animation: portrait-mythic 2.2s ease-in-out infinite;
 }
-.portrait-divine:not(.brightness-0) {
-  filter: drop-shadow(0 0 5px #38f8ffd9) drop-shadow(0 0 11px #fde04780);
-  animation: portrait-divine 2s ease-in-out infinite;
-}
 @keyframes portrait-mythic {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-2px); }
 }
-@keyframes portrait-divine {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
 /* Moving auras. The glow is its own layer behind the character and always stays locked to the
    body's outline (only opacity is animated, never size or position, and no filters on the pixel
    art). Intensity climbs with rarity: Epics barely breathe; Legendaries flicker between two glow
-   frames with a steady pulse; Mythics burn hardest with four fast frames; Divines ascend with six
-   seamless celestial astrolabe & Haki lightning frames. */
+   frames with a steady pulse; Mythics burn hardest with four fast frames, a strong flicker and a
+   second copy of the glow flaring on top. */
 .aura-epic { animation: aura-epic 3.6s ease-in-out infinite; }
 .aura-legendary { --aura-step: .3s; animation: aura-legendary 1.8s ease-in-out infinite; }
 .aura-mythic { --aura-step: .11s; animation: aura-mythic 1.2s ease-in-out infinite; }
 .aura-mythic.aura-boost { animation: aura-boost .9s ease-in-out infinite; opacity: 0; }
-.aura-divine { --aura-step: .09s; animation: aura-divine 1.05s ease-in-out infinite; }
-.aura-divine.aura-boost { animation: aura-boost .75s ease-in-out infinite; opacity: 0; }
-.aura-divine.aura-divine-flare { animation: aura-divine-flare 1.35s steps(2) infinite; opacity: 0; }
 @keyframes aura-epic { 50% { opacity: .8; } }
 @keyframes aura-legendary { 0%, 100% { opacity: 1; } 50% { opacity: .68; } }
 @keyframes aura-mythic { 0%, 100% { opacity: 1; } 20% { opacity: .55; } 45% { opacity: 1; } 70% { opacity: .65; } 85% { opacity: 1; } }
-@keyframes aura-divine { 0%, 100% { opacity: 1; } 25% { opacity: .78; } 50% { opacity: 1; } 75% { opacity: .82; } }
 @keyframes aura-boost { 0%, 100% { opacity: 0; } 35% { opacity: .95; } 60% { opacity: .4; } 75% { opacity: .9; } }
-@keyframes aura-divine-flare { 0%, 65%, 100% { opacity: 0; } 72% { opacity: .95; } 84% { opacity: .45; } }
 .aura-frame-2 { animation: aura-frame-2 calc(var(--aura-step) * 2) step-end infinite; }
 .aura-frame-4 { animation: aura-frame-4 calc(var(--aura-step) * 4) step-end infinite; }
-.aura-frame-6 { animation: aura-frame-6 calc(var(--aura-step) * 6) step-end infinite; }
 @keyframes aura-frame-2 { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes aura-frame-4 { 0% { opacity: 1; } 25%, 100% { opacity: 0; } }
-@keyframes aura-frame-6 { 0% { opacity: 1; } 16.6667%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .portrait-mythic, .portrait-divine, .chest-card-mythic, .chest-card-divine,
-  .chest-card-mythic .chest-stage::before, .chest-card-divine .chest-stage::before, .chest-card-divine .chest-stage::after,
-  .aura-layer, .aura-frame { animation: none !important; }
+  .portrait-mythic, .chest-card-mythic, .chest-card-mythic .chest-stage::before, .aura-layer, .aura-frame { animation: none !important; }
 }
 
 /* Square buttons under the hamburger. */
