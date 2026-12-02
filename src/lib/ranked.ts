@@ -92,14 +92,14 @@ export const TOP_RANK_WIN_MULTIPLIER = 2;
 
 // ---------- Season ----------
 /**
- * Ranked Season 1 runs 30 days: Sat Nov 28, 2026 2:00 PM EST to Mon Dec 28, 2026 2:00 PM EST.
+ * Ranked Season 1 runs 27 days: Sat Nov 28, 2026 2:00 PM EST to Fri Dec 25, 2026 2:00 PM EST.
  * When it ends the leaderboard freezes and no new ranked (or bot) battles can start; friendly
  * battles still work. Resets and rewards for Season 2 are decided separately.
  */
 export const RANKED_SEASON = {
   number: 1,
   startsAt: Date.parse("2026-11-28T19:00:00Z"),
-  endsAt: Date.parse("2026-12-28T19:00:00Z"),
+  endsAt: Date.parse("2026-12-25T19:00:00Z"),
 } as const;
 
 export function rankedSeasonOver(now: number = Date.now()): boolean {
