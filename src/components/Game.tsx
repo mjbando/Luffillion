@@ -15,6 +15,7 @@ import {
   type Tier,
 } from "@/data/tiers";
 import PixelWorld, { type RunSignal, type WorldStatus } from "./PixelWorld";
+import NewsCooFlyby from "./NewsCooFlyby";
 import Effects from "./Effects";
 import CaptainLog, { LogIcon } from "./CaptainLog";
 import BerryMark from "./BerryMark";
@@ -807,6 +808,7 @@ export default function Game() {
         onSessionChange={sessionChanged} onClose={() => setAccountOpen(false)} />}
       {posterOpen && allDone && <WantedPosterModal poster={posterData} onClose={() => setPosterOpen(false)} />}
       <PixelWorld key={`${daily.day}:${daily.captain?.id ?? "guest"}`} storageKey={daily.captain ? undefined : `luffillion-pos:${daily.day}`} signal={runSignal} initialPos={Math.max(initialPos, journeyPos)} goldHat={hasGoldHat} characterId={equippedCharacter} onStatus={handleWorld} />
+      <NewsCooFlyby variant="daily" hidden={Boolean(menuTab || (allDone && showCountdown))} />
       {sagaBanner && (
         <div
           key={sagaBanner.id}

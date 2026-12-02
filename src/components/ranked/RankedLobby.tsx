@@ -4,6 +4,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowLeft, Compass, Flame, Search, Shield, Swords, Trophy, Volume2, VolumeX, X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
+import NewsCooFlyby from "../NewsCooFlyby";
 import PixelEmblem from "../pixel-emblems";
 import RankedUsername from "./RankedUsername";
 import StreakFlame from "./StreakFlame";
@@ -285,6 +286,7 @@ export default function RankedLobby({
       <div className="rk-page">
         {/* ---------- Harbor: your captain waits on the dock for a challenger ---------- */}
         <section className={`rk-port ${inQueue ? "is-searching" : ""}`} aria-label="Matchmaking">
+          <NewsCooFlyby variant="ranked" />
           <div className="rk-port-scene" aria-hidden="true">
             <div className="rk-port-sky" />
             <div className="rk-stars" />

@@ -588,7 +588,7 @@
 /* Title, online count and the big button over the scene */
 .rk-port-hud {
   /* In the normal flow (not absolute) so the hero grows with it and the note under FIND MATCH never gets cut off. */
-  position: relative; z-index: 5; width: min(640px, 62%); margin: 0 auto; padding: clamp(18px, 2.6vw, 34px) 0 22px;
+  position: relative; z-index: 5; width: min(640px, 62%); margin: 0 auto; padding: 84px 0 22px;
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
 }
 .rk-port-title {
@@ -718,8 +718,8 @@
 .rk-board-row.is-you { border-color: #fbbf2499; background: #fbbf241a; }
 
 @media (max-width: 700px) {
-  .rk-port { min-height: 360px; }
-  .rk-port-hud { width: 92%; padding-top: 20px; }
+  .rk-port { min-height: 372px; }
+  .rk-port-hud { width: 92%; padding-top: 76px; }
   .rk-port-hud .rk-eyebrow { display: none; }
   .rk-port .rk-fighter-slot { bottom: 14%; }
   .rk-port .rk-fighter-slot.is-left { left: 4%; }
