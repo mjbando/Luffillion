@@ -8,7 +8,7 @@ export const DAILY_SCHEDULE: Record<string, string[]> = {
   "2026-11-29": ["q-arc-drum-island","q-one-piece-movies","q-ancient-weapons","q-cross-guild","q-marine-family","q-substance-fruits","donquixote-family"],
   "2026-11-30": ["q-arc-wci","q-dressrosa-locations","q-seastone-item","q-blackbeard-pirates","q-admirals","q-paramecia-user","q-tattoos"],
   "2026-12-01": ["q-alabasta-combatants","q-destroyed-loc","q-haki-rokushiki-list","q-cp","q-bounty-500m","q-died","q-pirate-captains"],
-  "2026-12-02": ["q-arc-elbaph","q-alabasta-saga-loc","q-sanji-moves","q-fought-commander","q-scarred","q-paramecia-fruits","q-sibling"],
+  "2026-12-02": ["q-arc-elbaph","q-alabasta-saga-loc","q-sanji-moves","q-fought-commander","q-scarred","q-void-century-alive","q-sibling"],
   "2026-12-03": ["q-arc-thriller-bark","q-visited-islands","q-supreme-blades","q-ancient-zoan-fruit","q-bounty-increased","q-fire","q-germa-66"],
   "2026-12-04": ["q-arc-marineford","q-cover-story-arcs","q-straw-hat-vehicles","q-baroque","q-east-blue-bounties","q-non-human-fruit-users","q-fought-yonko"],
   "2026-12-05": ["q-east-blue-characters","q-impel-down-levels","q-cursed-black-blades","q-all-stars-sweet-titanic","q-animals-creatures","q-logia-user","q-switched-sides"],
