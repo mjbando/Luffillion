@@ -16,8 +16,8 @@ export const CURATED_WORLD: Question[] = [
   ranked("q-east-blue-loc", "Name a location in the East Blue.", "Islands, towns, villages, and landmarks of the East Blue.",
     "Foosha Village|Windmill Village, Loguetown|Logue Town, Shells Town|Shell Town, Orange Town, Syrup Village, Baratie, Arlong Park, Cocoyasi Village|Cocoyashi Village, Goa Kingdom, Gray Terminal, Mt. Colubo|Mount Colubo, Shimotsuki Village, Dawn Island, Conomi Islands, Gecko Islands, Island of Rare Animals, Organ Islands, Tequila Wolf, Polestar Islands, Oykot Kingdom, Sixis, Mirrorball Island, Baterilla, Gosa Village, Partys Bar|Party's Bar, Dadan's Bandit Hut", LOC),
 
-  ranked("q-alabasta-saga-loc", "Name a location in the Alabasta Saga.", "From Reverse Mountain to Alabasta.",
-    "Alabasta|Arabasta, Reverse Mountain, Whisky Peak|Whiskey Peak, Little Garden, Drum Island|Drum Kingdom, Alubarna, Rainbase, Nanohana, Yuba, Twin Cape, Cactus Island, Rain Dinners, Spiders Cafe, Katorea, Erumalu, Sandora Desert, Sandora River, Tomb of the Kings, Drum Castle, Drum Rockies, Sakura Kingdom, Bighorn, Cocoa Weed, Gyasta, Robelle, Tamarisk", LOC),
+  ranked("q-alabasta-saga-loc", "Name a location in the Alabasta Saga.", "Islands, kingdoms, cities, towns, seas, or landmarks from Reverse Mountain through Alabasta.",
+    "Alabasta|Arabasta|Alabasta Kingdom|Sandy Island, Reverse Mountain, Grand Line|Paradise, Drum Island|Drum Kingdom|Drum, Little Garden, Whisky Peak|Whiskey Peak, Red Line, Calm Belt, Alubarna, Rainbase, Nanohana, Yuba, Twin Cape|Twin Capes, Cactus Island|Saboten Island, Sakura Kingdom, Rain Dinners, Tomb of the Kings|Royal Mausoleum, Alubarna Palace|Royal Palace of Alubarna|Royal Palace, Sandora Desert, Sandora River, Spiders Cafe|Spider's Cafe, Katorea, Erumalu|Green City Erumalu, Drum Castle|Kureha's Castle|Royal Drum Castle, Drum Rockies, Bighorn, Cocoa Weed, Gyasta, Robelle, Clock Tower|Alubarna Clock Tower, Central Plaza|Palace Plaza|Alubarna Plaza, Molehill 4th Avenue|4th Avenue, Spice Bean, Candle House|Mr. 3's Candle House|Wax House, Cactus Rocks, Twin Cape Lighthouse|Crocus's Lighthouse, Mary Geoise|Mariejois, Kyuka Island, Tamarisk, Suiren, Ido", LOC),
 
   ranked("q-water7-saga-loc", "Name a location visited during the Water 7 Saga.", "Long Ring Long Land, Water 7, and Enies Lobby.",
     "Water 7|Water Seven, Enies Lobby, Long Ring Long Land, Tower of Law|Tower of Justice, Gates of Justice, Franky House, Galley-La Headquarters|Dock One, Blue Station, Bridge of Hesitation, Judicial Island, Enies Lobby Main Island, St. Poplar, Pucci, San Faldo, Scrap Island, Shift Station", LOC),
@@ -112,8 +112,37 @@ export const CURATED_WORLD: Question[] = [
   ranked("q-marine-family", "Name a character who has a family member in the Marines.", "Blood or adoptive relatives of Marines.",
     "Luffy, Dragon, Ace, Sabo, Garp, Doflamingo, Corazon, Sengoku, Helmeppo, Morgan, Nami, Nojiko, Bellmere, Kujaku, Tsuru, Homing, X Drake|Drake, Diez Barrels", C),
 
-  ranked("q-sibling", "Name a character who has a brother or sister.", "Blood or sworn siblings.",
-    "Luffy, Ace, Sabo, Sanji, Nami, Nojiko, Doflamingo, Corazon, Hancock, Sandersonia, Marigold, Katakuri, Pudding, Smoothie, Cracker, Perospero, Brulee, Oven, Daifuku, Lola, Chiffon, Amande, MontdOr, Galette, Opera, Flampe, Praline, Compote, Snack, Moscato, Reiju, Ichiji, Niji, Yonji, Shirahoshi, Fukaboshi, Ryuboshi, Manboshi, Momonosuke, Hiyori, Shanks, Shamrock, Kiku, Izou, Law, Lami, Tom, Den, Caribou, Coribou, Arlong, Shyarly, BobbyFunk, KellyFunk, Boo, Sai, Sterry", C),
+  ranked("q-sibling", "Name a character who has a brother or sister.", "Characters with a known blood, adoptive, or sworn brother or sister.",
+    "Luffy, Ace, Sabo, Sanji, Nami, Doflamingo, Hancock, Shanks, Law, Katakuri, Nojiko, Corazon, Sandersonia, Marigold, Loki, Hajrudin, Shamrock, Momonosuke, Hiyori, Reiju, Ichiji, Niji, Yonji, Ulti, PageOne, Pudding, Smoothie, Cracker, Perospero, Brulee, Oven, Daifuku, Shirahoshi, Bepo, Monet, Sugar, Viola, Scarlet, Kiku, Izou, Arlong, Shyarly, Caribou, Coribou, Lola, Chiffon, Amande, MontdOr, Galette, Opera, Flampe, Praline, Compote, Snack, Moscato, Fukaboshi, Ryuboshi, Manboshi, Tom, Den, Sai, Boo, Charlos, Shalria, Lami, Zepo, BobbyFunk, KellyFunk, Mozu, Kiwi, Masira, Shoujou, Satori, Hotori|Hotori (Skypiea), Kotori|Kotori (Skypiea), Lili, Wapol, Sterry, Toto, Goro, Kozaburo, Shimotsuki Furiko|Furiko, Musshuru, Decalvan Brothers, Risky Brothers, Ichika, Mermaid Nika|Nika (Mermaid), Sanka, Yonka, Yonka Two, Charlotte Bavarois|Bavarois, Charlotte Raisin|Raisin, Charlotte Counter|Counter, Charlotte Cadenza|Cadenza, Charlotte Cabaletta|Cabaletta, Charlotte Yuen|Yuen, Charlotte Brownie|Brownie, Charlotte Joconde|Joconde, Charlotte Custard|Custard, Charlotte Angel|Angel, Charlotte Citron|Citron, Charlotte Cinnamon|Cinnamon, Charlotte Mascarpone|Mascarpone, Charlotte Joscarpone|Joscarpone, Charlotte Noisette|Noisette, Charlotte Nusstorte|Nusstorte, Charlotte Basskarte|Basskarte, Charlotte Dosmarche|Dosmarche, Charlotte Kato|Kato, Charlotte Poire|Poire, Charlotte Effilee|Effilee, Charlotte Myukuru|Myukuru, Charlotte Anana|Anana, Charlotte Dolce|Dolce, Charlotte Dragee|Dragee, Charlotte Mozart|Mozart, Charlotte Marnier|Marnier, Charlotte Gala|Gala, Charlotte Zuccotto|Zuccotto, Charlotte Mash|Mash, Charlotte Cornstarch|Cornstarch, Charlotte Compo|Compo, Charlotte Laurin|Laurin, Charlotte High-Fat|High-Fat|High Fat|Charlotte High Fat, Charlotte Tablet|Tablet, Charlotte Saint-Marc|Saint-Marc|Saint Marc|Charlotte Saint Marc, Charlotte Basans|Basans, Charlotte Kanten|Kanten, Charlotte Montb|Montb, Charlotte Chiboust|Chiboust, Charlotte Mobile|Mobile, Charlotte Marble|Marble, Charlotte Maple|Maple, Charlotte Newichi|Newichi, Charlotte Newji|Newji, Charlotte Newsan|Newsan, Charlotte Newshi|Newshi, Charlotte Newgo|Newgo, Charlotte Nutmeg|Nutmeg, Charlotte Akimeg|Akimeg, Charlotte Allmeg|Allmeg, Charlotte Harumeg|Harumeg, Charlotte Fuyumeg|Fuyumeg, Charlotte Dacquoise|Dacquoise, Charlotte Anglais|Anglais, Charlotte Wiro|Wiro, Charlotte Wafers|Wafers, Charlotte Mondee|Mondee, Charlotte Hachis|Hachis, Charlotte Broye|Broye, Charlotte Nougat|Nougat, Charlotte Melise|Melise, Charlotte Prim|Prim, Charlotte Panna|Panna, Charlotte De-Chat|De-Chat|De Chat|Charlotte De Chat, Charlotte Normande|Normande", C),
+
+  {
+    id: "q-void-century-alive",
+    prompt: "Name a known character who lived during or before the Void Century.",
+    hint: "Ancient figures from 800+ years ago who were alive before or during the Void Century.",
+    matchAs: C,
+    tiers: {
+      common: [
+        "Joy Boy|Joyboy",
+        "Imu|Im|Im-sama|Nerona Imu|Saint Nerona Imu",
+      ],
+      uncommon: [
+        "Zunesha|Zunisha",
+        "Amatsuki Toki|Kozuki Toki|Toki|Lady Toki",
+      ],
+      rare: [
+        "Nefertari D. Lili|Nefertari D. Lily|Nefertari Lili|Nefertari Lily|Queen Lili|Queen Lily|Lili|Lily",
+        "Emet|Emeth|Iron Giant|Ancient Giant Robot",
+      ],
+      epic: [
+        "Ancient Mermaid Princess|The Ancient Mermaid Princess|Original Poseidon|The Original Poseidon|Poseidon|First Poseidon|Void Century Poseidon|Mermaid Princess",
+        "Davy Jones",
+        "Galleila Giant|Galleila Giants|Galleila|Frozen Galleila Giant",
+      ],
+      luffillion: [
+        "Douzan|Dozan",
+      ],
+    },
+  },
 
   ranked("q-betrayed", "Name a character who has betrayed someone.", "Traitors, double agents, and backstabbers.",
     "Blackbeard, Kanjuro, Robin, Pudding, Lucci, Kaku, Kalifa, Blueno, Kuro, Krieg, Vergo, Monet, Orochi, Drake, Hawkins, Apoo, Corazon, Higurashi, Squard, Stussy, York, Shiryu, Bege, Pudding, Caesar, Nami, Arlong, Morgan, Nezumi, Spandam, Doflamingo, Viola, Baby5, Jango, Wapol", C),
