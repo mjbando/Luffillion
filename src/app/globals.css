@@ -413,3 +413,152 @@
 .guess-pending { animation: guess-pending-pulse 0.9s ease-in-out infinite; }
 @keyframes guess-pending-pulse { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .guess-pending { animation: none; } }
+
+/* =====================================================================
+   News Coo Sky Flyby ("Big Update Coming Friday!")
+   ===================================================================== */
+.news-coo-lane {
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+.news-coo-lane.is-daily {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 8px;
+  height: 92px;
+  z-index: 25;
+}
+.news-coo-lane.is-ranked {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 88px;
+  z-index: 7;
+}
+.news-coo-track {
+  position: absolute;
+  left: 100%;
+  top: 2px;
+  will-change: transform;
+  animation: news-coo-flyby 13.5s linear forwards;
+}
+.news-coo-lane.is-ranked .news-coo-track {
+  animation-duration: 12.5s;
+}
+@keyframes news-coo-flyby {
+  0% {
+    transform: translate3d(20px, 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(-100vw - 260px), 0, 0);
+  }
+}
+.news-coo-bob {
+  animation: news-coo-bob 0.68s steps(2) infinite;
+}
+@keyframes news-coo-bob {
+  50% { transform: translateY(-3px); }
+}
+.news-coo-rig {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+}
+.news-coo-canvas {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 78px;
+  height: 57px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.news-coo-cords {
+  position: relative;
+  width: 48px;
+  height: 11px;
+  margin-top: -12px;
+  z-index: 1;
+}
+.news-coo-cord {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #cdb683;
+  box-shadow: -1px 0 0 #182035, 1px 0 0 #182035;
+}
+.news-coo-cord.is-left {
+  left: 11px;
+}
+.news-coo-cord.is-right {
+  right: 11px;
+}
+.news-coo-banner {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  margin-top: -1px;
+  padding: 2px 8px;
+  background: #e9d6a6;
+  border: 2px solid #8a5a2b;
+  box-shadow: 0 0 0 1.5px #182035, 3px 3px 0 1px #050a14;
+  white-space: nowrap;
+}
+.news-coo-msg {
+  font-family: var(--font-pixel-display), "Pixelify Sans", monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  color: #3b2412;
+}
+@media (max-width: 767px) {
+  .news-coo-lane.is-daily {
+    top: auto;
+    bottom: 35.5%;
+    height: 78px;
+    z-index: 15;
+  }
+  .news-coo-lane.is-ranked {
+    top: 3px;
+    height: 74px;
+  }
+  .news-coo-canvas {
+    width: 68px;
+    height: 50px;
+  }
+  .news-coo-cords {
+    width: 42px;
+    height: 10px;
+    margin-top: -10px;
+  }
+  .news-coo-cord.is-left {
+    left: 9px;
+  }
+  .news-coo-cord.is-right {
+    right: 9px;
+  }
+  .news-coo-banner {
+    padding: 2px 7px;
+  }
+  .news-coo-msg {
+    font-size: 9.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-coo-track {
+    left: auto;
+    right: 16px;
+    animation: none !important;
+    transform: none !important;
+  }
+  .news-coo-bob, .news-coo-banner {
+    animation: none !important;
+  }
+}
