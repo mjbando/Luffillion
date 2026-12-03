@@ -37,7 +37,7 @@ export const CURATED_SAGA_CASTS: Question[] = [
     "Luffy, Zoro, Nami, Usopp, Sanji, Chopper, Robin, Franky, Lucci, Kaku, Jabra, Blueno, Kalifa, Kumadori, Fukurou, Spandam, Hattori, Kokoro, Chimney, Gonbe, Iceburg, Paulie, Zambai, Mozu, Kiwi, Tilestone, PeepleyLulu, Yokozuna, Sodom, Gomorrah, Saul, Olvia, Clover, Oimo, Kashii, Baskerville, Kerville, Bas, Onigumo, Doberman, Strawberry, Yamakaji, Momonga, Shu, VeryGood, Sharinguru, Spandine, Aokiji, Garp, Koby, Helmeppo, GoingMerry", C),
 
   ranked("q-arc-thriller-bark", "Name a character who appears in the Thriller Bark Arc.", "Florian Triangle, Moria's ship-island, and Brook's flashback.",
-    "Luffy, Zoro, Nami, Usopp, Sanji, Chopper, Robin, Franky, Brook, Moria, Perona, Hogback, Absalom, Oars, Ryuma, Kuma, Cindry, Kumashi, Jigoro, Inuppe, Tararan, Lola, Laboon, Yorki, Spoil, Hildon, Gyoro, Nin, Bao, Buhichuck, Hippo Gentleman, Cerberus, Unigaro, MocDonald, Captain John, Risky Brothers", C),
+    "Luffy, Zoro, Nami, Usopp, Sanji, Chopper, Robin, Franky, Brook, Moria, Perona, Hogback, Absalom, Oars, Ryuma, Kuma, Cindry, Kumashi, Jigoro, Inuppe, Tararan, Lola, Laboon, Yorki, Spoil, Hildon, Gyoro, Nin, Bao, Buhichuck, Hippo Gentleman, Cerberus, Unigaro, MocDonald, CaptainJohn, Risky Brothers", C),
 
   ranked("q-arc-sabaody", "Name a character who appears in the Sabaody Archipelago Arc.", "The eleven Supernovas, Celestial Dragons, and Kizaru's raid.",
     "Luffy, Zoro, Nami, Usopp, Sanji, Chopper, Robin, Franky, Brook, Rayleigh, Shakky, Camie, Hatchan, Pappag, Law, Kid, Killer, Hawkins, Drake, Apoo, Bege, Bonney, Urouge, Bepo, Penguin, Shachi, JeanBart, Heat, Wire, Kizaru, Sentomaru, Kuma, Charlos, Rosward, Shalria, Duval, Disco, Peterman, Devil Dias, Faust", C),

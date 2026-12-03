@@ -31,7 +31,7 @@ export const CURATED_FACTIONS: Question[] = [
     "Franky, Iceburg, Paulie, Lucci, Kaku, Kalifa, Blueno, Tilestone, PeepleyLulu, Zambai, Mozu, Kiwi, Sodom, Gomorrah, Tom, Yokozuna, Tamagon, Kiev, Kop, Schollzo", C),
 
   ranked("q-germa-66", "Name a member of the Vinsmoke Family or Germa 66.", "The royal family of the Germa Kingdom.",
-    "Sanji, Reiju, Ichiji, Niji, Yonji, Judge, Sora, Cosette", C),
+    "Sanji, Reiju, Ichiji, Niji, Yonji, Vinsmoke Judge|Judge|Garuda, Sora", C),
 
   ranked("q-akazaya", "Name a member of the Nine Red Scabbards (Akazaya Nine) or Kozuki retainers.", "Oden's loyal samurai and ninja.",
     "Kinemon, Kiku, Raizo, Kawamatsu, Denjiro, Ashura, Izou, Kanjuro, Inuarashi, Nekomamushi, Shinobu", C),
