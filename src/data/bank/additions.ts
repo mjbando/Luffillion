@@ -409,6 +409,66 @@ export const ANSWER_ADDITIONS: Record<string, Additions> = {
       "Shioyaki",
     ],
   },
+  // Dec 3 Daily Voyage audit: Marines, civilians, animals and ancient figures confirmed to have no bounty.
+  "q-no-bounty": {
+    common: [
+      "Monkey D. Garp|Garp|Garp the Fist|Hero of the Marines",
+      "Koby|Coby",
+      "Akainu|Sakazuki|Fleet Admiral Akainu|Admiral Akainu",
+      "Kizaru|Borsalino|Admiral Kizaru",
+    ],
+    uncommon: [
+      "Fujitora|Issho|Admiral Fujitora",
+      "Ryokugyu|Aramaki|Green Bull|Greenbull|Admiral Ryokugyu",
+    ],
+    rare: [
+      "Fullbody", "Hibari", "John Giant", "Shimotsuki Ryuma|Ryuma", "Professor Clover|Clover",
+    ],
+    epic: [
+      "Den", "Capone Pez|Pez", "Matsuge|Eyelashes", "Nola", "Tonjit",
+      "Smiley", "Emet|Emeth|Iron Giant",
+      "Mother Carmel|Carmel", "Kingbaum", "Zeus", "Prometheus",
+      "Colon", "Ange", "Kiba", "Biblo", "Ronja", "Ylva", "Johanna", "Mato", "Mosa", "Iscat|Lord Iscat",
+      // Second Dec 3 pass: Marines, guardians, civilians, animals and film characters confirmed to have no bounty.
+      "Isuka", "Lonz", "Baskerville|Bas|Kerville", "Basilisk", "Sphinx", "Gordon|King Gordon", "Apis", "Xiao",
+      "Trafalgar Lami|Lami", "Chabo", "Urashima", "Surume", "Napoleon", "Chessmarimo", "Robson",
+      "Ishilly", "Hiramera", "Seira", "Meroie", "Kairen", "Hotori", "Kotori", "Fuza", "Holy", "Amazon",
+      "Haredas", "Heracles", "Motobaro", "Shelly", "Tsunagoro",
+      "Ensign Gal|Gal", "Red King", "Komei", "Grount", "Ukki", "Lines", "Jerry", "Corgi", "Alpha",
+      "Minatomo", "Some", "Yatappe", "Omasa", "Cho", "Kuni", "Kakuji", "Bingo", "Bongo", "Bungo", "Chuji", "Chome",
+      "Buhihomaru", "Octopako", "Mero", "Maria Napole", "Bariete", "Hitsugisukan", "Keith", "Nyornyo Nyarmani",
+      "Zepo", "Monjii", "Yomo", "BB", "Kingsbird", "Wany", "Mororon", "Tacos", "Seki", "Bekori", "Connie",
+      "Nitro", "Rabiyan", "Randolph", "Lady Tree", "Manticore", "Lord of the Coast", "Island Eater",
+      "Banchi", "Scissors", "Bourbon Jr.", "Stomp", "Ivan X|IvanX", "Cowboy", "Kentauros", "Hikoichi",
+      "Hyota", "Brahm", "Arrow", "Barrel", "Hiking Bear", "Mousse", "Herb", "Seto", "Kashigami",
+      "Bomba", "Bobomba", "Cotton", "Inhel", "Chao", "Maujii", "Nubon", "Jessica",
+    ],
+  },
+  // Dec 3 Daily Voyage audit: film and TV-special islands the crew landed on.
+  "q-visited-islands": {
+    epic: [
+      "Asuka Island|Asuka", "Hannabal", "Hand Island", "Nebulandia", "Gran Tesoro",
+      // Second Dec 3 pass: towns, districts and regions of islands the crew landed on, plus Lovely Land (Ice Hunter arc).
+      "Arlong Park", "Gray Terminal", "Mt. Colubo|Mount Colubo|Colubo", "Alubarna|Arubarna", "Rainbase", "Nanohana",
+      "Yuba", "Erumalu", "Katorea", "Bighorn", "Shandora", "Sea Forest", "Mermaid Cove|Mermaids Cove|Mermaid's Cove",
+      "Fish-Man District|Fishman District", "Coral Hill", "Acacia", "Tontatta Kingdom", "Mokomo Dukedom",
+      "Kurau City", "Sweet City", "Chocolat Town", "Kuri", "Flower Capital", "Udon", "Ringo", "Okobore Town",
+      "Bakura Town", "Amigasa Village", "Ebisu Town", "Labophase", "Fabriophase|Fabiriophase",
+      "Germa Kingdom|Germa", "Silver Mine|Silver Mine Island", "Ukkari Hot-Spring Island|Ukkari Island", "Lovely Land",
+    ],
+  },
+  // Dec 3 Daily Voyage audit: Caesar's ignited gas (Gastille) produces fire.
+  "q-fire": {
+    epic: ["Caesar Clown|Caesar|Gangster Gastino", "Fuza"],
+  },
+  // Dec 3 Daily Voyage audit: the Germa Kingdom's head chef.
+  // Dec 3 second pass: Thriller Bark's mouse zombies.
+  "q-arc-thriller-bark": {
+    epic: ["Spider Mice"],
+  },
+  "q-germa-66": {
+    epic: ["Cosette"],
+  },
 };
 
 // Extra spellings for answers that already exist (keyed by the existing display name).
@@ -652,6 +712,14 @@ export const ANSWER_ALIASES: Record<string, Record<string, string[]>> = {
     "Vander Decken IX": ["Vander Decken", "Decken"],
     "Senor Pink": ["Señor Pink", "Sr. Pink"],
     "Charlotte Moscato": ["Moscato"],
+  },
+  "q-arc-thriller-bark": {
+    Kumashi: ["Kumacy"],
+  },
+  "q-visited-islands": {
+    "Drum Island": ["Sakura Kingdom", "Drum"],
+    "Conomi Islands": ["Konomi Islands", "Konomi"],
+    "Navarone": ["G-8 Navarone"],
   },
   "q-tattoos": {
     "Portgas D. Ace": ["Ace", "Fire Fist Ace", "Gol D. Ace"],
