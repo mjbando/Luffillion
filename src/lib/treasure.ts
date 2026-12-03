@@ -74,16 +74,34 @@ export function rarityRank(rarity: TreasureRarity): number {
   return TREASURE_CHESTS.indexOf(rarity);
 }
 
+export type DailyShopRarity = "legendary" | "epic" | "rare";
+
 export interface DailyShopOffer {
   characterId: CharacterId;
-  rarity: "legendary" | "epic";
+  rarity: DailyShopRarity;
   price: number;
   originalPrice: number;
 }
 
+/** Daily recruit prices: 25% off the matching chest price. */
+const DAILY_SHOP_PRICES: Record<DailyShopRarity, { price: number; originalPrice: number }> = {
+  legendary: { price: 1500, originalPrice: 2000 },
+  epic: { price: 750, originalPrice: 1000 },
+  rare: { price: 375, originalPrice: 500 },
+};
+
+/** Default board is one Legendary + one Epic; these days use different slot rarities. */
+const DAILY_SHOP_SLOT_OVERRIDES: Record<string, readonly [DailyShopRarity, DailyShopRarity]> = {
+  "2026-12-03": ["epic", "rare"],
+};
+
 const PINNED_DAILY_SHOP: Record<string, readonly [CharacterId, CharacterId]> = {
   "2026-11-30": ["marco", "boa-hancock"],
 };
+
+function dailyShopSlots(day: string): readonly [DailyShopRarity, DailyShopRarity] {
+  return DAILY_SHOP_SLOT_OVERRIDES[day] ?? ["legendary", "epic"];
+}
 
 function shopSeed(key: string): number {
   let h = 2166136261;
@@ -104,33 +122,24 @@ function priorDayKey(day: string): string {
 function rawDailyPick(day: string): readonly [CharacterId, CharacterId] {
   const pinned = PINNED_DAILY_SHOP[day];
   if (pinned) return pinned;
-  const legendPool = CHARACTER_POOLS.legendary;
-  const epicPool = CHARACTER_POOLS.epic;
-  const leg = legendPool[shopSeed(`shop:legendary:${day}`) % legendPool.length];
-  const ep = epicPool[shopSeed(`shop:epic:${day}`) % epicPool.length];
-  return [leg, ep];
+  const [a, b] = dailyShopSlots(day);
+  const pick = (rarity: DailyShopRarity) => CHARACTER_POOLS[rarity][shopSeed(`shop:${rarity}:${day}`) % CHARACTER_POOLS[rarity].length];
+  return [pick(a), pick(b)];
 }
 
 /** Deterministic daily rotating shop characters (resets at 12:00 AM Eastern with `todayKey()`). */
 export function getDailyShopOffers(day: string): DailyShopOffer[] {
+  const slots = dailyShopSlots(day);
+  const offer = (characterId: CharacterId, rarity: DailyShopRarity): DailyShopOffer => ({ characterId, rarity, ...DAILY_SHOP_PRICES[rarity] });
   const pinned = PINNED_DAILY_SHOP[day];
-  if (pinned) {
-    return [
-      { characterId: pinned[0], rarity: "legendary", price: 1500, originalPrice: 2000 },
-      { characterId: pinned[1], rarity: "epic", price: 750, originalPrice: 1000 },
-    ];
-  }
+  if (pinned) return [offer(pinned[0], slots[0]), offer(pinned[1], slots[1])];
+  // Never repeat yesterday's recruits back to back.
   const prev = priorDayKey(day);
-  const [prevLeg, prevEp] = prev ? rawDailyPick(prev) : ["", ""];
-  const legendChoices = CHARACTER_POOLS.legendary.filter((id) => id !== prevLeg);
-  const epicChoices = CHARACTER_POOLS.epic.filter((id) => id !== prevEp);
-  const legPool = legendChoices.length ? legendChoices : CHARACTER_POOLS.legendary;
-  const epPool = epicChoices.length ? epicChoices : CHARACTER_POOLS.epic;
-  const leg = legPool[shopSeed(`shop:legendary:${day}`) % legPool.length];
-  const ep = epPool[shopSeed(`shop:epic:${day}`) % epPool.length];
-  return [
-    { characterId: leg, rarity: "legendary", price: 1500, originalPrice: 2000 },
-    { characterId: ep, rarity: "epic", price: 750, originalPrice: 1000 },
-  ];
+  const yesterday = new Set<string>(prev ? rawDailyPick(prev) : []);
+  return slots.map((rarity) => {
+    const fresh = CHARACTER_POOLS[rarity].filter((id) => !yesterday.has(id));
+    const pool = fresh.length ? fresh : CHARACTER_POOLS[rarity];
+    return offer(pool[shopSeed(`shop:${rarity}:${day}`) % pool.length], rarity);
+  });
 }
 
