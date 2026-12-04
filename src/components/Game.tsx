@@ -22,7 +22,7 @@ import PixelChest from "./PixelChest";
 import WantedPosterModal, { buildViralShareText, WantedPosterPreview, type WantedPosterProps } from "./WantedPoster";
 import BountiesPanel from "./BountiesPanel";
 import MenuPanel, { type MenuTab } from "./MenuPanel";
-import { DonationPanel } from "./Donation";
+import { DonationDialog, PixelHeart } from "./Donation";
 import PixelSpeaker from "./PixelSpeaker";
 import MatchAnalyticsButton from "./MatchAnalytics";
 import { COINS_PER_DAILY_VOYAGE } from "@/lib/coins";
@@ -142,6 +142,8 @@ export default function Game() {
   const [copied, setCopied] = useState(false);
   const [world, setWorld] = useState<WorldStatus>({ pct: 0, arc: "East Blue", saga: 0, running: false });
   const [menuTab, setMenuTab] = useState<MenuTab | null>(null);
+  const [donationOpen, setDonationOpen] = useState(false);
+  const donationTrigger = useRef<HTMLButtonElement | null>(null);
   const hamburgerOpen = menuTab !== null;
   /** Past day being replayed from the Archive; null = today's daily voyage. */
   const archiveRequest = useRef<string | null>(null);
@@ -901,6 +903,8 @@ export default function Game() {
         />
       )}
 
+      {donationOpen && <DonationDialog onClose={() => { setDonationOpen(false); requestAnimationFrame(() => donationTrigger.current?.focus()); }} />}
+
       {/* ---------- Mobile & Tablet Compact Header (< md) ---------- */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-1.5 bg-gradient-to-b from-[#050a16]/90 via-[#050a16]/55 to-transparent px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:hidden">
         <div className="pointer-events-auto flex items-center justify-between gap-2">
@@ -953,7 +957,12 @@ export default function Game() {
           </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-sm border border-[#243554] bg-[#0b1426]/90 px-2.5 py-1 shadow-[0_3px_0_rgba(0,0,0,0.35)]">
+        <div className="flex items-stretch gap-1.5">
+          <button type="button" onClick={e => { playClick(); donationTrigger.current = e.currentTarget; setDonationOpen(true); }} aria-label="Donate" aria-haspopup="dialog"
+            className="px-btn pointer-events-auto flex h-9 w-9 shrink-0 flex-col items-center justify-center gap-0.5 border-2 border-rose-900 bg-[#122039]/95 text-rose-200 hover:bg-[#24335a]">
+            <PixelHeart size={17} /><span className="text-[9px] leading-none">DONATE</span>
+          </button>
+        <div className="pointer-events-auto flex min-w-0 flex-1 items-center justify-between gap-2 rounded-sm border border-[#243554] bg-[#0b1426]/90 px-2.5 py-1 shadow-[0_3px_0_rgba(0,0,0,0.35)]">
           <div className="min-w-0 flex-1 leading-tight">
             <div className="flex items-baseline gap-1.5">
               <span className="text-[11px] tracking-[0.18em] text-slate-400">JOURNEY</span>
@@ -1010,6 +1019,7 @@ export default function Game() {
             </div>
             <p className="text-xs leading-tight text-slate-500">of {MAX_POINTS}</p>
           </div>
+        </div>
         </div>
       </div>
 
@@ -1097,6 +1107,11 @@ export default function Game() {
         {hamburgerOpen ? <CloseIcon size={17} aria-hidden="true" /> : <MenuIcon size={17} aria-hidden="true" />}
       </button>
 
+      <button type="button" onClick={e => { playClick(); donationTrigger.current = e.currentTarget; setMenuTab(null); setDonationOpen(true); }} aria-label="Donate" aria-haspopup="dialog"
+        className="rail-square px-btn fixed left-3 top-[150px] z-30 !hidden !h-10 md:!flex">
+        <PixelHeart size={18} /><span>DONATE</span>
+      </button>
+
       {UPDATE_LIVE ? (
         <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
           title={muted ? "Unmute sound effects" : "Mute sound effects"}
@@ -1162,7 +1177,6 @@ export default function Game() {
             onPlay={UPDATE_LIVE ? (day) => void openVoyageDay(day) : undefined} onSignIn={() => openAccountForMenu("archive")}
             currentDay={daily.archive ? daily.day : undefined} />}
           {menuTab === "bounties" && <BountiesPanel captain={daily.captain} onSignIn={() => openAccountForMenu("bounties")} />}
-          {menuTab === "donate" && <DonationPanel />}
         </MenuPanel>
       )}
 

@@ -282,7 +282,6 @@
 .dj-chest-box { width: 58px; height: auto; display: block; filter: drop-shadow(3px 3px 0 #020809); }
 .dj-heart { animation: dj-heartbeat 1.15s ease-in-out infinite, dj-heart-float 3s ease-in-out infinite alternate; filter: drop-shadow(0 0 4px #fb7185) drop-shadow(0 0 10px #e11d48aa); }
 .dj-chest strong { font-family: "Pixelify Sans", monospace; font-size: 12px; letter-spacing: 1px; }
-.dj-chest span { font-size: 13px; line-height: 1; }
 .dj-chest:hover strong { color: #fda4af; }
 .dj-chest:focus-visible { outline: 2px solid #fda4af; outline-offset: 2px; background: #031314dd; }
 @keyframes dj-heartbeat { 0%, 40%, 100% { scale: 1; } 10% { scale: 1.25; } 22% { scale: 1.05; } 30% { scale: 1.2; } }
@@ -291,6 +290,5 @@
   .rk-dj .rk-port-hud { padding-top: 112px; }
   .dj-chest { top: 4px; bottom: auto; left: 4px; width: 88px; padding: 3px; }
   .dj-chest-box { width: 40px; }
-  .dj-chest span { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .dj-heart { animation: none; } }
