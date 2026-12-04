@@ -67,7 +67,10 @@ async function writeAttempt(tx: Tx, attempt: Attempt): Promise<Attempt> {
       await creditXp(tx, attempt.accountId, { source: "adventure", ref: String(attempt.level), amount: XP_ADVENTURE_CLEAR }, true);
       await tx.insert(adventureProgress).values({accountId:attempt.accountId,completed:Math.max(completed,attempt.level)})
         .onConflictDoUpdate({target:adventureProgress.accountId,set:{completed:Math.max(completed,attempt.level),updatedAt:new Date()}});
-    } else if (adventureScore(attempt.state) > 0) {
+    }
+    // A completed, nonempty attempt earns play XP whether or not it was cleared;
+    // the clear bonus above is still once per level.
+    if (adventureScore(attempt.state) > 0) {
       await creditXp(tx, attempt.accountId, { source: "adventure_play", ref: attempt.id, amount: XP_ADVENTURE_PLAYED }, true);
     }
   }

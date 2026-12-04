@@ -42,6 +42,7 @@ interface Props {
   onOpenPayPal: () => void;
   onSignIn?: () => void;
   mysteryRoll: MysteryBoxRoll | null;
+  mysteryRollKey: number;
   onDismissMystery: () => void;
   feedback: { text: string; kind: "info" | "error" } | null;
 }
@@ -415,6 +416,7 @@ export default function BattlePassModal({
   onOpenPayPal,
   onSignIn,
   mysteryRoll,
+  mysteryRollKey,
   onDismissMystery,
   feedback,
 }: Props) {
@@ -775,7 +777,7 @@ export default function BattlePassModal({
         </div>
       )}
 
-      {mysteryRoll && <MysteryBoxOverlay roll={mysteryRoll} onClose={onDismissMystery} />}
+      {mysteryRoll && <MysteryBoxOverlay key={mysteryRollKey} roll={mysteryRoll} onClose={onDismissMystery} />}
     </section>
   );
 

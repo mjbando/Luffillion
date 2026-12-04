@@ -540,7 +540,7 @@ async function finalizeMatch(
       if (!forfeitedEarly) {
         xpAwards.push({ source: "ranked_play", ref: fresh.id, amount: XP_RANKED_PLAYED });
       }
-      if (won) {
+      if (won && !forfeitedEarly) {
         xpAwards.push({ source: "ranked_win", ref: fresh.id, amount: isBotMatch ? XP_RANKED_WIN_BOT : XP_RANKED_WIN_PVP });
       }
       for (const badgeId of allEarned) {

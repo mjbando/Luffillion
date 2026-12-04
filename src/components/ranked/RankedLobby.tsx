@@ -606,6 +606,7 @@ export default function RankedLobby({
                 <p>• Rank chests: reach a rank to earn its treasure chest (Bronze is free for everyone, Legend is mythic).</p>
                 <p>• Matchmaking: closest rank first, usually within {RANKED_MAX_TIER_GAP} matchmaking ranks; Legend and Immortal can also face Platinum. Legend divisions count as one rank.</p>
                 <p>• Bot battles (half RP): bots get increasingly more difficult according to your win streak.</p>
+                <p>• Battle XP: full for the first 10 Ranked or bot matches each day, half for the next 10, and one quarter after that. Resets at midnight Eastern. Early forfeits award no battle XP to either side. Achievement XP is unaffected; 2× XP doubles what you earn.</p>
                 <p>• Bounty (never goes down): +฿10,000 a win, +฿5,000 more if you keep every life. Beat a captain 1 rank above you for ฿50,000, or 2+ ranks above for ฿100,000.</p>
                 <p>
                   • Titles by bounty:{" "}

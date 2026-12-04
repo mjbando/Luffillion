@@ -28,7 +28,7 @@ export default function BattlePassPanel({
   const [error, setError] = useState("");
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; kind: "info" | "error" } | null>(null);
-  const [mysteryRoll, setMysteryRoll] = useState<MysteryBoxRoll | null>(null);
+  const [mysteryRolls, setMysteryRolls] = useState<MysteryBoxRoll[]>([]);
 
   useEffect(() => {
     if (!open) return;
@@ -91,15 +91,15 @@ export default function BattlePassPanel({
         grantedTo?: string;
         claimed?: string | null;
         mysteryReward?: MysteryBoxRoll | null;
+        mysteryRewards?: MysteryBoxRoll[];
       }>("/api/battle-pass", "POST", body);
       if (result.state) setState(result.state);
       else {
         const fresh = await voyageRequest<BattlePassPlayerState>("/api/battle-pass");
         setState(fresh);
       }
-      if (result.mysteryReward) {
-        setMysteryRoll(result.mysteryReward);
-      }
+      const rolls = result.mysteryRewards ?? (result.mysteryReward ? [result.mysteryReward] : []);
+      if (rolls.length) setMysteryRolls(previous => [...previous, ...rolls]);
       window.dispatchEvent(new Event("luffillion:pass-updated"));
       setFeedback({
         text:
@@ -172,8 +172,9 @@ export default function BattlePassPanel({
       onActivateBoost={() => void onAction({ action: "activate_double_xp" })}
       onOpenPayPal={() => void onOpenPayPal()}
       onSignIn={onSignIn}
-      mysteryRoll={mysteryRoll}
-      onDismissMystery={() => setMysteryRoll(null)}
+      mysteryRoll={mysteryRolls[0] ?? null}
+      mysteryRollKey={mysteryRolls.length}
+      onDismissMystery={() => setMysteryRolls(rolls => rolls.slice(1))}
       feedback={feedback ?? (error ? { text: error, kind: "error" } : null)}
     />
   );

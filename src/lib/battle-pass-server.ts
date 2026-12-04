@@ -46,6 +46,7 @@ import {
   XP_RANKED_PLAYED,
   XP_RANKED_WIN_BOT,
   XP_RANKED_WIN_PVP,
+  rankedXpFactor,
   type BattlePassStateResponse,
   type CosmeticKind,
   type EquippedCosmetics,
@@ -554,11 +555,22 @@ export async function creditXp(
     .limit(1);
   const multiplier = applyDoubleXp && prog?.doubleXpUntil && prog.doubleXpUntil.getTime() > Date.now() ? 2 : 1;
 
+  let battleFactor = 1;
+  if (list.some(a => a.source === "ranked_play")) {
+    // The progression row above serializes concurrent completions for this captain.
+    // Ignore zero-value backfill guards; they were not battles played today.
+    const [daily] = await tx.select({ count: sql<number>`count(*)::int` }).from(xpLedger)
+      .where(and(eq(xpLedger.accountId, accountId), eq(xpLedger.source, "ranked_play"),
+        sql`${xpLedger.amount} > 0`,
+        sql`(${xpLedger.createdAt} AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date`));
+    battleFactor = rankedXpFactor(daily?.count ?? 0);
+  }
   const rows = list.map((a) => ({
     accountId,
     source: a.source,
     ref: a.ref.slice(0, 64),
-    amount: a.amount * multiplier,
+    amount: (a.source === "ranked_play" || a.source === "ranked_win"
+      ? Math.max(1, Math.round(a.amount * battleFactor)) : a.amount) * multiplier,
   }));
 
   const inserted = await tx
@@ -1170,33 +1182,34 @@ export async function claimAllBattlePassRewards(accountId: string) {
     const pending = new Set(pendingRows.rows.map(r => `${r.track}:${r.level}`));
     const have = new Set(existing.filter(r=>!pending.has(`${r.track}:${r.level}`)).map((r) => `${r.track}:${r.level}`));
     const claimedNow: string[] = [];
-    let mysteryReward: MysteryBoxRoll | null = null;
+    const mysteryRewards: MysteryBoxRoll[] = [];
 
     for (const def of BATTLE_PASS_LEVELS) {
       if (def.level > progress.passLevel) break;
       if (def.free && def.free.type !== "placeholder" && !have.has(`free:${def.level}`)) {
         if (await claimPassSlot(tx, accountId, def.level, "free")) {
           const rolled = await applySingleReward(tx, accountId, def.level, "free", def.free);
-          if (rolled) mysteryReward = rolled;
+          if (rolled) mysteryRewards.push(rolled);
           claimedNow.push(rolled ? rolled.label : def.free.label);
         }
       }
       if (premium && def.paid.type !== "placeholder" && !have.has(`paid:${def.level}`)) {
         if (await claimPassSlot(tx, accountId, def.level, "paid")) {
           const rolled = await applySingleReward(tx, accountId, def.level, "paid", def.paid);
-          if (rolled) mysteryReward = rolled;
+          if (rolled) mysteryRewards.push(rolled);
           claimedNow.push(rolled ? rolled.label : def.paid.label);
         }
       }
     }
-    return { claimedNow, mysteryReward };
+    return { claimedNow, mysteryRewards };
   });
 
   invalidateCosmeticCache(accountId);
   return {
     claimedCount: outcome.claimedNow.length,
     claimedLabels: outcome.claimedNow,
-    mysteryReward: outcome.mysteryReward,
+    mysteryRewards: outcome.mysteryRewards,
+    mysteryReward: outcome.mysteryRewards.at(-1) ?? null,
     state: await loadBattlePassState(accountId),
   };
 }

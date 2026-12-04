@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, pool } from "../src/db";
-import { accounts, adventureAttempts, coinLedger, xpLedger } from "../src/db/schema";
+import { accounts, adventureAttempts, coinLedger, xpLedger, captainProgression } from "../src/db/schema";
 import { adventureAction, readAdventure } from "../src/lib/adventure-server";
 import { adventureFact } from "../src/data/adventure/questions";
+import { consumeHintToken, peekHintUsage } from "../src/lib/battle-pass-server";
 import { COINS_PER_ADVENTURE_LEVEL } from "../src/lib/coins";
 
 async function main() {
@@ -15,6 +16,7 @@ async function main() {
   const id = randomUUID(), other = randomUUID();
   for (const accountId of [id,other]) await db.insert(accounts).values({id:accountId,username:"Adventure Test",usernameKey:`adv-${accountId.slice(0,12)}`,passwordHash:"test"});
   try {
+    await db.insert(captainProgression).values({accountId:id, hintTokens:3, doubleXpUntil:new Date(Date.now()+3_600_000), placementV3:1, backfilledV2:1});
     await assert.rejects(adventureAction(id,{action:"start",level:2}),/Clear level 1/);
     let res = await adventureAction(id,{action:"start",level:1});
     const attemptId = res.attempt!.id;
@@ -28,18 +30,26 @@ async function main() {
       const [stored] = await db.select().from(adventureAttempts).where(eq(adventureAttempts.id,attemptId));
       const answer = adventureFact(stored.state.questionIds[i]).answers.split("|")[0].trim();
       if (i===0) {
+        const payload={mode:"adventure" as const,attemptId,questionIndex:0};
+        await assert.rejects(consumeHintToken(other,payload),/current active/);
+        const hints=await Promise.all([consumeHintToken(id,payload),consumeHintToken(id,payload)]);
+        assert.equal(hints.filter(h=>!h.alreadyUsed).length,1); assert.equal(hints[0].answer,answer);
+        assert.equal((await peekHintUsage(id,payload)).answer,answer);
         const wrong = await adventureAction(id,{action:"guess",attemptId,cursor:i,guess:"not an answer zzqq"});
         assert.equal(wrong.feedback?.kind,"wrong"); assert.equal(wrong.attempt?.cursor,0);
       }
       const results = await Promise.all([adventureAction(id,{action:"guess",attemptId,cursor:i,guess:answer}),adventureAction(id,{action:"guess",attemptId,cursor:i,guess:answer})]);
       assert.ok(results.every(r=>r.attempt?.cursor===i+1)); res=results[0];
     }
+    await assert.rejects(consumeHintToken(id,{mode:"adventure",attemptId,questionIndex:0}),/current active/);
     assert.equal(res.attempt?.status,"passed"); assert.equal(res.attempt?.score,700); assert.equal(res.profile.unlockedThrough,2);
     assert.equal((await readAdventure(id,attemptId)).attempt?.recap?.length,7);
     let coins = await db.select().from(coinLedger).where(eq(coinLedger.accountId,id));
     assert.equal(coins.filter(c=>c.source==="adventure").length,1); assert.equal(coins.find(c=>c.source==="adventure")?.amount,COINS_PER_ADVENTURE_LEVEL);
     const xp = await db.select().from(xpLedger).where(eq(xpLedger.accountId,id));
     assert.equal(xp.filter(x=>x.source==="adventure").length,1);
+    assert.equal(xp.find(x=>x.source==="adventure")?.amount,190);
+    assert.equal(xp.find(x=>x.source==="adventure_play")?.amount,50);
     // Replaying a cleared island must not grant its first-clear rewards again.
     res=await adventureAction(id,{action:"start",level:1}); const replay=res.attempt!.id;
     for(let i=0;i<7;i++) {
@@ -50,7 +60,10 @@ async function main() {
     }
     assert.equal(res.attempt?.status,"passed");
     coins=await db.select().from(coinLedger).where(eq(coinLedger.accountId,id)); assert.equal(coins.filter(c=>c.source==="adventure").length,1);
-    assert.equal((await db.select().from(xpLedger).where(eq(xpLedger.accountId,id))).filter(x=>x.source==="adventure").length,1);
+    const replayXp=await db.select().from(xpLedger).where(eq(xpLedger.accountId,id));
+    assert.equal(replayXp.filter(x=>x.source==="adventure").length,1);
+    assert.equal(replayXp.filter(x=>x.source==="adventure_play").length,2);
+    assert.ok(replayXp.filter(x=>x.source==="adventure_play").every(x=>x.amount===50));
     // Timeout is server-enforced; an expired question cannot accept a late answer.
     res=await adventureAction(id,{action:"start",level:2}); const expiredId=res.attempt!.id;
     await adventureAction(id,{action:"begin",attemptId:expiredId,cursor:0});

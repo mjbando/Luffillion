@@ -27,6 +27,12 @@ export const XP_ADVENTURE_CLEAR = 95;
 export const XP_RANKED_PLAYED = 45;
 export const XP_RANKED_WIN_PVP = 80; // +45 played = 125 XP total for a PvP win
 export const XP_RANKED_WIN_BOT = 45; // +45 played = 90 XP total for a Bot win
+/** Battle XP tapers with heavy daily Ranked play; achievements and other modes are unaffected. */
+export const RANKED_XP_FULL_MATCHES = 10;
+export const RANKED_XP_HALF_MATCHES = 20;
+export function rankedXpFactor(matchesAlreadyPlayedToday: number): number {
+  return matchesAlreadyPlayedToday < RANKED_XP_FULL_MATCHES ? 1 : matchesAlreadyPlayedToday < RANKED_XP_HALF_MATCHES ? 0.5 : 0.25;
+}
 export const XP_ACHIEVEMENT_STANDARD = 125;
 export const XP_ACHIEVEMENT_ELITE = 225;
 export const XP_ACHIEVEMENT_MYTHIC = 350;
@@ -46,12 +52,12 @@ export type XpSource =
 
 /**
  * XP required to advance from XP-level `level` to `level + 1` (1-indexed).
- * Everyone starts at Level 1 (0 XP); Level 15 requires 5,075 XP; Level 30 requires 15,950 XP.
+ * Everyone starts at Level 1 (0 XP); Level 15 requires 3,374 XP; Level 30 requires 10,034 XP.
  */
 export function xpForLevelStep(xpLevel: number): number {
-  if (xpLevel < 1) return 200;
-  if (xpLevel <= 29) return 200 + (xpLevel - 1) * 25; // 200 .. 900 (Lv 15 = 5,075 XP; Lv 30 = 15,950 XP)
-  return 1000;
+  if (xpLevel < 1) return 150;
+  if (xpLevel <= 29) return 150 + (xpLevel - 1) * 14; // 150 .. 542
+  return 575;
 }
 
 /** Cumulative XP required to reach a given raw `xpLevel` (Lv 1 = 0 XP). */
