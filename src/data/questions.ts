@@ -21,6 +21,7 @@ import { CURATED_MOVES_AND_LORE } from "./bank/curated/moves_and_lore";
 import { CURATED_SCHEDULE_SWAPS } from "./bank/curated/schedule-swaps";
 import { CURATED_NOV_28 } from "./bank/curated/nov28";
 import { CURATED_SEASON_SWAPS } from "./bank/curated/season-swaps";
+import { DAILY_DEC_04 } from "./bank/curated/dec04";
 
 // Each entry is "Display Name|alias|alias". The display name is what gets revealed.
 // Matching ignores case, accents, punctuation and extra spaces, plus smart category aliases.
@@ -162,7 +163,7 @@ export const ORIGINAL_QUESTIONS: Question[] = [
 ];
 
 // Full bank includes legacy derived questions so existing IDs/reveals still resolve cleanly.
-export const QUESTION_BANK: Question[] = [...BASE_QUESTIONS, ...CURATED_QUESTIONS, ...buildDerived(BASE_QUESTIONS)];
+export const QUESTION_BANK: Question[] = [...BASE_QUESTIONS, ...CURATED_QUESTIONS, ...DAILY_DEC_04, ...buildDerived(BASE_QUESTIONS)];
 // After the legacy derived questions are built, so their (already played) answer sets stay frozen.
 applyAdditions([...BASE_QUESTIONS, ...CURATED_QUESTIONS]);
 completeFruitAnswers([...BASE_QUESTIONS, ...CURATED_QUESTIONS]);
