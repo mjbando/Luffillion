@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactElement } from "react";
+import { DONATION_URL, PixelHeart } from "../Donation";
 
 /*
  * Davy Jones' Locker: the pixel-art scenery for the Ranked home page hero.
@@ -183,13 +184,6 @@ function drawChest() {
 }
 const CHEST_RECTS = drawChest();
 
-const HEART = ["0110110", "1221111", "1211111", "1111111", "0111110", "0011100", "0001000"];
-const HEART_RECTS = (() => {
-  const g = grid(7, 7);
-  HEART.forEach((row, y) => [...row].forEach((ch, x) => put(g, x, y, ch === "2" ? "#fecdd3" : ch === "1" ? "#e11d48" : null)));
-  return toRects(g);
-})();
-
 /** Glowing motes drifting up from the deep (x %, delay s, duration s, size px). */
 const MOTES: Array<[number, number, number, number]> = [
   [6, 0, 9, 3], [14, 3.4, 11, 2], [23, 1.2, 8, 3], [31, 5.1, 12, 2], [42, 2.2, 10, 3], [51, 6.3, 9, 2],
@@ -223,12 +217,16 @@ export function KrakenTentacle({ side, variant = "a" }: { side: "left" | "right"
   );
 }
 
+/** The chest is a real link outside the decorative, aria-hidden scene. */
 export function DeadMansChest() {
   return (
-    <div className="dj-chest" aria-hidden="true" title="The Dead Man's Chest">
-      <svg className="dj-heart" viewBox="0 0 7 7" shapeRendering="crispEdges">{HEART_RECTS}</svg>
-      <svg className="dj-chest-box" viewBox="0 0 18 13" shapeRendering="crispEdges">{CHEST_RECTS}</svg>
-    </div>
+    <a className="dj-chest" href={DONATION_URL} target="_blank" rel="noopener noreferrer"
+      aria-label="Donate with PayPal (opens in a new tab). Donations help keep the game running.">
+      <PixelHeart size={22} className="dj-heart" />
+      <svg className="dj-chest-box" viewBox="0 0 18 13" shapeRendering="crispEdges" aria-hidden="true">{CHEST_RECTS}</svg>
+      <strong>DONATE</strong>
+      <span>Helps keep the game running</span>
+    </a>
   );
 }
 
