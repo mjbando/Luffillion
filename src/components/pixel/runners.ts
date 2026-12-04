@@ -9,6 +9,7 @@ import { chestSprite } from "./generated";
 import { mythicHdAuraFrame, mythicHdSprite } from "./mythic-hd";
 import { davyJonesHd, davyJonesRunner } from "./davy-jones-hd";
 import { maccusHd, maccusRunner } from "./maccus-hd";
+import { kolenikoHd, kolenikoRunner } from "./koleniko-hd";
 import { isLegendaryArt, legendaryHdAuraFrame, legendaryHdSprite } from "./legendary-hd";
 import { epicHdSprite, isEpicArt } from "./epic-hd";
 import { isRareArt, rareHdSprite } from "./rare-hd";
@@ -193,25 +194,8 @@ function drawRecruit(id: Exclude<AchievementCharacterId, "luffy">, pose: Pose): 
       [13,17,21].forEach(y=>p.r(0,y,1,2,silver).r(4,y+1,1,2,silver));
       return p.finish(6, 3);
     }
-    case "koleniko": {
-      p = new Pixels(28, 32);
-      const step = pose === -1 ? 0 : pose === 0 ? -1 : 1;
-      // A sea-worn Dutchman crewman with the reference's crusted head and spiny cheek.
-      p.r(8 + step, 24, 5, 7, "#182323").r(15 - step, 24, 5, 7, "#182323");
-      p.r(7 + step, 29, 7, 3, "#101719").r(15 - step, 29, 7, 3, "#101719");
-      p.r(5, 14, 18, 12, "#172827").r(6, 15, 16, 10, "#34443a");
-      p.r(3, 16, 5, 8, "#27372f").r(20, 16, 5, 8, "#27372f");
-      p.r(8, 15, 3, 9, "#4e5a45").r(17, 15, 2, 9, "#1c302d");
-      p.r(6, 3, 16, 13, "#17231e").r(7, 5, 14, 10, "#73816b");
-      p.r(8, 8, 3, 2, "#16251f").r(16, 8, 3, 2, "#16251f");
-      p.r(9, 9, 1, 1, "#d3cc99").r(17, 9, 1, 1, "#d3cc99");
-      p.r(11, 12, 8, 3, "#1b2421").r(12, 12, 1, 1, "#e3ddc2").r(14, 12, 1, 1, "#e3ddc2").r(16, 13, 1, 1, "#e3ddc2");
-      p.r(6, 3, 16, 4, "#3a4737").r(8, 2, 12, 2, "#4c5840");
-      [[8,3],[12,2],[16,3],[20,4],[6,11],[5,13],[8,14],[21,6]].forEach(([x,y]) => p.r(x,y,2,1,"#a5aa87"));
-      p.r(3, 11, 4, 1, "#c1c4a5").r(2, 13, 5, 1, "#a4ab8d").r(4, 15, 4, 1, "#c1c4a5");
-      p.r(20, 14, 5, 2, "#929a76").r(22, 12, 1, 3, "#b8b99a");
-      return p.finish(4, 2);
-    }
+    case "koleniko":
+      return kolenikoRunner(pose);
     case "maccus":
       return maccusRunner(pose);
     case "davy-jones": {
@@ -248,6 +232,7 @@ const cached = Object.fromEntries(PLAYABLE_CHARACTERS.filter(c => c.id !== "luff
 }])) as Record<Exclude<AchievementCharacterId, "luffy">, { idle: RunnerSprite; left: RunnerSprite; right: RunnerSprite }>;
 
 export function runnerSprite(characterId: CharacterId, running = false, time = 0): RunnerSprite {
+  if (characterId === "koleniko") return kolenikoRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "davy-jones") return davyJonesRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "maccus") return maccusRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (isChestCharacterId(characterId)) return chestSprite(characterId, running ? Math.floor(time / 110) % 2 === 0 ? 1 : 2 : 0);
@@ -258,6 +243,7 @@ export function runnerSprite(characterId: CharacterId, running = false, time = 0
 
 /** Sprite for SVG portraits: mythic and legendary recruits use their high-detail (2×) art. */
 export function portraitSprite(characterId: CharacterId, running = false, time = 0): RunnerSprite {
+  if (characterId === "koleniko") return kolenikoHd(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "davy-jones") return davyJonesHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "maccus") return maccusHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   // The new high-detail art for the original recruits ships with the update; until then they keep their classic look.
