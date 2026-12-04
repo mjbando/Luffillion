@@ -629,25 +629,28 @@ export default function BattlePassModal({
             {!state.signedIn ? (
               onSignIn && (
                 <button type="button" onClick={onSignIn} className="bp-action-primary">
-                  SIGN IN FOR PASS ▸
+                  SIGN IN TO BUY · ${state.priceUsd} ▸
                 </button>
               )
             ) : (
               <>
-                {!premium && (
-                  <button
-                    type="button"
-                    className="bp-action-primary"
-                    disabled={busyAction !== null || !state.paypalConfigured}
-                    onClick={onOpenPayPal}
-                    title={state.paypalConfigured ? undefined : "Battle Pass checkout is coming soon — check back shortly!"}
-                  >
-                    {!state.paypalConfigured
-                      ? "CHECKOUT COMING SOON"
-                      : busyAction === "paypal"
-                        ? "OPENING…"
-                        : `UNLOCK PASS · $${state.priceUsd}`}
-                  </button>
+                {premium ? (
+                  <span className="bp-pass-owned" role="status">SEASON PASS OWNED</span>
+                ) : (
+                  <div className="bp-purchase-action">
+                    <button
+                      type="button"
+                      className="bp-action-primary"
+                      disabled={busyAction !== null || !state.paypalConfigured}
+                      onClick={onOpenPayPal}
+                      aria-describedby={!state.paypalConfigured ? "bp-checkout-unavailable" : undefined}
+                    >
+                      {busyAction === "paypal" ? "OPENING PAYPAL…" : `BUY WITH PAYPAL · $${state.priceUsd}`}
+                    </button>
+                    {!state.paypalConfigured && (
+                      <p id="bp-checkout-unavailable" className="bp-checkout-note">PayPal checkout is temporarily unavailable.</p>
+                    )}
+                  </div>
                 )}
                 <button
                   type="button"
