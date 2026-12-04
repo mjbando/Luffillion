@@ -10,7 +10,7 @@ export const DAILY_SCHEDULE: Record<string, string[]> = {
   "2026-12-01": ["q-alabasta-combatants","q-destroyed-loc","q-haki-rokushiki-list","q-cp","q-bounty-500m","q-died","q-pirate-captains"],
   "2026-12-02": ["q-arc-elbaph","q-alabasta-saga-loc","q-sanji-moves","q-fought-commander","q-scarred","q-void-century-alive","q-sibling"],
   "2026-12-03": ["q-arc-thriller-bark","q-visited-islands","q-supreme-blades","q-ancient-zoan-fruit","q-no-bounty","q-fire","q-germa-66"],
-  "2026-12-04": ["q-arc-marineford","q-cover-story-arcs","q-straw-hat-vehicles","q-baroque","q-east-blue-bounties","q-non-human-fruit-users","q-fought-yonko"],
+  "2026-12-04": ["daily-dec04-marineford","daily-dec04-cover-filler","daily-dec04-strawhat-vehicles","daily-dec04-marines","daily-dec04-mary-geoise-residents","daily-dec04-nonhuman-fruit","daily-dec04-weapons"],
   "2026-12-05": ["q-east-blue-characters","q-impel-down-levels","q-cursed-black-blades","q-all-stars-sweet-titanic","q-animals-creatures","q-logia-user","q-switched-sides"],
   "2026-12-06": ["q-neptune-family","q-water7-enies-locations","q-villain-moves","q-red-hair-pirates","q-female","q-ice","q-rocks-pirates"],
   "2026-12-07": ["q-arc-punk-hazard","q-alabasta-locations","q-pirate-ship","q-seraphim-pacifista","q-bounty-frozen","q-transform-fruit","q-mythical-zoan-user"],
