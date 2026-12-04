@@ -822,7 +822,7 @@ const BattleFuseBar = memo(function BattleFuseBar({
 export default function RankedBattle({
   match,
   feedback,
-  serverNow,
+  serverOffset,
   busy,
   error,
   muted,
@@ -834,7 +834,7 @@ export default function RankedBattle({
 }: {
   match: RankedMatchView;
   feedback?: RankedLobbyResponse["feedback"];
-  serverNow: number;
+  serverOffset: number;
   busy: boolean;
   error: string;
   muted: boolean;
@@ -861,7 +861,6 @@ export default function RankedBattle({
   }, [match.id]);
   const [clientNow, setClientNow] = useState(() => Date.now());
   const [fx, setFx] = useState<{ id: number; tier: Tier; round: number } | null>(null);
-  const [serverOffset, setServerOffset] = useState(() => serverNow - Date.now());
   const inputRef = useRef<HTMLInputElement>(null);
   const lastRoundRef = useRef(-1);
   const lastTickRef = useRef("");
@@ -877,32 +876,23 @@ export default function RankedBattle({
   const isFinished = match.status === "finished" || !match.round;
   const lastBucketRef = useRef("");
 
-  useEffect(() => {
-    const id = setTimeout(() => {
-      const nowMs = Date.now();
-      setServerOffset(serverNow - nowMs);
-      setClientNow(nowMs);
-    }, 0);
-    return () => clearTimeout(id);
-  }, [serverNow]);
-
   // Only trigger a React state update when the displayed second or phase actually changes (~1x/sec),
   // instead of re-rendering the entire battle tree 20x/sec while the player is typing.
   useEffect(() => {
     if (isFinished) return;
-    const check = () => {
+    const check = (force = false) => {
       const nowMs = Date.now();
       const srv = nowMs + serverOffset;
       const bucket = srv < roundStartsAt
         ? `p:${Math.max(1, Math.ceil((roundStartsAt - srv) / 1000))}`
         : `a:${Math.ceil(Math.max(0, roundEndsAt - srv) / 1000)}`;
-      if (bucket !== lastBucketRef.current) {
+      if (force || bucket !== lastBucketRef.current) {
         lastBucketRef.current = bucket;
         setClientNow(nowMs);
       }
     };
-    check();
-    const id = setInterval(check, 100);
+    check(true);
+    const id = setInterval(() => check(), 100);
     return () => clearInterval(id);
   }, [isFinished, roundStartsAt, roundEndsAt, serverOffset]);
 

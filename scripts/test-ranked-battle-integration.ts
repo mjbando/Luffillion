@@ -41,6 +41,31 @@ async function main() {
       const q=getRankedQuestion(round.questionId)!;
       assert.ok(q);assert.equal(!!round.showdown,i===5);
       const answerA=q.tiers.common[0].split('|')[0], answerB=q.tiers.epic[0].split('|')[0];
+      if (i===0) {
+        // A guess waiting on a match lock must not be backdated to before the player's deadline.
+        const conn=await pool.connect();
+        try {
+          await conn.query("BEGIN");
+          const lockStart=Date.now()-1000;
+          round.startedAt=lockStart; round.endsAt=Date.now()+10_000;
+          round.p1EndsAt=Date.now()+300; round.p2EndsAt=round.endsAt;
+          row.state.roundStartAt=lockStart; row.state.roundEndAt=round.endsAt;
+          await conn.query("UPDATE ranked_matches SET state=$1, updated_at=now() WHERE id=$2", [JSON.stringify(row.state), matchId]);
+          const pendingGuess=rankedAction(a,{action:"guess",matchId,guess:answerA});
+          await new Promise(r=>setTimeout(r,650));
+          await conn.query("COMMIT");
+          const tooLate=await pendingGuess;
+          assert.equal(tooLate.feedback,undefined);
+          const [lateRow]=await db.select().from(rankedMatches).where(eq(rankedMatches.id,matchId));
+          assert.equal(lateRow.state.rounds[0].p1,null);
+          assert.equal(lateRow.state.rounds[0].p1Attempts,0);
+          const reset=Date.now()-100;
+          lateRow.state.rounds[0].startedAt=reset; lateRow.state.rounds[0].endsAt=reset+10_000;
+          lateRow.state.rounds[0].p1EndsAt=reset+10_000; lateRow.state.rounds[0].p2EndsAt=reset+10_000;
+          lateRow.state.roundStartAt=reset; lateRow.state.roundEndAt=reset+10_000;
+          await db.update(rankedMatches).set({state:lateRow.state,updatedAt:new Date()}).where(eq(rankedMatches.id,matchId));
+        } finally { await conn.query("ROLLBACK").catch(()=>{}); conn.release(); }
+      }
       if(i===0) {const wrong=await rankedAction(a,{action:"guess",matchId,guess:"zzqx wrong answer"});assert.equal(wrong.feedback?.kind,"wrong");}
       const hitA=await rankedAction(a,{action:"guess",matchId,guess:answerA}); assert.equal(hitA.feedback?.kind,"correct");
       // Repeat submissions cannot replace an already locked answer.
