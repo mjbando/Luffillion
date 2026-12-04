@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import CharacterPortrait from "./CharacterPortrait";
+import PlayerLookup from "./PlayerLookup";
 import { TIER_CONFIG, type Tier } from "@/data/tiers";
 import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
@@ -33,7 +34,7 @@ import {
   type PastGameEntry,
 } from "@/lib/analytics-types";
 
-type AnalyticsTab = "live" | "past" | "times";
+type AnalyticsTab = "live" | "past" | "times" | "players";
 
 const FILTER_OPTIONS: readonly { id: AnalyticsGameFilter; label: string }[] = [
   { id: "all", label: "ALL GAMES" },
@@ -827,7 +828,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
 
   // Auto-refresh every 5s when enabled (updates live pulse + first page if not scrolled deep)
   useEffect(() => {
-    if (!autoRefresh) return;
+    if (!autoRefresh || tab === "players") return;
     const id = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       if (pastItems.length <= 35) {
@@ -835,7 +836,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
       }
     }, 5000);
     return () => clearInterval(id);
-  }, [autoRefresh, fetchAnalytics, pastItems.length]);
+  }, [autoRefresh, fetchAnalytics, pastItems.length, tab]);
 
   // 1-second UI clock tick for live elapsed timers
   useEffect(() => {
@@ -1099,9 +1100,13 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
             >
               <BarChart3 size={15} /> TIMES &amp; STATS
             </button>
+            <button type="button" role="tab" aria-selected={tab === "players"} onClick={() => { playClick(); setTab("players"); }}
+              className={`px-btn inline-flex h-9 items-center gap-1.5 border px-3 text-xs font-bold tracking-wider sm:text-sm ${tab === "players" ? "border-amber-300 bg-amber-400/20 text-amber-200" : "border-white/15 bg-white/5 text-slate-300 hover:text-white"}`}>
+              <Users size={15} /> PLAYER LOOKUP
+            </button>
           </div>
 
-          <div className="relative flex min-w-[200px] flex-1 items-center sm:max-w-xs">
+          <div className={`relative min-w-[200px] flex-1 items-center sm:max-w-xs ${tab === "players" ? "hidden" : "flex"}`}>
             <Search size={14} className="pointer-events-none absolute left-2.5 text-slate-400" />
             <input
               type="search"
@@ -1129,13 +1134,13 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
 
         {/* Main Scrollable Body */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
-          {error && (
+          {error && tab !== "players" && (
             <div role="alert" className="mb-3 border border-rose-400/50 bg-rose-500/15 px-3 py-2 text-sm text-rose-200">
               {error}
             </div>
           )}
 
-          {loading && !data ? (
+          {tab === "players" ? <PlayerLookup onViewGames={jumpToPlayer} /> : loading && !data ? (
             <div className="py-16 text-center text-slate-300">Loading live match telemetry…</div>
           ) : !data ? null : tab === "live" ? (
             <div className="space-y-5">
