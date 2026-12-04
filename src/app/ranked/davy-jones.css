@@ -1,0 +1,286 @@
+/* =====================================================================
+   Ranked home page · Season 1 "Curse of Davy Jones" theme
+   Everything here is scoped to `.rk-dj` (the lobby only), so battles keep their own look.
+   ===================================================================== */
+
+.rk-dj {
+  --dj-teal: #2dd4bf;
+  --dj-glow: #7cf5c8;
+  --dj-foam: #a7f3d0;
+  --dj-gold: #e3c06b;
+  --dj-ink: #020809;
+  --dj-panel: #071a1a;
+  --dj-line: #1d4640;
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 0, #0f3d3a 0, #062023 38%, #03111a 70%, #01070c 100%);
+}
+.rk-dj :is(button, a, input):focus-visible { outline-color: var(--dj-glow); }
+
+/* ---------- Deep-sea backdrop behind the whole page ---------- */
+.dj-depths { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.dj-rays {
+  position: absolute; inset: -10% -20% 30%;
+  background: repeating-linear-gradient(100deg, transparent 0 70px, #5eead40c 70px 120px, transparent 120px 230px, #5eead408 230px 250px, transparent 250px 340px);
+  mask: linear-gradient(#000, transparent 85%);
+  animation: dj-rays 14s ease-in-out infinite alternate;
+}
+@keyframes dj-rays { from { transform: translateX(-40px) skewX(-3deg); opacity: .7; } to { transform: translateX(40px) skewX(3deg); opacity: 1; } }
+.dj-plankton {
+  position: absolute; left: 0; right: 0; top: 0; bottom: -160px;
+  background-image: radial-gradient(#7cf5c840 1px, transparent 1.6px), radial-gradient(#a7f3d02a 1px, transparent 1.6px);
+  background-size: 150px 160px, 90px 160px; background-position: 0 0, 47px 81px;
+  animation: dj-plankton 16s linear infinite;
+}
+.dj-plankton.p2 { bottom: -210px; background-size: 230px 210px, 130px 210px; background-position: 70px 30px, 10px 140px; opacity: .7; animation-duration: 26s; }
+@keyframes dj-plankton { to { transform: translateY(-160px); } }
+.dj-plankton.p2 { animation-name: dj-plankton-2; }
+@keyframes dj-plankton-2 { to { transform: translateY(-210px); } }
+
+/* ---------- Top bar ---------- */
+.rk-dj .rk-topbar { background: #031314f2; border-bottom: 1px solid var(--dj-line); box-shadow: 0 1px 0 #0b2a28, 0 8px 24px #0008; }
+.rk-dj .rk-brand { color: var(--dj-glow); text-shadow: 0 0 10px #2dd4bf88; }
+.rk-dj .rk-brand small { color: #8fb8ad; }
+.rk-dj .rk-link { color: #9cc8bd; }
+.rk-dj .rk-link:hover { color: #eafff8; }
+.rk-dj .rk-icon-btn { border-color: #275a52; background: #0a2321; color: #d9fbe9; }
+.rk-dj .rk-account { border-color: #2f6a5d; background: #0c2a27; color: #b8f5df; }
+
+/* ---------- Hero: Davy Jones' Locker ---------- */
+.rk-dj .rk-port { border-color: var(--dj-ink); box-shadow: 0 0 0 2px #1f5a50, 0 0 46px #0d948840, 0 18px 40px #000c; }
+.rk-dj .rk-port.is-searching { box-shadow: 0 0 0 2px var(--dj-teal), 0 0 40px #2dd4bf77, 0 18px 40px #000c; }
+.rk-dj .rk-port-sky { background: linear-gradient(#01080a 0 14%, #031417 14% 28%, #06201f 28% 40%, #0a2a28 40% 50%, #0d3330 50% 58%, #103a35 58%); }
+.rk-dj .rk-stars, .rk-dj .rk-stars.s2 { opacity: .55; }
+.rk-dj .rk-moon { background: #d6f5df; box-shadow: 0 0 0 5px #a7f3d02e, 0 0 60px #34d399aa, 0 0 120px #10b98155; }
+.rk-dj .rk-moon::after { background: #94c6aa; box-shadow: 18px 12px 0 2px #94c6aa, 6px 22px 0 -2px #94c6aa; }
+
+/* Storm clouds */
+.dj-cloud {
+  position: absolute; z-index: 0; width: 22px; height: 14px; background: #0c2627;
+  box-shadow: 22px 0 #0c2627, 44px 0 #0c2627, 66px 0 #0c2627, 88px 0 #0c2627, 11px -12px #0f2f2f, 33px -12px #0f2f2f, 55px -12px #0f2f2f, 77px -12px #0f2f2f, 33px -24px #12383a, 55px -24px #12383a;
+  animation: dj-cloud 22s ease-in-out infinite alternate;
+}
+.dj-cloud.c1 { top: 13%; left: 4%; }
+.dj-cloud.c2 { top: 7%; left: 38%; transform: scale(1.5); animation-duration: 30s; animation-delay: -8s; }
+.dj-cloud.c3 { top: 16%; left: 70%; transform: scale(1.2); animation-duration: 26s; animation-delay: -14s; }
+@keyframes dj-cloud { from { translate: -40px 0; } to { translate: 50px 0; } }
+
+/* Lightning: a bolt + a flash across the whole scene a couple of times a cycle */
+.dj-bolt { position: absolute; z-index: 0; top: 0; left: 62%; width: 26px; height: 42%; opacity: 0; filter: drop-shadow(0 0 6px #7cf5c8) drop-shadow(0 0 16px #2dd4bf); animation: dj-strike 9s steps(1) infinite; }
+.dj-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: #c6fff0; opacity: 0; mix-blend-mode: soft-light; animation: dj-flash 9s linear infinite; }
+@keyframes dj-strike { 0%, 100% { opacity: 0; } 61% { opacity: 1; } 62% { opacity: 0; } 63% { opacity: 1; } 65% { opacity: 0; } }
+@keyframes dj-flash { 0%, 60%, 100% { opacity: 0; } 61% { opacity: .55; } 62% { opacity: .1; } 63% { opacity: .45; } 67% { opacity: 0; } }
+
+/* Rain & fog */
+.dj-rain {
+  position: absolute; inset: -120px 0 0 -60px; z-index: 4; pointer-events: none; opacity: .45;
+  background: repeating-linear-gradient(104deg, transparent 0 26px, #b9fbe633 26px 27px, transparent 27px 61px);
+  animation: dj-rain .7s linear infinite;
+}
+@keyframes dj-rain { to { transform: translate(-28px, 120px); } }
+.dj-fog {
+  position: absolute; left: -20%; width: 140%; height: 28%; bottom: 16%; z-index: 2; pointer-events: none;
+  background:
+    radial-gradient(ellipse 22% 60% at 15% 60%, #a7f3d024, transparent 70%),
+    radial-gradient(ellipse 26% 55% at 52% 55%, #a7f3d01c, transparent 70%),
+    radial-gradient(ellipse 20% 60% at 86% 65%, #a7f3d022, transparent 70%);
+  animation: dj-fog 18s ease-in-out infinite alternate;
+}
+.dj-fog.f2 { bottom: 26%; height: 22%; opacity: .7; animation-duration: 25s; animation-direction: alternate-reverse; }
+@keyframes dj-fog { from { transform: translateX(-5%); } to { transform: translateX(5%); } }
+
+/* Glowing motes drifting up out of the sea */
+.dj-motes { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.dj-motes i {
+  position: absolute; left: var(--x); bottom: 24%; width: var(--s); height: var(--s); background: var(--dj-glow);
+  box-shadow: 0 0 6px 1px #2dd4bfcc; opacity: 0; animation: dj-rise var(--t) linear var(--d) infinite;
+}
+@keyframes dj-rise {
+  0% { opacity: 0; transform: translate(0, 0); }
+  12% { opacity: .95; }
+  50% { transform: translate(10px, -130px); }
+  85% { opacity: .5; }
+  100% { opacity: 0; transform: translate(-6px, -270px); }
+}
+
+/* The Flying Dutchman surfaces from the deep, then rides the swell */
+.dj-dutchman { position: absolute; z-index: 0; left: 6%; bottom: 29.5%; width: clamp(190px, 25vw, 310px); aspect-ratio: 78 / 50; }
+.dj-dutchman-bob { position: absolute; inset: 0; animation: dj-surface 3.2s cubic-bezier(.2, .8, .3, 1) both, dj-swell 5s ease-in-out 3.2s infinite; }
+.dj-ship { display: block; width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(2px 0 0 #020809) drop-shadow(-2px 0 0 #020809) drop-shadow(0 -2px 0 #020809) drop-shadow(0 0 10px #2dd4bf66) drop-shadow(0 0 26px #0d948844); }
+.dj-ship .dj-glow { animation: dj-port-glow 2.6s steps(3) infinite; }
+@keyframes dj-port-glow { 50% { fill: #2dd4bf; } }
+.rk-port.is-searching .dj-ship { filter: drop-shadow(2px 0 0 #020809) drop-shadow(-2px 0 0 #020809) drop-shadow(0 -2px 0 #020809) drop-shadow(0 0 12px #5eead4cc) drop-shadow(0 0 34px #2dd4bf88); }
+.dj-wake { position: absolute; left: 8%; right: 12%; bottom: 19%; height: 6px; z-index: 2; background: repeating-linear-gradient(90deg, #a7f3d099 0 8px, transparent 8px 18px); opacity: .7; animation: dj-wake 1.4s steps(4) infinite; }
+@keyframes dj-surface { from { transform: translateY(70%) rotate(-4deg); opacity: 0; } 40% { opacity: 1; } to { transform: none; } }
+@keyframes dj-swell { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-1deg); } }
+@keyframes dj-wake { to { background-position: 18px 0; } }
+
+/* Kraken tentacles rising out of the water at both edges */
+.dj-tentacle {
+  position: absolute; z-index: 0; bottom: 28%; height: clamp(150px, 18vw, 230px); aspect-ratio: 22 / 60;
+  transform-origin: 50% 100%; animation: dj-sway 4.6s ease-in-out infinite alternate; transition: translate .8s cubic-bezier(.2, .8, .3, 1);
+}
+.dj-tentacle svg { display: block; width: 100%; height: 100%; filter: drop-shadow(2px 0 0 #020809) drop-shadow(-2px 0 0 #020809) drop-shadow(0 0 8px #10b98155); }
+.dj-tentacle.is-left { left: 0; }
+.dj-tentacle.is-right { right: 1%; animation-duration: 5.4s; animation-delay: -2s; }
+.rk-port.is-searching .dj-tentacle { translate: 0 -14%; }
+@keyframes dj-sway { from { rotate: -6deg; } to { rotate: 7deg; } }
+
+/* Sea, deck and lanterns */
+.rk-dj .rk-port .rk-sea { background: linear-gradient(#156055, #0a3a33 45%, #052320); box-shadow: 0 -2px 0 #7cf5c866, 0 -10px 18px #2dd4bf26; }
+.rk-dj .rk-port .rk-sea::before { background: repeating-linear-gradient(90deg, #7cf5c866 0 14px, transparent 14px 46px); }
+.rk-dj .rk-port .rk-sea::after { background: repeating-linear-gradient(#a7f3d066 0 3px, transparent 3px 9px); }
+.rk-dj .rk-port .rk-deck {
+  background:
+    linear-gradient(#070604 0 6px, #4b4a2e 6px 9px, transparent 9px),
+    radial-gradient(circle at 12% 45%, #5b8f7b 0 2px, transparent 3px) 0 0 / 140px 60px,
+    radial-gradient(circle at 70% 70%, #4f7d6b 0 3px, transparent 4px) 0 0 / 190px 70px,
+    repeating-linear-gradient(90deg, #3a3322 0 58px, #221d12 58px 61px), #3a3322;
+  box-shadow: inset 0 -10px 0 #19150c, inset 0 16px 20px -12px #2dd4bf44;
+}
+.rk-dj .rk-port .rk-deck::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 16px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #1f5a3f 0 4px, transparent 4px 31px), repeating-linear-gradient(90deg, transparent 0 13px, #2b6e4b 13px 16px, transparent 16px 47px);
+  mask: linear-gradient(#000 20%, transparent);
+}
+.rk-dj .rk-lantern { background: #1c1a10; }
+.rk-dj .rk-lantern::before { background: var(--dj-glow); box-shadow: 0 0 18px 6px #2dd4bf88, 0 0 50px 16px #10b98133; }
+.rk-dj .rk-lantern.l1 { left: 7.5%; }
+
+/* The Dead Man's Chest, with Davy Jones' heart still beating above it */
+.dj-chest { position: absolute; z-index: 3; left: 1.5%; bottom: 8%; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dj-chest-box { width: 100%; height: auto; display: block; filter: drop-shadow(3px 3px 0 #020809); }
+.dj-heart { width: 20px; height: 20px; animation: dj-heartbeat 1.15s ease-in-out infinite, dj-heart-float 3s ease-in-out infinite alternate; filter: drop-shadow(0 0 4px #fb7185) drop-shadow(0 0 10px #e11d48aa); }
+@keyframes dj-heartbeat { 0%, 40%, 100% { scale: 1; } 10% { scale: 1.25; } 22% { scale: 1.05; } 30% { scale: 1.2; } }
+@keyframes dj-heart-float { from { translate: 0 0; } to { translate: 0 -6px; } }
+
+/* Whirlpool that opens in the sea while you search for a challenger */
+.dj-maelstrom {
+  position: absolute; z-index: 1; left: 50%; bottom: 21%; width: 600px; height: 78px; margin-left: -300px; overflow: hidden;
+  opacity: 0; transition: opacity .6s; pointer-events: none;
+  mask: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 72%);
+}
+.dj-maelstrom::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 600px; height: 600px; margin: -300px 0 0 -300px;
+  background: radial-gradient(circle, #010605 0 7%, transparent 9%), conic-gradient(from 0deg, #7cf5c8aa, transparent 12%, #0f766ecc 25%, transparent 37%, #5eead499 50%, transparent 62%, #0f766ecc 75%, transparent 87%),
+    repeating-radial-gradient(circle, #02080900 0 22px, #7cf5c855 22px 26px);
+  transform: scaleY(.15) rotate(0deg); animation: dj-whirl 2.2s linear infinite;
+}
+.rk-port.is-searching .dj-maelstrom { opacity: 1; }
+@keyframes dj-whirl { to { transform: scaleY(.15) rotate(360deg); } }
+
+/* Searching: the radar becomes a green vortex of cursed souls */
+.rk-dj .rk-radar {
+  background: conic-gradient(from 0deg, #2dd4bf77, transparent 20%, #0f766e55 34%, transparent 52%, #5eead455 70%, transparent 88%), repeating-radial-gradient(circle, transparent 0 16px, #2dd4bf2e 16px 18px);
+}
+.rk-dj .rk-silhouette svg { filter: brightness(0) drop-shadow(0 0 6px #2dd4bf) drop-shadow(0 0 2px #99f6e4) !important; }
+.rk-dj .rk-port-plate { background: #020b0cd8; border-color: #2dd4bf33; }
+.rk-dj .rk-port-plate.is-unknown { color: var(--dj-glow); }
+
+/* Wanted poster: soaked, stained and barnacled */
+.rk-dj .rk-wanted {
+  background: radial-gradient(circle at 18% 84%, #5f856055 0 9px, transparent 13px), radial-gradient(circle at 86% 12%, #5f856044 0 7px, transparent 11px), #e0d2a0;
+  border-color: #5b4a24; color: #2a1c0b; box-shadow: 4px 4px 0 var(--dj-ink), 0 0 20px #2dd4bf44;
+}
+.rk-dj .rk-wanted span { background: #c9b67f; border-color: #5b4a24; color: #4a3417; }
+.rk-dj button.rk-wanted:hover, .rk-dj button.rk-wanted:focus-visible { box-shadow: 6px 6px 0 var(--dj-ink), 0 0 0 2px var(--dj-glow), 0 0 24px #2dd4bf88; }
+
+/* HUD */
+.rk-dj .rk-eyebrow { color: #5eead4; }
+.rk-dj .rk-port-title {
+  color: #eafff8;
+  text-shadow: 4px 4px 0 var(--dj-ink), -2px -2px 0 var(--dj-ink), 2px -2px 0 var(--dj-ink), -2px 2px 0 var(--dj-ink), 0 0 24px #2dd4bfbb, 0 0 60px #10b98166;
+  animation: dj-title 6s steps(1) infinite;
+}
+@keyframes dj-title { 0%, 100% { opacity: 1; } 61% { opacity: .75; } 62% { opacity: 1; } 63% { opacity: .85; } 64% { opacity: 1; } }
+.rk-dj .rk-season {
+  color: #0d1d19; background: linear-gradient(#efdfa2 0 50%, #c9a24a 50%);
+  border-color: var(--dj-ink); filter: drop-shadow(0 0 10px #2dd4bf77);
+}
+.rk-dj .rk-season-clock { background: #020c0dd0; border-color: #2dd4bf55; box-shadow: 0 0 0 2px var(--dj-ink), 0 0 22px #2dd4bf33; color: #d9fbe9; }
+.rk-dj .rk-season-clock-label { color: var(--dj-gold); }
+.rk-dj .rk-season-clock-cell b { color: #eafff8; background: linear-gradient(#0f3330 0 50%, #082220 50%); box-shadow: inset 0 -3px 0 #00000066, 0 2px 0 #2dd4bf55; }
+.rk-dj .rk-season-clock-sep { color: #5eead4aa; }
+.rk-dj .rk-season-clock-sub { color: #8fb8ad; }
+.rk-dj .rk-online { background: #020c0db8; color: #b8f5df; }
+.rk-dj .rk-port-note { color: #99f6e4; text-shadow: 1px 1px 0 var(--dj-ink); }
+.rk-dj .rk-search-title { color: var(--dj-glow); }
+.rk-dj .rk-search-clock { color: #f3e3a6; }
+
+/* FIND MATCH: a cursed doubloon slab glowing with sea-light */
+.rk-dj .rk-find-btn {
+  color: #10201c; background: linear-gradient(#f3e3a6 0 45%, #d1a948 45%);
+  box-shadow: inset 0 -5px 0 #8d6a1d, 0 0 0 3px var(--dj-teal), 5px 5px 0 3px var(--dj-ink), 0 0 34px #2dd4bf88;
+  animation: dj-btn-glow 2.4s ease-in-out infinite;
+}
+.rk-dj .rk-find-btn:active:not(:disabled) { box-shadow: inset 0 -2px 0 #8d6a1d, 0 0 0 3px var(--dj-teal), 2px 2px 0 3px var(--dj-ink); }
+.rk-dj .rk-find-btn.is-closed { animation: none; }
+@keyframes dj-btn-glow { 50% { box-shadow: inset 0 -5px 0 #8d6a1d, 0 0 0 3px #7cf5c8, 5px 5px 0 3px var(--dj-ink), 0 0 52px #2dd4bfcc; } }
+
+/* ---------- Menu squares ---------- */
+.rk-dj .rk-menu-btn { border-color: var(--dj-line); border-top-color: #2f6a5d; background: linear-gradient(180deg, #0c2724, #071817); color: #d9fbe9; }
+.rk-dj .rk-menu-btn:hover { border-color: var(--dj-gold); background: linear-gradient(180deg, #123a35, #0a201e); color: #f4e5bc; box-shadow: 0 0 18px #2dd4bf33; }
+
+/* ---------- Cards below the hero ---------- */
+.rk-dj .rk-card {
+  border: 1px solid var(--dj-line); border-top: 3px solid #2f7a6b;
+  background:
+    radial-gradient(circle at 0 100%, #5b8f7b2e 0 10px, transparent 11px),
+    radial-gradient(circle at 6px calc(100% - 16px), #5b8f7b40 0 3px, transparent 4px),
+    radial-gradient(circle at 100% 0, #5b8f7b22 0 14px, transparent 15px),
+    repeating-linear-gradient(to bottom, #ffffff06 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #082220, #051313);
+  box-shadow: inset 0 0 30px #0d948822, 0 8px 24px #0007;
+}
+.rk-dj .rk-captain { border-top-color: var(--tier); box-shadow: inset 0 3px 18px -10px var(--tier), inset 0 0 30px #0d948822, 0 8px 24px #0007; }
+.rk-dj .rk-stat-box { border-color: #1d4640; background: #041312; }
+.rk-dj .rk-stat-label { color: #7fb0a3; }
+.rk-dj .rk-mini-stat { background: #7cf5c80d; }
+.rk-dj .rk-ladder::before { background: #1f4a44; }
+.rk-dj .rk-rules strong { color: #f3e3a6; }
+.rk-dj .rk-card input { border-color: #1f4a44; background: #031112; }
+.rk-dj .rk-card input:focus { border-color: var(--dj-glow); }
+.rk-dj .rk-crew-row, .rk-dj .rk-duel-row, .rk-dj .rk-board-row { background: #7cf5c808; border-color: #7cf5c81a; }
+.rk-dj .rk-crew-row:hover, .rk-dj .rk-duel-row:hover { background: #7cf5c812; }
+.rk-dj .rk-board-row:hover { border-color: #7cf5c880; background: #7cf5c80f; }
+.rk-dj .rk-board-row.is-you { border-color: #e3c06b99; background: #e3c06b1a; }
+.rk-dj .rk-btn-cyan { border-color: var(--dj-glow); background: #0f4a42; color: #d9fbe9; box-shadow: inset 0 -3px 0 #08302b; }
+.rk-dj .rk-btn-cyan:hover:not(:disabled) { background: #146157; }
+.rk-dj .rk-btn-muted { border-color: #2f5a52; background: #0b2321; color: #cfe9e0; }
+.rk-dj .rk-btn-muted:hover:not(:disabled) { background: #12352f; }
+.rk-dj .rk-challenge-card { border-color: #2f5a52; background: #0a2221; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 700px) {
+  .dj-dutchman { left: 2%; bottom: 33%; width: 150px; }
+  .dj-tentacle { height: 120px; bottom: 30%; }
+  .dj-tentacle.is-left { left: -2%; }
+  .dj-tentacle.is-right { right: -2%; }
+  .dj-chest { display: none; }
+  .dj-maelstrom { width: 320px; margin-left: -160px; }
+  .dj-cloud.c2 { display: none; }
+  .rk-dj .rk-season { padding: 2px 16px; font-size: 12px; letter-spacing: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dj-rays, .dj-plankton, .dj-cloud, .dj-bolt, .dj-flash, .dj-rain, .dj-fog, .dj-motes i, .dj-dutchman-bob, .dj-ship .dj-glow,
+  .dj-wake, .dj-tentacle, .dj-heart, .dj-maelstrom::before, .rk-dj .rk-port-title, .rk-dj .rk-find-btn { animation: none !important; }
+  .dj-rain, .dj-motes { display: none; }
+}
+
+/* Lobby music toggle */
+.rk-dj .rk-music-btn { position: relative; }
+.rk-dj .rk-music-btn.is-on { color: #7cf5c8; border-color: #2dd4bf88; box-shadow: 0 0 10px #2dd4bf33; }
+.rk-dj .rk-music-btn.is-on svg { animation: dj-note-sway 2.73s ease-in-out infinite; }
+.rk-dj .rk-music-btn.is-off { color: #5f7f78; }
+.rk-dj .rk-music-btn.is-off::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 2px; margin: -1px 0 0 -11px;
+  background: currentColor; transform: rotate(-40deg);
+}
+@keyframes dj-note-sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-1px); } }
+@media (prefers-reduced-motion: reduce) { .rk-dj .rk-music-btn.is-on svg { animation: none; } }
+@media (max-width: 480px) {
+  /* Make room for the music toggle on phones: the Adventure shortcut drops out of the top bar. */
+  .rk-dj .rk-topbar.is-stacked > :first-child { min-width: 0; }
+  .rk-dj .rk-topbar.is-stacked > :first-child .rk-link + .rk-link { display: none; }
+}

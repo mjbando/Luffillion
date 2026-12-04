@@ -947,6 +947,14 @@ function choir(ctx: AudioContext, out: AudioNode, wet: AudioNode, t: number, not
   }
 }
 
+/**
+ * Shared output for long-running background music. Returns null when sound is muted or
+ * unavailable. Music routed here obeys the global mute button through the master gain.
+ */
+export function getMusicOutput(): { ctx: AudioContext; out: GainNode } | null {
+  return getAudio();
+}
+
 /* ---------- Ranked battle ---------- */
 
 let verbCtx: AudioContext | null = null;
@@ -1555,4 +1563,135 @@ export function playQueueHorn(): void {
   playNoise(a.ctx, a.out, t, 0, 0.35, 0.05, "bandpass", 2400, 900);
   playTone(a.ctx, a.out, t, { freq: 146.8, start: 0.12, dur: 0.7, type: "sawtooth", vol: 0.09, attack: 0.05, filterHz: 900 });
   playTone(a.ctx, a.out, t, { freq: 220, start: 0.12, dur: 0.7, type: "sawtooth", vol: 0.05, attack: 0.05, filterHz: 900 });
+}
+
+/**
+ * Level 4 (Common) Drown finisher: knocked overboard over the ship rail -> big ocean plunge into
+ * the battle sea -> frantic surface thrashing sloshes -> muffled sink & rising air bubbles.
+ */
+export function playDrownFinish(): void {
+  const a = arena();
+  if (!a) return;
+  const { ctx, out, wet, t } = a;
+  // 0.02s: Knocked overboard off the deck rail + brief air whoosh.
+  playTone(ctx, out, t, { freq: 165, slideTo: 62, start: 0.01, dur: 0.14, type: "triangle", vol: 0.32, attack: 0.002 });
+  whoosh(ctx, out, t, 0.04, 0.28, 0.16);
+  // 0.34s: Heavy body plunge into the sea behind the ship + foaming splash.
+  impact(ctx, out, wet, t, 0.75, 0.34);
+  playTone(ctx, out, t, { freq: 118, slideTo: 34, start: 0.34, dur: 0.42, type: "sine", vol: 0.42, attack: 0.004 });
+  playNoise(ctx, out, t, 0.33, 0.52, 0.28, "bandpass", 2300, 320);
+  playNoise(ctx, wet, t, 0.35, 0.72, 0.2, "lowpass", 2800, 240);
+  // 0.78s & 1.12s: Frantic surface thrashing sloshes in the sea.
+  playNoise(ctx, pan(ctx, out, -0.35), t, 0.78, 0.28, 0.16, "bandpass", 1550, 520);
+  playNoise(ctx, pan(ctx, out, 0.35), t, 1.12, 0.28, 0.15, "bandpass", 1350, 460);
+  // 1.48s–2.42s: Underwater undertow + resonant rising air bubbles ("bloop-glug").
+  playNoise(ctx, wet, t, 1.45, 1.0, 0.11, "lowpass", 440, 110);
+  const bubbles: [number, number, number][] = [
+    [1.48, 240, 540],
+    [1.62, 300, 660],
+    [1.77, 225, 500],
+    [1.92, 350, 780],
+    [2.08, 275, 610],
+    [2.24, 395, 860],
+    [2.38, 320, 720],
+  ];
+  for (const [at, f0, f1] of bubbles) {
+    playTone(ctx, wet, t, { freq: f0, slideTo: f1, start: at, dur: 0.11, type: "sine", vol: 0.095, attack: 0.005 });
+  }
+}
+
+/**
+ * Level 18 (Rare) Walk the Plank finisher: gleaming cutlass prod -> 3 wooden boot steps & creaking plank ->
+ * tumbling air whistle -> massive splash into the battle sea.
+ */
+export function playPlankFinish(): void {
+  const a = arena();
+  if (!a) return;
+  const { ctx, out, wet, t } = a;
+  // 0.02s: Pirate cutlass "shing!" prod.
+  metal(ctx, out, t, 1318.5, 0.01, 0.48, 0.085);
+  playTone(ctx, out, t, { freq: 2400, slideTo: 4200, start: 0.02, dur: 0.18, type: "sine", vol: 0.045 });
+  // 0.24s, 0.56s, 0.88s: Boot thuds + strained oak plank creaks.
+  for (const [stepAt, pitch] of [[0.24, 132], [0.56, 120], [0.88, 108]] as const) {
+    playTone(ctx, out, t, { freq: pitch, slideTo: 48, start: stepAt, dur: 0.11, type: "sine", vol: 0.26, attack: 0.002 });
+    playNoise(ctx, out, t, stepAt + 0.03, 0.18, 0.08, "bandpass", 540, 260);
+    playTone(ctx, out, t, { freq: pitch * 1.9, slideTo: pitch * 1.42, start: stepAt + 0.04, dur: 0.16, type: "sawtooth", vol: 0.035, filterHz: 700 });
+  }
+  // 1.18s: Plank spring-back snap + accelerating freefall air whistle.
+  playTone(ctx, out, t, { freq: 195, slideTo: 330, start: 1.18, dur: 0.12, type: "triangle", vol: 0.12 });
+  playTone(ctx, wet, t, { freq: 740, slideTo: 185, start: 1.18, dur: 0.44, type: "sine", vol: 0.075, attack: 0.015 });
+  whoosh(ctx, out, t, 1.18, 0.44, 0.18);
+  // 1.62s: Heavy plunge into the battle sea + foaming spray + bubbles.
+  impact(ctx, out, wet, t, 0.95, 1.62);
+  playNoise(ctx, out, t, 1.62, 0.65, 0.28, "bandpass", 2400, 280);
+  playNoise(ctx, wet, t, 1.64, 0.88, 0.21, "lowpass", 2800, 200);
+  for (const [at, f0, f1] of [[1.98, 260, 580], [2.16, 325, 710], [2.34, 285, 640]] as const) {
+    playTone(ctx, wet, t, { freq: f0, slideTo: f1, start: at, dur: 0.11, type: "sine", vol: 0.085 });
+  }
+}
+
+/**
+ * Level 24 (Legendary) Cannon Shot finisher: heavy iron cannon rolls out & stuffs foe into muzzle ->
+ * crackling gunpowder fuse sizzle -> earth-shattering broadside BOOM -> Doppler sky whistle -> distant star TING!
+ */
+export function playCannonFinish(): void {
+  const a = arena();
+  if (!a) return;
+  const { ctx, out, wet, t } = a;
+  // 0.02s: Wheeled oak carriage roll + cast-iron barrel clank as foe is stuffed inside.
+  playNoise(ctx, out, t, 0.01, 0.22, 0.14, "lowpass", 620, 180);
+  metal(ctx, out, t, 440, 0.12, 0.32, 0.08, [1, 1.58, 2.34]);
+  playTone(ctx, out, t, { freq: 180, slideTo: 68, start: 0.18, dur: 0.16, type: "triangle", vol: 0.32, attack: 0.003 });
+  playTone(ctx, out, t, { freq: 110, slideTo: 195, start: 0.3, dur: 0.12, type: "sine", vol: 0.16 });
+  // 0.44s–1.05s: Burning gunpowder fuse sizzle + rising barrel pressure whine.
+  playNoise(ctx, out, t, 0.44, 0.62, 0.15, "bandpass", 5200, 2800);
+  playNoise(ctx, out, t, 0.46, 0.6, 0.09, "highpass", 6500, 3800);
+  riseTone(ctx, out, t, 0.46, 0.6, 95, 290, 0.12, "sawtooth", 900);
+  // 1.08s: COLOSSAL PIRATE CANNON BLAST + shockwave + carriage recoil rattle!
+  impact(ctx, out, wet, t, 1.65, 1.08);
+  crash(ctx, out, wet, t, 1.08, 0.16, 1.9);
+  playTone(ctx, out, t, { freq: 108, slideTo: 22, start: 1.08, dur: 0.95, type: "sine", vol: 0.48, attack: 0.002 });
+  playNoise(ctx, out, t, 1.08, 0.72, 0.34, "lowpass", 2600, 140);
+  playNoise(ctx, wet, t, 1.1, 1.1, 0.22, "bandpass", 1400, 180);
+  // 1.14s–2.22s: Classic Doppler whistling sky launch screaming into the distant horizon!
+  playTone(ctx, wet, t, { freq: 1620, slideTo: 280, start: 1.14, dur: 1.08, type: "sine", vol: 0.11, attack: 0.02 });
+  playTone(ctx, out, t, { freq: 810, slideTo: 140, start: 1.14, dur: 1.04, type: "triangle", vol: 0.05, attack: 0.02 });
+  whoosh(ctx, out, t, 1.12, 0.75, 0.22);
+  // 2.28s: Crisp crystalline distant horizon star-twinkle ("TING!").
+  metal(ctx, wet, t, 2637.02, 2.28, 0.85, 0.085, [1, 1.335, 2]);
+  playTone(ctx, wet, t, { freq: 3520, slideTo: 5274, start: 2.28, dur: 0.34, type: "sine", vol: 0.08, attack: 0.003 });
+}
+
+/**
+ * Level 27 (Mythic) Davy Jones Kraken Victory: thunderclap & hurricane rain -> deep Leviathan bellow ->
+ * surging tentacles & lightning strike -> crushing jaw chomp & abyssal maelstrom plunge.
+ */
+export function playKrakenFinish(): void {
+  const a = arena();
+  if (!a) return;
+  const { ctx, out, wet, t } = a;
+  // Act I (0.0s): Storm thunderclap + continuous driving rain & howling sea wind.
+  thunder(ctx, out, wet, t, 0.01, 0.24);
+  playNoise(ctx, out, t, 0.02, 0.18, 0.26, "highpass", 1900, 650);
+  playNoise(ctx, out, t, 0.06, 1.6, 0.22, "lowpass", 1800, 85);
+  playNoise(ctx, wet, t, 0.1, 4.9, 0.1, "bandpass", 1100, 650);
+  // Act II (0.50s): Deep sub-bass Leviathan horn/bellow rising from the abyss.
+  braam(ctx, out, wet, t, 0.48, [36.71, 55, 73.42, 110], 2.1, 0.048, 920);
+  drone(ctx, out, t, 0.45, 2.6, [55, 82.41, 110], 0.065, 420, 0.4);
+  playTone(ctx, out, t, { freq: 94, slideTo: 32, start: 0.65, dur: 1.8, type: "sawtooth", vol: 0.11, attack: 0.22, filterHz: 360 });
+  // 1.15s: Giant tentacles bursting out of the maelstrom & coiling around prey.
+  playNoise(ctx, out, t, 1.12, 0.78, 0.24, "bandpass", 1800, 320);
+  whoosh(ctx, pan(ctx, out, -0.45), t, 1.25, 0.44, 0.2);
+  whoosh(ctx, pan(ctx, out, 0.45), t, 1.48, 0.44, 0.2);
+  // Act III (2.88s): Blinding lightning bolt + monstrous Kraken jaws clamping shut!
+  playNoise(ctx, out, t, 2.86, 0.14, 0.3, "highpass", 2200, 900);
+  impact(ctx, out, wet, t, 1.65, 2.92);
+  crash(ctx, out, wet, t, 2.92, 0.16, 2.2);
+  playTone(ctx, out, t, { freq: 98, slideTo: 22, start: 2.92, dur: 1.4, type: "sine", vol: 0.46, attack: 0.004 });
+  // 3.45s: Dragged beneath the midnight sea — colossal tidal splash & deep bubbles.
+  playNoise(ctx, out, t, 3.42, 1.28, 0.28, "bandpass", 2200, 190);
+  playNoise(ctx, wet, t, 3.48, 1.65, 0.21, "lowpass", 1900, 140);
+  for (const [at, f0, f1] of [[4.15, 190, 430], [4.35, 240, 520], [4.58, 210, 480], [4.82, 280, 610]] as const) {
+    playTone(ctx, wet, t, { freq: f0, slideTo: f1, start: at, dur: 0.13, type: "sine", vol: 0.085 });
+  }
 }

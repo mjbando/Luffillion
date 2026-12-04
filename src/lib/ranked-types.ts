@@ -1,5 +1,6 @@
 import type { Tier } from "@/data/tiers";
 import type { CharacterId } from "@/data/playable-characters";
+import type { EquippedCosmetics } from "@/data/battle-pass";
 import type { Captain } from "./voyage";
 import type { PlayerDeltaBreakdown, RankTierInfo } from "./ranked";
 
@@ -17,6 +18,12 @@ export interface RankedPlayerCard {
   draws: number;
   characterId: CharacterId;
   lives: number;
+  /** Season 1 Battle Pass cosmetics (name color / death / victory + level). */
+  cosmetics?: EquippedCosmetics;
+  /** Same object as `cosmetics`, kept for victory-animation + level access on the battle stage. */
+  equipped?: EquippedCosmetics;
+  /** Hint Tokens available to spend during this match (1 per match max). */
+  hintTokens?: number;
 }
 
 export interface RankedRoundPick {
@@ -55,6 +62,7 @@ export interface RankedMatchResult {
   p2: PlayerDeltaBreakdown;
   /** Achievement ids newly earned in this match: rank chests ("rank-<tier>") and berry achievements. */
   rewards?: { p1: string[]; p2: string[] };
+  xpEarned?: { p1: number; p2: number };
 }
 
 export interface RankedMatchState {
@@ -121,6 +129,7 @@ export interface RankedMatchView {
     you: PlayerDeltaBreakdown;
     opponent: PlayerDeltaBreakdown;
     rewards: string[];
+    xpEarned?: number;
   } | null;
 }
 
@@ -136,6 +145,7 @@ export interface OnlinePlayerSummary {
   characterId: CharacterId;
   inMatch: boolean;
   inQueue: boolean;
+  cosmetics?: EquippedCosmetics;
 }
 
 /** A friend (or an exact-username search hit) for friendly battles. */
@@ -166,6 +176,7 @@ export interface RankedLeaderboardEntry {
   winStreak: number;
   characterId: CharacterId;
   isYou: boolean;
+  cosmetics?: EquippedCosmetics;
 }
 
 export interface RankedPublicAchievement {
@@ -191,6 +202,7 @@ export interface RankedPublicProfile {
   bestStreak: number;
   characterId: CharacterId;
   achievements: RankedPublicAchievement[];
+  cosmetics?: EquippedCosmetics;
 }
 
 /** The highest-bounty captain, shown on the lobby's WANTED poster. */

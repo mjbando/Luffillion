@@ -257,6 +257,11 @@ export async function equippedCharacterFor(accountId: string): Promise<Character
   let chosen = characterById(account?.equipped);
   if (UPDATE_LIVE) chosen = characterById(currentCharacterId(chosen.id));
   if (chosen.id === "gear-6") return cacheEquipped(accountId, account?.usernameKey === "luffy" ? chosen.id : DEFAULT_CHARACTER);
+  if (chosen.id === "davy-jones" || chosen.id === "maccus" || chosen.id === "koleniko") {
+    const [passUnlock] = await db.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
+      .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, chosen.id))).limit(1);
+    return cacheEquipped(accountId, passUnlock ? chosen.id : DEFAULT_CHARACTER);
+  }
   if (isChestCharacter(chosen)) {
     if (!UPDATE_LIVE) return cacheEquipped(accountId, DEFAULT_CHARACTER);
     const [chestUnlock] = await db.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
@@ -287,6 +292,7 @@ export async function ownedCharacterIdsFor(accountId: string): Promise<Character
   const foundIds = new Set(found.map((row) => row.id));
   const owned: CharacterId[] = [
     ...PLAYABLE_CHARACTERS.filter((c) => c.id === "gear-6" ? account?.usernameKey === "luffy"
+      : (c.id === "davy-jones" || c.id === "maccus" || c.id === "koleniko") ? foundIds.has(c.id)
       : !c.achievementId || earnedIds.has(c.achievementId) || (UPDATE_LIVE && foundIds.has(c.id))).map((c) => c.id),
     ...(UPDATE_LIVE ? [...foundIds].filter(isChestCharacterId) : []),
   ];
@@ -303,6 +309,15 @@ export async function equipCharacter(accountId: string, id: unknown) {
     if (!account) throw new RequestProblem(401, "Sign in again to choose your character.");
     if (id === "gear-6" && account.usernameKey !== "luffy") {
       throw new RequestProblem(403, "Gear 6 Luffy is exclusive to the creator account.");
+    }
+    if (id === "davy-jones" || id === "maccus" || id === "koleniko") {
+      const [passUnlock] = await tx.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
+        .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, id))).limit(1);
+      if (!passUnlock) {
+        const lvl = id === "davy-jones" ? 30 : id === "maccus" ? 23 : 2;
+        const label = id === "davy-jones" ? "Mythic Davy Jones" : id === "maccus" ? "Legendary Maccus" : "Epic Koleniko";
+        throw new RequestProblem(403, `Reach Level ${lvl} on the Season 1 Premium Battle Pass to unlock ${label}.`);
+      }
     }
     const report = await evaluateAchievementsFor(tx, accountId);
     const character = characterById(id);

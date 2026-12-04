@@ -69,6 +69,25 @@ export async function unlockRankedBerryAchievement(tx: Executor, accountId: stri
   return inserted.length > 0;
 }
 
+/** Update the answer streak exactly once per accepted guess (or a missed round), inside the match transaction. */
+export async function recordRankedAnswer(tx: Tx, accountId: string, correct: boolean): Promise<number> {
+  if (!UPDATE_LIVE) return 0;
+  const result = await tx.execute(sql`
+    INSERT INTO ranked_answer_streaks (account_id, current_streak)
+    VALUES (${accountId}, ${correct ? 1 : 0})
+    ON CONFLICT (account_id) DO UPDATE
+    SET current_streak = ${correct ? sql`ranked_answer_streaks.current_streak + 1` : sql`0`}
+    RETURNING current_streak
+  `);
+  const streak = Number(result.rows[0]?.current_streak ?? 0);
+  if (correct) {
+    for (const def of RANKED_BERRY_ACHIEVEMENTS) {
+      if (def.goal === "answer-streak" && streak === def.target) await unlockRankedBerryAchievement(tx, accountId, def.id);
+    }
+  }
+  return streak;
+}
+
 /** Characters owned beyond the starting Luffy (the creator-only Gear 6 doesn't count either). */
 export async function unlockedCharacterCount(accountId: string): Promise<number> {
   const owned = await ownedCharacterIdsFor(accountId);
@@ -100,12 +119,14 @@ export async function loadRankedBerryAchievements(tx: Executor, accountId: strin
     if (have !== null && have >= def.target) await unlockRankedBerryAchievement(tx, accountId, def.id);
   }
   const ids = RANKED_BERRY_ACHIEVEMENTS.map((a) => a.id);
-  const [unlocks, claimed, [profile]] = await Promise.all([
+  const [unlocks, claimed, [profile], answerRow] = await Promise.all([
     tx.select({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt }).from(achievementUnlocks)
       .where(and(eq(achievementUnlocks.accountId, accountId), inArray(achievementUnlocks.achievementId, ids))),
     claimedRefs(tx, accountId, RANKED_BADGE_SOURCE),
     tx.select({ showdownStreak: rankedProfiles.showdownStreak, wins: rankedProfiles.wins, winStreak: rankedProfiles.winStreak, bestStreak: rankedProfiles.bestStreak }).from(rankedProfiles).where(eq(rankedProfiles.accountId, accountId)).limit(1),
+    tx.execute(sql`SELECT current_streak FROM ranked_answer_streaks WHERE account_id = ${accountId}`),
   ]);
+  const answerStreak = Number(answerRow.rows[0]?.current_streak ?? 0);
   const unlockedAt = new Map(unlocks.map((row) => [row.id, row.at]));
   // Win milestones count every ranked win ever, including ones from before they existed and bot wins
   // from before bot battles counted toward your record; wins never go down.
@@ -120,7 +141,7 @@ export async function loadRankedBerryAchievements(tx: Executor, accountId: strin
   return RANKED_BERRY_ACHIEVEMENTS.map((def) => {
     const at = unlockedAt.get(def.id);
     const progress = at ? def.target : characterProgress(def.goal)
-      ?? (def.goal === "showdowns" ? profile?.showdownStreak ?? 0 : def.goal === "wins" ? wins : def.goal === "streak" ? profile?.winStreak ?? 0 : 0);
+      ?? (def.goal === "answer-streak" ? answerStreak : def.goal === "showdowns" ? profile?.showdownStreak ?? 0 : def.goal === "wins" ? wins : def.goal === "streak" ? profile?.winStreak ?? 0 : 0);
     return { ...def, unlocked: Boolean(at), unlockedAt: at?.toISOString() ?? null, claimed: claimed.has(def.id), progress: Math.min(progress, def.target) };
   });
 }

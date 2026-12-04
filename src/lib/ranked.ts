@@ -1,6 +1,11 @@
 import type { Tier } from "@/data/tiers";
 
 export const RANKED_SECONDS = 10;
+/** Bots are offered only after a captain has waited in the matchmaking queue. */
+export const BOT_OFFER_SECONDS = 20;
+export function botOfferAvailable(queuedAtMs: number | null, nowMs: number): boolean {
+  return queuedAtMs !== null && queuedAtMs <= nowMs && nowMs - queuedAtMs >= BOT_OFFER_SECONDS * 1000;
+}
 export const RANKED_STARTING_LIVES = 3;
 /** Regulation rounds. After these, every round is an overtime Showdown until a knockout. */
 export const RANKED_MAX_ROUNDS = 12;
@@ -22,7 +27,7 @@ export const RANKED_TIER_BONUS_SECONDS: Record<Tier, number> = {
 };
 
 export interface RankTierInfo {
-  id: "bronze" | "silver" | "gold" | "platinum" | "diamond" | "champion" | "legend";
+  id: "bronze" | "silver" | "gold" | "platinum" | "diamond" | "champion" | "legend" | "legend2" | "legend3" | "legend4" | "legend5" | "immortal";
   name: string;
   min: number;
   nextMin: number | null;
@@ -38,8 +43,28 @@ export const RANK_TIERS: RankTierInfo[] = [
   { id: "platinum", name: "Platinum", min: 1000, nextMin: 2000, color: "#5eead4", badge: "bg-teal-400/20 text-teal-100 ring-teal-300/70", border: "border-teal-300/70" },
   { id: "diamond", name: "Diamond", min: 2000, nextMin: 3000, color: "#60a5fa", badge: "bg-sky-400/20 text-sky-100 ring-sky-300/70", border: "border-sky-300/70" },
   { id: "champion", name: "Champion", min: 3000, nextMin: 5000, color: "#e879f9", badge: "bg-fuchsia-500/20 text-fuchsia-100 ring-fuchsia-300/70", border: "border-fuchsia-400/70" },
-  { id: "legend", name: "Legend", min: 5000, nextMin: null, color: "#fb7185", badge: "bg-gradient-to-r from-amber-300 via-rose-400 to-fuchsia-400 text-slate-950 ring-amber-200", border: "border-rose-400" },
+  { id: "legend", name: "Legend I", min: 5000, nextMin: 6000, color: "#fb7185", badge: "bg-gradient-to-r from-amber-300 via-rose-400 to-fuchsia-400 text-slate-950 ring-amber-200", border: "border-rose-400" },
+  { id: "legend2", name: "Legend II", min: 6000, nextMin: 7000, color: "#f472b6", badge: "bg-gradient-to-r from-rose-300 via-pink-400 to-fuchsia-400 text-slate-950 ring-rose-200", border: "border-pink-400" },
+  { id: "legend3", name: "Legend III", min: 7000, nextMin: 8000, color: "#e879f9", badge: "bg-gradient-to-r from-fuchsia-300 via-purple-400 to-violet-400 text-slate-950 ring-fuchsia-200", border: "border-fuchsia-400" },
+  { id: "legend4", name: "Legend IV", min: 8000, nextMin: 9000, color: "#a78bfa", badge: "bg-gradient-to-r from-violet-300 via-purple-400 to-indigo-400 text-slate-950 ring-violet-200", border: "border-violet-400" },
+  { id: "legend5", name: "Legend V", min: 9000, nextMin: 10000, color: "#818cf8", badge: "bg-gradient-to-r from-indigo-300 via-blue-400 to-cyan-300 text-slate-950 ring-indigo-200", border: "border-indigo-400" },
+  { id: "immortal", name: "Immortal", min: 10000, nextMin: null, color: "#fbbf24", badge: "bg-gradient-to-r from-yellow-200 via-amber-300 to-orange-400 text-slate-950 ring-yellow-100", border: "border-amber-300" },
 ];
+
+/** RP where the Legend ladder begins (Legend I). */
+export const LEGEND_MIN = 5000;
+/** RP where Immortal begins. RP keeps climbing past this, but the rank stays Immortal. */
+export const IMMORTAL_MIN = 10000;
+
+/** True once a captain has reached the Legend ladder (5,000 RP or more). */
+export function isLegendTier(points: number): boolean {
+  return Math.max(0, points) >= LEGEND_MIN;
+}
+
+/** The rungs a Legend+ captain sees: Legend I–V and Immortal (no Bronze–Champion). */
+export function legendLadderTiers(): RankTierInfo[] {
+  return RANK_TIERS.filter((t) => t.min >= LEGEND_MIN);
+}
 
 export function rankIndexFor(points: number): number {
   const safe = Math.max(0, points);
@@ -83,8 +108,12 @@ export interface PlayerDeltaBreakdown {
   bountyGain?: number;
   /** Extra RP for beating the #1 ranked captain (the win's RP is doubled). */
   topRankBonus?: number;
+  /** Extra positive RP awarded by an active Battle Pass 2× RP boost. */
+  rpBoostBonus?: number;
   /** The loss would have dropped you out of your rank, so it stopped at the rank's lowest RP. */
   rankProtected?: boolean;
+  /** A Battle Pass Streak Protector saved your win streak on this loss. */
+  streakProtected?: boolean;
 }
 
 /** Beating the #1 captain on the ranked leaderboard multiplies the RP you win by this. */
@@ -111,7 +140,7 @@ export const RANKED_SEASON_OVER_MESSAGE = `Season ${RANKED_SEASON.number} has en
 // ---------- Bounty (Season 1) ----------
 // Bounty only comes from winning ranked battles (bot battles included) and never goes down.
 /** How many captains the ranked leaderboard (and the "#N Ranked" tags) covers. */
-export const LEADERBOARD_SIZE = 25;
+export const LEADERBOARD_SIZE = 50;
 
 export const BOUNTY_PER_WIN = 10_000;
 /** Extra bounty for winning without losing a single life. */
@@ -137,6 +166,7 @@ export const BOUNTY_TITLES: readonly { bounty: number; title: string }[] = [
   { bounty: 1_000_000, title: "Commander" },
   { bounty: 2_000_000, title: "Warlord" },
   { bounty: 5_000_000, title: "Yonko" },
+  { bounty: 10_000_000, title: "Pirate King" },
 ];
 export function bountyTitle(bounty: number): string {
   return [...BOUNTY_TITLES].reverse().find((t) => bounty >= t.bounty)?.title ?? BASE_TITLE;
@@ -145,7 +175,7 @@ export function nextBountyTitle(bounty: number) {
   return BOUNTY_TITLES.find((t) => t.bounty > bounty) ?? null;
 }
 /**
- * How prestigious a title is: 0 for the base title, then 1 (Rookie Pirate) up to 6 (Yonko).
+ * How prestigious a title is: 0 for the base title, then 1 (Rookie Pirate) up to 7 (Pirate King).
  * Titles look flashier the harder they are to earn.
  */
 export function titleLevel(title: string | null | undefined): number {
@@ -243,6 +273,18 @@ export function botStyle(d: number) {
 
 /** Ranked matchmaking only pairs captains at most this many rank tiers apart. */
 export const RANKED_MAX_TIER_GAP = 2;
+
+/** Legend divisions are one matchmaking rank; Platinum and every Legend division can meet. */
+export function matchmakingRankIndex(points: number): number {
+  return Math.min(rankIndexFor(points), rankIndexFor(LEGEND_MIN));
+}
+export function canMatchRanks(a: number, b: number): boolean {
+  const x = matchmakingRankIndex(a), y = matchmakingRankIndex(b);
+  const platinum = rankIndexFor(1000), legend = rankIndexFor(LEGEND_MIN);
+  return Math.abs(x - y) <= RANKED_MAX_TIER_GAP ||
+    (x === platinum && y === legend) || (y === platinum && x === legend);
+}
+
 
 /** Typical swings against an evenly matched opponent (same rank, same RP). */
 export const RP_EVEN_WIN = 30;

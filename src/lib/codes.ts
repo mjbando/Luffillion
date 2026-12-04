@@ -36,6 +36,8 @@ export interface CodeSummary extends CodeReward {
   state: "live" | "off" | "expired" | "used-up";
 }
 
+export const BATTLE_PASS_CODE_SENTINEL = "__battle_pass_s1__";
+
 /** "฿500 berries, 2 Legendary chests and Marco"-style text for a reward. */
 export function describeReward(reward: CodeReward, characterName?: string | null): string {
   const parts: string[] = [];
@@ -44,7 +46,11 @@ export function describeReward(reward: CodeReward, characterName?: string | null
     const rarity = reward.chestRarity[0].toUpperCase() + reward.chestRarity.slice(1);
     parts.push(reward.chestCount === 1 ? `a ${rarity} chest` : `${reward.chestCount} ${rarity} chests`);
   }
-  if (reward.characterId) parts.push(characterName ?? reward.characterId);
+  if (reward.characterId === BATTLE_PASS_CODE_SENTINEL) {
+    parts.push("Season 1 Battle Pass");
+  } else if (reward.characterId) {
+    parts.push(characterName ?? reward.characterId);
+  }
   if (parts.length <= 1) return parts[0] ?? "nothing";
   return `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 }

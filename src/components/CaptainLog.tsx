@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Anchor, Crown, Lightbulb, Zap } from "lucide-react";
 import { sagaAt } from "@/data/arcs";
 import { DAILY_QUESTION_COUNT, TIER_CONFIG } from "@/data/tiers";
 import { COINS_PER_DAILY_VOYAGE } from "@/lib/coins";
@@ -10,6 +11,7 @@ import { ACCOUNT_MAINTENANCE, OVERFLOW_MAINTENANCE_MESSAGE, UPDATE_LIVE } from "
 import AdventureLog from "./adventure/AdventureLog";
 import BerryMark from "./BerryMark";
 import PixelChest from "./PixelChest";
+import type { BattlePassStateResponse } from "@/data/battle-pass";
 import type { Captain, Progress, VoyageHistory } from "@/lib/voyage";
 import { checkpointBody, voyageRequest } from "@/lib/voyage-client";
 
@@ -58,6 +60,8 @@ export default function CaptainLog({
   const [loadedHistory, setLoadedHistory] = useState<{ key: string; data: VoyageHistory | null; error: string } | null>(null);
   const [olderBusy, setOlderBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  /** Season 1 Battle Pass: level badge in the log. */
+  const [passState, setPassState] = useState<BattlePassStateResponse | null>(null);
   const captainId = captain?.id;
   const fetchKey = captainId ? `${captainId}:${historyRevision}:${retry}` : "";
   const history = loadedHistory?.key === fetchKey ? loadedHistory.data : null;
@@ -77,6 +81,15 @@ export default function CaptainLog({
       .catch(e => { if (!ctrl.signal.aborted) setLoadedHistory({ key: fetchKey, data: null, error: e.message || "Couldn't load the voyage log." }); });
     return () => ctrl.abort();
   }, [captainId, fetchKey]);
+
+  useEffect(() => {
+    if (!captainId) { setPassState(null); return; }
+    const ctrl = new AbortController();
+    voyageRequest<BattlePassStateResponse>("/api/battle-pass", "GET", undefined, ctrl.signal)
+      .then(d => { if (!ctrl.signal.aborted) setPassState(d); })
+      .catch(() => { /* the badge stays hidden if the pass can't load */ });
+    return () => ctrl.abort();
+  }, [captainId]);
 
   function close() { if (!busy) { playClick(); onClose(); } }
   function choose(next: Mode) {
@@ -132,7 +145,22 @@ export default function CaptainLog({
         <div>
           <p className="flex items-center gap-2 text-sm tracking-[.24em] text-amber-300"><LogIcon /> GRAND LINE ARCHIVES</p>
           <h2 id="captain-log-title" className="mt-1 font-pixel-display text-3xl font-bold">Captain&apos;s Log</h2>
-          <p className="text-base text-slate-400">{captain ? `Private log of ${captain.username}` : "One captain. Every voyage."}</p>
+          <p className="text-base text-slate-400">
+            {captain ? `Private log of ${captain.username}` : "One captain. Every voyage."}
+            {captain && passState && (
+              <span className="bp-level-badge ml-2 align-middle">
+                <Anchor size={11} aria-hidden /> LEVEL <b className="bp-level-num">{passState.progress.captainLevel}</b>
+                {passState.doubleXpTokens > 0 && (
+                  <span className="inline-flex items-center gap-0.5" title={`${passState.doubleXpTokens} Double XP Token(s)`}>
+                    <Zap size={10} aria-hidden />{passState.doubleXpTokens}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-0.5" title={`${passState.hintTokens} Hint Token(s)`}>
+                  <Lightbulb size={10} aria-hidden />{passState.hintTokens}
+                </span>
+              </span>
+            )}
+          </p>
         </div>
         <button type="button" disabled={busy} onClick={close} aria-label="Close Captain's Log" className="h-9 w-9 shrink-0 border border-slate-600 text-xl text-slate-300 hover:border-amber-200 hover:text-white">✕</button>
       </header>
@@ -221,6 +249,18 @@ export default function CaptainLog({
             </div>
           )}
           {saveMessage && <p role="status" className="mb-2 text-sm text-cyan-200">{saveMessage}</p>}
+          <Link
+            href="/ranked"
+            onClick={playClick}
+            className="mb-3 flex w-full items-center justify-between gap-2 border border-amber-300/50 bg-gradient-to-r from-amber-950/60 to-[#13223b] px-3 py-2 text-left hover:border-amber-200"
+          >
+            <span className="flex items-center gap-2 text-sm tracking-[0.14em] text-amber-200">
+              <Crown size={15} aria-hidden="true" /> SEASON 1 BATTLE PASS
+            </span>
+            <span className="text-sm text-amber-100">
+              {passState ? `Lv ${passState.progress.captainLevel}${passState.premium ? " · Premium" : ""}` : "View on Ranked"} ▸
+            </span>
+          </Link>
           {historyError && <p role="alert" className="mb-3 text-rose-200">{historyError} <button type="button" className="underline" onClick={() => { playClick(); setRetry(n => n + 1); }}>Retry</button></p>}
           {!history && !historyError && <p role="status" className="py-5 text-cyan-200">Fetching your voyages…</p>}
           <AdventureLog key={captain.id} accountId={captain.id} revision={historyRevision}/>

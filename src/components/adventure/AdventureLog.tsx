@@ -12,8 +12,8 @@ export default function AdventureLog({accountId,revision}:{accountId:string;revi
   const [error,setError]=useState('');
   const [retry,setRetry]=useState(0);
   useEffect(()=>{
-    const ctrl=new AbortController();setError('');
-    voyageRequest<AdventureResponse>('/api/adventure','GET',undefined,ctrl.signal).then(d=>{if(!ctrl.signal.aborted&&d.captain?.id===accountId)setData(d);})
+    const ctrl=new AbortController();
+    voyageRequest<AdventureResponse>('/api/adventure','GET',undefined,ctrl.signal).then(d=>{if(!ctrl.signal.aborted&&d.captain?.id===accountId){setError('');setData(d);}})
       .catch(e=>{if(!ctrl.signal.aborted)setError(e instanceof Error?e.message:'Could not read your Adventure log.');});
     return()=>ctrl.abort();
   },[accountId,revision,retry]);

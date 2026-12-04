@@ -86,8 +86,8 @@ export async function POST(req: NextRequest) {
       throw new RequestProblem(400, "Invalid mistake count.");
     }
     const mistakes = typeof body.mistakes === "number" ? body.mistakes : undefined;
-    const { final: finished, newlyUnlocked } = await finishVoyage(owner, body.day, body.answers, { mistakes });
+    const { final: finished, newlyUnlocked, xpGained } = await finishVoyage(owner, body.day, body.answers, { mistakes });
     if (!finished) throw new RequestProblem(409, "This voyage is already in a captain's log. Reload to continue.");
-    return privateJson({ ...await buildStats(body.day, owner, true), finished, newlyUnlocked });
+    return privateJson({ ...await buildStats(body.day, owner, true), finished, newlyUnlocked, xpGained });
   } catch (err) { return failure(err); }
 }

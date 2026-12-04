@@ -27,20 +27,23 @@ function CharacterPortrait({ characterId, size = 64, dim = false, className = ""
   size?: number;
   dim?: boolean;
   className?: string;
+  /** Legacy frame value, retained for compatibility; frames are no longer displayed. */
+  frame?: string;
 }) {
+  const framed = (node: React.ReactNode) => node;
   const creator = UPDATE_LIVE && characterId === "gear-6";
   const sprite = portraitSprite(characterId);
   const k = sprite.scale ?? 1;
   const bleed = sprite.bleed ?? 0;
   const box = Math.max(32 * k, sprite.width - bleed * 2, sprite.height - bleed * 2 + k);
   const left = Math.floor((box - sprite.width) / 2), top = box - k - sprite.height + bleed;
-  const tier = creator ? "creator" : chestCharacterById(characterId)?.rarity;
+  const tier = creator ? "creator" : characterId === "davy-jones" ? "mythic" : characterId === "koleniko" ? "epic" : characterId === "maccus" ? "legendary" : chestCharacterById(characterId)?.rarity;
   const auraTier = tier ?? (isLegendaryArt(characterId) ? "legendary" : undefined);
   // Small list icons (<= 40px) use the single composite PNG so 50-row leaderboards stay lightweight.
   const layered = size > 40 && auraTier && MOVING_AURA.has(auraTier) ? split(sprite) : undefined;
   const extra = layered ? portraitAuraFrames(characterId).filter((f) => f.width === sprite.width && f.height === sprite.height)
     .map((f) => split(f)?.aura).filter((f): f is RunnerSprite => !!f) : [];
-  return <svg viewBox={`0 0 ${box} ${box}`} width={size} height={size} shapeRendering="crispEdges" aria-hidden="true"
+  return framed(<svg viewBox={`0 0 ${box} ${box}`} width={size} height={size} shapeRendering="crispEdges" aria-hidden="true"
     overflow={bleed ? "visible" : undefined}
     className={`${className}${tier ? ` portrait-${tier}` : ""}`} data-portrait={characterId} data-tier={tier}>
     <g opacity={dim ? 0.5 : 1}>
@@ -57,6 +60,6 @@ function CharacterPortrait({ characterId, size = 64, dim = false, className = ""
         </>
         : <image href={spriteDataUrl(sprite)} x={left} y={top} width={sprite.width} height={sprite.height} style={{ imageRendering: "pixelated" }} />}
     </g>
-  </svg>;
+  </svg>);
 }
 export default memo(CharacterPortrait);

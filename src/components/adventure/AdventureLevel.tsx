@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { ArrowLeft, Flag, Swords, Volume2, VolumeX } from "lucide-react";
 import IslandArt from "./IslandArt";
 import PixelEmblem from "../pixel-emblems";
+import HintTokenButton from "../HintTokenButton";
 import { portraitSprite } from "../pixel/runners";
 import { spriteDataUrl } from "../pixel/sprite-image";
 import { ADVENTURE_LEVELS, ADVENTURE_MAX, ADVENTURE_POINTS, ADVENTURE_QUESTIONS, ADVENTURE_SECONDS, ADVENTURE_SAGAS } from "@/data/adventure/levels";
@@ -19,25 +20,37 @@ function Runner({characterId,moving}:{characterId:CharacterId;moving:boolean}){
   return <svg viewBox={`0 0 ${box} ${box}`} width="100" height="100" shapeRendering="crispEdges" aria-hidden="true" overflow="visible"><image href={spriteDataUrl(sprite)} x={Math.floor((box-sprite.width)/2)} y={box-k-sprite.height+(sprite.bleed??0)} width={sprite.width} height={sprite.height} style={{imageRendering:"pixelated"}}/></svg>;
 }
 
-export default function AdventureLevel({data,busy,error,muted,onMute,onMap,onAction,onSelect}:{
+export default function AdventureLevel({data,busy,error,muted,onMute,onMap,onAction,onSelect,onHintUsed}:{
   data:AdventureResponse;busy:boolean;error:string;muted:boolean;onMute:()=>void;onMap:()=>void;
   onAction:(action:AdventureAction,guess?:string)=>Promise<void>;onSelect:(level:number)=>void;
+  /** Called after a Hint Token is spent so the parent refetches the token count. */
+  onHintUsed?:(remaining:number)=>void;
 }){
   const attempt=data.attempt!;
   const level=ADVENTURE_LEVELS[attempt.level-1],saga=ADVENTURE_SAGAS[level.saga-1];
   const done=attempt.status!=="active",passed=attempt.status==="passed";
   const [guess,setGuess]=useState('');
-  const [now,setNow]=useState(0);
+  const [timer,setTimer]=useState<{deadline:number;remaining:number}|null>(null);
   const [moving,setMoving]=useState(false);
-  const clock=useRef({server:data.serverNow,perf:0});
   const input=useRef<HTMLInputElement>(null);
   const lastEffect=useRef(''),lastTick=useRef(''),expiring=useRef(false);
   const runTimer=useRef<ReturnType<typeof setTimeout>|null>(null),stopSteps=useRef<(()=>void)|null>(null);
   useEffect(()=>()=>{if(runTimer.current)clearTimeout(runTimer.current);stopSteps.current?.();},[]);
-  useEffect(()=>{clock.current={server:data.serverNow,perf:performance.now()};setNow(performance.now());},[data.serverNow]);
-  useEffect(()=>{const id=setInterval(()=>setNow(performance.now()),100);return()=>clearInterval(id);},[]);
-  const remaining=attempt.deadline?Math.min(ADVENTURE_SECONDS,Math.max(0,Math.ceil((attempt.deadline-(clock.current.server+now-clock.current.perf))/1000))):ADVENTURE_SECONDS;
-  useEffect(()=>{setGuess('');if(attempt.question)input.current?.focus();},[attempt.id,attempt.cursor,attempt.question?.id]);
+  useEffect(()=>{
+    const deadline=attempt.deadline;
+    if(!deadline)return;
+    const server=data.serverNow,started=performance.now();
+    const tick=()=>setTimer({deadline,remaining:Math.min(ADVENTURE_SECONDS,Math.max(0,Math.ceil((deadline-(server+performance.now()-started))/1000)))});
+    const id=setInterval(tick,100);
+    return()=>clearInterval(id);
+  },[data.serverNow,attempt.deadline]);
+  // A newly started question must never inherit the previous question's timer.
+  const remaining=attempt.deadline&&timer?.deadline===attempt.deadline?timer.remaining:ADVENTURE_SECONDS;
+  const questionId=attempt.question?.id;
+  useEffect(()=>{
+    const frame=requestAnimationFrame(()=>{setGuess('');if(questionId)input.current?.focus();});
+    return()=>cancelAnimationFrame(frame);
+  },[attempt.id,attempt.cursor,questionId]);
   useEffect(()=>{
     if(!attempt.question||remaining>0||busy||expiring.current)return;
     expiring.current=true;
@@ -55,15 +68,17 @@ export default function AdventureLevel({data,busy,error,muted,onMute,onMap,onAct
     if(data.feedback.kind==='correct'){
       const depth=attempt.lastResult?.depth??1;
       const tier=depth>=5?'epic':depth>=3?'rare':'uncommon';
-      playPull(tier);setMoving(true);
+      playPull(tier);
+      const frame=requestAnimationFrame(()=>setMoving(true));
       if(runTimer.current)clearTimeout(runTimer.current);
       stopSteps.current?.();
       const stop=startRunSound(tier);stopSteps.current=stop;
       runTimer.current=setTimeout(()=>{stop();setMoving(false);if(passed)playAchievement();},1200);
+      return()=>cancelAnimationFrame(frame);
     }
     if(data.feedback.kind==='wrong')playWrong();
     if(data.feedback.kind==='expired')playTimeout();
-  },[data.feedback?.kind,data.serverNow,attempt.id,attempt.cursor,attempt.lastResult?.depth,passed]);
+  },[data.feedback,data.serverNow,attempt.id,attempt.cursor,attempt.lastResult?.depth,passed]);
 
   function submit(e:FormEvent){e.preventDefault();if(!guess.trim()||busy)return;playClick();void onAction('guess',guess.trim());setGuess('');}
   const last=attempt.lastResult;
@@ -85,6 +100,9 @@ export default function AdventureLevel({data,busy,error,muted,onMute,onMap,onAct
       </>:attempt.question?<>
         <p className="adv-eyebrow">QUESTION {attempt.cursor+1} OF 7 · {attempt.question.depth>=5?'DEEP LORE':attempt.question.depth>=3?'STORY DETAIL':'CORE LORE'}</p>
         <h2>{attempt.question.prompt}</h2><p>{attempt.question.hint}</p><span className="adv-question-value">100 POINTS · UNLIMITED GUESSES UNTIL THE TIMER ENDS</span>
+        <div className="mt-2 flex justify-center">
+          <HintTokenButton key={`${attempt.id}:${attempt.cursor}`} mode="adventure" tokens={data.hintTokens??0} attemptId={attempt.id} questionIndex={attempt.cursor} disabled={busy || remaining === 0} fillDisabled={busy || remaining === 0} onUseAnswer={answer=>{if(busy || remaining === 0)return;playClick();setGuess(answer);void onAction('guess',answer);}} onConsumed={remainingTokens=>onHintUsed?.(remainingTokens)} />
+        </div>
       </>:<>
         <p className="adv-eyebrow">{last?`QUESTION ${attempt.cursor} COMPLETE`:level.boss?'PREPARE FOR THE BOSS':'YOUR NEXT ISLAND'}</p>
         {last?<><h2 className={last.correct?'text-emerald-200':'text-rose-200'}>{last.correct?'+100 points!':"Time's up."}</h2><p>{last.correct?last.answer:'No points this question. Keep sailing.'}</p></>:<><h2>{level.boss?'Ready for a real challenge?':'Ready to set sail?'}</h2><p>{level.boss?'Seven of this saga’s deepest lore questions.':'Seven questions about this arc.'} Reach <strong>{level.target} points</strong> to clear the level.</p><p>25 seconds per question · 100 points per correct answer.<br/>Your progress is saved. Retry as often as you like.</p></>}

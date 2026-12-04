@@ -60,7 +60,7 @@ export default function MenuPanel({ tab, captain, onSwitch, onClose, children }:
           {options.map((item, index) => <button key={item.id} type="button" id={`menu-tab-${item.id}`} role="tab"
             aria-selected={tab === item.id} aria-controls={`menu-panel-${item.id}`} onKeyDown={e => navigate(e, index)}
             onClick={() => { playClick(); onSwitch(item.id); }}
-            className={`flex h-13 sm:h-14 flex-col items-center justify-center gap-0.5 px-1 border-b-2 ${UPDATE_LIVE ? "text-xs leading-none sm:text-base" : "text-sm sm:text-base"} transition-colors ${tab === item.id ? "border-amber-300 bg-[#21314a] text-amber-200" : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white"}`}>
+            className={`flex h-13 sm:h-14 flex-col items-center justify-center gap-0.5 px-1 border-b-2 ${UPDATE_LIVE ? "text-[10px] leading-none sm:text-sm" : "text-sm sm:text-base"} transition-colors ${tab === item.id ? "border-amber-300 bg-[#21314a] text-amber-200" : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white"}`}>
             {item.id === "achievements" ? <PixelEmblem kind="seal" size={18} /> : item.id === "archive" ? <Archive size={16} aria-hidden="true"/> : item.id === "bounties" ? <Trophy size={16} aria-hidden="true"/> : <ScrollText size={16} aria-hidden="true"/>}
             <span className="sm:hidden">{item.shortTitle}</span>
             <span className="hidden sm:inline">{item.title}</span>

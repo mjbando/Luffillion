@@ -39,9 +39,8 @@ export default function BountiesPanel({ captain, onSignIn }: { captain: Captain 
 
   useEffect(() => {
     let live = true;
-    setError("");
     voyageRequest<BoardData>("/api/bounties")
-      .then(d => { if (live) setData(d); })
+      .then(d => { if (live) { setError(""); setData(d); } })
       .catch(e => { if (live) setError(e instanceof Error ? e.message : COPY.loadError); });
     return () => { live = false; };
   }, [captain?.id, retry]);

@@ -8,6 +8,7 @@ import { chestUnlockedCharactersFor, equippedCharacterFor, ownedCharacterIdsFor 
 import { db } from "@/db";
 import { accounts } from "@/db/schema";
 import { UPDATE_LIVE } from "@/lib/release";
+import { ensureBattlePassTables } from "@/lib/battle-pass-server";
 import { listUnopenedChests, loadRankedAchievements } from "@/lib/treasure-server";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export async function GET(req: NextRequest) {
   try {
     const captain = await currentCaptain(req);
     if (!captain) throw new RequestProblem(401, "Sign in to view your achievements.");
+    if (UPDATE_LIVE) await ensureBattlePassTables();
     if (UPDATE_LIVE) await settleRankedDailyHonors().catch((err) => console.error("ranked honors", err));
     const report = await loadAchievements(captain.id);
     return privateJson({
@@ -44,6 +46,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     if (!UPDATE_LIVE) throw new RequestProblem(404, "Coming soon.");
+    await ensureBattlePassTables();
     const captain = await currentCaptain(req);
     if (!captain) throw new RequestProblem(401, "Sign in to claim rewards.");
     const body = await readMutation(req, 1024);

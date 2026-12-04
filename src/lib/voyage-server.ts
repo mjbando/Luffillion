@@ -9,6 +9,8 @@ import { countMistakes } from "./achievements";
 import { evaluateAchievementsFor } from "./achievements-server";
 import { COINS_PER_DAILY_VOYAGE } from "./coins";
 import { creditCoins } from "./currency-server";
+import { creditXp, ensureBattlePassTables, type XpAward } from "./battle-pass-server";
+import { XP_ARCHIVE_VOYAGE, XP_DAILY_FLAWLESS_BONUS, XP_DAILY_VOYAGE, XP_DAILY_WIN_BONUS } from "@/data/battle-pass";
 import { awardBounty, bountyGain } from "./bounty-server";
 import { firstOpen, fromQuestions, mergeProgress, type FinishedVoyage, type Progress, type VoyageLeg } from "./voyage";
 
@@ -89,9 +91,11 @@ export function validAnswers(value: unknown): value is string[] {
   return Array.isArray(value) && value.length === DAILY_QUESTION_COUNT && value.every(a => typeof a === "string" && a.length <= 256);
 }
 
-export async function finishVoyage(owner: Owner, day: string, answers: string[], opts: { mistakes?: number } = {}): Promise<{ final: FinishedVoyage | null; newlyUnlocked: string[] }> {
+export async function finishVoyage(owner: Owner, day: string, answers: string[], opts: { mistakes?: number } = {}): Promise<{ final: FinishedVoyage | null; newlyUnlocked: string[]; xpGained: number }> {
+  if (owner.accountId) await ensureBattlePassTables();
   return db.transaction(async tx => {
     let newlyUnlocked: string[] = [];
+    let xpGained = 0;
     let checkpoint: Progress | undefined;
     if (owner.accountId) {
       await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, owner.accountId)).for("update");
@@ -119,7 +123,7 @@ export async function finishVoyage(owner: Owner, day: string, answers: string[],
     // re-scoring agrees with what the old row already says.
     await tx.update(runs).set({ legs, niche }).where(and(where, isNull(runs.legs), eq(runs.score, score), eq(runs.solved, solved)));
     const [saved] = await tx.select({ id: runs.id, ...runFields }).from(runs).where(where).limit(1);
-    if (!saved) return { final: null, newlyUnlocked: [] };
+    if (!saved) return { final: null, newlyUnlocked: [], xpGained: 0 };
     // Snapshot for the run recap only. Achievement evaluation recomputes the
     // final standing after this Eastern day closes (ties don't count as beaten).
     const [standing] = await tx.select({
@@ -138,9 +142,13 @@ export async function finishVoyage(owner: Owner, day: string, answers: string[],
     if (owner.accountId && inserted) {
       await awardBounty(tx, owner.accountId, day, bountyGain(legs));
       await creditCoins(tx, owner.accountId, { source: "daily", ref: day, amount: COINS_PER_DAILY_VOYAGE });
+      const xpAwards: XpAward[] = [{ source: "daily", ref: day, amount: XP_DAILY_VOYAGE }];
+      if (solved >= 5) xpAwards.push({ source: "daily_win", ref: day, amount: XP_DAILY_WIN_BONUS });
+      if (solved >= 7) xpAwards.push({ source: "daily_flawless", ref: day, amount: XP_DAILY_FLAWLESS_BONUS });
+      xpGained = await creditXp(tx, owner.accountId, xpAwards, true);
     }
     if (owner.accountId) newlyUnlocked = (await evaluateAchievementsFor(tx, owner.accountId)).newlyUnlocked;
-    return { final, newlyUnlocked };
+    return { final, newlyUnlocked, xpGained };
   });
 }
 
@@ -150,6 +158,7 @@ export async function claimGuestVoyages(accountId: string, guest: string, curren
       Array.from({ length: DAILY_QUESTION_COUNT }, (_, i) => current.q[i]?.answer ?? ""),
       { mistakes: countMistakes(current) ?? undefined });
   }
+  await ensureBattlePassTables();
   const count = await db.transaction(async tx => {
     await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
     const owned = alias(runs, "already_owned");
@@ -164,6 +173,11 @@ export async function claimGuestVoyages(accountId: string, guest: string, curren
       const gain = bountyGain((row.legs ?? []) as VoyageLeg[]);
       if (gain > 0) await awardBounty(tx, accountId, row.dayKey, gain);
       await creditCoins(tx, accountId, { source: "daily", ref: row.dayKey, amount: COINS_PER_DAILY_VOYAGE });
+      const solvedCount = ((row.legs ?? []) as VoyageLeg[]).filter((leg) => leg.tier).length;
+      const xpAwards: XpAward[] = [{ source: "daily", ref: row.dayKey, amount: XP_DAILY_VOYAGE }];
+      if (solvedCount >= 5) xpAwards.push({ source: "daily_win", ref: row.dayKey, amount: XP_DAILY_WIN_BONUS });
+      if (solvedCount >= 7) xpAwards.push({ source: "daily_flawless", ref: row.dayKey, amount: XP_DAILY_FLAWLESS_BONUS });
+      await creditXp(tx, accountId, xpAwards, false);
     }
     return moved.length;
   });
@@ -186,6 +200,7 @@ export async function archiveSave(day: string, accountId: string) {
 }
 
 export async function finishArchiveVoyage(accountId: string, day: string, answers: string[], opts: { mistakes?: number } = {}) {
+  await ensureBattlePassTables();
   return db.transaction(async tx => {
     await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
     const [live] = await tx.select({ id: runs.id }).from(runs).where(and(eq(runs.dayKey, day), eq(runs.accountId, accountId))).limit(1);
@@ -203,6 +218,9 @@ export async function finishArchiveVoyage(accountId: string, day: string, answer
       .returning({ day: archiveRuns.dayKey });
     // Same ledger key as the live voyage, so one day can never pay twice.
     const berriesEarned = inserted.length ? await creditCoins(tx, accountId, { source: "daily", ref: day, amount: COINS_PER_DAILY_VOYAGE }) : 0;
+    if (inserted.length) {
+      await creditXp(tx, accountId, { source: "archive", ref: day, amount: XP_ARCHIVE_VOYAGE }, true);
+    }
     const [saved] = await tx.select(archiveFields).from(archiveRuns).where(and(eq(archiveRuns.accountId, accountId), eq(archiveRuns.dayKey, day))).limit(1);
     const { newlyUnlocked } = await evaluateAchievementsFor(tx, accountId);
     return { finished: { ...saved, beat: null, rank: null }, newlyUnlocked, berriesEarned };

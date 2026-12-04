@@ -1,0 +1,81 @@
+import type { Question } from "../../questions";
+import { ARC, DF, LOC, rq } from "./build";
+
+// Ranked pool expansion (December 2026), part D: Straw Hat trivia, lore terms, arc fruits, places, crews, and media.
+export const POOL_EXPANSION_DEC_D: Question[] = [
+  // Straw Hat trivia
+  rq("straw-hat-dreams", "Name the dream of one of the Straw Hat Pirates.", "What each crewmate promised to achieve.",
+    "Pirate King|Become King of the Pirates|King of the Pirates, World's Greatest Swordsman|Greatest Swordsman in the World|Greatest Swordsman, Map of the World|Draw a map of the world|World Map, Brave Warrior of the Sea|Become a brave warrior of the sea, All Blue|Find the All Blue, Cure Any Disease|Doctor who can cure any disease|Cure all diseases, True History|Learn the true history|Rio Poneglyph|Void Century, Dream Ship|Build a ship that can sail to the end of the world|Ship to the end of the world, See Laboon Again|Reunite with Laboon|Laboon"),
+  rq("straw-hat-loved-foods", "Name a food or drink a Straw Hat Pirate is known to love.", "Each crewmate's favorite meal or snack.",
+    "Meat, Tangerines|Mikan, Sake, Cotton Candy, Cola, Milk, Sea King Meat, Sandwiches, Spicy Seafood Pasta"),
+
+  // Lore terms and items
+  rq("japanese-terms", "Name a Japanese term used in One Piece for a title or power (like Yonko or Haki).", "Words fans use straight from the original Japanese.",
+    "Haki, Yonko, Shichibukai, Akuma no Mi, Haoshoku, Kenbunshoku, Busoshoku, Rokushiki, Kairoseki, Gorosei, Tenryubito, Shinsekai, Ryuo"),
+  rq("unique-materials", "Name a special material, substance, or plant unique to One Piece.", "Things that don't exist in our world: special stones, woods, clouds, and metals.",
+    "Seastone|Sea Prism Stone|Kairoseki, Adam Wood|Treasure Tree Adam, Wapometal, Sea Cloud, Island Cloud, Pop Green, Vivre Card, Dial"),
+  rq("wars-and-incidents", "Name a major war, battle, or incident in One Piece history.", "From the Void Century to the Final Saga.",
+    "Battle of Marineford|Summit War|Marineford War, God Valley Incident, Ohara Incident|Buster Call on Ohara, Edd War, Raid on Onigashima|Battle of Onigashima, Alabasta Civil War|Alabasta Rebellion, Enies Lobby Incident|Raid on Enies Lobby, Egghead Incident, Banaro Island Incident, Dressrosa Incident|Birdcage, Levely Incident|Reverie Incident, Fish-Man Island Battle, Lulusia Destruction|Destruction of Lulusia, Great Kingdom War|Void Century War"),
+  rq("uta-songs", "Name a song sung in One Piece (including Film: Red).", "Binks' famous shanty and Uta's concert setlist.",
+    "Binks' Sake, New Genesis, I'm Invincible, Backlight, Tot Musica, Fleeting Lullaby, Where the Wind Blows, The World's Continuation"),
+
+  // Media
+  rq("theme-song-artists", "Name a singer or group who performed a One Piece anime opening or film theme song.", "Openings, closing themes, and movie songs.",
+    "Hiroshi Kitadani, Ado, Namie Amuro, TVXQ, Folder5, BoyStyle, Bon-Bon Blanco, D-51, AAA, Generations, Da-ice, Kota Shinzato, Kishidan"),
+  rq("databooks-artbooks", "Name an official One Piece databook or artbook.", "Oda's color art collections and the series' guidebooks.",
+    "One Piece Blue, One Piece Red, One Piece Yellow, One Piece Green, One Piece Blue Deep, Vivre Card|Vivre Card Databook, Color Walk"),
+  rq("netflix-season-two-cast", "Name an actor who joined Netflix's live-action One Piece in Season 2.", "The Into the Grand Line cast: Baroque Works, Drum, Alabasta, and Little Garden.",
+    "Joe Manganiello, Lera Abova, Charithra Chandran, Mikaela Hoover, Katey Sagal, Callum Kerr, Julia Rehwald, Sendhil Ramamurthy, David Dastmalchian, Mark Harelik, Rob Colletti, Clive Russell, Camrus Johnson, Jazzara Jaslyn, Daniel Lasker, Sophia Anne Caruso, Brendan Murray, Werner Coetser, Yonda Thomas, Ty Keogh"),
+
+  // Devil Fruits by arc
+  rq("fruits-whisky-peak-little-garden", "Name a Devil Fruit seen during the Whisky Peak or Little Garden Arcs.", "Baroque Works' bomber, weight-shifter, and wax artist.",
+    "Gomu Gomu no Mi, Bomu Bomu no Mi, Kilo Kilo no Mi, Doru Doru no Mi, Hana Hana no Mi", DF),
+
+  // Places, arcs, crews, and ships
+  rq("egghead-places", "Name a place on Egghead Island.", "Vegapunk's future island, from the labs up top to the old town below.",
+    "Labophase, Fabriophase, Frontier Dome, Punk Records, Fault", LOC),
+  rq("zou-places", "Name a place on Zou.", "The Mink Tribe's home on the back of an elephant.",
+    "Mokomo Dukedom, Kurau City, Whale Tree, Right Belly Fortress, Whale Forest", LOC),
+  rq("arcs-celestial-dragons", "Name a story arc or flashback in which a Celestial Dragon appears.", "World Nobles at auctions, at the Reverie, and in backstory.",
+    "Sabaody Archipelago Arc, Levely Arc, Dressrosa Arc, Fish-Man Island Arc, Egghead Arc, God Valley Incident, Elbaph Arc, Fisher Tiger Flashback", ARC),
+  rq("wano-foods", "Name a food or drink featured in Wano Country.", "Oden's namesake, millet dumplings, red-bean soup, and plenty of sake.",
+    "Oden, Kibi Dango|Kibi Dumplings, Shiruko|Oshiruko|Red Bean Soup, Onigiri|Rice Ball, Sake, Tempura, Soba"),
+  rq("big-mom-cravings", "Name a food Big Mom had an uncontrollable craving for.", "Her eating fits from childhood to Wano.",
+    "Wedding Cake, Croquembouche, Shiruko|Oshiruko|Red Bean Soup, Semla, Fish-Man Island Candy|Candy, Chiffon Cake"),
+  rq("arcs-straw-hat-backstories", "Name a story arc in which a Straw Hat's backstory is revealed.", "Flashbacks that explain who each crewmate is.",
+    "Arlong Park Arc, Baratie Arc, Syrup Village Arc, Drum Island Arc, Enies Lobby Arc, Water 7 Arc, Thriller Bark Arc, Fish-Man Island Arc, Whole Cake Island Arc, Wano Country Arc, Post-War Arc, Romance Dawn Arc", ARC),
+  rq("arcs-revolutionaries", "Name a story arc in which members of the Revolutionary Army appear.", "Dragon, Ivankov, Sabo, Koala, and the army commanders.",
+    "Loguetown Arc, Impel Down Arc, Marineford Arc, Dressrosa Arc, Levely Arc, Egghead Arc, Post-War Arc", ARC),
+  rq("arcs-zoro-big-wins", "Name a story arc in which Zoro won a major one-on-one fight.", "Sharks, spikes, steel, a giraffe, a samurai zombie, a snow woman, and a flame dragon.",
+    "Syrup Village Arc, Arlong Park Arc, Alabasta Arc, Skypiea Arc, Enies Lobby Arc, Thriller Bark Arc, Fish-Man Island Arc, Punk Hazard Arc, Dressrosa Arc, Wano Country Arc, Egghead Arc", ARC),
+  rq("fruits-space-travel", "Name a Devil Fruit that moves people through space or time.", "Doors, mirrors, warps, paws, rooms, and a trip to the future.",
+    "Toki Toki no Mi, Doa Doa no Mi, Mira Mira no Mi, Wapu Wapu no Mi, Nikyu Nikyu no Mi, Ope Ope no Mi", DF),
+  rq("fruits-mind-soul", "Name a Devil Fruit that affects the mind, memories, or soul.", "Erased memories, dream worlds, ghostly gloom, and souls pulled out.",
+    "Memo Memo no Mi, Hobi Hobi no Mi, Uta Uta no Mi, Horo Horo no Mi, Soru Soru no Mi, Yomi Yomi no Mi", DF),
+  rq("fruits-serpent-dragon", "Name a Zoan Devil Fruit that turns its user into a snake, an Eastern dragon, or a giant sandworm.", "Gorgon sisters, an eight-headed shogun, an azure dragon, and an Elder's worm form.",
+    "Hebi Hebi no Mi, Model: Anaconda, Hebi Hebi no Mi, Model: King Cobra, Hebi Hebi no Mi, Model: Yamata no Orochi, Uo Uo no Mi, Model: Seiryu, Sandworm", DF),
+  rq("fruits-hoofed", "Name a Zoan Devil Fruit that turns its user into a hoofed animal.", "Bison, giraffes, cows, horses, zebras, and an ox-demon.",
+    "Ushi Ushi no Mi, Model: Bison, Ushi Ushi no Mi, Model: Giraffe, Ushi Ushi no Mi, Model: Cow, Uma Uma no Mi, Model: Pegasus, Uma Uma no Mi, Model: Zebra, Gyuki", DF),
+  rq("fruits-fire-heat", "Name a Devil Fruit that creates fire, magma, or intense heat.", "Flames, lava, heat, and a phoenix's blue fire.",
+    "Mera Mera no Mi, Magu Magu no Mi, Netsu Netsu no Mi, Atsu Atsu no Mi, Tori Tori no Mi, Model: Phoenix", DF),
+  rq("fruits-eaten-as-children", "Name a Devil Fruit that its user ate as a child.", "Luffy at seven, Robin at Ohara, a little reindeer, and a girl who never ages.",
+    "Gomu Gomu no Mi, Hana Hana no Mi, Hito Hito no Mi, Hobi Hobi no Mi, Kibi Kibi no Mi, Ope Ope no Mi, Bara Bara no Mi, Soru Soru no Mi", DF),
+  rq("arcs-shanks", "Name a story arc in which Shanks appears.", "From Foosha Village to the coast of Elbaph.",
+    "Romance Dawn Arc, Post-Enies Lobby Arc, Marineford Arc, Levely Arc, Wano Country Arc, Egghead Arc, Elbaph Arc", ARC),
+  rq("arcs-giants", "Name a story arc in which a giant appears.", "Little Garden's duelists, Enies Lobby's gatekeepers, zombies, Marineford, and Elbaph itself.",
+    "Little Garden Arc, Enies Lobby Arc, Thriller Bark Arc, Marineford Arc, Dressrosa Arc, Whole Cake Island Arc, Egghead Arc, Elbaph Arc", ARC),
+  rq("netflix-season-one-arcs", "Name a story arc adapted in Season 1 of Netflix's live-action One Piece.", "Episodes 1 to 8, from Luffy's barrel to Arlong Park.",
+    "Romance Dawn Arc, Shells Town Arc, Orange Town Arc, Syrup Village Arc, Baratie Arc, Arlong Park Arc", ARC),
+  rq("netflix-season-two-arcs", "Name a story arc adapted in Season 2 of Netflix's live-action One Piece.", "Into the Grand Line, from Loguetown to the snowy kingdom.",
+    "Loguetown Arc, Reverse Mountain Arc, Whisky Peak Arc, Little Garden Arc, Drum Island Arc", ARC),
+  rq("netflix-producers", "Name a showrunner, producer, or studio behind Netflix's live-action One Piece.", "The people who brought the Straw Hats to live action.",
+    "Matt Owens, Steven Maeda, Joe Tracz, Eiichiro Oda, Marty Adelstein, Becky Clements, Tomorrow Studios"),
+  rq("film-red-songwriters", "Name a songwriter or artist who wrote one of Uta's songs for One Piece Film: Red.", "Every track was sung by Ado but written by a different hitmaker.",
+    "Yasutaka Nakata, Mrs. Green Apple, Vaundy, Yuta Orisaka, Fake Type.|Fake Type, Hiroyuki Sawano"),
+  rq("film-directors", "Name a director of a One Piece theatrical film.", "From Baron Omatsuri to Film: Red.",
+    "Goro Taniguchi, Munehisa Sakai, Tatsuya Nagamine, Hiroaki Miyamoto, Takashi Otsuka, Mamoru Hosoda, Junji Shimizu, Kazuhisa Takenouchi, Takahiro Imamura"),
+  rq("game-developers", "Name a studio that developed or published a One Piece video game.", "Musou brawlers, open worlds, arena fighters, and RPGs.",
+    "Bandai Namco, Omega Force|Koei Tecmo, Ganbarion, Spike Chunsoft, ILCA"),
+  rq("spin-offs-novels", "Name a One Piece spin-off manga, novel, or companion magazine.", "Chibi comedy, Ace's backstory, and side novels.",
+    "One Piece Party, One Piece Episode A|Episode A, Novel A|One Piece Novel A|Ace's Story, Novel Law|One Piece Novel Law, Novel Heroines|One Piece Novel Heroines, One Piece Magazine"),
+];

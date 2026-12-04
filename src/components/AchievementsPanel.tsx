@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import PixelEmblem from "./pixel-emblems";
+import PixelEmblem, { type EmblemKind } from "./pixel-emblems";
 import CharacterPortrait from "./CharacterPortrait";
 import { ACHIEVEMENTS, formatBerries, type AchievementReport } from "@/lib/achievements";
 import { RETIRED_RECRUITS, TREASURE_ROSTER, rosterEntry } from "@/data/roster";
@@ -19,6 +19,22 @@ import { berriesLabel } from "@/lib/coins";
 import BerryMark from "./BerryMark";
 import PixelChest from "./PixelChest";
 import UnopenedChests, { type RewardOpenResult } from "./UnopenedChests";
+
+const rankedEmblem = (a: RankedBerryAchievementStatus): EmblemKind => {
+  switch (a.goal) {
+    case "wins": return a.target >= 100 ? "pirate-king" : a.target >= 50 ? "rising" : a.target >= 10 ? "rookie" : "swords";
+    case "streak": return a.target >= 10 ? "will" : a.target >= 5 ? "crew" : "unstoppable";
+    case "answer-streak": return a.target >= 100 ? "unstoppable" : a.target >= 50 ? "deep-lore" : a.target >= 25 ? "encyclopedia" : "no-mistakes";
+    case "comeback": return "will";
+    case "day-most-wanted": return "wanted";
+    case "day-top3": return "seal";
+    case "luffillion": return "perfect";
+    case "giant-slayer": return "swords";
+    case "showdowns": return "yonko";
+    case "crew": return "crew";
+    case "straw-hats": return "gold-hat";
+  }
+};
 
 const dateLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 type Collection = AchievementReport & {
@@ -67,13 +83,12 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
 
   useEffect(() => {
-    setError("");
     const version = selectionVersion.current;
     const ctrl = new AbortController();
     voyageRequest<Collection>("/api/account/achievements", "GET", undefined, ctrl.signal)
       .then(d => {
         if (ctrl.signal.aborted) return;
-        setReport(d); onUnlock(d.newlyUnlocked);
+        setError(""); setReport(d); onUnlock(d.newlyUnlocked);
         if (version === selectionVersion.current) onEquip(d.equippedCharacter, captain.id);
       }).catch(e => { if (!ctrl.signal.aborted) setError(e instanceof Error ? e.message : "Couldn't load achievements."); });
     return () => ctrl.abort();
@@ -83,7 +98,8 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
     if (view !== "badges" || !showRequirement) return;
     const el = section.current?.querySelector<HTMLDetailsElement>(`[data-achievement="${showRequirement}"]`);
     if (el) { el.open = true; el.scrollIntoView({ block: "nearest" }); el.querySelector<HTMLElement>("summary")?.focus(); }
-    setShowRequirement(null);
+    const frame = requestAnimationFrame(() => setShowRequirement(null));
+    return () => cancelAnimationFrame(frame);
   }, [view, showRequirement]);
 
   async function claim(kind: "legacy" | "ranked", id: string) {
@@ -148,10 +164,13 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
   const recruitCount = achievementRecruits + chestRecruits + legacyCharacters.length;
   const totalCharacters = crewCharacters.length + treasureRoster.length + legacyCharacters.length;
   const tiers = [...CHEST_RARITIES].reverse().filter(tier => chestTier === "all" || chestTier === tier);
+  // Season 1 Battle Pass exclusives — never in chests or the shop.
+  const PASS_EXCLUSIVE_IDS = new Set(["koleniko", "maccus", "davy-jones"]);
+  const passExclusives = UPDATE_LIVE ? PLAYABLE_CHARACTERS.filter(character => PASS_EXCLUSIVE_IDS.has(character.id)) : [];
   const ranked = report?.ranked ?? [];
   const rankedBerry = report?.rankedBerryAchievements ?? [];
   const rankedEarned = ranked.filter(a => a.unlocked).length + rankedBerry.filter(a => a.unlocked).length;
-  const rankedTotal = (ranked.length || 3) + (rankedBerry.length || 7);
+  const rankedTotal = (ranked.length || 3) + (rankedBerry.length || 21);
   // Live: each place shows one fixed view. Before launch the original Badges/Characters toggle stays.
   const shown = UPDATE_LIVE ? (mode === "voyage" ? "badges" : mode === "ranked" ? "ranked" : "crew") : view;
   const heading = !UPDATE_LIVE || mode === "voyage" ? "Achievements" : mode === "ranked" ? "Ranked Achievements" : "Characters";
@@ -199,18 +218,18 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
 
     {shown === "ranked" && UPDATE_LIVE ? <>
       <h3 className="mb-1 font-pixel-display text-base text-amber-100">Berry Bounties</h3>
-      <p className="mb-3 text-base leading-tight text-slate-400">Ranked battles only (bot battles count, friendly battles don't). Claim the berries, then spend them in the Shop.</p>
+      <p className="mb-3 text-base leading-tight text-slate-400">Ranked battles only (bot battles count, friendly battles don&apos;t). Claim the berries, then spend them in the Shop.</p>
       {report && <div className="mb-5 space-y-2" aria-label="Ranked berry achievements">
         {rankedBerry.map(a => {
           const claimable = a.unlocked && !a.claimed;
           return <article key={a.id} data-ranked-achievement={a.id} className={`achievement-card flex gap-3 p-3 ${a.unlocked ? "achievement-earned" : ""}`}>
-            <div className={`grid h-14 w-14 shrink-0 place-items-center border border-white/10 bg-[#081326] ${a.unlocked ? "" : "grayscale opacity-60"}`}><BerryMark size={34}/></div>
+            <div className={`grid h-14 w-14 shrink-0 place-items-center border border-white/10 bg-[#081326] ${a.unlocked ? "" : "grayscale opacity-60"}`}><PixelEmblem kind={rankedEmblem(a)} size={42}/></div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2"><h3 className={`font-pixel-display text-base leading-snug ${a.unlocked ? "text-amber-100" : "text-slate-200"}`}>{a.title}</h3><span className={`shrink-0 text-sm ${a.unlocked ? "text-amber-300" : "text-slate-500"}`}>{a.unlocked ? "✓" : "◇"}</span></div>
               <p className="mt-0.5 text-base leading-tight text-slate-400">{a.description}</p>
               <p className="mt-1 text-base leading-tight">Reward: <span className={a.unlocked ? "text-amber-200" : "text-slate-300"}>฿{a.berries.toLocaleString()} berries</span></p>
               {a.unlocked ? <p className="mt-1 text-sm text-emerald-300">Earned{a.unlockedAt ? ` · ${dateLabel(a.unlockedAt)}` : ""}{a.claimed && <span className="text-slate-400"> · berries claimed</span>}</p> : <>
-                {a.target > 1 && <p className="mt-1 text-sm leading-tight text-cyan-200/70">{a.goal === "crew" ? `${a.progress}/${a.target} characters unlocked` : a.goal === "straw-hats" ? `${a.progress}/${a.target} Straw Hats recruited` : a.goal === "wins" ? `${a.progress}/${a.target} ranked wins` : a.goal === "streak" ? `Current streak: ${a.progress}/${a.target} wins in a row` : `Current run: ${a.progress}/${a.target} Showdowns won`}</p>}
+                {a.target > 1 && <p className="mt-1 text-sm leading-tight text-cyan-200/70">{a.goal === "crew" ? `${a.progress}/${a.target} characters unlocked` : a.goal === "straw-hats" ? `${a.progress}/${a.target} Straw Hats recruited` : a.goal === "wins" ? `${a.progress}/${a.target} ranked wins` : a.goal === "streak" ? `Current streak: ${a.progress}/${a.target} wins in a row` : a.goal === "answer-streak" ? `Current streak: ${a.progress}/${a.target} correct answers` : `Current run: ${a.progress}/${a.target} Showdowns won`}</p>}
                 {a.target > 1 && <div role="progressbar" aria-label={`${a.title} progress`} aria-valuemin={0} aria-valuemax={a.target} aria-valuenow={a.progress} className="mt-1 h-1 bg-[#24334a]">
                   <div className="h-full bg-cyan-400/80 transition-[width]" style={{ width: `${Math.min(100, a.progress / a.target * 100)}%` }}/>
                 </div>}
@@ -280,6 +299,38 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
           </article>;
         })}
       </div>
+
+      {passExclusives.length > 0 && (
+        <section className="mt-6 border-t border-white/10 pt-4" aria-labelledby="pass-recruits-title">
+          <h3 id="pass-recruits-title" className="mb-1 flex items-baseline justify-between font-pixel-display text-base text-amber-100">Season Pass Exclusives <small className="text-sm text-slate-400">Season 1</small></h3>
+          <p className="mb-3 text-base leading-tight text-slate-400">Never sold in chests or the shop — they only ever come from the Season 1 Battle Pass.</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Season pass exclusive characters">
+            {passExclusives.map(character => {
+              const available = ownedCharacterIds.has(character.id);
+              const selected = character.id === equippedCharacter;
+              const passLevel = character.id === "koleniko" ? 2 : character.id === "maccus" ? 23 : 30;
+              const isMythic = character.grade === "Mythic";
+              const isDavyJones = character.id === "davy-jones";
+              return <article key={character.id} data-crew={character.id} data-unlocked={available} data-equipped={selected}
+                className={`crew-card ${isDavyJones ? "crew-card-kraken-mythic " : ""}flex flex-col border ${selected ? "border-amber-300/70" : isMythic ? "border-teal-500/40" : "border-amber-400/40"}`}>
+                <div className="crew-stage relative grid h-24 place-items-center">
+                  <CharacterPortrait characterId={character.id} size={88} className={available ? "" : "brightness-0"}/>
+                  <span className={`absolute left-2 top-1 z-10 text-xs tracking-wider ${isMythic ? "text-teal-300" : "text-amber-300"}`}>{character.grade.toUpperCase()}</span>
+                  {selected && <span className="absolute right-2 top-1 z-10 text-amber-300">✓</span>}
+                </div>
+                <div className="flex flex-1 flex-col p-2.5">
+                  <h3 className="font-pixel-display text-sm text-slate-100">{available ? character.shortName : "???"}</h3>
+                  <p className="mb-2 text-sm leading-tight text-slate-400">{available ? character.epithet : `Season 1 Battle Pass · Level ${passLevel}`}</p>
+                  {available ? <button type="button" disabled={selected || !!equipping} onClick={() => equip(character.id)} aria-label={selected ? `${character.shortName} equipped` : `Equip ${character.shortName}`}
+                    className={`px-btn mt-auto h-8 w-full text-base ${selected ? "bg-amber-300/15 text-amber-200" : "bg-[#25415a] text-cyan-100 hover:bg-[#31566e] disabled:opacity-50"}`}>
+                    {selected ? "✓ Equipped" : equipping === character.id ? "Equipping…" : "Equip ▸"}
+                  </button> : <p className={`mt-auto min-h-8 text-sm leading-tight ${isMythic ? "text-teal-300" : "text-amber-300"}`}>◇ Reach Level {passLevel} of the Season 1 Pass</p>}
+                </div>
+              </article>;
+            })}
+          </div>
+        </section>
+      )}
 
       {UPDATE_LIVE && <section className="mt-6 border-t border-white/10 pt-4" aria-labelledby="chest-recruits-title">
         <h3 id="chest-recruits-title" className="mb-1 flex items-baseline justify-between font-pixel-display text-base text-amber-100">Treasure Recruits <small className="text-sm text-slate-400">{chestRecruits}/{treasureRoster.length}</small></h3>

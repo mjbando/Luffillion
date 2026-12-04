@@ -1,6 +1,7 @@
+import { questionHintWithoutAnswers } from "@/lib/question-hint";
 import { and, desc, eq, gt, gte, ilike, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { accounts, achievementUnlocks, adventureProgress, rankedChallenges, rankedDailyHonors, rankedFriends, rankedMatches, rankedProfiles } from "@/db/schema";
+import { accounts, achievementUnlocks, adventureProgress, captainProgression, rankedChallenges, rankedDailyHonors, rankedFriends, rankedMatches, rankedProfiles } from "@/db/schema";
 import { UPDATE_LIVE } from "./release";
 import { isCharacterId, DEFAULT_CHARACTER, type CharacterId } from "@/data/playable-characters";
 import type { Tier } from "@/data/tiers";
@@ -16,9 +17,11 @@ const rankedQuestion = (id: string): Question | undefined => getRankedQuestion(i
 import { RequestProblem } from "./account-server";
 import { COINS_PER_RANKED_WIN } from "./coins";
 import { creditCoins } from "./currency-server";
+import { cosmeticsForAccount, cosmeticsForAccounts, creditXp, ensureBattlePassTables, hintTokensForAccounts, type XpAward } from "./battle-pass-server";
+import { XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
 import { equippedCharacterFor } from "./crew-server";
 import { RANKED_BERRY_ACHIEVEMENTS } from "./ranked-achievements";
-import { rankedBerryUnlocksSince, recordShowdownResult, unlockRankedBerryAchievement } from "./berries-server";
+import { rankedBerryUnlocksSince, recordRankedAnswer, recordShowdownResult, unlockRankedBerryAchievement } from "./berries-server";
 import {
   RANKED_INTRO_MS,
   RANKED_MAX_ROUNDS,
@@ -31,7 +34,10 @@ import {
   RANKED_TIER_BONUS_SECONDS,
   RANK_TIERS,
   RANKED_MAX_TIER_GAP,
+  canMatchRanks,
+  matchmakingRankIndex,
   LEADERBOARD_SIZE,
+  botOfferAvailable,
   botAllowedTiersForStreak,
   botDifficulty,
   botGuaranteedHitForStreak,
@@ -103,7 +109,7 @@ async function ensureBotAccount(tx: Tx): Promise<string> {
  * with every win in your current streak. At a 7+ win streak the bot hits 100% of rounds with
  * Rare+ answers only; at a 10+ win streak it hits 100% of rounds with Epic+ answers only.
  */
-function planBotPick(
+export function planBotPick(
   questionId: string,
   startedAt: number,
   endsAt: number,
@@ -268,6 +274,11 @@ async function buildPlayerCard(tx: Tx, accountId: string, lives = RANKED_STARTIN
 
   if (!row) throw new RequestProblem(404, "Captain account not found.");
   const tier = rankTierFor(row.points);
+  const [cosmetics, hintMap] = await Promise.all([
+    cosmeticsForAccount(row.accountId),
+    hintTokensForAccounts([row.accountId]),
+  ]);
+  const hintTokens = hintMap.get(row.accountId) ?? 0;
   return {
     accountId: row.accountId,
     username: row.username,
@@ -282,6 +293,9 @@ async function buildPlayerCard(tx: Tx, accountId: string, lives = RANKED_STARTIN
     draws: row.draws,
     characterId: isCharacterId(row.equippedCharacter) ? row.equippedCharacter : DEFAULT_CHARACTER,
     lives,
+    cosmetics,
+    equipped: cosmetics,
+    hintTokens,
   };
 }
 
@@ -434,7 +448,10 @@ async function finalizeMatch(
   const nowDate = new Date();
   let p1Rewards: string[] = [];
   let p2Rewards: string[] = [];
+  let p1XpEarned = 0;
+  let p2XpEarned = 0;
   if (!friendly) {
+    await ensureBattlePassTables(tx);
     // Ranked and bot battles both count: record, win streak, berries, bounty and achievements.
     // The bot account itself has no ranked profile and never earns anything.
     const sides = [
@@ -444,8 +461,40 @@ async function finalizeMatch(
     const winGoals = RANKED_BERRY_ACHIEVEMENTS.filter((a) => a.goal === "wins");
     const streakGoals = RANKED_BERRY_ACHIEVEMENTS.filter((a) => a.goal === "streak");
     const rewards: string[][] = [];
+    const xpGains: number[] = [];
+    const isBotMatch = fresh.state.mode === "bot" || fresh.player2Id.startsWith("~");
+    const forfeitedEarly = reason === "forfeit" && Object.keys(fresh.state.rounds ?? {}).length <= 1;
     for (const side of sides) {
       const won = side.outcome === "win";
+      if (won && side.delta.delta > 0) {
+        // Boosts multiply the complete positive win (including the #1 bounty), and never losses.
+        const [boost] = await tx.select({ until: captainProgression.doubleRpUntil }).from(captainProgression)
+          .where(eq(captainProgression.accountId, side.id)).for("update");
+        if (boost?.until && boost.until.getTime() > nowDate.getTime()) {
+          const bonus = side.delta.delta;
+          side.delta.rpBoostBonus = bonus;
+          side.delta.delta += bonus;
+          side.delta.newPoints += bonus;
+          side.delta.newTier = rankTierFor(side.delta.newPoints).id;
+        }
+      } else if (side.outcome === "loss" && side.rp.winStreak > 0) {
+        const [shield] = await tx
+          .select({ streakProtectors: captainProgression.streakProtectors })
+          .from(captainProgression)
+          .where(eq(captainProgression.accountId, side.id))
+          .for("update");
+        if (shield && shield.streakProtectors > 0) {
+          await tx
+            .update(captainProgression)
+            .set({
+              streakProtectors: sql`${captainProgression.streakProtectors} - 1`,
+              updatedAt: nowDate,
+            })
+            .where(eq(captainProgression.accountId, side.id));
+          side.delta.newStreak = side.rp.winStreak;
+          side.delta.streakProtected = true;
+        }
+      }
       // Bounty: 10,000 a win (50,000 / 100,000 against a captain 1 / 2+ ranks higher), +5,000 for
       // keeping all your lives. It only ever goes up.
       const flawless = reason !== "forfeit" && side.lives >= RANKED_STARTING_LIVES;
@@ -466,6 +515,14 @@ async function finalizeMatch(
         .where(eq(rankedProfiles.accountId, side.id));
       // Reaching a rank drops that rank's chest (and any lower one still missing) into the unopened chests.
       const earned = await grantRankChests(tx, side.id, side.delta.newPoints);
+      if (side.delta.newPoints >= 10_000) {
+        // Season 2 does not exist yet. Preserve the award for its eventual redemption.
+        await tx.execute(sql`
+          INSERT INTO battle_pass_entitlements (account_id, season, source)
+          VALUES (${side.id}, ${RANKED_SEASON.number + 1}, 'immortal_rank')
+          ON CONFLICT DO NOTHING
+        `);
+      }
       if (won) {
         await creditCoins(tx, side.id, { source: "ranked", ref: fresh.id, amount: COINS_PER_RANKED_WIN });
         // Win-streak achievements pay berries (3, 5 and 10 wins in a row).
@@ -476,10 +533,25 @@ async function finalizeMatch(
         if (side.comeback) await unlockRankedBerryAchievement(tx, side.id, "ranked-comeback");
       }
       // Every berry achievement earned during this battle shows up on the results screen.
-      rewards.push([...earned, ...await rankedBerryUnlocksSince(tx, side.id, fresh.createdAt)]);
+      const allEarned = [...earned, ...await rankedBerryUnlocksSince(tx, side.id, fresh.createdAt)];
+      rewards.push(allEarned);
+
+      const xpAwards: XpAward[] = [];
+      if (!forfeitedEarly) {
+        xpAwards.push({ source: "ranked_play", ref: fresh.id, amount: XP_RANKED_PLAYED });
+      }
+      if (won) {
+        xpAwards.push({ source: "ranked_win", ref: fresh.id, amount: isBotMatch ? XP_RANKED_WIN_BOT : XP_RANKED_WIN_PVP });
+      }
+      for (const badgeId of allEarned) {
+        xpAwards.push({ source: "ranked_badge", ref: `match:${badgeId}`, amount: XP_ACHIEVEMENT_STANDARD });
+      }
+      xpGains.push(await creditXp(tx, side.id, xpAwards, true));
     }
     p1Rewards = rewards[0] ?? [];
     p2Rewards = rewards[1] ?? [];
+    p1XpEarned = xpGains[0] ?? 0;
+    p2XpEarned = xpGains[1] ?? 0;
   }
 
   const nextState: RankedMatchState = {
@@ -504,6 +576,7 @@ async function finalizeMatch(
       p1: p1Delta,
       p2: p2Delta,
       rewards: { p1: p1Rewards, p2: p2Rewards },
+      xpEarned: { p1: p1XpEarned, p2: p2XpEarned },
     },
   };
 
@@ -533,6 +606,11 @@ async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
 
   // Safety timeout if a match sits stale far beyond all rounds
   if (now - current.updatedAt.getTime() > MATCH_STALE_ABORT_MS && now > state.roundEndAt + MATCH_STALE_ABORT_MS) {
+    const expiredRound = state.rounds[state.roundIndex];
+    if (expiredRound && state.mode !== "friendly") {
+      const missed = [!expiredRound.p1 ? current.player1Id : null, state.mode !== "bot" && !expiredRound.p2 ? current.player2Id : null].filter((id): id is string => Boolean(id)).sort();
+      for (const id of missed) await recordRankedAnswer(tx, id, false);
+    }
     const p1L = state.p1.lives;
     const p2L = state.p2.lives;
     const outcome = p1L > p2L ? "p1" : p2L > p1L ? "p2" : "draw";
@@ -594,9 +672,12 @@ async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
     r.decidedBy = decidedBy;
     // Ranked (and bot) achievements: a One in a Luffillion pull, and Showdown win streaks.
     // In bot battles only the human (player 1) can earn them.
-    if (state.mode === "ranked" || state.mode === "bot") {
+    if (state.mode !== "friendly") {
       const bot = state.mode === "bot";
       const human = (id: string) => !bot || id === current.player1Id;
+      // A missed question ends the streak even when the player made no guesses.
+      const missed = [!p1Answered ? current.player1Id : null, !bot && !p2Answered ? current.player2Id : null].filter((id): id is string => Boolean(id)).sort();
+      for (const id of missed) await recordRankedAnswer(tx, id, false);
       if (r.p1?.tier === "luffillion") await unlockRankedBerryAchievement(tx, current.player1Id, "ranked-luffillion");
       if (!bot && r.p2?.tier === "luffillion") await unlockRankedBerryAchievement(tx, current.player2Id, "ranked-luffillion");
       if (r.showdown && loser === "both") await recordShowdownResult(tx, null, [current.player1Id, current.player2Id].filter(human));
@@ -708,7 +789,7 @@ function serializeMatch(match: MatchRow, viewerId: string, now: number): RankedM
       roundView = {
         roundNumber: state.roundIndex + 1,
         prompt: q?.prompt ?? "Name a One Piece answer.",
-        hint: q?.hint ?? "A correct answer adds time to your next question.",
+        hint: q ? questionHintWithoutAnswers(q) : "A correct answer adds time to your next question.",
         phase,
         startsAt: r.startedAt,
         endsAt: youRole === "p1" ? (r.p1EndsAt ?? r.endsAt) : (r.p2EndsAt ?? r.endsAt),
@@ -730,6 +811,7 @@ function serializeMatch(match: MatchRow, viewerId: string, now: number): RankedM
       you: youRole === "p1" ? raw.p1 : raw.p2,
       opponent: youRole === "p1" ? raw.p2 : raw.p1,
       rewards: (youRole === "p1" ? raw.rewards?.p1 : raw.rewards?.p2) ?? [],
+      xpEarned: youRole === "p1" ? raw.xpEarned?.p1 : raw.xpEarned?.p2,
     };
   }
 
@@ -769,6 +851,7 @@ async function fetchLeaderboard(tx: Tx, viewerId: string | null): Promise<Ranked
     .orderBy(desc(rankedProfiles.points), desc(rankedProfiles.wins), accounts.username)
     .limit(LEADERBOARD_SIZE);
 
+  const cosmeticsMap = await cosmeticsForAccounts(rows.map((r) => r.accountId));
   return rows.map((row, idx) => {
     const tier = rankTierFor(row.points);
     return {
@@ -786,6 +869,7 @@ async function fetchLeaderboard(tx: Tx, viewerId: string | null): Promise<Ranked
       winStreak: row.winStreak,
       characterId: isCharacterId(row.equippedCharacter) ? row.equippedCharacter : DEFAULT_CHARACTER,
       isYou: row.accountId === viewerId,
+      cosmetics: cosmeticsMap.get(row.accountId),
     };
   });
 }
@@ -821,6 +905,7 @@ export async function readRankedPublicProfile(accountId: string): Promise<Ranked
     .where(eq(achievementUnlocks.accountId, accountId));
   const unlockedAt = new Map(unlockedRows.map((achievement) => [achievement.id, achievement.at]));
   const tier = rankTierFor(points);
+  const cosmetics = await cosmeticsForAccount(row.accountId);
 
   return {
     accountId: row.accountId,
@@ -836,6 +921,7 @@ export async function readRankedPublicProfile(accountId: string): Promise<Ranked
     winStreak: row.winStreak ?? 0,
     bestStreak: row.bestStreak ?? 0,
     characterId: isCharacterId(row.equippedCharacter) ? row.equippedCharacter : DEFAULT_CHARACTER,
+    cosmetics,
     achievements: ACHIEVEMENTS.flatMap((achievement) => {
       const unlocked = unlockedAt.get(achievement.id) ?? (achievement.legacyId ? unlockedAt.get(achievement.legacyId) : undefined);
       return unlocked
@@ -1190,6 +1276,42 @@ async function buildLobbyData(
   const freshNow = Date.now();
   const activeMatch = activeMatchRow && accountId ? serializeMatch(activeMatchRow, accountId, freshNow) : null;
 
+  const cosmeticTargetIds = [
+    ...(profile ? [profile.accountId] : []),
+    ...friends.map((f) => f.accountId),
+    ...(searchResult ? [searchResult.accountId] : []),
+    ...friendlyInvites.map((inv) => inv.opponent.accountId),
+    ...(activeMatch ? [activeMatch.you.accountId, activeMatch.opponent.accountId] : []),
+  ];
+  const lobbyCosmetics = await cosmeticsForAccounts(cosmeticTargetIds);
+  if (profile) {
+    profile.cosmetics = lobbyCosmetics.get(profile.accountId);
+    profile.equipped = profile.cosmetics;
+  }
+  friends = friends.map((f) => ({ ...f, cosmetics: lobbyCosmetics.get(f.accountId) }));
+  if (searchResult) searchResult = { ...searchResult, cosmetics: lobbyCosmetics.get(searchResult.accountId) };
+  friendlyInvites = friendlyInvites.map((inv) => ({
+    ...inv,
+    opponent: { ...inv.opponent, cosmetics: lobbyCosmetics.get(inv.opponent.accountId) },
+  }));
+  if (activeMatch) {
+    const youCosmetics = lobbyCosmetics.get(activeMatch.you.accountId) ?? activeMatch.you.cosmetics;
+    const oppCosmetics = lobbyCosmetics.get(activeMatch.opponent.accountId) ?? activeMatch.opponent.cosmetics;
+    const hintMap = await hintTokensForAccounts([activeMatch.you.accountId, activeMatch.opponent.accountId]);
+    activeMatch.you = {
+      ...activeMatch.you,
+      cosmetics: youCosmetics,
+      equipped: youCosmetics ?? activeMatch.you.equipped,
+      hintTokens: hintMap.get(activeMatch.you.accountId) ?? activeMatch.you.hintTokens ?? 0,
+    };
+    activeMatch.opponent = {
+      ...activeMatch.opponent,
+      cosmetics: oppCosmetics,
+      equipped: oppCosmetics ?? activeMatch.opponent.equipped,
+      hintTokens: hintMap.get(activeMatch.opponent.accountId) ?? activeMatch.opponent.hintTokens ?? 0,
+    };
+  }
+
   return {
     profile,
     inQueue,
@@ -1248,9 +1370,10 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
   if (!self?.queuedAt || self.queuedAt <= cutoff) return null;
 
   const selfPoints = self.points ?? 0;
-  const selfTier = rankIndexFor(selfPoints);
-  const lowTier = RANK_TIERS[Math.max(0, selfTier - RANKED_MAX_TIER_GAP)];
-  const highTier = RANK_TIERS[Math.min(RANK_TIERS.length - 1, selfTier + RANKED_MAX_TIER_GAP)];
+  const selfTier = matchmakingRankIndex(selfPoints);
+  const lowTier = RANK_TIERS[selfTier === matchmakingRankIndex(Infinity) ? rankIndexFor(1000) : Math.max(0, selfTier - RANKED_MAX_TIER_GAP)];
+  const highTierIndex = selfTier === rankIndexFor(1000) ? matchmakingRankIndex(Infinity) : Math.min(matchmakingRankIndex(Infinity), selfTier + RANKED_MAX_TIER_GAP);
+  const highTier = RANK_TIERS[highTierIndex];
 
   const candidates = await db
     .select({
@@ -1266,7 +1389,7 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
         gt(rankedProfiles.queuedAt, cutoff),
         gt(rankedProfiles.lastSeenAt, cutoff),
         gte(rankedProfiles.points, lowTier.min),
-        highTier.nextMin === null ? undefined : lt(rankedProfiles.points, highTier.nextMin),
+        highTierIndex === matchmakingRankIndex(Infinity) ? undefined : lt(rankedProfiles.points, highTier.nextMin!),
       ),
     )
     .orderBy(sql`abs(${rankedProfiles.points} - ${selfPoints})`)
@@ -1274,10 +1397,10 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
 
   if (!candidates.length) return null;
 
-  const eligible = candidates.filter((c) => Math.abs(rankIndexFor(c.points) - selfTier) <= RANKED_MAX_TIER_GAP);
+  const eligible = candidates.filter((c) => canMatchRanks(c.points, selfPoints));
   eligible.sort((a, b) => {
-    const ta = Math.abs(rankIndexFor(a.points) - selfTier);
-    const tb = Math.abs(rankIndexFor(b.points) - selfTier);
+    const ta = Math.abs(matchmakingRankIndex(a.points) - selfTier);
+    const tb = Math.abs(matchmakingRankIndex(b.points) - selfTier);
     if (ta !== tb) return ta - tb;
     const da = Math.abs(a.points - selfPoints);
     const dbDiff = Math.abs(b.points - selfPoints);
@@ -1379,6 +1502,7 @@ export async function readRankedLobby(
   matchId?: string | null,
   queuePoll = false,
 ): Promise<Omit<RankedLobbyResponse, "captain" | "feedback">> {
+  await ensureBattlePassTables();
   // Fast lock-free path while polling an active battle every 800ms: only open a FOR UPDATE
   // transaction when a round deadline or bot pick actually needs advancing.
   if (accountId && isUuid(matchId) && !searchQuery.trim()) {
@@ -1552,6 +1676,7 @@ export async function rankedAction(
   accountId: string,
   body: Record<string, unknown>,
 ): Promise<Omit<RankedLobbyResponse, "captain">> {
+  await ensureBattlePassTables();
   const action = typeof body.action === "string" ? body.action : "";
   const searchQuery = typeof body.q === "string" ? body.q : "";
 
@@ -1610,6 +1735,7 @@ export async function rankedAction(
       else r.p2Attempts++;
 
       const hit = checkGuess(question, guess);
+      if (state.mode !== "friendly") await recordRankedAnswer(tx, accountId, Boolean(hit));
       if (!hit) {
         const [saved] = await tx
           .update(rankedMatches)
@@ -1718,6 +1844,13 @@ export async function rankedAction(
       const current = await getLiveMatch();
       if (current) return { ...(await buildLobbyData(tx, accountId, searchQuery, current)) };
       if (rankedSeasonOver()) throw new RequestProblem(409, RANKED_SEASON_OVER_MESSAGE);
+      // A direct API call must follow the same queue wait as the lobby UI.
+      await lockAccounts(tx, [accountId]);
+      const [profile] = await tx.select({ queuedAt: rankedProfiles.queuedAt })
+        .from(rankedProfiles).where(eq(rankedProfiles.accountId, accountId)).limit(1);
+      if (!botOfferAvailable(profile?.queuedAt?.getTime() ?? null, now) || !profile?.queuedAt || profile.queuedAt.getTime() <= now - ONLINE_MS) {
+        throw new RequestProblem(409, "Join matchmaking and wait 20 seconds before playing a bot.");
+      }
       const match = await createBotMatch(tx, accountId);
       return { ...(await buildLobbyData(tx, accountId, searchQuery, match)) };
     }
@@ -1918,6 +2051,7 @@ export async function rankedAction(
       else r.p2Attempts++;
 
       const hit = checkGuess(question, guess);
+      if (state.mode !== "friendly") await recordRankedAnswer(tx, accountId, Boolean(hit));
       if (!hit) {
         const [saved] = await tx
           .update(rankedMatches)

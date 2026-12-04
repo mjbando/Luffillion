@@ -1,3 +1,4 @@
+import { answerFreeHint } from "@/lib/question-hint";
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -7,6 +8,8 @@ import { adventureFact, answerAdventure, levelQuestions, suggestAdventure } from
 import { RequestProblem } from "./account-server";
 import { COINS_PER_ADVENTURE_LEVEL } from "./coins";
 import { creditCoins } from "./currency-server";
+import { creditXp, ensureBattlePassTables } from "./battle-pass-server";
+import { XP_ADVENTURE_CLEAR, XP_ADVENTURE_PLAYED } from "@/data/battle-pass";
 import type { AdventureAttemptView, AdventureProfile, AdventureRecap, AdventureResponse, AdventureState } from "./adventure-types";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -44,7 +47,7 @@ function serialize(attempt: Attempt | undefined | null): AdventureAttemptView | 
   // Answers to future questions never leave the server before a completed attempt.
   return { id:attempt.id,level:attempt.level,status,cursor:state.cursor,score:adventureScore(state),correct:adventureScore(state)/ADVENTURE_POINTS,
     deadline:fact && r ? r.startedAt+duration : null,
-    question:fact?{id:fact.id,prompt:fact.prompt,hint:`From ${ARC_NAMES[fact.arc]}. Full names and common aliases are accepted.`,depth:fact.depth}:null,
+    question:fact?{id:fact.id,prompt:fact.prompt,hint:answerFreeHint(`From ${ARC_NAMES[fact.arc]}. Full names and common aliases are accepted.`, fact.answers.split("|")),depth:fact.depth}:null,
     outcomes:Array.from({length:ADVENTURE_QUESTIONS},(_,i)=>state.rounds[i]?.status??null),
     lastResult:fact?null:last,
     recap:status==="passed"||status==="failed" ? state.questionIds.map((_,i)=>recap(attempt,i)) : null };
@@ -61,8 +64,11 @@ async function writeAttempt(tx: Tx, attempt: Attempt): Promise<Attempt> {
         .onConflictDoUpdate({target:[adventureClears.accountId,adventureClears.level],set:{bestScore:sql`greatest(${adventureClears.bestScore}, ${adventureScore(attempt.state)})`}});
       // Keyed by level, so replaying a cleared level never pays out again.
       await creditCoins(tx, attempt.accountId, { source: "adventure", ref: String(attempt.level), amount: COINS_PER_ADVENTURE_LEVEL });
+      await creditXp(tx, attempt.accountId, { source: "adventure", ref: String(attempt.level), amount: XP_ADVENTURE_CLEAR }, true);
       await tx.insert(adventureProgress).values({accountId:attempt.accountId,completed:Math.max(completed,attempt.level)})
         .onConflictDoUpdate({target:adventureProgress.accountId,set:{completed:Math.max(completed,attempt.level),updatedAt:new Date()}});
+    } else if (adventureScore(attempt.state) > 0) {
+      await creditXp(tx, attempt.accountId, { source: "adventure_play", ref: attempt.id, amount: XP_ADVENTURE_PLAYED }, true);
     }
   }
   const [saved]=await tx.update(adventureAttempts).set({state:attempt.state,status:attempt.status,updatedAt:new Date()}).where(eq(adventureAttempts.id,attempt.id)).returning();
@@ -105,6 +111,7 @@ export async function readAdventure(accountId: string | null, attemptId?: string
   const r = rawAttempt?.state.rounds[rawAttempt.state.cursor];
   const needsExpire = Boolean(rawAttempt && rawAttempt.status === "active" && r && !r.status && Date.now() >= r.startedAt + duration);
   if (needsExpire) {
+    await ensureBattlePassTables();
     return db.transaction(async tx=>{
       await lockedCaptain(tx,accountId);
       let attempt: Attempt | undefined;
@@ -126,6 +133,7 @@ export async function readAdventure(accountId: string | null, attemptId?: string
 }
 
 export async function adventureAction(accountId: string, body: Record<string,unknown>) {
+  await ensureBattlePassTables();
   return db.transaction(async tx=>{
     await lockedCaptain(tx,accountId);
     if (body.action==="start") {

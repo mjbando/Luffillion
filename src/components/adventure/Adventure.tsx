@@ -82,7 +82,7 @@ export default function Adventure(){
   if(!data)return <main className="adv-loading"><span className="adv-eyebrow">LUFFILLION ADVENTURE</span><h1>Charting the Grand Line…</h1>{error&&<><p role="alert">{error}</p><button type="button" onClick={()=>void load().catch(e=>setError(e.message))}>Try again</button></>}<Link href="/">← Daily voyage</Link></main>;
   return <>
     {accountOpen&&<CaptainLog captain={data.captain} progress={authProgress} clockRunning={!!data.attempt?.question} historyRevision={`adventure:${data.profile.completed}:${data.attempt?.id??''}`} saveMessage="Adventure progress is saved separately from your daily voyage." onSessionChange={sessionChanged} onClose={()=>setAccountOpen(false)}/>}
-    {view==='play'&&data.attempt?<AdventureLevel key={data.attempt.id} data={data} busy={busy} error={error} muted={muted} onMute={toggleMute} onMap={()=>setView('map')} onAction={mutate} onSelect={selectLevel}/>
+    {view==='play'&&data.attempt?<AdventureLevel key={data.attempt.id} data={data} busy={busy} error={error} muted={muted} onMute={toggleMute} onMap={()=>setView('map')} onAction={mutate} onSelect={selectLevel} onHintUsed={remaining=>setData(prev=>prev?{...prev,hintTokens:remaining}:prev)}/>
       :<AdventureMap data={data} busy={busy} error={error} onSelect={selectLevel} onResume={()=>void resume()} onAbandon={abandon} onAccount={()=>void openAccount()}/>}
   </>;
 }

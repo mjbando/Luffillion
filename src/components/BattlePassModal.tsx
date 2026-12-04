@@ -1,0 +1,788 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Gift, X } from "lucide-react";
+import CharacterPortrait from "./CharacterPortrait";
+import BerryMark from "./BerryMark";
+import PixelChest from "./PixelChest";
+import KrakenSummonArt from "./pass-art/KrakenSummonArt";
+import type { CharacterId } from "@/data/playable-characters";
+import { TREASURE_RARITY_COLORS, type ChestRarity } from "@/lib/treasure";
+import {
+  playCannonFinish,
+  playClick,
+  playDrownFinish,
+  playKrakenFinish,
+  playPlankFinish,
+  playPull,
+  playSuggest,
+  playTick,
+} from "@/lib/sound";
+import {
+  BATTLE_PASS_ENDS_AT,
+  BATTLE_PASS_LEVELS,
+  BATTLE_PASS_MAX_LEVEL,
+  cumulativeXpForLevel,
+  type BattlePassStateResponse,
+  type MysteryBoxRoll,
+  type PassReward,
+} from "@/data/battle-pass";
+
+export type BattlePassPlayerState = BattlePassStateResponse;
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  embedded?: boolean;
+  state: BattlePassPlayerState;
+  isCreator: boolean;
+  onAction: (body: Record<string, unknown>) => Promise<void>;
+  busyAction: string | null;
+  onActivateBoost: () => void;
+  onOpenPayPal: () => void;
+  onSignIn?: () => void;
+  mysteryRoll: MysteryBoxRoll | null;
+  onDismissMystery: () => void;
+  feedback: { text: string; kind: "info" | "error" } | null;
+}
+
+/** Crisp pixel SVG icons for every Battle Pass reward type (zero emojis). */
+function RewardArt({ reward, size = "slot" }: { reward: PassReward; size?: "slot" | "large" }) {
+  const px = size === "large" ? 56 : 38;
+  if (reward.type === "character") {
+    const cid = (reward.itemId === "koleniko" ? "koleniko" : reward.itemId === "maccus" ? "maccus" : "davy-jones") as CharacterId;
+    return <CharacterPortrait characterId={cid} size={size === "large" ? 68 : 48} />;
+  }
+  if (reward.type === "berries") return <BerryMark size={size === "large" ? 44 : 30} />;
+  if (reward.type === "chest") return <PixelChest chest={reward.itemId as ChestRarity} size={size === "large" ? 54 : 40} />;
+  if (reward.type === "placeholder") return <span className="bp-reserved-mark">?</span>;
+  if (reward.type === "victory" && reward.itemId === "summon-kraken") {
+    return <KrakenSummonArt size={size === "large" ? 64 : 48} />;
+  }
+
+  return (
+    <svg width={px} height={px} viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">
+      {reward.type === "hint_token" ? (
+        <>
+          <path fill="#433322" d="M7 2h10v2h3v12h-3v4H7v-4H4V4h3z" />
+          <path fill="#d6ab51" d="M8 4h8v2h2v8h-2v3H8v-3H6V6h2z" />
+          <path fill="#fff1b5" d="M9 5h4v2h2v2h-2v3h-2v2H9v-3h2V9h2V7H9zM10 15h2v2h-2z" />
+        </>
+      ) : reward.type === "double_xp" || reward.type === "double_rp" ? (
+        <>
+          <path fill="#272332" d="M9 2h6v3h2v3h2v12H5V8h2V5h2z" />
+          <path fill={reward.type === "double_rp" ? "#38bdf8" : "#e9bb5d"} d="M9 3h6v3H9zM7 9h10v10H7z" />
+          <path fill={reward.type === "double_rp" ? "#0c4a6e" : "#9c482f"} d="M8 10h8v7H8z" />
+          <path fill="#ffedb4" d="M12 10h3l-3 3h2l-4 4 1-3H9z" />
+        </>
+      ) : reward.type === "streak_protector" ? (
+        /* Shield with glowing inner flame */
+        <>
+          <path fill="#1e293b" d="M5 2h14v9h-1v4h-2v3h-2v2h-4v-2H8v-3H6v-4H5z" />
+          <path fill="#eab308" d="M6 3h12v8h-1v3h-2v3h-2v1h-2v-1H9v-3H7v-3H6z" />
+          <path fill="#0f172a" d="M8 5h8v6h-1v3h-2v2h-2v-2H9v-3H8z" />
+          <path fill="#fb923c" d="M11 6h2v2h1v4h-1v2h-2v-2h-1V8h1z" />
+          <path fill="#fef08a" d="M11 9h2v3h-2z" />
+        </>
+      ) : reward.type === "mystery_box" ? (
+        /* Ornate gilded mystery lockbox */
+        <>
+          <path fill="#231834" d="M3 5h18v15H3z" />
+          <path fill="#7e22ce" d="M4 6h16v5H4z" />
+          <path fill="#581c87" d="M4 12h16v7H4z" />
+          <path fill="#fbbf24" d="M3 10h18v2H3zM10 6h4v13h-4z" />
+          <path fill="#fef08a" d="M11 8h2v3h-1v2h-1v-3h1V9h-1zM11 14h2v2h-2z" />
+        </>
+      ) : reward.type === "death_anim" && reward.itemId === "drown" ? (
+        /* Sinking into ocean waves + splash */
+        <>
+          <path fill="#bae6fd" d="M6 5h2v4H6zM11 3h2v5h-2zM16 5h2v4h-2z" />
+          <path fill="#38bdf8" d="M2 11h4v2h3v-2h6v2h3v-2h4v9H2z" />
+          <path fill="#0369a1" d="M2 15h20v5H2z" />
+          <path fill="#0f172a" d="M10 9h4v5h-4z" />
+        </>
+      ) : reward.type === "death_anim" && reward.itemId === "plank" ? (
+        /* Timber plank jutting over ocean */
+        <>
+          <path fill="#9a6332" d="M2 9h15v3H2z" />
+          <path fill="#5c3818" d="M2 12h15v1H2z" />
+          <path fill="#f8fafc" d="M14 4h3v4h-3z" />
+          <path fill="#fbbf24" d="M18 11h2v3h-2z" />
+          <path fill="#0284c7" d="M2 16h20v5H2z" />
+          <path fill="#7dd3fc" d="M15 15h5v2h-5z" />
+        </>
+      ) : reward.type === "death_anim" && reward.itemId === "cannon" ? (
+        /* Pirate naval cannon blasting golden fire into the sky */
+        <>
+          <path fill="#78350f" d="M3 16h9v3H3zM4 19h3v2H4zM9 19h3v2H9z" />
+          <path fill="#fbbf24" d="M5 19h1v1H5zM10 19h1v1h-1zM2 10h2v2H2z" />
+          <path fill="#1e293b" d="M4 12h5v4H4zM8 10h5v4H8zM12 8h5v4h-5z" />
+          <path fill="#475569" d="M5 12h4v1H5zM9 10h4v1H9zM13 8h3v1h-3z" />
+          <path fill="#f97316" d="M17 6h3v5h-3zM19 4h3v3h-3z" />
+          <path fill="#fef08a" d="M17 8h2v2h-2zM20 5h2v2h-2z" />
+        </>
+      ) : reward.type === "victory" ? (
+        /* Kraken tentacles & abyssal maw */
+        <>
+          <path fill="#0f766e" d="M3 18V9h3v7h2V6h8v10h2V9h3v9h-3v2H6v-2z" />
+          <path fill="#2dd4bf" d="M4 7h2v3H4zM18 7h2v3h-2zM9 8h2v2H9zM13 8h2v2h-2z" />
+          <path fill="#1e1b4b" d="M9 11h6v5H9z" />
+          <path fill="#f8fafc" d="M9 11h1v2H9zM11 11h2v2h-2zM14 11h1v2h-1z" />
+        </>
+      ) : (
+        /* Name color plate */
+        <>
+          <path fill="#2d3445" d="M5 3h14v3h2v12h-2v3H5v-3H3V6h2z" />
+          <path fill="#e5c16f" d="M6 5h12v2H6zM5 7h2v11H5zM17 7h2v11h-2zM7 18h10v2H7z" />
+          <path
+            fill={
+              reward.itemId === "crimson-haki"
+                ? "#ef6b70"
+                : reward.itemId === "abyssal-emerald"
+                  ? "#74cbb4"
+                  : reward.itemId === "celestial-violet"
+                    ? "#c89ce5"
+                    : reward.itemId === "sea-salt"
+                      ? "#7dd3fc"
+                      : "#f7d67d"
+            }
+            d="M10 8h4v2h2v6h-3v-2h-2v2H8v-6h2zm1 2v2h2v-2z"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** Decoy items for the animated Mystery Box spin reel (strictly non-pass skins, chests, berries, boosts). */
+const REEL_DECOYS: MysteryBoxRoll[] = [
+  { kind: "chest", chestRarity: "rare", label: "Rare Chest", sublabel: "Treasure Chest", rarity: "rare" },
+  { kind: "berries", amount: 500, label: "500 Berries", sublabel: "Berry Stash", rarity: "epic" },
+  { kind: "character", characterId: "zoro", label: "Roronoa Zoro", sublabel: "Character Recruit", rarity: "rare" },
+  { kind: "hint_token", amount: 3, label: "3× Hint Tokens", sublabel: "Suggested Answers", rarity: "rare" },
+  { kind: "chest", chestRarity: "epic", label: "Epic Chest", sublabel: "Treasure Chest", rarity: "epic" },
+  { kind: "character", characterId: "law", label: "Trafalgar Law", sublabel: "Character Recruit", rarity: "legendary" },
+  { kind: "double_rp", amount: 1, label: "2× RP Boost", sublabel: "Ranked Win Boost", rarity: "legendary" },
+  { kind: "berries", amount: 1000, label: "1,000 Berries", sublabel: "War Chest", rarity: "legendary" },
+  { kind: "streak_protector", amount: 1, label: "1× Streak Protector", sublabel: "Win Streak Shield", rarity: "epic" },
+  { kind: "chest", chestRarity: "legendary", label: "Legendary Chest", sublabel: "Treasure Chest", rarity: "legendary" },
+  { kind: "character", characterId: "ace", label: "Portgas D. Ace", sublabel: "Character Recruit", rarity: "epic" },
+  { kind: "double_xp", amount: 2, label: "2× Double XP", sublabel: "XP Boost", rarity: "epic" },
+];
+
+function MysteryRollArt({ item, large = false }: { item: MysteryBoxRoll; large?: boolean }) {
+  if (item.kind === "character" && item.characterId) {
+    return <CharacterPortrait characterId={item.characterId as CharacterId} size={large ? 86 : 52} />;
+  }
+  if (item.kind === "chest" && item.chestRarity) {
+    return <PixelChest chest={item.chestRarity as ChestRarity} size={large ? 74 : 44} />;
+  }
+  if (item.kind === "berries") {
+    return <BerryMark size={large ? 58 : 34} />;
+  }
+  const synthetic: PassReward = {
+    type: item.kind === "streak_protector" ? "streak_protector" : item.kind === "double_rp" ? "double_rp" : item.kind === "double_xp" ? "double_xp" : "hint_token",
+    label: item.label,
+    sublabel: item.sublabel,
+    rarity: item.rarity,
+  };
+  return <RewardArt reward={synthetic} size={large ? "large" : "slot"} />;
+}
+
+function MysteryBoxOverlay({ roll, onClose }: { roll: MysteryBoxRoll; onClose: () => void }) {
+  const [settled, setSettled] = useState(false);
+  const WIN_INDEX = 22;
+
+  const strip = useMemo(() => {
+    const items: MysteryBoxRoll[] = [];
+    for (let i = 0; i < 28; i++) {
+      if (i === WIN_INDEX) items.push(roll);
+      else items.push(REEL_DECOYS[(i * 5 + 3) % REEL_DECOYS.length]);
+    }
+    return items;
+  }, [roll]);
+
+  useEffect(() => {
+    playPull("epic");
+    const ticks = [140, 290, 460, 650, 870, 1120, 1400];
+    const timers = ticks.map((ms, i) => setTimeout(() => playTick(i >= 5), ms));
+    const done = setTimeout(() => {
+      setSettled(true);
+      playSuggest();
+    }, 1750);
+    return () => {
+      timers.forEach(clearTimeout);
+      clearTimeout(done);
+    };
+  }, [roll]);
+
+  const accent = TREASURE_RARITY_COLORS[roll.rarity] ?? "#c084fc";
+
+  return (
+    <div
+      className="fixed inset-0 z-[85] grid place-items-center bg-black/85 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bp-mystery-title"
+      onClick={() => { if (settled) onClose(); }}
+    >
+      <div
+        className="bp-mystery-modal w-full max-w-xl"
+        style={{ "--mystery-accent": accent } as React.CSSProperties}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p className="bp-log-kicker text-center">SEASON 01 · MYSTERY BOX</p>
+        <h3 id="bp-mystery-title" className="mt-1 text-center font-pixel-display text-2xl text-amber-100">
+          {settled ? "MYSTERY REWARD UNLOCKED!" : "ROLLING GRAND LINE VAULT…"}
+        </h3>
+
+        {/* Horizontal Slot Reel */}
+        <div className="bp-mystery-viewport mt-4">
+          <div className="bp-mystery-needle" aria-hidden="true" />
+          <div className="bp-mystery-track">
+            {strip.map((item, idx) => {
+              const col = TREASURE_RARITY_COLORS[item.rarity] ?? "#94a3b8";
+              return (
+                <div
+                  key={idx}
+                  className={`bp-mystery-cell ${settled && idx === WIN_INDEX ? "is-winner" : ""}`}
+                  style={{ "--cell-color": col } as React.CSSProperties}
+                >
+                  <div className="grid h-14 place-items-center">
+                    <MysteryRollArt item={item} />
+                  </div>
+                  <strong className="mt-1 line-clamp-1 text-xs text-white">{item.label}</strong>
+                  <small className="text-[10px] uppercase tracking-wider" style={{ color: col }}>
+                    {item.rarity}
+                  </small>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Settled Spotlight */}
+        {settled && (
+          <div className="bp-mystery-reveal mt-4 text-center">
+            <div className="mx-auto grid h-24 w-24 place-items-center border-2 bg-black/40" style={{ borderColor: accent }}>
+              <MysteryRollArt item={roll} large />
+            </div>
+            <p className="mt-2 font-pixel-display text-xs uppercase tracking-[0.22em]" style={{ color: accent }}>
+              {roll.rarity} PULL
+            </p>
+            <h4 className="font-pixel-display text-2xl text-white">{roll.label}</h4>
+            <p className="text-sm text-slate-300">{roll.sublabel}</p>
+            <button type="button" onClick={onClose} className="bp-action-primary mt-4 px-6 py-2.5 text-sm">
+              COLLECT REWARD ▸
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Live "ends in" label for the season (updates every 30s). */
+function usePassCountdown(): string | null {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const first = requestAnimationFrame(() => setNow(Date.now()));
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => {
+      cancelAnimationFrame(first);
+      window.clearInterval(id);
+    };
+  }, []);
+  if (now === null) return null;
+  const left = new Date(`${BATTLE_PASS_ENDS_AT}T05:00:00Z`).getTime() - now;
+  if (left <= 0) return "SEASON ENDED";
+  const d = Math.floor(left / 86_400_000);
+  const h = Math.floor((left % 86_400_000) / 3_600_000);
+  const m = Math.floor((left % 3_600_000) / 60_000);
+  return d > 0 ? `${d}D ${String(h).padStart(2, "0")}H LEFT` : `${h}H ${String(m).padStart(2, "0")}M LEFT`;
+}
+
+/** XP still needed to reach a pass tier (0 once reached). */
+function xpToTier(state: BattlePassPlayerState, tier: number): number {
+  return Math.max(0, cumulativeXpForLevel(tier) - state.progress.totalXp);
+}
+
+/** Pass-exclusive characters stay a silhouette until their tier is reached (or they're owned). */
+function isRevealed(state: BattlePassPlayerState, reward: PassReward, level: number): boolean {
+  if (reward.type !== "character") return true;
+  if (reward.itemId === "davy-jones" && state.ownsDavyJones) return true;
+  if (reward.itemId === "maccus" && state.ownsMaccus) return true;
+  return state.signedIn && state.progress.passLevel >= level;
+}
+
+const FEATURED_TIERS = [23, 27] as const;
+
+function VeiledPortrait({ reward, size }: { reward: PassReward; size: number }) {
+  const id = (reward.itemId === "koleniko" ? "koleniko" : reward.itemId === "maccus" ? "maccus" : "davy-jones") as CharacterId;
+  return (
+    <span className="relative grid place-items-center">
+      <span className="bp-silhouette">
+        <CharacterPortrait characterId={id} size={size} />
+      </span>
+      <span className="bp-veil-q">?</span>
+    </span>
+  );
+}
+
+/** The cursed showcase: the Tier 30 mythic up top, with Tier 23 and Tier 27 beneath it. */
+function PassShowcase({ state }: { state: BattlePassPlayerState }) {
+  const finalDef = BATTLE_PASS_LEVELS.find((d) => d.level === BATTLE_PASS_MAX_LEVEL);
+  if (!finalDef) return null;
+  const finale = finalDef.paid;
+  const revealed = isRevealed(state, finale, finalDef.level);
+  const toGo = xpToTier(state, BATTLE_PASS_MAX_LEVEL);
+  return (
+    <div className="bp-showcase">
+      <div className={`bp-feat ${revealed ? "is-revealed" : "is-veiled"}`}>
+        <div className="bp-feat-stage" aria-hidden="true">
+          <span className="bp-feat-ring" />
+          <span className="bp-feat-ring r2" />
+          <span className="bp-feat-figure">
+            {revealed ? (
+              <CharacterPortrait characterId="davy-jones" size={86} />
+            ) : (
+              <span className="bp-silhouette">
+                <CharacterPortrait characterId="davy-jones" size={86} />
+              </span>
+            )}
+          </span>
+          {!revealed && <span className="bp-feat-q">?</span>}
+        </div>
+        <div className="bp-feat-copy">
+          <small>TIER 30 · 1 OF 1 MYTHIC</small>
+          <strong>{revealed ? "DAVY JONES" : "THE CURSED CAPTAIN"}</strong>
+          <p>
+            {revealed
+              ? "The Lord of the Locker now sails under your flag."
+              : toGo > 0 && state.signedIn
+                ? `${toGo.toLocaleString()} XP until the curse breaks.`
+                : "Reach Tier 30 to learn who rises from the deep."}
+          </p>
+        </div>
+      </div>
+      <div className="bp-feat-minis">
+        {FEATURED_TIERS.map((tier) => {
+          const def = BATTLE_PASS_LEVELS.find((d) => d.level === tier);
+          if (!def) return null;
+          const shown = isRevealed(state, def.paid, tier);
+          return (
+            <div key={tier} className={`bp-feat-mini is-${def.paid.rarity}`}>
+              <span className="bp-feat-mini-art">
+                {!shown ? (
+                  <VeiledPortrait reward={def.paid} size={36} />
+                ) : (
+                  <RewardArt reward={def.paid} />
+                )}
+              </span>
+              <span className="min-w-0">
+                <small>TIER {tier} · {def.paid.rarity.toUpperCase()}</small>
+                <strong>{shown ? def.paid.label : "??? · Pass Exclusive"}</strong>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Tiny pixel Flying Dutchman that marks your place on the voyage line. */
+function DutchmanMarker() {
+  return (
+    <svg className="bp-ship-mark" width="26" height="20" viewBox="0 0 13 10" shapeRendering="crispEdges" aria-hidden="true">
+      <path fill="#0b1f1c" d="M6 0h1v7H6z" />
+      <path fill="#9fdcc4" d="M2 1h4v4H2zM7 2h3v3H7z" />
+      <path fill="#5e9f8c" d="M2 3h1v2H2zM4 2h1v1H4zM8 4h1v1H8z" />
+      <path fill="#2c5d52" d="M0 6h13v1h-1v1h-1v1H2V8H1V7H0z" />
+      <path fill="#7cf5c8" d="M3 7h1v1H3zM6 7h1v1H6zM9 7h1v1H9z" />
+    </svg>
+  );
+}
+
+export default function BattlePassModal({
+  open,
+  onClose,
+  embedded = false,
+  state,
+  isCreator,
+  onAction,
+  busyAction,
+  onOpenPayPal,
+  onSignIn,
+  mysteryRoll,
+  onDismissMystery,
+  feedback,
+}: Props) {
+  const [grantTo, setGrantTo] = useState("");
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const countdown = usePassCountdown();
+  // Slots that were just claimed get a short burst animation.
+  const [flashing, setFlashing] = useState<Set<string>>(() => new Set());
+  const flashTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (flashTimer.current) window.clearTimeout(flashTimer.current);
+  }, []);
+  function flash(keys: string[]) {
+    if (!keys.length) return;
+    setFlashing(new Set(keys));
+    if (flashTimer.current) window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlashing(new Set()), 1400);
+  }
+
+  const { progress, premium } = state;
+
+  if (!open) return null;
+
+  const end = new Date(`${BATTLE_PASS_ENDS_AT}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
+  function scrollByCols(deltaCols: number) {
+    playClick();
+    scrollerRef.current?.scrollBy({ left: deltaCols * 152 * 4, behavior: "smooth" });
+  }
+
+  function jumpToMyLevel() {
+    playClick();
+    const target = scrollerRef.current?.querySelector<HTMLElement>(`[data-bp-level="${progress.passLevel}"]`);
+    target?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }
+
+  const nextDef = BATTLE_PASS_LEVELS.find((d) => d.level > progress.passLevel) ?? null;
+  const nextReward = nextDef ? (premium || !nextDef.free ? nextDef.paid : nextDef.free) : null;
+  const nextTrackLocked = Boolean(nextDef && nextReward === nextDef.paid && !premium);
+  const readyKeys = () =>
+    BATTLE_PASS_LEVELS.flatMap((d) => {
+      const keys: string[] = [];
+      if (progress.passLevel < d.level) return keys;
+      if (d.free && !state.claimedFree.includes(d.level)) keys.push(`free:${d.level}`);
+      if (premium && !state.claimedPaid.includes(d.level)) keys.push(`paid:${d.level}`);
+      return keys;
+    });
+
+  const renderSlot = (reward: PassReward | null, level: number, track: "free" | "paid") => {
+    if (!reward) {
+      return (
+        <div className="bp-hslot bp-hslot-empty" aria-label={`Level ${level}, free track: no reward`}>
+          <span>—</span>
+        </div>
+      );
+    }
+    const claimed = (track === "free" ? state.claimedFree : state.claimedPaid).includes(level);
+    const reachable = progress.passLevel >= level && (track === "free" || premium);
+    const claimable = state.signedIn && reachable && !claimed;
+
+    // Quick-equip or quick-open when already claimed!
+    const isEquippedItem =
+      claimed &&
+      ((reward.type === "name_color" && state.equipped.nameColor === reward.itemId) ||
+        (reward.type === "death_anim" && state.equipped.death === reward.itemId) ||
+        (reward.type === "victory" && state.equipped.victory === reward.itemId) ||
+        (reward.type === "character" && state.equipped.character === reward.itemId));
+
+    const canQuickEquip =
+      claimed &&
+      !isEquippedItem &&
+      (reward.type === "name_color" || reward.type === "death_anim" || reward.type === "victory" || reward.type === "character");
+
+    const interactive = claimable || canQuickEquip;
+
+    const handleSlotClick = () => {
+      if (claimable) {
+        flash([`${track}:${level}`]);
+        void onAction({ action: "claim", level, track });
+      } else if (canQuickEquip && reward.itemId) {
+        if (reward.itemId === "drown") playDrownFinish();
+        else if (reward.itemId === "plank") playPlankFinish();
+        else if (reward.itemId === "cannon") playCannonFinish();
+        else if (reward.itemId === "summon-kraken") playKrakenFinish();
+        void onAction({
+          action: "equip",
+          kind: reward.type === "character" ? "character" : reward.type,
+          itemId: reward.itemId,
+        });
+      }
+    };
+
+    const statusText = !state.signedIn
+      ? track === "paid" ? "PASS" : "SIGN IN"
+      : claimable
+        ? "CLAIM ▸"
+        : isEquippedItem
+          ? "EQUIPPED"
+          : canQuickEquip
+            ? "EQUIP ▸"
+            : claimed
+              ? "CLAIMED"
+              : track === "paid" && !premium
+                ? "PASS LOCKED"
+                : `LV. ${level}`;
+
+    const revealed = isRevealed(state, reward, level);
+    const unreached = progress.passLevel < level || !state.signedIn;
+    const passLocked = track === "paid" && !premium;
+
+    return (
+      <button
+        type="button"
+        data-bp-slot={`${track}:${level}`}
+        className={`bp-hslot bp-hslot-${reward.rarity} ${track === "paid" ? "is-paid-track" : "is-free-track"} ${
+          claimed ? "is-claimed" : claimable ? "is-ready" : "is-locked"
+        } ${unreached ? "is-fogged" : ""} ${passLocked ? "is-pass-locked" : ""} ${revealed ? "" : "is-veiled"} ${
+          flashing.has(`${track}:${level}`) ? "is-flash" : ""
+        }`}
+        disabled={!interactive || busyAction !== null}
+        onClick={handleSlotClick}
+        aria-label={`${track === "paid" ? "Season Pass" : "Free"} level ${level}: ${revealed ? reward.label : "Mystery pass exclusive"}, ${statusText}`}
+      >
+        <span className="bp-hslot-art">
+          {revealed ? <RewardArt reward={reward} /> : <VeiledPortrait reward={reward} size={48} />}
+        </span>
+        <strong className="bp-hslot-title">{revealed ? reward.label : "???"}</strong>
+        <small className="bp-hslot-sub">{revealed ? reward.sublabel : `Revealed at Tier ${level}`}</small>
+        <em className={`bp-hslot-tag ${claimable ? "is-claim" : canQuickEquip ? "is-equip" : ""}`}>
+          {statusText}
+        </em>
+      </button>
+    );
+  };
+
+  const panel = (
+    <section
+      className={`bp-logbook bp-ranked-strip ${embedded ? "w-full" : "bp-modal-panel w-full max-w-5xl"}`}
+      aria-label="Season 1 Battle Pass"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* Sleek Single-Row Header */}
+      <div className="bp-strip-head bp-strip-head-sleek">
+        <div className="bp-strip-brand">
+          <p className="bp-log-kicker">SEASON 01 BATTLE PASS · ENDS {end.toUpperCase()}</p>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 className="bp-strip-title">
+              CURSE OF <span className="bp-cursed-text">DAVY JONES</span>
+            </h2>
+            {countdown && <span className="bp-countdown-chip">{countdown}</span>}
+          </div>
+          <p className="bp-strip-tagline">Thirty tiers stand between you and the Lord of the Locker. Do you dare open the chest?</p>
+
+          <div className="bp-strip-progress">
+            <div className="bp-strip-lvl">
+              <small>PASS LV</small>
+              <strong>
+                {progress.passLevel}
+                <span>/{BATTLE_PASS_MAX_LEVEL}</span>
+              </strong>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold tracking-wider text-amber-200">
+                  LV. {progress.captainLevel} · {progress.totalXp.toLocaleString()} XP
+                </span>
+                <span className="text-slate-400">
+                  {progress.passLevel >= BATTLE_PASS_MAX_LEVEL
+                    ? "MAX TIER REACHED"
+                    : `${progress.currentLevelXp.toLocaleString()} / ${progress.nextLevelXp.toLocaleString()} XP`}
+                </span>
+              </div>
+              <div
+                className="bp-progress-bar mt-1.5"
+                role="progressbar"
+                aria-label="XP toward next Battle Pass level"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress.progressPct}
+              >
+                <span style={{ width: `${progress.progressPct}%` }} />
+              </div>
+            </div>
+          </div>
+          {nextDef && nextReward && (
+            <div className={`bp-next ${nextTrackLocked ? "is-pass-locked" : ""}`}>
+              <span className="bp-next-art">
+                {isRevealed(state, nextReward, nextDef.level) ? (
+                  <RewardArt reward={nextReward} />
+                ) : (
+                  <VeiledPortrait reward={nextReward} size={36} />
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <small>NEXT TREASURE · TIER {nextDef.level}{nextTrackLocked ? " · PASS" : ""}</small>
+                <strong>{isRevealed(state, nextReward, nextDef.level) ? nextReward.label : "??? · Pass Exclusive"}</strong>
+              </span>
+              <em>{xpToTier(state, nextDef.level).toLocaleString()} XP</em>
+            </div>
+          )}
+        </div>
+
+        <div className="bp-strip-right">
+          <PassShowcase state={state} />
+          <div className="bp-strip-actions">
+            {!state.signedIn ? (
+              onSignIn && (
+                <button type="button" onClick={onSignIn} className="bp-action-primary">
+                  SIGN IN FOR PASS ▸
+                </button>
+              )
+            ) : (
+              <>
+                {!premium && (
+                  <button
+                    type="button"
+                    className="bp-action-primary"
+                    disabled={busyAction !== null || !state.paypalConfigured}
+                    onClick={onOpenPayPal}
+                    title={state.paypalConfigured ? undefined : "Battle Pass checkout is coming soon — check back shortly!"}
+                  >
+                    {!state.paypalConfigured
+                      ? "CHECKOUT COMING SOON"
+                      : busyAction === "paypal"
+                        ? "OPENING…"
+                        : `UNLOCK PASS · $${state.priceUsd}`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="bp-action-primary"
+                  disabled={busyAction !== null || state.claimableCount === 0}
+                  onClick={() => {
+                    flash(readyKeys());
+                    void onAction({ action: "claim_all" });
+                  }}
+                >
+                  {busyAction === "claim_all"
+                    ? "CLAIMING…"
+                    : state.claimableCount > 0
+                      ? `CLAIM ALL (${state.claimableCount})`
+                      : "ALL CLAIMED"}
+                </button>
+              </>
+            )}
+            {!embedded && (
+              <button type="button" onClick={onClose} aria-label="Close Battle Pass" className="bp-log-close">
+                <X size={18} />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {feedback && (
+        <p role="status" className={`bp-feedback px-4 ${feedback.kind === "error" ? "is-error" : ""}`}>
+          {feedback.text}
+        </p>
+      )}
+
+      {/* Horizontal Scroll Controls + 30-Level Track */}
+      <div className="bp-hscroll-bar">
+        <span className="bp-hscroll-hint">
+          TIERS 01 – 30 · {premium ? "SEASON PASS ACTIVE" : "FREE + SEASON PASS TRACKS"}
+        </span>
+        <div className="flex items-center gap-1.5">
+          {state.signedIn && progress.passLevel > 4 && (
+            <button
+              type="button"
+              onClick={jumpToMyLevel}
+              className="bp-scroll-btn"
+            >
+              <span>LV. {progress.passLevel}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => scrollByCols(-1)}
+            aria-label="Scroll Battle Pass left"
+            className="bp-scroll-btn"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollByCols(1)}
+            aria-label="Scroll Battle Pass right"
+            className="bp-scroll-btn"
+          >
+            <span>SCROLL</span>
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={scrollerRef}
+        data-testid="bp-horizontal-scroller"
+        className="bp-hscroll-viewport"
+        aria-label="Season 1 30-level horizontal reward track"
+      >
+        <div className="bp-htrack-grid">
+          {/* Sticky left row labels */}
+          <div className="bp-htrack-rail">
+            <div className="bp-hrail-lv">TIER</div>
+            <div className="bp-hrail-free">FREE</div>
+            <div className="bp-hrail-paid">PASS</div>
+          </div>
+
+          {BATTLE_PASS_LEVELS.map((def) => {
+            const reached = progress.passLevel >= def.level;
+            const current = progress.passLevel === def.level;
+            const isFinal = def.level === BATTLE_PASS_MAX_LEVEL;
+            const isKey = !isFinal && (def.paid.rarity === "mythic" || def.paid.rarity === "legendary");
+            return (
+              <div
+                key={def.level}
+                data-bp-level={def.level}
+                className={`bp-hcol ${reached ? "is-reached" : ""} ${current ? "is-current" : ""} ${isKey ? "is-key" : ""} ${isFinal ? "is-final" : ""} bp-hcol-${def.paid.rarity}`}
+              >
+                <div className="bp-hcol-lv">
+                  <i className="bp-rope" aria-hidden="true">
+                    <b style={{ width: reached ? (current && !isFinal ? `${Math.max(8, progress.progressPct)}%` : "100%") : "0%" }} />
+                  </i>
+                  {current && <DutchmanMarker />}
+                  {current && <span className="sr-only">Your current tier</span>}
+                  <span>{String(def.level).padStart(2, "0")}</span>
+                  {isFinal ? <small className="bp-final-tag">FINAL</small> : isKey ? <small className="bp-key-tag" title="Key tier">&#9760;</small> : null}
+                </div>
+                {renderSlot(def.free, def.level, "free")}
+                {renderSlot(def.paid, def.level, "paid")}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {(isCreator || state.creator) && (
+        <div className="bp-grant px-4 pb-3">
+          <label htmlFor="bp-grant-captain">CREATOR · GRANT PASS</label>
+          <input
+            id="bp-grant-captain"
+            value={grantTo}
+            onChange={(e) => setGrantTo(e.target.value)}
+            placeholder="Captain name"
+          />
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={() => void onAction({ action: "creator_grant", username: grantTo.trim() || "luffy" })}
+          >
+            <Gift size={13} /> GRANT
+          </button>
+        </div>
+      )}
+
+      {mysteryRoll && <MysteryBoxOverlay roll={mysteryRoll} onClose={onDismissMystery} />}
+    </section>
+  );
+
+  if (embedded) return panel;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3" onClick={onClose}>
+      {panel}
+    </div>
+  );
+}
