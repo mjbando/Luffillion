@@ -141,6 +141,7 @@ export default function RankedLobby({
   search,
   onSearch,
   busy,
+  queueing,
   error,
   muted,
   onMute,
@@ -160,6 +161,7 @@ export default function RankedLobby({
   search: string;
   onSearch: (v: string) => void;
   busy: boolean;
+  queueing: boolean;
   error: string;
   muted: boolean;
   onMute: () => void;
@@ -396,7 +398,7 @@ export default function RankedLobby({
                   }}
                   className="rk-find-btn"
                 >
-                  <Swords size={22} /> FIND MATCH
+                  <Swords size={22} /> {queueing ? "STARTING SEARCH…" : "FIND MATCH"}
                 </button>
               )
             ) : (

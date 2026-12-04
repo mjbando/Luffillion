@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { currentCaptain, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
 import { claimVoyageAchievement, loadAchievements } from "@/lib/achievements-server";
-import { claimMilestone, claimRankedBerryAchievement, loadMilestones, loadRankedBerryAchievements, rankedBountyFor } from "@/lib/berries-server";
+import { claimMilestone, claimRankedBerryAchievement, loadMilestones, loadRankedBerryAchievements } from "@/lib/berries-server";
 import { settleRankedDailyHonors } from "@/lib/ranked-server";
 import { chestUnlockedCharactersFor, equippedCharacterFor, ownedCharacterIdsFor } from "@/lib/crew-server";
 import { db } from "@/db";
@@ -23,21 +23,29 @@ export async function GET(req: NextRequest) {
     const captain = await currentCaptain(req);
     if (!captain) throw new RequestProblem(401, "Sign in to view your achievements.");
     if (UPDATE_LIVE) await ensureBattlePassTables();
-    if (UPDATE_LIVE) await settleRankedDailyHonors().catch((err) => console.error("ranked honors", err));
-    const report = await loadAchievements(captain.id);
+    // Preserve the dependency order: voyage achievements may unlock crew, and
+    // rank rewards must be granted before unopened chests are read. Independent
+    // reads need not each wait for a separate database round trip.
+    const [report] = await Promise.all([
+      loadAchievements(captain.id),
+      UPDATE_LIVE ? settleRankedDailyHonors().catch((err) => console.error("ranked honors", err)) : Promise.resolve(),
+    ]);
+    if (!UPDATE_LIVE) {
+      const [equippedCharacter, chestUnlockedCharacterIds] = await Promise.all([
+        equippedCharacterFor(captain.id), chestUnlockedCharactersFor(captain.id),
+      ]);
+      return privateJson({ ...report, equippedCharacter, chestUnlockedCharacterIds });
+    }
+    const [equippedCharacter, chestUnlockedCharacterIds, ownedCharacterIds, berries, ranked, milestones] = await Promise.all([
+      equippedCharacterFor(captain.id), chestUnlockedCharactersFor(captain.id), ownedCharacterIdsFor(captain.id),
+      berriesOf(captain.id), loadRankedAchievements(db, captain.id), loadMilestones(db, captain.id),
+    ]);
+    const [rankedBerryAchievements, unopenedChests] = await Promise.all([
+      loadRankedBerryAchievements(db, captain.id, ownedCharacterIds), listUnopenedChests(db, captain.id),
+    ]);
     return privateJson({
-      ...report,
-      equippedCharacter: await equippedCharacterFor(captain.id),
-      chestUnlockedCharacterIds: await chestUnlockedCharactersFor(captain.id),
-      ...(UPDATE_LIVE ? {
-        ownedCharacterIds: await ownedCharacterIdsFor(captain.id),
-        bounty: await rankedBountyFor(db, captain.id),
-        berries: await berriesOf(captain.id),
-        ranked: await loadRankedAchievements(db, captain.id),
-        rankedBerryAchievements: await loadRankedBerryAchievements(db, captain.id),
-        milestones: await loadMilestones(db, captain.id),
-        unopenedChests: await listUnopenedChests(db, captain.id),
-      } : {}),
+      ...report, equippedCharacter, chestUnlockedCharacterIds, ownedCharacterIds,
+      bounty: milestones.bounty, berries, ranked, rankedBerryAchievements, milestones, unopenedChests,
     });
   } catch (err) { return failure(err); }
 }

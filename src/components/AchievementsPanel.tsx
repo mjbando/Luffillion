@@ -37,7 +37,7 @@ const rankedEmblem = (a: RankedBerryAchievementStatus): EmblemKind => {
 };
 
 const dateLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-type Collection = AchievementReport & {
+export type AchievementCollection = AchievementReport & {
   equippedCharacter: CharacterId;
   chestUnlockedCharacterIds: string[];
   /** Treasure update: everything this captain can equip, and their ranked bounty. */
@@ -57,8 +57,10 @@ type Collection = AchievementReport & {
  */
 export type AchievementsMode = "voyage" | "ranked" | "characters";
 
-export default function AchievementsPanel({ captain, refreshKey, onUnlock, equippedCharacter, onEquip, mode = "voyage", onBerries }: {
+export default function AchievementsPanel({ captain, refreshKey, onUnlock, equippedCharacter, onEquip, mode = "voyage", onBerries, initialReport, loadReport }: {
   mode?: AchievementsMode;
+  initialReport?: AchievementCollection | null;
+  loadReport?: () => Promise<AchievementCollection>;
   /** Called with the new berry balance after a claim. */
   onBerries?: (berries: number) => void;
   captain: Captain;
@@ -67,7 +69,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
   equippedCharacter: CharacterId;
   onEquip: (id: CharacterId, accountId: string) => void;
 }) {
-  const [report, setReport] = useState<Collection | null>(null);
+  const [report, setReport] = useState<AchievementCollection | null>(initialReport ?? null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [retry, setRetry] = useState(0);
@@ -85,14 +87,14 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
   useEffect(() => {
     const version = selectionVersion.current;
     const ctrl = new AbortController();
-    voyageRequest<Collection>("/api/account/achievements", "GET", undefined, ctrl.signal)
+    (loadReport ? loadReport() : voyageRequest<AchievementCollection>("/api/account/achievements", "GET", undefined, ctrl.signal))
       .then(d => {
         if (ctrl.signal.aborted) return;
         setError(""); setReport(d); onUnlock(d.newlyUnlocked);
         if (version === selectionVersion.current) onEquip(d.equippedCharacter, captain.id);
       }).catch(e => { if (!ctrl.signal.aborted) setError(e instanceof Error ? e.message : "Couldn't load achievements."); });
     return () => ctrl.abort();
-  }, [captain.id, retry, refreshKey, onUnlock, onEquip]);
+  }, [captain.id, retry, refreshKey, onUnlock, onEquip, loadReport]);
 
   useEffect(() => {
     if (view !== "badges" || !showRequirement) return;

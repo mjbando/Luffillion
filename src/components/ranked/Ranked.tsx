@@ -19,6 +19,7 @@ export default function Ranked() {
   const [serverOffset, setServerOffset] = useState(0);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingAction, setPendingAction] = useState("");
   const [error, setError] = useState("");
   const [muted, setMutedState] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -211,6 +212,7 @@ export default function Ranked() {
     actionSeq.current++;
     actBusyRef.current = true;
     setBusy(true);
+    setPendingAction(typeof body.action === "string" ? body.action : "");
     setError("");
     const version = scope.current;
     const feedbackMatchId = data.activeMatch?.id;
@@ -250,7 +252,7 @@ export default function Ranked() {
       return false;
     } finally {
       actBusyRef.current = false;
-      if (version === scope.current) setBusy(false);
+      if (version === scope.current) { setBusy(false); setPendingAction(""); }
     }
   }
 
@@ -328,6 +330,7 @@ export default function Ranked() {
           search={search}
           onSearch={setSearch}
           busy={busy}
+          queueing={pendingAction === "queue"}
           error={error}
           muted={muted}
           onMute={toggleMute}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { X } from "lucide-react";
-import AchievementsPanel from "../AchievementsPanel";
+import AchievementsPanel, { type AchievementCollection } from "../AchievementsPanel";
 import BerryMark from "../BerryMark";
 import CharacterPortrait from "../CharacterPortrait";
 import LockerFxPanel from "./LockerFxPanel";
@@ -11,7 +11,6 @@ import PixelChest from "../PixelChest";
 import PixelEmblem from "../pixel-emblems";
 import TreasureShop from "../TreasureShop";
 import { DEFAULT_CHARACTER, type CharacterId } from "@/data/playable-characters";
-import type { MilestoneReport, RankedBerryAchievementStatus, UnopenedChest } from "@/lib/ranked-achievements";
 import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playClick } from "@/lib/sound";
@@ -24,13 +23,6 @@ const TABS: readonly { id: RankedMenuTab; label: string; title: string }[] = [
   { id: "characters", label: "CHARACTERS", title: "Characters" },
   { id: "locker", label: "BOOSTS & FX", title: "Boosts & FX" },
 ];
-
-interface Claimables {
-  milestones?: MilestoneReport;
-  rankedBerryAchievements?: RankedBerryAchievementStatus[];
-  unopenedChests?: UnopenedChest[];
-  equippedCharacter?: CharacterId;
-}
 
 function LockerIcon() {
   return (
@@ -60,7 +52,8 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
   onChanged?: () => void;
 }) {
   const [open, setOpen] = useState<RankedMenuTab | null>(null);
-  const [loaded, setInfo] = useState<Claimables | null>(null);
+  const [loaded, setInfo] = useState<{ captainId: string; data: AchievementCollection } | null>(null);
+  const inFlight = useRef<{ captainId: string; revision: number; controller: AbortController; promise: Promise<AchievementCollection> } | null>(null);
   const [equipped, setEquipped] = useState<CharacterId>(DEFAULT_CHARACTER);
   const [revision, setRevision] = useState(0);
   const dialog = useRef<HTMLDivElement>(null);
@@ -79,15 +72,38 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  // Red dots: rewards waiting to be claimed or opened.
+  // Share only an in-flight request between badge preloading and an opened panel.
+  // Completed data is displayed immediately, then refreshed on opening/closing.
+  const loadReport = useCallback((): Promise<AchievementCollection> => {
+    if (!captainId) return Promise.reject(new Error("Sign in to see achievements."));
+    const existing = inFlight.current;
+    if (existing && existing.captainId === captainId && existing.revision === revision) return existing.promise;
+    const controller = new AbortController();
+    const promise = voyageRequest<AchievementCollection>("/api/account/achievements", "GET", undefined, controller.signal);
+    inFlight.current = { captainId, revision, controller, promise };
+    void promise.then(() => {
+      if (inFlight.current?.promise === promise) inFlight.current = null;
+    }, () => {
+      if (inFlight.current?.promise === promise) inFlight.current = null;
+    });
+    return promise;
+  }, [captainId, revision]);
+
   useEffect(() => {
     if (!captainId) return;
-    const ctrl = new AbortController();
-    voyageRequest<Claimables>("/api/account/achievements", "GET", undefined, ctrl.signal)
-      .then(d => { if (!ctrl.signal.aborted) { setInfo(d); if (d.equippedCharacter) setEquipped(d.equippedCharacter); } })
-      .catch(() => undefined);
-    return () => ctrl.abort();
-  }, [captainId, revision]);
+    let live = true;
+    loadReport().then(d => {
+      if (live) { setInfo({ captainId, data: d }); if (d.equippedCharacter) setEquipped(d.equippedCharacter); }
+    }).catch(() => undefined);
+    return () => {
+      live = false;
+      const pending = inFlight.current;
+      if (pending?.captainId === captainId && pending.revision === revision) {
+        pending.controller.abort();
+        inFlight.current = null;
+      }
+    };
+  }, [captainId, revision, loadReport]);
 
   useEffect(() => {
     if (!captainId) return;
@@ -115,7 +131,7 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
     if (isOpen) dialog.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
   }, [isOpen]);
 
-  const info = captainId ? loaded : null;
+  const info = captainId && loaded?.captainId === captainId ? loaded.data : null;
   const badge: Record<RankedMenuTab, number> = {
     milestones: info?.milestones?.milestones.filter(m => m.reached && !m.claimed).length ?? 0,
     shop: info?.unopenedChests?.length ?? 0,
@@ -166,12 +182,13 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
           <button type="button" aria-label="Close ranked menu" onClick={() => { playClick(); close(); }} className="w-10 shrink-0 border-l border-white/10 text-slate-300 hover:bg-white/5 hover:text-white"><X size={16} className="mx-auto" /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {open === "milestones" && <MilestonesPanel captain={captain} onSignIn={signIn} />}
+          {open === "milestones" && <MilestonesPanel captain={captain} onSignIn={signIn} initialReport={info} loadReport={loadReport} />}
           {open === "shop" && <TreasureShop key={captain?.id ?? "guest"} captain={captain} onSignIn={signIn} />}
           {open === "locker" && <LockerFxPanel captain={captain} onSignIn={signIn} onChanged={onChanged} />}
           {(open === "achievements" || open === "characters") && (captain
             ? <AchievementsPanel key={`${captain.id}:${open}`} mode={open === "achievements" ? "ranked" : "characters"} captain={captain}
-                refreshKey={String(revision)} onUnlock={noop} equippedCharacter={equipped} onEquip={handleEquip} />
+                refreshKey={String(revision)} onUnlock={noop} equippedCharacter={equipped} onEquip={handleEquip}
+                initialReport={info} loadReport={loadReport} />
             : <div className="m-4 border border-amber-300/30 bg-amber-300/[.07] p-4 text-center">
                 <p className="text-base text-slate-200">Sign in to see your {open === "achievements" ? "ranked achievements" : "characters"}.</p>
                 <button type="button" onClick={() => { playClick(); signIn(); }} className="px-btn mt-3 h-9 bg-amber-400 px-5 text-base text-amber-950 hover:bg-amber-300">SIGN IN / CREATE ACCOUNT ▸</button>
