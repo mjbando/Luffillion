@@ -556,6 +556,10 @@
 .bp-action-primary { flex-shrink: 0; padding: 8px 10px; border: 1px solid #edcf86; color: #241c0e; background: #d0aa58; font-size: 11px; font-weight: bold; box-shadow: inset 0 -3px #9b793b; }
 .bp-action-primary:hover:not(:disabled) { background: #ebc979; }
 .bp-action-primary:disabled { opacity: .5; }
+.bp-purchase-action { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.bp-checkout-note { color: #e8c999; font-size: 11px; line-height: 1.3; }
+.bp-pass-owned { padding: 8px 10px; border: 1px solid #5ba985; color: #b7e4c8; font-size: 11px; font-weight: bold; }
+
 .bp-note { color: #9da99a; font-size: 11px; margin-top: 8px; }
 .bp-feedback { color: #a5dfbf; font-size: 12px; margin-top: 8px; }
 .bp-feedback.is-error { color: #f9a7a1; }
