@@ -11,28 +11,31 @@ import { voyageRequest } from "@/lib/voyage-client";
 import { playClick } from "@/lib/sound";
 
 /** Bounty milestones: each bounty total pays berries (the chest currency) once. */
-export default function MilestonesPanel({ captain, onSignIn, onBerries }: {
+export default function MilestonesPanel({ captain, onSignIn, onBerries, initialReport, loadReport }: {
   captain: Captain | null;
+  initialReport?: { milestones?: MilestoneReport; berries?: number } | null;
+  loadReport?: () => Promise<{ milestones?: MilestoneReport; berries?: number }>;
   onSignIn: () => void;
   onBerries?: (berries: number) => void;
 }) {
-  const [report, setReport] = useState<MilestoneReport | null>(null);
-  const [berries, setBerries] = useState<number | null>(null);
+  const [report, setReport] = useState<MilestoneReport | null>(initialReport?.milestones ?? null);
+  const [berries, setBerries] = useState<number | null>(initialReport?.berries ?? null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [claiming, setClaiming] = useState<number | null>(null);
   const [retry, setRetry] = useState(0);
+  const captainId = captain?.id;
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
 
   useEffect(() => {
-    if (!captain) return;
+    if (!captainId) return;
     const ctrl = new AbortController();
-    voyageRequest<{ milestones?: MilestoneReport; berries?: number }>("/api/account/achievements", "GET", undefined, ctrl.signal)
+    (loadReport ? loadReport() : voyageRequest<{ milestones?: MilestoneReport; berries?: number }>("/api/account/achievements", "GET", undefined, ctrl.signal))
       .then(d => { if (!ctrl.signal.aborted) { setReport(d.milestones ?? null); setBerries(d.berries ?? 0); } })
       .catch(e => { if (!ctrl.signal.aborted) setError(e instanceof Error ? e.message : "Couldn't load your milestones."); });
     return () => ctrl.abort();
-  }, [captain, retry]);
+  }, [captainId, retry, loadReport]);
 
   async function claim(bounty: number) {
     if (claiming) return;

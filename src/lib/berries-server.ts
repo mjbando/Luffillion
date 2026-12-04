@@ -108,8 +108,8 @@ async function lifetimeRankedWins(tx: Executor, accountId: string): Promise<numb
   return row?.n ?? 0;
 }
 
-export async function loadRankedBerryAchievements(tx: Executor, accountId: string): Promise<RankedBerryAchievementStatus[]> {
-  const owned = new Set<string>(await ownedCharacterIdsFor(accountId));
+export async function loadRankedBerryAchievements(tx: Executor, accountId: string, ownedIds?: readonly string[]): Promise<RankedBerryAchievementStatus[]> {
+  const owned = new Set<string>(ownedIds ?? await ownedCharacterIdsFor(accountId));
   const crew = [...owned].filter((id) => id !== "luffy" && id !== "gear-6").length;
   const strawHats = STRAW_HAT_CREW.filter((id) => id === "luffy" || owned.has(id)).length;
   const characterProgress = (goal: string) => goal === "crew" ? crew : goal === "straw-hats" ? strawHats : null;

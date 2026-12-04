@@ -1474,6 +1474,14 @@ function matchNeedsAdvance(match: MatchRow, now: number): boolean {
   return p1Done && p2Done;
 }
 
+function fastQueuePayload(inQueue: boolean): Omit<RankedLobbyResponse, "captain"> {
+  return {
+    profile: null, inQueue, onlineCount: 0, friends: [], searchResult: null,
+    friendlyInvites: [], activeMatch: null, recentMatches: [], leaderboard: [],
+    serverNow: Date.now(), partial: true,
+  };
+}
+
 function fastBattlePayload(
   match: MatchRow,
   accountId: string,
@@ -1803,7 +1811,7 @@ export async function rankedAction(
           })
         : live;
       if (advanced.status === "active") {
-        return buildLobbyData(db as unknown as Tx, accountId, searchQuery, advanced);
+        return fastBattlePayload(advanced, accountId);
       }
     }
     if (rankedSeasonOver()) throw new RequestProblem(409, RANKED_SEASON_OVER_MESSAGE);
@@ -1814,7 +1822,10 @@ export async function rankedAction(
       .set({ queuedAt: nowDate, lastSeenAt: nowDate, updatedAt: nowDate })
       .where(eq(rankedProfiles.accountId, accountId));
     const matched = await pairQueuedCaptain(accountId);
-    return buildLobbyData(db as unknown as Tx, accountId, searchQuery, matched);
+    // A queue confirmation only needs the changed state. The client already has the
+    // lobby lists; rebuilding them here delayed the button by many database round trips.
+    if (matched) return fastBattlePayload(matched, accountId);
+    return fastQueuePayload(true);
   }
 
   return db.transaction(async (tx) => {
@@ -1843,7 +1854,7 @@ export async function rankedAction(
 
     if (action === "playBot") {
       const current = await getLiveMatch();
-      if (current) return { ...(await buildLobbyData(tx, accountId, searchQuery, current)) };
+      if (current) return fastBattlePayload(current, accountId);
       if (rankedSeasonOver()) throw new RequestProblem(409, RANKED_SEASON_OVER_MESSAGE);
       // A direct API call must follow the same queue wait as the lobby UI.
       await lockAccounts(tx, [accountId]);
@@ -1853,7 +1864,7 @@ export async function rankedAction(
         throw new RequestProblem(409, "Join matchmaking and wait 20 seconds before playing a bot.");
       }
       const match = await createBotMatch(tx, accountId);
-      return { ...(await buildLobbyData(tx, accountId, searchQuery, match)) };
+      return fastBattlePayload(match, accountId);
     }
 
     if (action === "unqueue") {
@@ -1862,7 +1873,7 @@ export async function rankedAction(
         .set({ queuedAt: null, updatedAt: nowDate })
         .where(eq(rankedProfiles.accountId, accountId));
       const current = await getLiveMatch();
-      return { ...(await buildLobbyData(tx, accountId, searchQuery, current)) };
+      return current ? fastBattlePayload(current, accountId) : fastQueuePayload(false);
     }
 
     if (action === "addFriend") {
