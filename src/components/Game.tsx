@@ -22,6 +22,7 @@ import PixelChest from "./PixelChest";
 import WantedPosterModal, { buildViralShareText, WantedPosterPreview, type WantedPosterProps } from "./WantedPoster";
 import BountiesPanel from "./BountiesPanel";
 import MenuPanel, { type MenuTab } from "./MenuPanel";
+import { DonationPanel } from "./Donation";
 import PixelSpeaker from "./PixelSpeaker";
 import MatchAnalyticsButton from "./MatchAnalytics";
 import { COINS_PER_DAILY_VOYAGE } from "@/lib/coins";
@@ -1161,6 +1162,7 @@ export default function Game() {
             onPlay={UPDATE_LIVE ? (day) => void openVoyageDay(day) : undefined} onSignIn={() => openAccountForMenu("archive")}
             currentDay={daily.archive ? daily.day : undefined} />}
           {menuTab === "bounties" && <BountiesPanel captain={daily.captain} onSignIn={() => openAccountForMenu("bounties")} />}
+          {menuTab === "donate" && <DonationPanel />}
         </MenuPanel>
       )}
 

@@ -331,7 +331,6 @@ export default function RankedLobby({
             <div className="rk-deck" />
             <div className="rk-lantern l1" />
             <div className="rk-lantern l2" />
-            <DeadMansChest />
             <div className="rk-fighter-slot is-left">
               <div className="rk-flip">
                 <div className="rk-body pose-idle">
@@ -359,6 +358,8 @@ export default function RankedLobby({
               )}
             </div>
           </div>
+
+          <DeadMansChest />
 
           <div className="rk-port-hud">
             <p className="rk-eyebrow">10-SECOND KNOWLEDGE DUELS · 3 LIVES · SHOWDOWNS</p>
