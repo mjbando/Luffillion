@@ -5,19 +5,22 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { db, pool } from '../src/db';
 import { accounts, battlePassClaims, captainProgression, characterUnlocks, coinLedger, cosmeticUnlocks, rewardChests, xpLedger } from '../src/db/schema';
-import { BATTLE_PASS_LEVELS, cumulativeXpForLevel, DOUBLE_XP_DURATION_MS, DOUBLE_RP_DURATION_MS } from '../src/data/battle-pass';
+import { BATTLE_PASS_LEVELS, cumulativeXpForLevel, computeLevelProgress, xpForLevelStep, DOUBLE_XP_DURATION_MS, DOUBLE_RP_DURATION_MS } from '../src/data/battle-pass';
 import { activateDoubleRpToken, activateDoubleXpToken, claimAllBattlePassRewards, claimBattlePassReward, consumeHintToken, creditXp, equipBattlePassCosmetic, peekHintUsage, cosmeticsForAccount, ensureBattlePassTables } from '../src/lib/battle-pass-server';
 import { todayKey, getDailyRun, parseEntries } from '../src/lib/daily';
 import { openRewardChest } from '../src/lib/treasure-server';
 
 async function main() {
   assert.ok(['localhost','127.0.0.1','::1'].includes(new URL(process.env.DATABASE_URL ?? '').hostname), 'Local database only');
-  // A mix of ordinary play can finish within the season without relying on boosts,
-  // while the daily Ranked taper still makes brute-force grinding less efficient.
+  // Early levels and one-time placement are unchanged; Level 30 has an exact boundary.
+  for (let level=1; level<=14; level++) assert.equal(xpForLevelStep(level),150+(level-1)*14);
   assert.equal(cumulativeXpForLevel(15),3374);
-  assert.equal(cumulativeXpForLevel(30),10034);
-  assert.ok(19 * (150 + 3 * 90 + 120) >= cumulativeXpForLevel(30));
-  assert.ok(10 * (150 + 3 * 90 + 120) < cumulativeXpForLevel(30));
+  assert.equal(cumulativeXpForLevel(30),12000);
+  assert.equal(computeLevelProgress(11999,false).captainLevel,29);
+  assert.equal(computeLevelProgress(12000,false).captainLevel,30);
+  assert.equal(computeLevelProgress(12000,true).passLevel,30);
+  assert.ok(23 * (150 + 3 * 90 + 120) >= cumulativeXpForLevel(30));
+  assert.ok(22 * (150 + 3 * 90 + 120) < cumulativeXpForLevel(30));
   await ensureBattlePassTables();
   const ids=[randomUUID(),randomUUID(),randomUUID()];
   for(const id of ids) await db.insert(accounts).values({id, username:'Pass test', usernameKey:`pf-${id.slice(0,12)}`, passwordHash:'test'});

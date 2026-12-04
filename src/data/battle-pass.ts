@@ -52,12 +52,15 @@ export type XpSource =
 
 /**
  * XP required to advance from XP-level `level` to `level + 1` (1-indexed).
- * Everyone starts at Level 1 (0 XP); Level 15 requires 3,374 XP; Level 30 requires 10,034 XP.
+ * Everyone starts at Level 1 (0 XP); Level 15 requires 3,374 XP; Level 30 requires 12,000 XP.
  */
 export function xpForLevelStep(xpLevel: number): number {
   if (xpLevel < 1) return 150;
-  if (xpLevel <= 29) return 150 + (xpLevel - 1) * 14; // 150 .. 542
-  return 575;
+  // Keep the original early progression and introductory Level 15 placement unchanged.
+  if (xpLevel <= 14) return 150 + (xpLevel - 1) * 14;
+  // Steps 15–29 total 8,626 XP; with the first 14 steps, Level 30 is exactly 12,000 XP.
+  if (xpLevel <= 29) return 365 + (xpLevel - 15) * 30 + (xpLevel === 29 ? 1 : 0);
+  return 800;
 }
 
 /** Cumulative XP required to reach a given raw `xpLevel` (Lv 1 = 0 XP). */
