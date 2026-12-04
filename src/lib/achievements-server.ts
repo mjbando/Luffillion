@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { accounts, achievementUnlocks, archiveRuns, checkpoints, coinLedger, runs } from "@/db/schema";
 import { BOUNTY_ACHIEVEMENTS, evaluateAchievements, type AchievementReport, type RunLike } from "./achievements";
 import { creditCoins } from "./currency-server";
+import { achievementXpAmount, creditXp, ensureBattlePassTables } from "./battle-pass-server";
 import { todayKey } from "./daily";
 import { RequestProblem } from "./account-server";
 import { UPDATE_LIVE } from "./release";
@@ -81,6 +82,13 @@ export async function evaluateAchievementsFor(tx: AchievementDB, accountId: stri
     .values(report.newlyUnlocked.map(id => ({ accountId, achievementId: id })))
     .onConflictDoNothing().returning({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt }) : [];
   for (const row of inserted) existing.set(row.id, row.at);
+  if (inserted.length) {
+    const xpAwards = inserted.map((row) => {
+      const goal = row.id.replace(/^bounty-/, "");
+      return { source: "achievement" as const, ref: goal, amount: achievementXpAmount(goal) };
+    });
+    await creditXp(tx, accountId, xpAwards, true);
+  }
   const result = evaluateAchievements(rows, existing, active.map(a => a.progress), archived);
   // Each earned achievement's berries can be claimed once (including ones earned before the update).
   const claimed = UPDATE_LIVE ? new Set((await tx.select({ ref: coinLedger.ref }).from(coinLedger)
@@ -101,6 +109,7 @@ export const VOYAGE_BADGE_SOURCE = "voyage-badge" as const;
 export async function claimVoyageAchievement(accountId: string, id: unknown): Promise<AchievementReport & { paid: number }> {
   const def = BOUNTY_ACHIEVEMENTS.find((a) => a.id === id);
   if (!UPDATE_LIVE || !def?.berries) throw new RequestProblem(400, "There's nothing to claim for that achievement.");
+  await ensureBattlePassTables();
   return db.transaction(async tx => {
     await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
     const before = await evaluateAchievementsFor(tx, accountId);
@@ -113,6 +122,7 @@ export async function claimVoyageAchievement(accountId: string, id: unknown): Pr
 
 // Opening the collection also backfills eligible old voyages and finalized leaderboards.
 export async function loadAchievements(accountId: string): Promise<AchievementReport> {
+  await ensureBattlePassTables();
   return evaluateAchievementsFor(db, accountId);
 }
 
@@ -123,6 +133,7 @@ export async function loadAchievementsForDailyLoad(accountId: string): Promise<{
   if (now - prev < 300_000) return { newlyUnlocked: [] };
   if (recentDailyAchievementCheck.size > 2000) recentDailyAchievementCheck.clear();
   recentDailyAchievementCheck.set(accountId, now);
+  await ensureBattlePassTables();
   const report = await evaluateAchievementsFor(db, accountId);
   return { newlyUnlocked: report.newlyUnlocked };
 }

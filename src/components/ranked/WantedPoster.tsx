@@ -53,7 +53,7 @@ export default function WantedPoster({ viewerId, onClose }: { viewerId: string |
 
         <div className="rk-poster-photo">
           {wanted && character ? (
-            <CharacterPortrait characterId={character.id} size={150} />
+            <CharacterPortrait characterId={character.id} size={150} frame={wanted.cosmetics?.frame} />
           ) : (
             <span className="rk-poster-unknown">?</span>
           )}
@@ -70,7 +70,7 @@ export default function WantedPoster({ viewerId, onClose }: { viewerId: string |
 
         {wanted && tier && character && (
           <>
-            <p className="rk-poster-name"><RankedUsername username={wanted.username} /></p>
+            <p className="rk-poster-name"><RankedUsername username={wanted.username} cosmetics={wanted.cosmetics} /></p>
             <p className="rk-poster-epithet">&ldquo;<span className={titleClass(wanted.title)}>{wanted.title}</span>&rdquo; · sails as {character.name}</p>
             <p className="rk-poster-bounty" aria-label={`Bounty ${wanted.bounty.toLocaleString()} berries`}>
               {formatBerries(wanted.bounty)}<span>-</span>

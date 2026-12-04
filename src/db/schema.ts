@@ -163,6 +163,11 @@ export const adventureAttempts = pgTable("adventure_attempts", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("adventure_attempt_owner_status_idx").on(t.accountId, t.status)]);
 
+export const rankedAnswerStreaks = pgTable("ranked_answer_streaks", {
+  accountId: uuid("account_id").primaryKey().references(() => accounts.id, { onDelete: "cascade" }),
+  currentStreak: integer("current_streak").notNull().default(0),
+});
+
 export const rankedProfiles = pgTable("ranked_profiles", {
   accountId: uuid("account_id").primaryKey().references(() => accounts.id, { onDelete: "cascade" }),
   points: integer("points").notNull().default(0),
@@ -254,3 +259,77 @@ export const codeRedemptions = pgTable("code_redemptions", {
   code: varchar("code", { length: 24 }).notNull().references(() => redeemCodes.code, { onDelete: "cascade" }),
   redeemedAt: timestamp("redeemed_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.accountId, t.code] })]);
+
+// Season Battle Pass & Captain Level progression.
+export const captainProgression = pgTable("captain_progression", {
+  accountId: uuid("account_id").primaryKey().references(() => accounts.id, { onDelete: "cascade" }),
+  xp: integer("xp").notNull().default(0),
+  premiumS1: integer("premium_s1").notNull().default(0),
+  premiumUnlockedAt: timestamp("premium_unlocked_at", { withTimezone: true }),
+  hintTokens: integer("hint_tokens").notNull().default(0),
+  doubleXpTokens: integer("double_xp_tokens").notNull().default(0),
+  doubleXpUntil: timestamp("double_xp_until", { withTimezone: true }),
+  doubleRpTokens: integer("double_rp_tokens").notNull().default(0),
+  doubleRpUntil: timestamp("double_rp_until", { withTimezone: true }),
+  streakProtectors: integer("streak_protectors").notNull().default(0),
+  equippedNameColor: varchar("equipped_name_color", { length: 32 }).notNull().default("default"),
+  equippedFrame: varchar("equipped_frame", { length: 32 }).notNull().default("default"),
+  equippedBanner: varchar("equipped_banner", { length: 32 }).notNull().default("default"),
+  equippedVictory: varchar("equipped_victory", { length: 32 }).notNull().default("default"),
+  equippedDeath: varchar("equipped_death", { length: 32 }).notNull().default("default"),
+  backfilledV1: integer("backfilled_v1").notNull().default(0),
+  backfilledV2: integer("backfilled_v2").notNull().default(0),
+  placementV3: integer("placement_v3").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Idempotent XP ledger: every (account, source, ref) grants XP at most once.
+export const xpLedger = pgTable("xp_ledger", {
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  source: varchar("source", { length: 24 }).notNull(),
+  ref: varchar("ref", { length: 64 }).notNull(),
+  amount: integer("amount").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.accountId, t.source, t.ref] })]);
+
+export const battlePassClaims = pgTable("battle_pass_claims", {
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  season: integer("season").notNull(),
+  level: integer("level").notNull(),
+  track: varchar("track", { length: 8 }).notNull(), // "free" | "paid"
+  claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.accountId, t.season, t.level, t.track] })]);
+
+export const cosmeticUnlocks = pgTable("cosmetic_unlocks", {
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  kind: varchar("kind", { length: 16 }).notNull(),
+  itemId: varchar("item_id", { length: 32 }).notNull(),
+  unlockedAt: timestamp("unlocked_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.accountId, t.kind, t.itemId] })]);
+
+export const battlePassPurchases = pgTable("battle_pass_purchases", {
+  orderId: varchar("order_id", { length: 64 }).primaryKey(),
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  provider: varchar("provider", { length: 16 }).notNull(),
+  amountCents: integer("amount_cents").notNull().default(299),
+  status: varchar("status", { length: 24 }).notNull(),
+  rawMeta: jsonb("raw_meta").$type<Record<string, unknown>>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("battle_pass_purchases_account_idx").on(t.accountId)]);
+
+export const hintUsages = pgTable("hint_usages", {
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  mode: varchar("mode", { length: 16 }).notNull(),
+  contextKey: varchar("context_key", { length: 80 }).notNull(),
+  revealedClue: text("revealed_clue").notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.accountId, t.mode, t.contextKey] })]);
+
+export const rankedSeasonPrizes = pgTable("ranked_season_prizes", {
+  season: integer("season").primaryKey(),
+  winnerId: uuid("winner_id").references(() => accounts.id, { onDelete: "set null" }),
+  winnerName: varchar("winner_name", { length: 64 }).notNull(),
+  skinRequest: text("skin_request"),
+  requestedAt: timestamp("requested_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

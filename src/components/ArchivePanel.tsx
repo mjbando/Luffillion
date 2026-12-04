@@ -68,6 +68,8 @@ export default function ArchivePanel({
 
   useEffect(() => {
     let live = true;
+    const load = () => {
+    if (!live) return;
     setLoading(true);
     setError("");
     setRows([]);
@@ -76,7 +78,7 @@ export default function ArchivePanel({
       const local = fromLocal(list);
       setRows(local);
       setLoading(false);
-      return () => { live = false; };
+      return;
     }
     const fetchAll = async () => {
       const captainId = captain.id;
@@ -109,7 +111,9 @@ export default function ArchivePanel({
       })
       .catch(e => { if (live) setError(e instanceof Error ? e.message : "Couldn't load your archive."); })
       .finally(() => { if (live) setLoading(false); });
-    return () => { live = false; };
+    };
+    const frame = requestAnimationFrame(load);
+    return () => { live = false; cancelAnimationFrame(frame); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [captain?.id, refreshKey, retry]);
 

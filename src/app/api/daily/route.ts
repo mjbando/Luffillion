@@ -1,3 +1,4 @@
+import { questionHintWithoutAnswers } from "@/lib/question-hint";
 import { NextRequest } from "next/server";
 import { getDailyRun, msUntilNextDay, tierCounts, todayKey } from "@/lib/daily";
 import { QUESTION_SECONDS, MAX_POINTS } from "@/data/tiers";
@@ -25,13 +26,13 @@ export async function GET(req: NextRequest) {
         archiveSave(requested, captain.id),
         equippedCharacterFor(captain.id),
       ]);
-      const questions = getDailyRun(requested).map((q, index) => ({ index, id: q.id, prompt: q.prompt, hint: q.hint, counts: tierCounts(q) }));
+      const questions = getDailyRun(requested).map((q, index) => ({ index, id: q.id, prompt: q.prompt, hint: questionHintWithoutAnswers(q), counts: tierCounts(q) }));
       return privateJson({ day: requested, runId: `archive:${requested}`, archive: true, questions, seconds: QUESTION_SECONDS, maxPoints: MAX_POINTS,
         serverNow: now.getTime(), nextRunInMs: msUntilNextDay(now), captain, equippedCharacter,
         newlyUnlocked: [], finished: save.finished, replayed: save.replayed, checkpoint: null });
     }
     const day = todayKey(now);
-    const questions = getDailyRun(day).map((q, index) => ({ index, id: q.id, prompt: q.prompt, hint: q.hint, counts: tierCounts(q) }));
+    const questions = getDailyRun(day).map((q, index) => ({ index, id: q.id, prompt: q.prompt, hint: questionHintWithoutAnswers(q), counts: tierCounts(q) }));
     let captain = null;
     let equippedCharacter = "luffy";
     let newlyUnlocked: string[] = [];

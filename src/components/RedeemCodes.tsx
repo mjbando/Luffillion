@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Ticket } from "lucide-react";
 import { TREASURE_ROSTER } from "@/data/roster";
-import { CODE_MAX_BERRIES, CODE_MAX_CHESTS, CODE_MAX_DAYS, describeReward, type CodeSummary } from "@/lib/codes";
+import { BATTLE_PASS_CODE_SENTINEL, CODE_MAX_BERRIES, CODE_MAX_CHESTS, CODE_MAX_DAYS, describeReward, type CodeSummary } from "@/lib/codes";
 import type { UnopenedChest } from "@/lib/ranked-achievements";
 import { TREASURE_CHESTS, type ChestRarity } from "@/lib/treasure";
 import { voyageRequest } from "@/lib/voyage-client";
@@ -15,6 +15,8 @@ export interface RedeemResult {
   coins: number;
   unopenedChests: UnopenedChest[];
   characterNew: boolean;
+  /** True when this code unlocked the Season 1 Battle Pass (+15 levels) for the captain. */
+  unlockedBattlePass?: boolean;
   reward: { characterId: string | null };
 }
 
@@ -133,6 +135,7 @@ function CodeMaker({ codes, onCodes }: { codes: CodeSummary[]; onCodes: (codes: 
         <label className="flex flex-col gap-1">Character (optional)
           <select value={form.characterId} onChange={set("characterId")} className={field}>
             <option value="">None</option>
+            <option value={BATTLE_PASS_CODE_SENTINEL}>PASS · Season 1 Battle Pass</option>
             {TREASURE_ROSTER.map((c) => <option key={c.id} value={c.id}>{label(c.rarity)} · {c.name}</option>)}
           </select>
         </label>

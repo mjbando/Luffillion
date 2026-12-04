@@ -15,7 +15,6 @@ import {
   type Tier,
 } from "@/data/tiers";
 import PixelWorld, { type RunSignal, type WorldStatus } from "./PixelWorld";
-import NewsCooFlyby from "./NewsCooFlyby";
 import Effects from "./Effects";
 import CaptainLog, { LogIcon } from "./CaptainLog";
 import BerryMark from "./BerryMark";
@@ -31,8 +30,10 @@ import AchievementsPanel from "./AchievementsPanel";
 import ArchivePanel from "./ArchivePanel";
 import AchievementToast from "./AchievementToast";
 import LockedAchievements from "./LockedAchievements";
+import HintTokenButton from "./HintTokenButton";
+import type { BattlePassPlayerState } from "./BattlePassModal";
 import { ACHIEVEMENTS, countMistakes, type AchievementDef } from "@/lib/achievements";
-import { Menu as MenuIcon, X as CloseIcon } from "lucide-react";
+import { Anchor, Menu as MenuIcon, X as CloseIcon } from "lucide-react";
 import { firstOpen, fromRecap, mergeProgress, type Captain, type FinishedVoyage, type Progress, type QState } from "@/lib/voyage";
 import { cacheRun, checkpointBody, clearCaptainCache, clearLinkedGuest, readLocalRun, voyageRequest } from "@/lib/voyage-client";
 import {
@@ -160,6 +161,15 @@ export default function Game() {
   const [claimRewardPrompt, setClaimRewardPrompt] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
+  /** Season 1 Battle Pass: XP toast after finishing the voyage. */
+  const [bpState, setBpState] = useState<BattlePassPlayerState | null>(null);
+  const [xpToasts, setXpToasts] = useState<{ id: number; amount: number }[]>([]);
+  const pushXpToast = useCallback((amount: number) => {
+    if (amount <= 0) return;
+    const id = Date.now() + Math.random();
+    setXpToasts(prev => [...prev, { id, amount }]);
+    setTimeout(() => setXpToasts(prev => prev.filter(t => t.id !== id)), 2600);
+  }, []);
   const scopeVersion = useRef(0);
   const revealLoading = useRef(new Set<number>());
   const nopeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -167,7 +177,8 @@ export default function Game() {
   const lastTickRef = useRef<string>("");
 
   useEffect(() => {
-    setMutedState(isMuted());
+    const frame = requestAnimationFrame(() => setMutedState(isMuted()));
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   function toggleMute() {
@@ -176,6 +187,27 @@ export default function Game() {
     setMutedState(next);
     if (!next) playClick();
   }
+
+  // Season 1 pass state (level, Hint Tokens, equipped cosmetics) — loads as soon as a captain is known.
+  useEffect(() => {
+    if (!daily?.captain || bpState) return;
+    let alive = true;
+    voyageRequest<BattlePassPlayerState>("/api/battle-pass")
+      .then(d => { if (alive) setBpState(d); })
+      .catch(() => { /* the Pass tab still works; badges stay hidden */ });
+    return () => { alive = false; };
+  }, [daily?.captain, bpState]);
+
+  // Rewards claimed in the pass tab must immediately update the in-game token balance and chests/berries.
+  useEffect(() => {
+    if (!daily?.captain) return;
+    const refresh = () => {
+      void voyageRequest<BattlePassPlayerState>("/api/battle-pass").then(setBpState).catch(() => undefined);
+      setAchievementRevision(n => n + 1);
+    };
+    window.addEventListener("luffillion:pass-updated", refresh);
+    return () => window.removeEventListener("luffillion:pass-updated", refresh);
+  }, [daily?.captain]);
 
   const queueUnlocks = useCallback((ids: string[]) => {
     const fresh = [...new Set(ids)].filter(id => !announcedAwards.current.has(id));
@@ -249,6 +281,7 @@ export default function Game() {
   function openAccountForMenu(tab: MenuTab) { playClick(); returnToMenu.current = tab; setMenuTab(null); setAccountMode("login"); setClaimRewardPrompt(false); setAccountOpen(true); }
   async function sessionChanged(captain: Captain | null, linkedGuest: boolean) {
     const previous = daily?.captain?.id;
+    setBpState(null);
     if (archiveRequest.current) { archiveRequest.current = null; syncArchiveUrl(null); }
     await loadRun(captain?.id ?? null);
     if (captain && returnToMenu.current) {
@@ -267,7 +300,7 @@ export default function Game() {
       if (event.key !== "luffillion:session-changed") return;
       if (activeCaptainId) clearCaptainCache(activeCaptainId);
       if (archiveRequest.current) { archiveRequest.current = null; syncArchiveUrl(null); }
-      setAccountOpen(false); setDaily(null); setProgress(null); setStats(null);
+      setAccountOpen(false); setDaily(null); setProgress(null); setStats(null); setBpState(null);
       loadRun().catch(() => setLoadError("Your session changed. Refresh to reopen the game."));
     };
     window.addEventListener("storage", refreshSession);
@@ -316,8 +349,11 @@ export default function Game() {
   // When the countdown reaches zero, the next day's run loads automatically.
   useEffect(() => {
     if (nextRunAt && now >= nextRunAt && !daily?.archive) {
-      setNextRunAt(0);
-      loadRun().catch(() => setMessage("Could not load the new run. Please refresh."));
+      const frame = requestAnimationFrame(() => {
+        setNextRunAt(0);
+        loadRun().catch(() => setMessage("Could not load the new run. Please refresh."));
+      });
+      return () => cancelAnimationFrame(frame);
     }
   }, [now, nextRunAt, loadRun, daily?.archive]);
 
@@ -351,8 +387,8 @@ export default function Game() {
         // Backfill old guest score-only recaps if the browser still has the answers.
         const backfill = daily.finished && !daily.finished.legs && firstOpen(progress) === DAILY_QUESTION_COUNT;
         const data = !daily.finished || backfill
-          ? await voyageRequest<RunStats & { finished?: FinishedVoyage; newlyUnlocked?: string[] }>("/api/run", "POST", { accountId, day: progress.day, answers, mistakes })
-          : await voyageRequest<RunStats & { finished?: FinishedVoyage; newlyUnlocked?: string[] }>(`/api/run?day=${progress.day}`);
+          ? await voyageRequest<RunStats & { finished?: FinishedVoyage; newlyUnlocked?: string[]; xpGained?: number }>("/api/run", "POST", { accountId, day: progress.day, answers, mistakes })
+          : await voyageRequest<RunStats & { finished?: FinishedVoyage; newlyUnlocked?: string[]; xpGained?: number }>(`/api/run?day=${progress.day}`);
         if (!current()) return;
         if (!data.you) throw new Error("Your session changed. Reload the game to reconnect.");
         if (data.finished?.legs?.some((leg, i) => (leg.answer ?? "") !== answers[i])) {
@@ -362,6 +398,11 @@ export default function Game() {
         setStats(data); setSaveMessage(daily.captain ? "✓ Voyage saved to your Captain's Log." : "");
         if (daily.captain) queueUnlocks(data.newlyUnlocked ?? []);
         setAchievementRevision(n => n + 1);
+        // Captain XP earned on this voyage: float a toast and refresh the Season Pass state.
+        if ((data.xpGained ?? 0) > 0) pushXpToast(data.xpGained!);
+        if (daily.captain) {
+          voyageRequest<BattlePassPlayerState>("/api/battle-pass").then(setBpState).catch(() => undefined);
+        }
       } catch (e) {
         if (!current()) return;
         setSaveMessage(e instanceof Error ? e.message : "Couldn't save your score. Retrying…");
@@ -370,7 +411,7 @@ export default function Game() {
     };
     void save();
     return () => { live = false; clearTimeout(retry); };
-  }, [runDone, progress, daily, loadRun, queueUnlocks]);
+  }, [runDone, progress, daily, loadRun, queueUnlocks, pushXpToast]);
 
   useEffect(() => {
     if (!runDone || !showCountdown || !daily || daily.archive) return;
@@ -461,20 +502,21 @@ export default function Game() {
     if (!progress || activeIndex >= DAILY_QUESTION_COUNT) return;
     const st = progress.q[activeIndex];
     if (st?.started && !st.status && now - st.started >= LIMIT_MS) {
-      playTimeout();
-      setProgress((p) =>
-        p
-          ? {
-              ...p,
-              q: { ...p.q, [activeIndex]: { ...(p.q[activeIndex] ?? EMPTY_Q), status: "expired", points: 0 } },
-            }
-          : p,
-      );
-      // Last question timed out: still give Luffy his closing victory run.
-      if (activeIndex === DAILY_QUESTION_COUNT - 1) {
-        const pos = progress.runs.reduce((sum, r) => sum + travelFor(r.points), 0);
-        setRunSignal({ id: Date.now(), to: pos, ms: 2600, tier: null, final: true });
-      }
+      const frame = requestAnimationFrame(() => {
+        playTimeout();
+        setProgress((p) => {
+          const current = p?.q[activeIndex];
+          // A correct answer may have arrived while the frame was waiting.
+          if (!p || !current?.started || current.status || current.started !== st.started) return p;
+          return { ...p, q: { ...p.q, [activeIndex]: { ...current, status: "expired", points: 0 } } };
+        });
+        // Last question timed out: still give Luffy his closing victory run.
+        if (activeIndex === DAILY_QUESTION_COUNT - 1) {
+          const pos = progress.runs.reduce((sum, r) => sum + travelFor(r.points), 0);
+          setRunSignal({ id: Date.now(), to: pos, ms: 2600, tier: null, final: true });
+        }
+      });
+      return () => cancelAnimationFrame(frame);
     }
   }, [now, progress, activeIndex]);
 
@@ -808,7 +850,6 @@ export default function Game() {
         onSessionChange={sessionChanged} onClose={() => setAccountOpen(false)} />}
       {posterOpen && allDone && <WantedPosterModal poster={posterData} onClose={() => setPosterOpen(false)} />}
       <PixelWorld key={`${daily.day}:${daily.captain?.id ?? "guest"}`} storageKey={daily.captain ? undefined : `luffillion-pos:${daily.day}`} signal={runSignal} initialPos={Math.max(initialPos, journeyPos)} goldHat={hasGoldHat} characterId={equippedCharacter} onStatus={handleWorld} />
-      <NewsCooFlyby variant="daily" hidden={Boolean(menuTab || (allDone && showCountdown))} />
       {sagaBanner && (
         <div
           key={sagaBanner.id}
@@ -823,7 +864,7 @@ export default function Game() {
           </div>
         </div>
       )}
-      {fx && <Effects key={fx.id} tier={fx.tier} />}
+      {fx && <Effects key={fx.id} tier={fx.tier} seed={fx.id} />}
       {allDone && showCountdown && daily.archive && (
         <ArchiveDoneScreen
           day={daily.day}
@@ -851,6 +892,7 @@ export default function Game() {
           copied={copied}
           stats={stats}
           onShare={shareResults}
+          bpLevel={bpState?.progress.captainLevel ?? null}
           onClose={() => {
             playClick();
             setShowCountdown(false);
@@ -1122,6 +1164,12 @@ export default function Game() {
         </MenuPanel>
       )}
 
+      {xpToasts.map((t, i) => (
+        <span key={t.id} className="bp-xp-toast" style={{ top: 100 + i * 48, right: 14 }} role="status">
+          +{t.amount} XP
+        </span>
+      ))}
+
       {lockedAchievementsOpen && (
         <LockedAchievements
           onSignIn={() => {
@@ -1242,6 +1290,28 @@ export default function Game() {
                   ▼ {Object.values(question.counts).reduce((a, b) => a + b, 0)} valid answers · rarer runs farther ▼
                 </p>
               )}
+              {!qs.status && viewIndex === activeIndex && daily.captain && bpState && (
+                <div className="mt-2 flex justify-center">
+                  <HintTokenButton
+                    key={`${daily.day}:${viewIndex}`}
+                    mode="daily"
+                    tokens={bpState.hintTokens}
+                    day={daily.day}
+                    questionIndex={viewIndex}
+                    excludeAnswers={qs.wrong}
+                    disabled={busy || !timerRunning}
+                    fillDisabled={!timerRunning}
+                    onUseAnswer={answer => {
+                      playClick();
+                      setGuess(answer);
+                      setSuggestion(null);
+                      setMessage(null);
+                      void sendGuess(answer);
+                    }}
+                    onConsumed={remaining => setBpState(prev => prev ? { ...prev, hintTokens: remaining } : prev)}
+                  />
+                </div>
+              )}
               {qs.status && <ResultPanel qs={qs} />}
             </>
           ) : (
@@ -1251,7 +1321,7 @@ export default function Game() {
       </div>
 
       {/* ---------- Bottom answer bar ---------- */}
-      <div className={`fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#040812] via-[#040812]/90 to-transparent pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-8 sm:pb-5 sm:pt-12 ${waitingToStart ? "hidden md:block" : ""}`}>
+      <div className={`pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#040812] via-[#040812]/90 to-transparent pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-8 sm:pb-5 sm:pt-12 [&>*]:pointer-events-auto ${waitingToStart ? "hidden md:block" : ""}`}>
         {!qs.status && !waitingToStart && !allDone && (qs.wrong.length > 0 || pendingGuess) && (
           <div className="mx-auto mb-1.5 flex max-w-2xl flex-wrap justify-center gap-1 px-2.5 sm:mb-2 sm:px-3">
             {pendingGuess && (
@@ -1623,6 +1693,7 @@ function CountdownScreen({
   copied,
   stats,
   onShare,
+  bpLevel,
   onClose,
 }: {
   onAccount: () => void;
@@ -1639,6 +1710,8 @@ function CountdownScreen({
   copied: boolean;
   stats: RunStats | null;
   onShare: () => void;
+  /** Captain Level from the Season 1 Battle Pass, once loaded. */
+  bpLevel: number | null;
   onClose: () => void;
 }) {
   return (
@@ -1648,6 +1721,11 @@ function CountdownScreen({
         <p className="mt-1 font-pixel-display text-3xl font-bold text-white">
           {score} <span className="text-lg text-slate-400">/ {MAX_POINTS} pts</span>
         </p>
+        {bpLevel !== null && signedIn && (
+          <p className="mt-1.5">
+            <span className="bp-level-badge"><Anchor size={12} aria-hidden /> CAPTAIN LEVEL <b className="bp-level-num">{bpLevel}</b></span>
+          </p>
+        )}
         <p className="text-base text-slate-400">
           {solved} of {DAILY_QUESTION_COUNT} answered · {travelerName} reached <span className="text-amber-200">{saga}</span>
         </p>
@@ -1746,6 +1824,13 @@ function CountdownScreen({
           </Link>
           <RankedEntryLink />
         </div>
+        <Link
+          href="/ranked"
+          onClick={playClick}
+          className="mt-2.5 inline-flex w-full items-center justify-center gap-2 border border-amber-300/60 bg-gradient-to-r from-amber-950/70 to-[#13223b] px-4 py-2.5 text-base tracking-[0.14em] text-amber-200 hover:border-amber-200 hover:text-amber-100"
+        >
+          SEASON 1 BATTLE PASS ON RANKED · 30 LEVELS ▸
+        </Link>
         {saveMessage && <p role="status" className="mt-3 text-sm text-slate-300">{saveMessage}</p>}
         <button type="button" aria-haspopup="dialog" onClick={onAccount} className="mt-2 inline-flex items-center justify-center gap-2 py-1.5 text-base text-cyan-200 underline-offset-4 hover:underline">
           <LogIcon />{signedIn ? "Open my Captain's Log" : "Already have an account? Sign in"} ▸

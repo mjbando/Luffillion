@@ -1,23 +1,24 @@
 "use client";
 
+import SeasonChampionPrize from "./SeasonChampionPrize";
+
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowLeft, Compass, Flame, Search, Shield, Swords, Trophy, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Compass, Flame, Music, Search, Shield, Swords, Trophy, Volume2, VolumeX, X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
-import NewsCooFlyby from "../NewsCooFlyby";
 import PixelEmblem from "../pixel-emblems";
 import RankedUsername from "./RankedUsername";
 import StreakFlame from "./StreakFlame";
 import WantedPoster from "./WantedPoster";
 import RankedMenu from "./RankedMenu";
+import BattlePassPanel from "../BattlePassPanel";
 import SeasonCountdown, { useSeasonClock } from "./SeasonCountdown";
 import MatchAnalyticsButton from "../MatchAnalytics";
+import { AbyssBackdrop, CursedWeather, DeadMansChest, FlyingDutchman, KrakenTentacle } from "./DavyJonesScene";
 import { PLAYABLE_CHARACTERS, characterById, type CharacterId } from "@/data/playable-characters";
 import { RETIRED_RECRUITS } from "@/data/roster";
-import { BOT_RP_FACTOR, BOUNTY_TITLES, LEADERBOARD_SIZE, nextBountyTitle, RANKED_SEASON, RANK_TIERS, RANKED_MAX_TIER_GAP, RP_EVEN_DRAW, RP_EVEN_LOSS, RP_EVEN_WIN, rankTierFor, titleClass } from "@/lib/ranked";
+import { BOT_OFFER_SECONDS, BOT_RP_FACTOR, BOUNTY_TITLES, canMatchRanks, isLegendTier, LEADERBOARD_SIZE, legendLadderTiers, nextBountyTitle, RANKED_SEASON, RANK_TIERS, RANKED_MAX_TIER_GAP, RP_EVEN_DRAW, RP_EVEN_LOSS, RP_EVEN_WIN, rankTierFor, titleClass } from "@/lib/ranked";
 
-/** After this long in the queue, offer a half-RP bot battle. */
-const BOT_OFFER_SECONDS = 20;
 const BOT_WIN_RP = Math.round(RP_EVEN_WIN * BOT_RP_FACTOR);
 const BOT_LOSS_RP = -Math.round(RP_EVEN_LOSS * BOT_RP_FACTOR);
 const BOT_DRAW_RP = Math.round(RP_EVEN_DRAW * BOT_RP_FACTOR);
@@ -25,6 +26,7 @@ import type { FriendSummary, RankedLobbyResponse, RankedMatchView, RankedPublicP
 import { voyageRequest } from "@/lib/voyage-client";
 import { formatBerries } from "@/lib/achievements";
 import { playClick, playMapUnroll, playQueueHorn, playSonar } from "@/lib/sound";
+import { isRankedMusicEnabled, setRankedMusicEnabled, startDavyJonesMusic } from "@/lib/davy-jones-music";
 
 function RankBadge({ points }: { points: number }) {
   const tier = rankTierFor(points);
@@ -36,13 +38,13 @@ function RankBadge({ points }: { points: number }) {
 }
 
 /** Pixel shield in the tier's colour, lettered with the tier initial. */
-function RankEmblem({ points, size = 48 }: { points: number; size?: number }) {
+function RankEmblem({ points, size = 48, label }: { points: number; size?: number; label?: string }) {
   const t = rankTierFor(points);
   return (
     <span
       className={`rk-emblem is-${t.id}`}
       style={{ "--tier": t.color, width: size, height: Math.round(size * 1.14), fontSize: Math.round(size * 0.5) } as CSSProperties}
-      aria-label={`${t.name} rank`}
+      aria-label={`${label ?? t.name} rank`}
       role="img"
     >
       <span>{t.name[0]}</span>
@@ -51,7 +53,8 @@ function RankEmblem({ points, size = 48 }: { points: number; size?: number }) {
 }
 
 const ROULETTE_IDS: CharacterId[] = PLAYABLE_CHARACTERS
-  .filter((c) => c.id !== "gear-6" && !RETIRED_RECRUITS.has(c.id))
+  // gear-6 and Season 1 Battle Pass exclusives stay out of the silhouette spinner (no spoilers).
+  .filter((c) => c.id !== "gear-6" && c.id !== "davy-jones" && c.id !== "maccus" && c.id !== "koleniko" && !RETIRED_RECRUITS.has(c.id))
   .map((c) => c.id);
 
 /** Isolated silhouette spinner so cycling challengers never re-renders the 50-row leaderboard. */
@@ -97,12 +100,12 @@ const FriendRow = memo(function FriendRow({
   return (
     <div className={`rk-crew-row ${state}`} style={{ "--tier": rankTierFor(p.rankPoints).color } as CSSProperties}>
       <div className="rk-crew-portrait">
-        <CharacterPortrait characterId={p.characterId} size={46} className={p.online ? "" : "grayscale opacity-70"} />
+        <CharacterPortrait characterId={p.characterId} size={46} frame={p.cosmetics?.frame} className={p.online ? "" : "grayscale opacity-70"} />
         <span className={`rk-crew-status ${state}`} />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <RankedUsername username={p.username} className="font-pixel-display text-lg text-white" />
+          <RankedUsername username={p.username} cosmetics={p.cosmetics} className="font-pixel-display text-lg text-white" />
           <RankBadge points={p.rankPoints} />
           {p.winStreak > 1 && <StreakFlame streak={p.winStreak} size={26} />}
         </div>
@@ -175,6 +178,16 @@ export default function RankedLobby({
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [viewedProfile, setViewedProfile] = useState<RankedPublicProfile | null>(null);
   const [wantedOpen, setWantedOpen] = useState(false);
+  // Subtle Davy Jones theme while captains wait in the lobby (stops when a battle starts).
+  const [musicOn, setMusicOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setMusicOn(isRankedMusicEnabled()));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  useEffect(() => {
+    if (!musicOn || muted) return;
+    return startDavyJonesMusic();
+  }, [musicOn, muted]);
   const season = useSeasonClock();
   // When the season is over the leaderboard is frozen and ranked/bot battles are closed.
   const seasonOver = season?.phase === "ended";
@@ -251,7 +264,8 @@ export default function RankedLobby({
   const litSegments = Math.round((pctToNext / 100) * segments);
 
   return (
-    <main className="ranked-shell rk-lobby">
+    <main className="ranked-shell rk-lobby rk-dj">
+      <AbyssBackdrop />
       <header className="rk-topbar is-stacked">
         <div className="flex items-center gap-4">
           <Link href="/" onClick={playClick} className="rk-link">
@@ -271,8 +285,23 @@ export default function RankedLobby({
           <MatchAnalyticsButton captain={captain} variant="ranked" />
           <button
             type="button"
+            onClick={() => {
+              const next = !musicOn;
+              setRankedMusicEnabled(next);
+              setMusicOn(next);
+              playClick();
+            }}
+            aria-pressed={Boolean(musicOn) && !muted}
+            aria-label={musicOn ? "Turn off lobby music" : "Turn on lobby music"}
+            title={muted ? "Sound is muted" : musicOn ? "Lobby music: on" : "Lobby music: off"}
+            className={`rk-icon-btn rk-music-btn ${musicOn && !muted ? "is-on" : "is-off"}`}
+          >
+            <Music size={16} />
+          </button>
+          <button
+            type="button"
             onClick={onMute}
-            aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
+            aria-label={muted ? "Unmute sound" : "Mute sound"}
             className="rk-icon-btn"
           >
             {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
@@ -286,27 +315,31 @@ export default function RankedLobby({
       <div className="rk-page">
         {/* ---------- Harbor: your captain waits on the dock for a challenger ---------- */}
         <section className={`rk-port ${inQueue ? "is-searching" : ""}`} aria-label="Matchmaking">
-          <NewsCooFlyby variant="ranked" />
           <div className="rk-port-scene" aria-hidden="true">
             <div className="rk-port-sky" />
             <div className="rk-stars" />
             <div className="rk-stars s2" />
             <div className="rk-moon" />
-            <div className="rk-port-ship" />
+            <CursedWeather />
+            <FlyingDutchman />
+            <KrakenTentacle side="left" />
+            <KrakenTentacle side="right" variant="b" />
             <div className="rk-sea" />
+            <div className="dj-maelstrom" />
             <div className="rk-deck" />
             <div className="rk-lantern l1" />
             <div className="rk-lantern l2" />
+            <DeadMansChest />
             <div className="rk-fighter-slot is-left">
               <div className="rk-flip">
                 <div className="rk-body pose-idle">
-                  <CharacterPortrait characterId={profile?.characterId ?? "luffy"} size={150} dim={!captain} />
+                  <CharacterPortrait characterId={profile?.characterId ?? "luffy"} size={150} frame={profile?.cosmetics?.frame} dim={!captain} />
                 </div>
                 <div className="rk-shadow" />
               </div>
               {captain && profile && (
                 <div className="rk-port-plate">
-                  <span className="flex items-center gap-1.5"><RankedUsername username={profile.username} />{profile.winStreak > 1 && <StreakFlame streak={profile.winStreak} size={28} />}</span>
+                  <span className="flex items-center gap-1.5"><RankedUsername username={profile.username} cosmetics={profile.cosmetics} />{profile.winStreak > 1 && <StreakFlame streak={profile.winStreak} size={28} />}</span>
                   <small style={{ color: tier.color }}>{tier.name} · {profile.rankPoints} RP</small>
                 </div>
               )}
@@ -328,10 +361,10 @@ export default function RankedLobby({
           <div className="rk-port-hud">
             <p className="rk-eyebrow">10-SECOND KNOWLEDGE DUELS · 3 LIVES · SHOWDOWNS</p>
             <h1 className="rk-port-title">Ranked Battle Arena</h1>
-            <p className="rk-season" aria-label={`Ranked Season ${RANKED_SEASON.number}`}>SEASON {RANKED_SEASON.number}</p>
+            <p className="rk-season" aria-label={`Ranked Season ${RANKED_SEASON.number}: Curse of Davy Jones`}>SEASON {RANKED_SEASON.number} · CURSE OF DAVY JONES</p>
             <SeasonCountdown clock={season} />
             <p className="rk-online">
-              <span className="rk-live-dot" /> {onlineCount} captain{onlineCount === 1 ? "" : "s"} online
+              <span className="rk-live-dot" /> {onlineCount} cursed captain{onlineCount === 1 ? "" : "s"} online
             </p>
             {captain ? (
               inQueue ? (
@@ -375,13 +408,22 @@ export default function RankedLobby({
               {seasonOver
                 ? `Ranked battles are closed until Season ${RANKED_SEASON.number + 1}. Friendly battles with friends are still open.`
                 : inQueue
-                ? `Looking for the closest-ranked captain (up to ${RANKED_MAX_TIER_GAP} ranks away).`
-                : `Matchmaking pairs you with the closest-ranked captain, at most ${RANKED_MAX_TIER_GAP} ranks away.`}
+                ? `Looking for the closest-ranked captain (Legend can also face Platinum).`
+                : `Matchmaking pairs you with the closest-ranked captain; Legend can also face Platinum.`}
             </p>
           </div>
         </section>
 
         <RankedMenu captain={captain} onSignIn={onAccount} />
+
+        <BattlePassPanel
+          key={`ranked-pass:${captain?.id ?? "guest"}`}
+          embedded
+          open
+          onClose={() => undefined}
+          username={captain?.username ?? null}
+          onSignIn={onAccount}
+        />
 
         {error && (
           <p role="alert" className="rk-error">
@@ -396,14 +438,14 @@ export default function RankedLobby({
               return (
                 <div key={ch.id} className={`rk-challenge-card ${ch.direction === "incoming" ? "is-incoming" : ""}`}>
                   <div className="rk-challenge-portrait">
-                    <CharacterPortrait characterId={ch.opponent.characterId} size={56} />
+                    <CharacterPortrait characterId={ch.opponent.characterId} size={56} frame={ch.opponent.cosmetics?.frame} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="rk-eyebrow">
                       {ch.direction === "incoming" ? "⚔ CHALLENGE! FRIENDLY BATTLE INVITE" : "INVITE SENT"} · {sec}S
                     </p>
                     <p className="rk-challenge-title">
-                      <strong><RankedUsername username={ch.opponent.username} /></strong> · <span className={titleClass(ch.opponent.title)}>{ch.opponent.title}</span> ·{" "}
+                      <strong><RankedUsername username={ch.opponent.username} cosmetics={ch.opponent.cosmetics} /></strong> · <span className={titleClass(ch.opponent.title)}>{ch.opponent.title}</span> ·{" "}
                       <span style={{ color: rankTierFor(ch.opponent.rankPoints).color }}>
                         {ch.opponent.rankName} ({ch.opponent.rankPoints} RP)
                       </span>{" "}
@@ -441,11 +483,11 @@ export default function RankedLobby({
                     <RankEmblem points={profile.rankPoints} size={60} />
                     <div className="min-w-0 flex-1">
                       <p className="rk-eyebrow">CAPTAIN CARD</p>
-                      <h2 className="rk-username"><RankedUsername username={profile.username} /></h2>
+                      <h2 className="rk-username"><RankedUsername username={profile.username} cosmetics={profile.cosmetics} /></h2>
                       <p className="text-base text-amber-200"><span className={titleClass(profile.title)}>{profile.title}</span></p>
                       {(() => {
                         const next = nextBountyTitle(profile.bounty);
-                        return <p className="text-sm text-slate-400">{next ? `${formatBerries(next.bounty - profile.bounty)} bounty to ${next.title}` : "Highest title reached"}</p>;
+                        return <p className="mt-1 text-sm text-slate-400">{next ? `${formatBerries(next.bounty - profile.bounty)} bounty to ${next.title}` : "Highest title reached"}</p>;
                       })()}
                     </div>
                   </div>
@@ -467,7 +509,7 @@ export default function RankedLobby({
                     <div className="flex items-baseline justify-between text-base">
                       <span style={{ color: tier.color }}>{profile.rankPoints} RP</span>
                       <span className="text-sm text-slate-400">
-                        {tier.nextMin ? `${tier.nextMin - profile.rankPoints} to ${rankTierFor(tier.nextMin).name}` : "Max Tier"}
+                        {tier.nextMin ? `${tier.nextMin - profile.rankPoints} to ${tier.nextMin === 5000 && !isLegendTier(profile.rankPoints) ? "Legend" : rankTierFor(tier.nextMin).name}` : "Max Tier"}
                       </span>
                     </div>
                     <div className="rk-xp" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pctToNext} aria-label="Progress to next rank">
@@ -524,16 +566,16 @@ export default function RankedLobby({
             </div>
 
             <div className="rk-card px-scan">
-              <p className="rk-eyebrow">RANK LADDER</p>
+              <p className="rk-eyebrow">{isLegendTier(profile?.rankPoints ?? 0) ? "LEGEND LADDER" : "RANK LADDER"}</p>
               <ol className="rk-ladder">
-                {[...RANK_TIERS].reverse().map((t) => {
+                {(isLegendTier(profile?.rankPoints ?? 0) ? [...legendLadderTiers()].reverse() : RANK_TIERS.filter((t) => t.min <= 5000).reverse()).map((t) => {
                   const idx = RANK_TIERS.findIndex((x) => x.id === t.id);
                   const state = !profile ? "" : idx === tierIndex ? "is-you" : idx < tierIndex ? "is-cleared" : "is-locked";
-                  const reachable = Boolean(profile) && idx !== tierIndex && Math.abs(idx - tierIndex) <= RANKED_MAX_TIER_GAP;
+                  const reachable = Boolean(profile) && idx !== tierIndex && canMatchRanks(profile!.rankPoints, t.min);
                   return (
                     <li key={t.id} className={`rk-rung ${state}`} style={{ "--tier": t.color } as CSSProperties}>
-                      <RankEmblem points={t.min} size={22} />
-                      <span className="rk-rung-name">{t.name}</span>
+                      <RankEmblem points={t.min} size={22} label={t.id === "legend" && !isLegendTier(profile?.rankPoints ?? 0) ? "Legend" : t.name} />
+                      <span className="rk-rung-name">{t.id === "legend" && !isLegendTier(profile?.rankPoints ?? 0) ? "Legend" : t.name}</span>
                       {state === "is-you" && <span className="rk-rung-you">YOU ▸</span>}
                       {reachable && <span className="rk-rung-reach" title="You can be matched with this rank">⚔</span>}
                       <span className="rk-rung-rp">{t.min}+</span>
@@ -541,7 +583,19 @@ export default function RankedLobby({
                   );
                 })}
               </ol>
-              <div className="mt-3 space-y-1 text-sm text-slate-400">
+            <div className="rk-card rk-rules px-scan mt-3">
+              <p className="rk-eyebrow">HOW BATTLES WORK</p>
+              <ul>
+                <li><b>♥</b><span>Miss a question and you lose a life.</span></li>
+                <li><b className="text-cyan-300">+</b><span>Rarer answers add bonus seconds to your next round.</span></li>
+                <li><b className="text-rose-300">⚡</b><span>Both answer 5 in a row: <strong>SHOWDOWN</strong>. The less niche pull loses a life; same rarity, the slower answer does.</span></li>
+                <li><b className="text-amber-300">∞</b><span>After round 12 it&apos;s <strong>OVERTIME</strong>: every round is a Showdown until a K.O.</span></li>
+                <li><b className="text-orange-300">🤖</b><span>Bots get <strong>increasingly more difficult</strong> according to your win streak.</span></li>
+              </ul>
+            </div>
+              <details className="rk-ladder-details">
+                <summary>More information <span aria-hidden="true">▾</span></summary>
+                <div className="mt-3 space-y-1 text-sm text-slate-400">
                 <p>• Win: +30 RP vs an even captain. Upsets pay big (up to +100); beating lower ranks pays less.</p>
                 <p>• Loss: -20 RP vs an even captain. Within your rank it stays between -12 and -28 depending on the RP gap; losing to lower ranks costs more (up to -80), losing to higher ranks costs little.</p>
                 <p>• Beat the #1 ranked captain: double RP for that win.</p>
@@ -550,8 +604,9 @@ export default function RankedLobby({
                 <p>• Rank gap and RP gap both count.</p>
                 <p>• Win streaks: +10 RP (3 wins), +20 RP (5 wins), +50 RP (10 wins), plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
                 <p>• Rank chests: reach a rank to earn its treasure chest (Bronze is free for everyone, Legend is mythic).</p>
-                <p>• Matchmaking: closest rank first, never more than {RANKED_MAX_TIER_GAP} ranks apart.</p>
+                <p>• Matchmaking: closest rank first, usually within {RANKED_MAX_TIER_GAP} matchmaking ranks; Legend and Immortal can also face Platinum. Legend divisions count as one rank.</p>
                 <p>• Bot battles (half RP): bots get increasingly more difficult according to your win streak.</p>
+                <p>• Battle XP: full for the first 10 Ranked or bot matches each day, half for the next 10, and one quarter after that. Resets at midnight Eastern. Early forfeits award no battle XP to either side. Achievement XP is unaffected; 2× XP doubles what you earn.</p>
                 <p>• Bounty (never goes down): +฿10,000 a win, +฿5,000 more if you keep every life. Beat a captain 1 rank above you for ฿50,000, or 2+ ranks above for ฿100,000.</p>
                 <p>
                   • Titles by bounty:{" "}
@@ -563,18 +618,23 @@ export default function RankedLobby({
                   ))}
                   .
                 </p>
-              </div>
-            </div>
+                </div>
 
-            <div className="rk-card rk-rules px-scan">
-              <p className="rk-eyebrow">HOW BATTLES WORK</p>
-              <ul>
-                <li><b>♥</b><span>Miss a question and you lose a life.</span></li>
-                <li><b className="text-cyan-300">+</b><span>Rarer answers add bonus seconds to your next round.</span></li>
-                <li><b className="text-rose-300">⚡</b><span>Both answer 5 in a row: <strong>SHOWDOWN</strong>. The less niche pull loses a life; same rarity, the slower answer does.</span></li>
-                <li><b className="text-amber-300">∞</b><span>After round 12 it&apos;s <strong>OVERTIME</strong>: every round is a Showdown until a K.O.</span></li>
-                <li><b className="text-orange-300">🤖</b><span>Bots get <strong>increasingly more difficult</strong> according to your win streak.</span></li>
-              </ul>
+            {isLegendTier(profile?.rankPoints ?? 0) && (
+              <div className="rk-card rk-legend-menu px-scan mt-3">
+                <p className="rk-eyebrow">✦ LEGEND&apos;S SANCTUM ✦</p>
+                <p className="rk-legend-menu-sub">Only the mightiest captains may enter. Your legend grows with every victory.</p>
+                <ul className="rk-legend-menu-list">
+                  <li><b>✦</b><span><strong>Legend I–V:</strong> climb from 5,000 to 9,000 RP. Each rank-up pays a <strong>Mythic Chest</strong>.</span></li>
+                  <li><b>♛</b><span><strong>Immortal (10,000 RP):</strong> the summit. RP keeps rising, but the crown never slips. Earn a <strong>free next-season pass entitlement</strong>.</span></li>
+                  <li><b>฿</b><span><strong>Bounty title:</strong> reach 10,000,000 bounty to become the <strong>Pirate King</strong>.</span></li>
+                  <li><b>★</b><span><strong>Rank protection:</strong> once you reach a Legend tier, losses can never drop you out of it.</span></li>
+                </ul>
+              </div>
+            )}
+
+
+              </details>
             </div>
           </aside>
 
@@ -677,9 +737,9 @@ export default function RankedLobby({
                         className={`rk-duel-row is-${outcome}`}
                       >
                         <span className="rk-duel-chip">{outcome === "win" ? "WIN" : outcome === "loss" ? "LOSS" : "DRAW"}</span>
-                        <CharacterPortrait characterId={m.opponent.characterId} size={30} />
+                        <CharacterPortrait characterId={m.opponent.characterId} size={30} frame={m.opponent.cosmetics?.frame} />
                         <span className="min-w-0 flex-1 truncate text-base">
-                          vs <strong className="font-normal text-white"><RankedUsername username={m.opponent.username} plain /></strong>{" "}
+                          vs <strong className="font-normal text-white"><RankedUsername username={m.opponent.username} cosmetics={m.opponent.cosmetics} plain /></strong>{" "}
                           <span className="text-slate-400">({m.opponent.rankName}{m.mode === "friendly" ? " · friendly" : m.mode === "bot" ? " · bot" : ""})</span>
                         </span>
                         <span className="shrink-0 text-base text-cyan-200">
@@ -702,6 +762,7 @@ export default function RankedLobby({
                 <h2 className="font-pixel-display text-xl text-white">Ranked Leaderboard</h2>
               </div>
             </div>
+            <SeasonChampionPrize key={data.captain?.id ?? "guest"} ended={seasonOver} />
             <div className="rk-podium" aria-label="Top 3 captains">
               {[2, 1, 3].map((place) => {
                 const entry = podium[place - 1];
@@ -714,9 +775,9 @@ export default function RankedLobby({
                     className={`rk-podium-spot place-${place} ${entry.isYou ? "is-you" : ""}`}
                   >
                     <span className="rk-podium-char">
-                      <CharacterPortrait characterId={entry.characterId} size={place === 1 ? 64 : 50} />
+                      <CharacterPortrait characterId={entry.characterId} size={place === 1 ? 64 : 50} frame={entry.cosmetics?.frame} />
                     </span>
-                    <span className="rk-podium-name"><RankedUsername username={entry.username} kingOnly />{entry.winStreak > 1 && <StreakFlame streak={entry.winStreak} size={20} className="ml-1" />}</span>
+                    <span className="rk-podium-name"><RankedUsername username={entry.username} cosmetics={entry.cosmetics} />{entry.winStreak > 1 && <StreakFlame streak={entry.winStreak} size={20} className="ml-1" />}</span>
                     <span className="rk-podium-rp" style={{ color: rankTierFor(entry.rankPoints).color }}>{entry.rankPoints} RP</span>
                     <span className="rk-podium-block">{place}</span>
                   </button>
@@ -760,10 +821,10 @@ export default function RankedLobby({
                       className={`rk-board-row ${entry.isYou ? "is-you" : ""}`}
                     >
                       <span className="rk-board-place">#{place}</span>
-                      <CharacterPortrait characterId={entry.characterId} size={30} />
+                      <CharacterPortrait characterId={entry.characterId} size={30} frame={entry.cosmetics?.frame} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-base text-white">
-                          <RankedUsername username={entry.username} kingOnly /> {entry.winStreak > 1 && <StreakFlame streak={entry.winStreak} size={20} />} {entry.isYou && <span className="text-xs text-amber-300">YOU</span>}
+                          <RankedUsername username={entry.username} cosmetics={entry.cosmetics} /> {entry.winStreak > 1 && <StreakFlame streak={entry.winStreak} size={20} />} {entry.isYou && <span className="text-xs text-amber-300">YOU</span>}
                         </p>
                         <p className="truncate text-xs text-slate-400">
                           {entry.rankName} · {entry.wins}W-{entry.losses}L
@@ -786,7 +847,7 @@ export default function RankedLobby({
             <p className="rk-eyebrow">STRUGGLING TO FIND A MATCH?</p>
             <h2 id="rk-bot-offer-title" className="font-pixel-display text-2xl text-white">No captains in range yet</h2>
             <p className="mt-2 text-base leading-snug text-slate-300">
-              We&apos;ve been searching for {elapsed}s for a captain within {RANKED_MAX_TIER_GAP} ranks of you. Want to battle a bot instead?
+              We&apos;ve been searching for {elapsed}s for an eligible captain. Want to battle a bot instead?
             </p>
             <ul className="rk-bot-offer-rules">
               <li><b>½</b><span>Half RP: win <strong className="text-emerald-300">+{BOT_WIN_RP}</strong> · loss <strong className="text-rose-300">{BOT_LOSS_RP}</strong> · draw <strong>+{BOT_DRAW_RP}</strong></span></li>
@@ -842,9 +903,9 @@ export default function RankedLobby({
               return (
                 <div className="mt-4">
                   <div className="flex items-center gap-4 border-b border-white/10 pb-4">
-                    <CharacterPortrait characterId={viewedProfile.characterId} size={88} />
+                    <CharacterPortrait characterId={viewedProfile.characterId} size={88} frame={viewedProfile.cosmetics?.frame} />
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate font-pixel-display text-2xl text-white"><RankedUsername username={viewedProfile.username} /></h3>
+                      <h3 className="truncate font-pixel-display text-2xl text-white"><RankedUsername username={viewedProfile.username} cosmetics={viewedProfile.cosmetics} /></h3>
                       <p className="text-base text-amber-200"><span className={titleClass(viewedProfile.title)}>{viewedProfile.title}</span></p>
                       <p className="text-base" style={{ color: character.color }}>{character.name} · {character.epithet}</p>
                     </div>

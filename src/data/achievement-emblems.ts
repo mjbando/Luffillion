@@ -1,5 +1,5 @@
 // Hand-drawn 16×16 pixel sprites. No fonts, emoji, or image downloads.
-export type EmblemKind = "seal" | "first-voyage" | "perfect" | "no-mistakes" | "dedicated" | "unstoppable" | "rookie" | "rising" | "yonko" | "pirate-king" | "encyclopedia" | "explorer" | "deep-lore" | "will" | "gold-hat" | "treasure";
+export type EmblemKind = "seal" | "first-voyage" | "perfect" | "no-mistakes" | "dedicated" | "unstoppable" | "rookie" | "rising" | "yonko" | "pirate-king" | "encyclopedia" | "explorer" | "deep-lore" | "will" | "gold-hat" | "treasure" | "swords" | "wanted" | "crew";
 interface EmblemSprite { rows: string[]; palette: Record<string, string> }
 function art(rows: string[], main: string, shade: string, accent = "#f5c84b"): EmblemSprite {
   return { rows, palette: { m: main, s: shade, a: accent, h: "#fff4d6", o: "#18243b", b: "#49637b" } };
@@ -91,6 +91,21 @@ export const EMBLEM_SPRITES: Record<EmblemKind, EmblemSprite> = {
     "....ommmmmso....", "....ossssss o...".replace(" ", ""), ".ooomaaaaaamooo.", "ohmmmmmmmmmmmms o".replace(" ", ""),
     ".ommmmmmmmmmms o.".replace(" ", ""), "..oooooooooooo..", "................", "...h............", "..hhh...........", "...h............",
   ], "#ffd700", "#e9a51c", "#ab650b"),
+  swords: art([
+    "................", "..hh........hh..", "..hhh......hhh..", "...hhh....hhh...", "....hhh..hhh....", ".....hhhhh......",
+    "......hhh.......", ".....hhhhh......", "....hhhohhh.....", "...sssoossso....", "..ss..oo..ss....", ".aa..ommo..aa...",
+    "....ommmmo......", "...oo....oo.....", "................", "................",
+  ], "#dfb44c", "#936333", "#f1c95f"),
+  wanted: art([
+    "..oooooooooooo..", "..oaaaaaaaaaao..", "..oahhhhhhhhao..", "..oahommmmohao..", "..oahmhhhmmhao..", "..oahhohohhhao..",
+    "..oahhhhhh hhao..".replace(" ", ""), "..oahhhohhhhao..", "..oahhhohhhhao..", "..oahhhhhhhhao..", "..oahoooooohao..", "..oahhhhhhhhao..",
+    "..oahoooooohao..", "..oaaaaaaaaaao..", "..oooooooooooo..", "................",
+  ], "#3c4b5d", "#a57a40", "#d9b779"),
+  crew: art([
+    "................", "..ooo..ooo..ooo.", ".ommo.ommo.ommo.", ".ohho.ohho.ohho.", "..oo...oo...oo..", "..mm...mm...mm..",
+    ".mmmm.mmmm.mmmm.", ".mssm.mssm.mssm.", ".mmmm.mmmm.mmmm.", "..mm...mm...mm..", "..mm...mm...mm..", ".o..o.o..o.o..o.",
+    "................", "....aaaaaaaa....", "...aaaaaaaaaa...", "................",
+  ], "#5dc2bc", "#c34e5b", "#eac657"),
   treasure: art([
     ".........h......", "........hhh.....", ".........h......", "....oooooooo....", "...osssasssso...", "..ossssassssso..",
     "..oaaaaaaaaaao..", "...oooooooooo...", "..omhmhmhmhmmo..", "..oooooooooooo..", "..ossssassssso..", "..osssaaaassso..",

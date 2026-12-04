@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import AchievementsPanel from "../AchievementsPanel";
 import BerryMark from "../BerryMark";
 import CharacterPortrait from "../CharacterPortrait";
+import LockerFxPanel from "./LockerFxPanel";
 import MilestonesPanel from "../MilestonesPanel";
 import PixelChest from "../PixelChest";
 import PixelEmblem from "../pixel-emblems";
@@ -15,12 +16,13 @@ import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playClick } from "@/lib/sound";
 
-export type RankedMenuTab = "milestones" | "shop" | "achievements" | "characters";
+export type RankedMenuTab = "milestones" | "shop" | "achievements" | "characters" | "locker";
 const TABS: readonly { id: RankedMenuTab; label: string; title: string }[] = [
   { id: "milestones", label: "MILESTONES", title: "Bounty Milestones" },
   { id: "shop", label: "SHOP", title: "Treasure Shop" },
   { id: "achievements", label: "ACHIEVEMENTS", title: "Ranked Achievements" },
   { id: "characters", label: "CHARACTERS", title: "Characters" },
+  { id: "locker", label: "BOOSTS & FX", title: "Boosts & FX" },
 ];
 
 interface Claimables {
@@ -30,14 +32,27 @@ interface Claimables {
   equippedCharacter?: CharacterId;
 }
 
+function LockerIcon() {
+  return (
+    <svg width={24} height={24} viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">
+      <path fill="#78350f" d="M3 16h9v3H3zM4 19h3v2H4zM9 19h3v2H9z" />
+      <path fill="#fbbf24" d="M5 19h1v1H5zM10 19h1v1h-1zM2 10h2v2H2z" />
+      <path fill="#38bdf8" d="M4 12h5v4H4zM8 10h5v4H8zM12 8h5v4h-5z" />
+      <path fill="#f97316" d="M17 6h3v5h-3zM19 4h3v3h-3z" />
+      <path fill="#fef08a" d="M17 8h2v2h-2zM20 5h2v2h-2z" />
+    </svg>
+  );
+}
+
 function TabIcon({ id, characterId }: { id: RankedMenuTab; characterId: CharacterId }) {
   if (id === "milestones") return <BerryMark size={22} />;
   if (id === "shop") return <PixelChest chest="legendary" size={26} />;
   if (id === "achievements") return <PixelEmblem kind="seal" size={24} />;
+  if (id === "locker") return <LockerIcon />;
   return <CharacterPortrait characterId={characterId} size={30} />;
 }
 
-/** The Ranked menu: Milestones, Shop, Ranked Achievements and Characters. */
+/** The Ranked menu: Milestones, Shop, Ranked Achievements, Characters, and Boosts & FX. */
 export default function RankedMenu({ captain, onSignIn, onChanged }: {
   captain: Captain | null;
   onSignIn: () => void;
@@ -74,6 +89,13 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
     return () => ctrl.abort();
   }, [captainId, revision]);
 
+  useEffect(() => {
+    if (!captainId) return;
+    const bump = () => setRevision(n => n + 1);
+    window.addEventListener("luffillion:pass-updated", bump);
+    return () => window.removeEventListener("luffillion:pass-updated", bump);
+  }, [captainId]);
+
   const close = useCallback(() => {
     setOpen(null);
     setRevision(n => n + 1);
@@ -99,6 +121,7 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
     shop: info?.unopenedChests?.length ?? 0,
     achievements: (info?.rankedBerryAchievements?.filter(a => a.unlocked && !a.claimed).length ?? 0) + (info?.unopenedChests?.length ?? 0),
     characters: 0,
+    locker: 0,
   };
 
   function show(id: RankedMenuTab, from?: HTMLElement) {
@@ -132,10 +155,10 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
     {open && current && <div className="rk-menu-backdrop" onClick={e => { if (e.target === e.currentTarget) { playClick(); close(); } }}>
       <div ref={dialog} role="dialog" aria-modal="true" aria-label={current.title} className="rk-menu-dialog px-box px-scan">
         <div className="flex shrink-0 items-stretch border-b border-white/10">
-          <div role="tablist" aria-label="Ranked menu sections" className="grid min-w-0 flex-1 grid-cols-4">
+          <div role="tablist" aria-label="Ranked menu sections" className="grid min-w-0 flex-1 grid-cols-5">
             {TABS.map((t, i) => <button key={t.id} type="button" role="tab" aria-selected={open === t.id} onKeyDown={e => navigate(e, i)}
               tabIndex={open === t.id ? 0 : -1} onClick={() => show(t.id)}
-              className={`relative flex h-14 flex-col items-center justify-center gap-0.5 border-b-2 text-[11px] leading-none tracking-wider sm:text-sm ${open === t.id ? "border-amber-300 bg-[#21314a] text-amber-200" : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white"}`}>
+              className={`relative flex h-14 flex-col items-center justify-center gap-0.5 border-b-2 text-[10px] leading-none tracking-wider sm:text-xs ${open === t.id ? "border-amber-300 bg-[#21314a] text-amber-200" : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white"}`}>
               <span className="grid h-7 place-items-center"><TabIcon id={t.id} characterId={equipped} /></span>{t.label}
               {badge[t.id] > 0 && <span className="rk-menu-dot" aria-hidden="true" />}
             </button>)}
@@ -145,6 +168,7 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {open === "milestones" && <MilestonesPanel captain={captain} onSignIn={signIn} />}
           {open === "shop" && <TreasureShop key={captain?.id ?? "guest"} captain={captain} onSignIn={signIn} />}
+          {open === "locker" && <LockerFxPanel captain={captain} onSignIn={signIn} onChanged={onChanged} />}
           {(open === "achievements" || open === "characters") && (captain
             ? <AchievementsPanel key={`${captain.id}:${open}`} mode={open === "achievements" ? "ranked" : "characters"} captain={captain}
                 refreshKey={String(revision)} onUnlock={noop} equippedCharacter={equipped} onEquip={handleEquip} />
@@ -153,7 +177,7 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
                 <button type="button" onClick={() => { playClick(); signIn(); }} className="px-btn mt-3 h-9 bg-amber-400 px-5 text-base text-amber-950 hover:bg-amber-300">SIGN IN / CREATE ACCOUNT ▸</button>
               </div>)}
         </div>
-        <div className="shrink-0 border-t border-white/10 px-4 py-1.5 text-sm text-slate-400">{captain ? `Captain ${captain.username} · berries and characters are saved to your account` : "Sign in to earn berries"}</div>
+        <div className="shrink-0 border-t border-white/10 px-4 py-1.5 text-sm text-slate-400">{captain ? `Captain ${captain.username} · cosmetics, berries, and characters sync automatically` : "Sign in to earn berries"}</div>
       </div>
     </div>}
   </>;

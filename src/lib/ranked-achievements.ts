@@ -31,7 +31,12 @@ export const RANKED_ACHIEVEMENTS: readonly RankedAchievementDef[] = [
   rankChest("platinum", "Platinum", "epic", "Reach 1,000 RP. Ranked and bot battles both count."),
   rankChest("diamond", "Diamond", "epic", "Reach 2,000 RP. Ranked and bot battles both count."),
   rankChest("champion", "Champion", "legendary", "Reach 3,000 RP. Ranked and bot battles both count."),
-  rankChest("legend", "Legend", "mythic", "Reach 5,000 RP. Ranked and bot battles both count."),
+  rankChest("legend", "Legend I", "mythic", "Reach 5,000 RP. Ranked and bot battles both count."),
+  rankChest("legend2", "Legend II", "mythic", "Reach 6,000 RP. Ranked and bot battles both count."),
+  rankChest("legend3", "Legend III", "mythic", "Reach 7,000 RP. Ranked and bot battles both count."),
+  rankChest("legend4", "Legend IV", "mythic", "Reach 8,000 RP. Ranked and bot battles both count."),
+  rankChest("legend5", "Legend V", "mythic", "Reach 9,000 RP. Ranked and bot battles both count."),
+  rankChest("immortal", "Immortal", "mythic", "Reach 10,000 RP. Ranked and bot battles both count. Earns a free next-season pass entitlement."),
 ];
 
 /** reward_chests.source for rank chests (ref = rank tier id). */
@@ -70,6 +75,10 @@ export function rewardChestLabel(source: string, ref: string): string {
     if (def) return `Ranked · ${def.title}`;
   }
   if (source === RANKED_REWARD_SOURCE && LEGACY_STREAK_CHEST_TITLES[ref]) return `Ranked · ${LEGACY_STREAK_CHEST_TITLES[ref]}`;
+  if (source === "battle_pass") {
+    const [, track, lvl] = ref.split(":");
+    return lvl ? `Season Pass · ${track === "paid" ? "Premium " : "Free "}Lv. ${lvl}` : "Season Pass";
+  }
   if (source === "code") return `Code · ${ref.split(":")[0]}`;
   if (source === "compensation") return "Gift · Sorry for the Downtime!";
   return "Reward";
@@ -80,7 +89,7 @@ export function rewardChestLabel(source: string, ref: string): string {
  * achievement_unlocks under these ids; the reward is claimed into the berry ledger
  * (source "ranked-badge", ref = id), so it can only ever be paid once.
  */
-export type RankedBerryGoal = "wins" | "streak" | "comeback" | "day-most-wanted" | "day-top3" | "luffillion" | "giant-slayer" | "showdowns" | "crew" | "straw-hats";
+export type RankedBerryGoal = "wins" | "streak" | "answer-streak" | "comeback" | "day-most-wanted" | "day-top3" | "luffillion" | "giant-slayer" | "showdowns" | "crew" | "straw-hats";
 
 /** The base version of every Straw Hat: owning all of them earns "Straw Hat Crew". */
 export const STRAW_HAT_CREW = ["luffy", "zoro", "nami", "usopp", "sanji", "chopper", "robin", "franky", "brook", "jinbe-warlord"] as const;
@@ -116,6 +125,18 @@ export const RANKED_BERRY_ACHIEVEMENTS: readonly RankedBerryAchievementDef[] = [
   { id: "ranked-streak-10", goal: "streak", target: 10, berries: 500, title: "Conqueror's Haki",
     description: "Win 10 ranked battles in a row.",
     detail: "Ten ranked wins without a loss in between. Bot battles count; draws don't break the streak; friendly battles don't count." },
+  { id: "ranked-answers-10", goal: "answer-streak", target: 10, berries: 50, title: "Sharp Mind",
+    description: "Get 10 answers correct in a row.",
+    detail: "Ranked and bot battles count, even across matches. A wrong guess or missed question breaks your streak. Friendly battles don't count." },
+  { id: "ranked-answers-25", goal: "answer-streak", target: 25, berries: 100, title: "Walking Encyclopedia",
+    description: "Get 25 answers correct in a row.",
+    detail: "Ranked and bot battles count, even across matches. A wrong guess or missed question breaks your streak. Friendly battles don't count." },
+  { id: "ranked-answers-50", goal: "answer-streak", target: 50, berries: 250, title: "Lore Master",
+    description: "Get 50 answers correct in a row.",
+    detail: "Ranked and bot battles count, even across matches. A wrong guess or missed question breaks your streak. Friendly battles don't count." },
+  { id: "ranked-answers-100", goal: "answer-streak", target: 100, berries: 500, title: "Unstoppable Mind",
+    description: "Get 100 answers correct in a row.",
+    detail: "Ranked and bot battles count, even across matches. A wrong guess or missed question breaks your streak. Friendly battles don't count." },
   { id: "ranked-comeback", goal: "comeback", target: 1, berries: 100, title: "Never Give Up",
     description: "Win a ranked battle after being down to 1 life while your opponent had all 3.",
     detail: "Fall to your last life while your opponent still has 3, then come back and win. Ranked battles only." },

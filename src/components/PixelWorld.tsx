@@ -290,7 +290,7 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, []);
+  }, [storageKey]);
 
   return (
     <canvas

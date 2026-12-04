@@ -26,38 +26,43 @@ interface Confetti {
 
 // Full-screen celebration that scales with rarity: more particles, rings, flashes,
 // shake, sunbursts and banners as the answer gets rarer.
-export default function Effects({ tier }: { tier: Tier }) {
+// Stable per-celebration variation avoids changing particle positions during render.
+function variation(seed: number, index: number, channel: number) {
+  const value = Math.sin(seed * 0.001 + index * 127.1 + channel * 311.7) * 43758.5453;
+  return value - Math.floor(value);
+}
+export default function Effects({ tier, seed }: { tier: Tier; seed: number }) {
   const fx = TIER_CONFIG[tier].fx;
   const [visible, setVisible] = useState(true);
 
   const particles = useMemo<Particle[]>(() => {
     return Array.from({ length: fx.particles }, (_, i) => {
-      const angle = Math.random() * Math.PI * 2;
-      const dist = fx.spread * (0.45 + Math.random() * 0.55);
+      const angle = variation(seed, i, 0) * Math.PI * 2;
+      const dist = fx.spread * (0.45 + variation(seed, i, 1) * 0.55);
       return {
         id: i,
         x: Math.cos(angle) * dist,
         y: Math.sin(angle) * dist,
         color: fx.colors[i % fx.colors.length],
-        size: 5 + Math.random() * fx.size,
-        delay: Math.random() * 0.25,
-        dur: fx.particleDur * (0.7 + Math.random() * 0.6),
-        rot: Math.random() * 720 - 360,
+        size: 5 + variation(seed, i, 2) * fx.size,
+        delay: variation(seed, i, 3) * 0.25,
+        dur: fx.particleDur * (0.7 + variation(seed, i, 4) * 0.6),
+        rot: variation(seed, i, 5) * 720 - 360,
         star: tier === "uncommon" || tier === "epic" || tier === "luffillion" ? i % 3 === 0 : false,
       };
     });
-  }, [fx, tier]);
+  }, [fx, tier, seed]);
 
   const confetti = useMemo<Confetti[]>(() => {
     return Array.from({ length: fx.confetti }, (_, i) => ({
       id: i,
-      left: Math.random() * 100,
-      sway: Math.random() * 160 - 80,
+      left: variation(seed, i, 6) * 100,
+      sway: variation(seed, i, 7) * 160 - 80,
       color: fx.colors[i % fx.colors.length],
-      delay: Math.random() * 0.8,
-      dur: 2.2 + Math.random() * 1.6,
+      delay: variation(seed, i, 8) * 0.8,
+      dur: 2.2 + variation(seed, i, 9) * 1.6,
     }));
-  }, [fx, tier]);
+  }, [fx, seed]);
 
   useEffect(() => {
     const t = setTimeout(() => setVisible(false), fx.duration);

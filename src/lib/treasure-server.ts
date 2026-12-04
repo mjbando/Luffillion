@@ -99,6 +99,9 @@ export async function loadRankedAchievements(tx: Executor, accountId: string): P
     const row = byRef.get(a.tier);
     return {
       ...a,
+      ...(a.tier === "legend" && (profile?.points ?? 0) < 5000
+        ? { title: "Legend Rank", description: "Reach Legend rank in Ranked." }
+        : {}),
       unlocked: Boolean(row),
       unlockedAt: row ? row.createdAt.toISOString() : null,
       minPoints: rankTierMin(a.tier),

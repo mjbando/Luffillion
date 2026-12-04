@@ -22,6 +22,8 @@ export interface AdventureProfile {
 }
 export interface AdventureResponse {
   captain:Captain|null; equippedCharacter:CharacterId; profile:AdventureProfile; attempt:AdventureAttemptView|null; serverNow:number;
+  /** Season 1 Battle Pass Hint Tokens available to spend on the current question. */
+  hintTokens?:number;
   feedback?:{kind:"correct"|"wrong"|"expired"; suggestion?:string|null};
 }
 export type AdventureAction = "start" | "begin" | "guess" | "timeout" | "abandon";

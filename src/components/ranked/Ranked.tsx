@@ -9,6 +9,7 @@ import CaptainLog from "../CaptainLog";
 import type { Captain, FinishedVoyage, Progress } from "@/lib/voyage";
 import { fromRecap, mergeProgress } from "@/lib/voyage";
 import { clearCaptainCache, clearLinkedGuest, readLocalRun, voyageRequest } from "@/lib/voyage-client";
+import { feedbackForRankedRound, type ScopedRankedFeedback } from "@/lib/ranked-feedback";
 import type { RankedLobbyResponse, RankedMatchView } from "@/lib/ranked-types";
 import { isMuted, playClick, setMuted } from "@/lib/sound";
 
@@ -21,7 +22,8 @@ export default function Ranked() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [authProgress, setAuthProgress] = useState<Progress | undefined>();
   const [inspectingMatchId, setInspectingMatchId] = useState<string | null>(null);
-  const lastFeedbackRef = useRef<RankedLobbyResponse["feedback"]>(undefined);
+  // Feedback belongs to the round that produced it, not whichever round a poll happens to return.
+  const lastFeedbackRef = useRef<ScopedRankedFeedback | null>(null);
   const dataRef = useRef<RankedLobbyResponse | null>(null);
   const pollFailuresRef = useRef(0);
   const scope = useRef(0);
@@ -63,11 +65,7 @@ export default function Ranked() {
         pollFailuresRef.current = 0;
         const next = d;
         setData((prev) => {
-          const keepFeedback =
-            next.activeMatch?.id === prev?.activeMatch?.id &&
-            next.activeMatch?.round?.roundNumber === prev?.activeMatch?.round?.roundNumber
-              ? lastFeedbackRef.current
-              : undefined;
+          const keepFeedback = feedbackForRankedRound(lastFeedbackRef.current, next.activeMatch);
           if (next.partial && prev) {
             return {
               ...prev,
@@ -140,8 +138,15 @@ export default function Ranked() {
       }
     };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, [poll, search]);
+    const onPassOrCrew = () => {
+      void poll(search, inspectingMatchId, true);
+    };
+    window.addEventListener("luffillion:pass-updated", onPassOrCrew);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("luffillion:pass-updated", onPassOrCrew);
+    };
+  }, [poll, search, inspectingMatchId]);
 
   function toggleMute() {
     const m = !muted;
@@ -170,7 +175,7 @@ export default function Ranked() {
     const prior = data?.captain?.id;
     scope.current++;
     setInspectingMatchId(null);
-    lastFeedbackRef.current = undefined;
+    lastFeedbackRef.current = null;
     await poll(search, null, true);
     setAccountOpen(false);
     if (prior && prior !== captain?.id) clearCaptainCache(prior);
@@ -192,6 +197,8 @@ export default function Ranked() {
     setBusy(true);
     setError("");
     const version = scope.current;
+    const feedbackMatchId = data.activeMatch?.id;
+    const feedbackRound = data.activeMatch?.round?.roundNumber;
     try {
       const res = await voyageRequest<RankedLobbyResponse>("/api/ranked", "POST", {
         accountId: data.captain.id,
@@ -200,7 +207,9 @@ export default function Ranked() {
       });
       if (version !== scope.current) return false;
       actionSeq.current++;
-      lastFeedbackRef.current = res.feedback;
+      lastFeedbackRef.current = body.action === "guess" && res.feedback && feedbackMatchId && feedbackRound != null
+        ? { matchId: feedbackMatchId, roundNumber: feedbackRound, feedback: res.feedback }
+        : null;
       setData((prev) => {
         if (res.partial && prev) {
           return {
@@ -262,6 +271,7 @@ export default function Ranked() {
 
       {currentMatch && inspectingMatchId === currentMatch.id ? (
         <RankedBattle
+          key={currentMatch.id}
           match={currentMatch}
           feedback={data.feedback}
           serverNow={data.serverNow}
@@ -282,13 +292,13 @@ export default function Ranked() {
           }}
           onDone={() => {
             playClick();
-            lastFeedbackRef.current = undefined;
+            lastFeedbackRef.current = null;
             setInspectingMatchId(null);
             void poll(search, null, true);
           }}
           onPlayAgain={() => {
             playClick();
-            lastFeedbackRef.current = undefined;
+            lastFeedbackRef.current = null;
             setInspectingMatchId(null);
             void act({ action: "queue" });
           }}
@@ -321,7 +331,7 @@ export default function Ranked() {
           }}
           onPlayBot={() => {
             playClick();
-            lastFeedbackRef.current = undefined;
+            lastFeedbackRef.current = null;
             void act({ action: "playBot" });
           }}
           onRemoveFriend={(targetId) => {

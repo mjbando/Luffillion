@@ -9,6 +9,11 @@ import { POOL_EXPANSION_CREWS } from "./expansion-crews";
 import { POOL_EXPANSION_BATTLES } from "./expansion-battles";
 import { POOL_EXPANSION_POWERS } from "./expansion-powers";
 import { POOL_EXPANSION_WORLD } from "./expansion-world";
+import { POOL_EXPANSION_DEC_A } from "./expansion-dec-a";
+import { POOL_EXPANSION_DEC_B } from "./expansion-dec-b";
+import { POOL_EXPANSION_DEC_C } from "./expansion-dec-c";
+import { POOL_EXPANSION_DEC_D } from "./expansion-dec-d";
+import { POOL_EXPANSION_DEC_E } from "./expansion-dec-e";
 
 /** Every question written for the Ranked pool (ids start with "rk-"). Not part of the Daily Voyage. */
 export const RANKED_POOL_QUESTIONS: Question[] = [
@@ -22,4 +27,9 @@ export const RANKED_POOL_QUESTIONS: Question[] = [
   ...POOL_EXPANSION_BATTLES,
   ...POOL_EXPANSION_POWERS,
   ...POOL_EXPANSION_WORLD,
+  ...POOL_EXPANSION_DEC_A,
+  ...POOL_EXPANSION_DEC_B,
+  ...POOL_EXPANSION_DEC_C,
+  ...POOL_EXPANSION_DEC_D,
+  ...POOL_EXPANSION_DEC_E,
 ];
