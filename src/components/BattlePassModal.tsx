@@ -627,22 +627,30 @@ export default function BattlePassModal({
           <PassShowcase state={state} />
           <div className="bp-strip-actions">
             {!state.signedIn ? (
-              <>
-                <button type="button" className="bp-action-primary" disabled>COMING SOON</button>
-                {onSignIn && (
-                  <button type="button" onClick={onSignIn} className="bp-action-primary">
-                    SIGN IN FOR PASS ▸
-                  </button>
-                )}
-              </>
+              onSignIn && (
+                <button type="button" onClick={onSignIn} className="bp-action-primary">
+                  SIGN IN TO BUY · ${state.priceUsd} ▸
+                </button>
+              )
             ) : (
               <>
                 {premium ? (
                   <span className="bp-pass-owned" role="status">SEASON PASS OWNED</span>
                 ) : (
-                  <button type="button" className="bp-action-primary" disabled onClick={onOpenPayPal}>
-                    COMING SOON
-                  </button>
+                  <div className="bp-purchase-action">
+                    <button
+                      type="button"
+                      className="bp-action-primary"
+                      disabled={busyAction !== null || !state.paypalConfigured}
+                      onClick={onOpenPayPal}
+                      aria-describedby={!state.paypalConfigured ? "bp-checkout-unavailable" : undefined}
+                    >
+                      {busyAction === "paypal" ? "OPENING PAYPAL…" : `BUY · $${state.priceUsd}`}
+                    </button>
+                    {!state.paypalConfigured && (
+                      <p id="bp-checkout-unavailable" className="bp-checkout-note">PayPal checkout is temporarily unavailable.</p>
+                    )}
+                  </div>
                 )}
                 <button
                   type="button"
