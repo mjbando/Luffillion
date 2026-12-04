@@ -10,11 +10,13 @@ import type { Captain, FinishedVoyage, Progress } from "@/lib/voyage";
 import { fromRecap, mergeProgress } from "@/lib/voyage";
 import { clearCaptainCache, clearLinkedGuest, readLocalRun, voyageRequest } from "@/lib/voyage-client";
 import { feedbackForRankedRound, type ScopedRankedFeedback } from "@/lib/ranked-feedback";
+import { rankedClockOffset } from "@/lib/ranked-clock";
 import type { RankedLobbyResponse, RankedMatchView } from "@/lib/ranked-types";
 import { isMuted, playClick, setMuted } from "@/lib/sound";
 
 export default function Ranked() {
   const [data, setData] = useState<RankedLobbyResponse | null>(null);
+  const [serverOffset, setServerOffset] = useState(0);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -50,9 +52,13 @@ export default function Ranked() {
         const maxAttempts = dataRef.current ? 1 : 3;
         let d: RankedLobbyResponse | null = null;
         let lastErr: unknown;
+        let startedAt = 0;
+        let receivedAt = 0;
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
           try {
+            startedAt = Date.now();
             d = await voyageRequest<RankedLobbyResponse>(url);
+            receivedAt = Date.now();
             break;
           } catch (err) {
             lastErr = err;
@@ -63,6 +69,7 @@ export default function Ranked() {
         if (!d) throw lastErr ?? new Error("Could not connect to Ranked.");
         if (version !== scope.current || startActionSeq !== actionSeq.current) return;
         pollFailuresRef.current = 0;
+        setServerOffset(rankedClockOffset(d.serverNow, startedAt, receivedAt));
         const next = d;
         setData((prev) => {
           const keepFeedback = feedbackForRankedRound(lastFeedbackRef.current, next.activeMatch);
@@ -107,23 +114,32 @@ export default function Ranked() {
   // Poll faster during an active match or queue search, gently in idle lobby, and pause idle tabs in the background.
   const isQueued = Boolean(data?.inQueue && data?.activeMatch?.status !== "active");
   const inAction = data?.activeMatch?.status === "active" || isQueued;
-  const pollMs = data?.activeMatch?.status === "active" ? 800 : isQueued ? 1200 : 20_000;
+  const pollMs = data?.activeMatch?.status === "active" ? 500 : isQueued ? 1200 : 20_000;
   useEffect(() => {
     let live = true;
-    const run = () => {
-      if (!live) return;
-      if (!inAction && typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      void poll(search, inspectingMatchId, false, isQueued);
+    let running = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const run = async () => {
+      if (!live || running) return;
+      running = true;
+      const startedAt = Date.now();
+      if (inAction || document.visibilityState !== "hidden") {
+        await poll(search, inspectingMatchId, false, isQueued);
+      }
+      running = false;
+      if (live) timer = setTimeout(run, Math.max(50, pollMs - (Date.now() - startedAt)));
     };
     const onVisible = () => {
-      if (document.visibilityState === "visible") run();
+      if (document.visibilityState === "visible" && !running) {
+        clearTimeout(timer);
+        void run();
+      }
     };
-    run();
-    const id = setInterval(run, pollMs);
+    void run();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       live = false;
-      clearInterval(id);
+      clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [poll, search, inspectingMatchId, pollMs, inAction, isQueued]);
@@ -200,12 +216,15 @@ export default function Ranked() {
     const feedbackMatchId = data.activeMatch?.id;
     const feedbackRound = data.activeMatch?.round?.roundNumber;
     try {
+      const startedAt = Date.now();
       const res = await voyageRequest<RankedLobbyResponse>("/api/ranked", "POST", {
         accountId: data.captain.id,
         q: search,
         ...body,
       });
+      const receivedAt = Date.now();
       if (version !== scope.current) return false;
+      setServerOffset(rankedClockOffset(res.serverNow, startedAt, receivedAt));
       actionSeq.current++;
       lastFeedbackRef.current = body.action === "guess" && res.feedback && feedbackMatchId && feedbackRound != null
         ? { matchId: feedbackMatchId, roundNumber: feedbackRound, feedback: res.feedback }
@@ -274,7 +293,7 @@ export default function Ranked() {
           key={currentMatch.id}
           match={currentMatch}
           feedback={data.feedback}
-          serverNow={data.serverNow}
+          serverOffset={serverOffset}
           busy={busy}
           error={error}
           muted={muted}

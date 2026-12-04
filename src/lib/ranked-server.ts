@@ -1691,8 +1691,6 @@ export async function rankedAction(
     maybeTouchBattlePresence(accountId);
 
     const outcome = await db.transaction(async (tx): Promise<{ match: MatchRow; feedback?: RankedLobbyResponse["feedback"] }> => {
-      const nowDate = new Date();
-      const now = nowDate.getTime();
       const [rawMatch] = await tx
         .select()
         .from(rankedMatches)
@@ -1705,6 +1703,9 @@ export async function rankedAction(
         .for("update")
         .limit(1);
       if (!rawMatch) throw new RequestProblem(404, "Match not found.");
+      // Check and timestamp answers after acquiring the match lock.
+      const nowDate = new Date();
+      const now = nowDate.getTime();
 
       let match = await advanceMatch(tx, rawMatch);
       if (match.status !== "active") {
