@@ -45,9 +45,9 @@ const { chromium } = require('playwright');
             await page.getByRole('button', { name: 'SIGN IN TO BUY · $2.99 ▸' }).waitFor();
           } else if (scenario === 'owned') {
             await page.getByText('SEASON PASS OWNED', { exact: true }).waitFor();
-            assert.equal(await page.getByRole('button', { name: /BUY WITH PAYPAL/ }).count(), 0);
+            assert.equal(await page.getByRole('button', { name: /^BUY ·/ }).count(), 0);
           } else {
-            const button = page.getByRole('button', { name: 'BUY WITH PAYPAL · $2.99' });
+            const button = page.getByRole('button', { name: 'BUY · $2.99' });
             await button.waitFor();
             if (scenario === 'unconfigured') {
               assert.equal(await button.isDisabled(), true);

@@ -645,7 +645,7 @@ export default function BattlePassModal({
                       onClick={onOpenPayPal}
                       aria-describedby={!state.paypalConfigured ? "bp-checkout-unavailable" : undefined}
                     >
-                      {busyAction === "paypal" ? "OPENING PAYPAL…" : `BUY WITH PAYPAL · $${state.priceUsd}`}
+                      {busyAction === "paypal" ? "OPENING PAYPAL…" : `BUY · $${state.priceUsd}`}
                     </button>
                     {!state.paypalConfigured && (
                       <p id="bp-checkout-unavailable" className="bp-checkout-note">PayPal checkout is temporarily unavailable.</p>
