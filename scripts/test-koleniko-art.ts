@@ -6,7 +6,15 @@ import { BATTLE_PASS_LEVELS } from "../src/data/battle-pass";
 const portrait = portraitSprite("koleniko");
 assert.equal(portrait.scale, 2);
 assert.ok(portrait.layers, "Epic portrait needs independently animated body and aura");
-assert.ok(portrait.width >= 56 && portrait.height >= 64);
+// Koleniko uses the same compact 2× proportions as existing humanoid Epics.
+const epic = portraitSprite("shiryu");
+assert.equal(portrait.scale, epic.scale);
+assert.ok(Math.abs(portrait.height - epic.height) <= 4, "portrait should fit the Epic roster's height");
+assert.ok(Math.abs(portrait.width - epic.width) <= 8, "portrait should fit the Epic roster's width");
+for (const color of ["#eff1d2", "#a6bcb4", "#344b43"]) {
+  const key = Object.keys(portrait.palette).find(k => portrait.palette[k] === color);
+  assert.ok(key && portrait.layers!.body.some(row => row.includes(key)), `distinctive skin color ${color} should be painted`);
+}
 assert.equal(portrait, portraitSprite("koleniko"), "portrait must be cached");
 assert.equal(BATTLE_PASS_LEVELS.find(level => level.level === 2)?.paid.itemId, "koleniko");
 
@@ -22,6 +30,11 @@ for (const sprite of [portrait, portraitSprite("koleniko", true, 0), portraitSpr
       assert.equal(layer.length, sprite.height);
       assert.ok(layer.every(row => row.length === sprite.width));
       assert.ok(layer.some(row => /[^.]/.test(row)));
+    }
+    for (let y = 0; y < sprite.height; y++) for (let x = 0; x < sprite.width; x++) {
+      const body: string = sprite.layers.body[y][x], aura: string = sprite.layers.aura[y][x];
+      assert.ok(body === "." || aura === ".", "aura and character pixels must not overlap");
+      assert.equal(body === "." ? aura : body, sprite.rows[y][x], "layers reconstruct the sprite");
     }
   }
 }
