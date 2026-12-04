@@ -41,22 +41,31 @@ const { chromium } = require('playwright');
             await route.fulfill({ response, json: state });
           });
           await page.goto(`${base}/ranked`, { waitUntil: 'domcontentloaded' });
-          if (scenario === 'owned') {
+          if (scenario === 'guest') {
+            await page.getByRole('button', { name: 'SIGN IN TO BUY · $2.99 ▸' }).waitFor();
+          } else if (scenario === 'owned') {
             await page.getByText('SEASON PASS OWNED', { exact: true }).waitFor();
-            assert.equal(await page.getByRole('button', { name: 'COMING SOON', exact: true }).count(), 0);
+            assert.equal(await page.getByRole('button', { name: /^BUY ·/ }).count(), 0);
           } else {
-            const button = page.getByRole('button', { name: 'COMING SOON', exact: true });
+            const button = page.getByRole('button', { name: 'BUY · $2.99' });
             await button.waitFor();
-            assert.equal(await button.isDisabled(), true);
-            assert.equal(postCount, 0);
-            if (scenario === 'guest') await page.getByRole('button', { name: 'SIGN IN FOR PASS ▸' }).waitFor();
+            if (scenario === 'unconfigured') {
+              assert.equal(await button.isDisabled(), true);
+              await page.getByText('PayPal checkout is temporarily unavailable.', { exact: true }).waitFor();
+              assert.equal(postCount, 0);
+            } else {
+              assert.equal(await button.isEnabled(), true);
+              await button.click();
+              await page.waitForURL('**/ranked?checkout-test=1');
+              assert.equal(postCount, 1);
+            }
           }
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
           assert.deepEqual(errors, []);
         } finally { await context.close(); }
       }
     }
-    console.log('Checkout UI: coming soon, guest sign-in, configured/unconfigured and ownership on mobile/desktop passed. No payment sent.');
+    console.log('Checkout UI: guest, unavailable, configured redirect (mocked), owned and mobile/desktop passed. No payment sent.');
   } finally {
     await browser.close();
     await db.query('DELETE FROM captain_accounts WHERE id=$1', [id]);
