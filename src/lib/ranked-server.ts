@@ -1261,21 +1261,8 @@ async function buildLobbyData(
     recentMatches = recentRows.map((m) => serializeMatch(m, accountId, nowDate.getTime()));
   }
 
-  const onlineCount = await onlineCaptains(tx);
-
-  const leaderboard = isRootDb && cachedBattleLeaderboard && Date.now() < cachedBattleLeaderboard.expiresAt
-    ? await getCachedBattleLeaderboard(accountId)
-    : await (async () => {
-        const rows = await fetchLeaderboard(tx, accountId);
-        cachedBattleLeaderboard = {
-          rows: rows.map((r) => ({ ...r, isYou: false })),
-          expiresAt: Date.now() + 15_000,
-        };
-        return rows;
-      })();
   const freshNow = Date.now();
   const activeMatch = activeMatchRow && accountId ? serializeMatch(activeMatchRow, accountId, freshNow) : null;
-
   const cosmeticTargetIds = [
     ...(profile ? [profile.accountId] : []),
     ...friends.map((f) => f.accountId),
@@ -1283,7 +1270,22 @@ async function buildLobbyData(
     ...friendlyInvites.map((inv) => inv.opponent.accountId),
     ...(activeMatch ? [activeMatch.you.accountId, activeMatch.opponent.accountId] : []),
   ];
-  const lobbyCosmetics = await cosmeticsForAccounts(cosmeticTargetIds);
+  // Independent reads use separate connections at the root pool. A transaction
+  // still serializes them on its own connection and retains its snapshot.
+  const [onlineCount, leaderboard, lobbyCosmetics] = await Promise.all([
+    onlineCaptains(tx),
+    isRootDb && cachedBattleLeaderboard && Date.now() < cachedBattleLeaderboard.expiresAt
+      ? getCachedBattleLeaderboard(accountId)
+      : (async () => {
+          const rows = await fetchLeaderboard(tx, accountId);
+          if (isRootDb) cachedBattleLeaderboard = {
+            rows: rows.map((r) => ({ ...r, isYou: false })),
+            expiresAt: Date.now() + 15_000,
+          };
+          return rows;
+        })(),
+    cosmeticsForAccounts(cosmeticTargetIds),
+  ]);
   if (profile) {
     profile.cosmetics = lobbyCosmetics.get(profile.accountId);
     profile.equipped = profile.cosmetics;
@@ -1612,11 +1614,10 @@ export async function readRankedLobby(
     await ensureRankedProfile(db as unknown as Tx, accountId);
     const nowDate = new Date();
     lastSeenTouchAt.set(accountId, nowDate.getTime());
-    await db
-      .update(rankedProfiles)
-      .set({ lastSeenAt: nowDate })
-      .where(eq(rankedProfiles.accountId, accountId));
-    await touchPresence(db as unknown as Tx, `a:${accountId}`);
+    await Promise.all([
+      db.update(rankedProfiles).set({ lastSeenAt: nowDate }).where(eq(rankedProfiles.accountId, accountId)),
+      touchPresence(db as unknown as Tx, `a:${accountId}`),
+    ]);
 
     if (isUuid(matchId)) {
       const [found] = await db

@@ -226,10 +226,10 @@ export default function Game() {
   }, []);
 
   // Hydrate the session and its save together, before enabling any timer or write.
-  const loadRun = useCallback(async (expectedCaptain?: string | null) => {
+  const loadRun = useCallback(async (expectedCaptain?: string | null, signal?: AbortSignal) => {
     const version = ++scopeVersion.current;
     const archiveDay = archiveRequest.current;
-    const d = await voyageRequest<DailyResponse>(archiveDay ? `/api/daily?day=${encodeURIComponent(archiveDay)}` : "/api/daily");
+    const d = await voyageRequest<DailyResponse>(archiveDay ? `/api/daily?day=${encodeURIComponent(archiveDay)}` : "/api/daily", "GET", undefined, signal);
     if (version !== scopeVersion.current) return;
     if (expectedCaptain !== undefined && (d.captain?.id ?? null) !== expectedCaptain) {
       throw new Error("The session cookie wasn't available. Allow site cookies and try again.");
@@ -243,8 +243,9 @@ export default function Game() {
     revealLoading.current.clear();
     setReveals({}); setGuess(""); setMessage(null); setSuggestion(null); setBusy(false);
     setMenuTab(null);
-    setUnlockedToast([]); setLockedAchievementsOpen(false);
+    setLockedAchievementsOpen(false);
     if (awardOwner.current !== (d.captain?.id ?? null)) {
+      setUnlockedToast([]);
       announcedAwards.current.clear(); awardOwner.current = d.captain?.id ?? null;
     }
     setRunSignal(null); setFx(null); setSagaBanner(null); setCopied(false);
@@ -255,7 +256,20 @@ export default function Game() {
     setEquippedCharacter(d.captain && isCharacterId(d.equippedCharacter) ? d.equippedCharacter : DEFAULT_CHARACTER);
     setInitialPos(d.finished?.score ?? p.runs.reduce((sum, r) => sum + travelFor(r.points), 0));
     setNow(Date.now());
-    if (d.captain) queueUnlocks(d.newlyUnlocked ?? []);
+    if (d.captain) {
+      queueUnlocks(d.newlyUnlocked ?? []);
+      if (!d.archive) {
+        // Achievement backfills can scan old scoreboards. They must not delay
+        // restoring the authoritative save or allow a stale account's toast through.
+        const captainId = d.captain.id;
+        void voyageRequest<{ captainId: string; newlyUnlocked: string[] }>("/api/daily/achievements")
+          .then(result => {
+            if (result.captainId !== captainId || awardOwner.current !== captainId) return;
+            queueUnlocks(result.newlyUnlocked);
+            if (result.newlyUnlocked.length) setAchievementRevision(n => n + 1);
+          }).catch(() => { /* The collection and completed runs retry achievement evaluation. */ });
+      }
+    }
     setAchievementRevision(n => n + 1);
   }, [queueUnlocks]);
 
@@ -284,6 +298,7 @@ export default function Game() {
   function openAccountForMenu(tab: MenuTab) { playClick(); returnToMenu.current = tab; setMenuTab(null); setAccountMode("login"); setClaimRewardPrompt(false); setAccountOpen(true); }
   async function sessionChanged(captain: Captain | null, linkedGuest: boolean) {
     const previous = daily?.captain?.id;
+    if (previous !== captain?.id) { awardOwner.current = null; announcedAwards.current.clear(); setUnlockedToast([]); }
     setBpState(null);
     if (archiveRequest.current) { archiveRequest.current = null; syncArchiveUrl(null); }
     await loadRun(captain?.id ?? null);
@@ -302,6 +317,7 @@ export default function Game() {
     const refreshSession = (event: StorageEvent) => {
       if (event.key !== "luffillion:session-changed") return;
       if (activeCaptainId) clearCaptainCache(activeCaptainId);
+      awardOwner.current = null; announcedAwards.current.clear(); setUnlockedToast([]);
       if (archiveRequest.current) { archiveRequest.current = null; syncArchiveUrl(null); }
       setAccountOpen(false); setDaily(null); setProgress(null); setStats(null); setBpState(null);
       loadRun().catch(() => setLoadError("Your session changed. Refresh to reopen the game."));
@@ -318,18 +334,28 @@ export default function Game() {
       const requested = new URLSearchParams(window.location.search).get("archive");
       if (requested && /^\d{4}-\d{2}-\d{2}$/.test(requested)) archiveRequest.current = requested;
     }
+    let controller: AbortController | null = null;
     const loadWithRetry = async () => {
       let lastError: unknown;
       for (let attempt = 0; attempt < 3; attempt++) {
         if (cancelled) return;
+        controller = new AbortController();
+        const timeout = setTimeout(() => controller?.abort(), 8_000);
         try {
-          await loadRun();
+          await loadRun(undefined, controller.signal);
           return;
         } catch (error) {
+          if (cancelled) return;
+          if (controller.signal.aborted) {
+            lastError = new Error("The server is taking too long. Please try again.");
+            break;
+          }
           lastError = error;
           // A replay that can't open (signed out, not in the archive) falls back to today's voyage.
           if (archiveRequest.current) { archiveRequest.current = null; syncArchiveUrl(null); attempt--; continue; }
           if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
+        } finally {
+          clearTimeout(timeout);
         }
       }
       if (!cancelled) {
@@ -337,7 +363,7 @@ export default function Game() {
       }
     };
     void loadWithRetry();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; controller?.abort(); };
   }, [loadRun, loadRetry]);
 
   // Finishing live: let the finale run + effects play, then show the countdown.

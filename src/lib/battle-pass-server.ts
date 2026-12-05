@@ -74,7 +74,8 @@ let tablesReady = false;
 let tablesInFlight: Promise<void> | null = null;
 
 async function runSchemaDdl(run: Executor): Promise<void> {
-  await run.execute(sql`
+  const statements = [];
+  statements.push(sql`
     CREATE TABLE IF NOT EXISTS captain_progression (
       account_id uuid PRIMARY KEY REFERENCES captain_accounts(id) ON DELETE CASCADE,
       xp integer NOT NULL DEFAULT 0,
@@ -92,14 +93,14 @@ async function runSchemaDdl(run: Executor): Promise<void> {
     )
   `);
   // A correct-answer streak survives ranked and bot matches, and resets on a wrong guess or timeout.
-  await run.execute(sql`
+  statements.push(sql`
     CREATE TABLE IF NOT EXISTS ranked_answer_streaks (
       account_id uuid PRIMARY KEY REFERENCES captain_accounts(id) ON DELETE CASCADE,
       current_streak integer NOT NULL DEFAULT 0
     )
   `);
   // Future-season pass awards are durable and scoped to the season in which they can be used.
-  await run.execute(sql`
+  statements.push(sql`
     CREATE TABLE IF NOT EXISTS battle_pass_entitlements (
       account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
       season integer NOT NULL,
@@ -109,13 +110,13 @@ async function runSchemaDdl(run: Executor): Promise<void> {
       PRIMARY KEY (account_id, season, source)
     )
   `);
-  await run.execute(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS double_rp_tokens integer NOT NULL DEFAULT 0`);
-  await run.execute(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS double_rp_until timestamptz`);
-  await run.execute(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS streak_protectors integer NOT NULL DEFAULT 0`);
-  await run.execute(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS equipped_death varchar(32) NOT NULL DEFAULT 'default'`);
-  await run.execute(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS backfilled_v2 integer NOT NULL DEFAULT 0`);
-  await run.execute(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS placement_v3 integer NOT NULL DEFAULT 0`);
-  await run.execute(sql`
+  statements.push(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS double_rp_tokens integer NOT NULL DEFAULT 0`);
+  statements.push(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS double_rp_until timestamptz`);
+  statements.push(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS streak_protectors integer NOT NULL DEFAULT 0`);
+  statements.push(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS equipped_death varchar(32) NOT NULL DEFAULT 'default'`);
+  statements.push(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS backfilled_v2 integer NOT NULL DEFAULT 0`);
+  statements.push(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS placement_v3 integer NOT NULL DEFAULT 0`);
+  statements.push(sql`
     CREATE TABLE IF NOT EXISTS xp_ledger (
       account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
       source varchar(24) NOT NULL,
@@ -125,7 +126,7 @@ async function runSchemaDdl(run: Executor): Promise<void> {
       PRIMARY KEY (account_id, source, ref)
     )
   `);
-  await run.execute(sql`
+  statements.push(sql`
     CREATE TABLE IF NOT EXISTS battle_pass_claims (
       account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
       season integer NOT NULL,
@@ -136,7 +137,7 @@ async function runSchemaDdl(run: Executor): Promise<void> {
     )
   `);
   // Replacement rewards keep the original claim intact and get a separate one-time claim.
-  await run.execute(sql`
+  statements.push(sql`
     CREATE TABLE IF NOT EXISTS battle_pass_reward_replacements (
       account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
       season integer NOT NULL,
@@ -146,7 +147,7 @@ async function runSchemaDdl(run: Executor): Promise<void> {
       PRIMARY KEY (account_id, season, level, track)
     )
   `);
-  await run.execute(sql`
+  statements.push(sql`
     CREATE TABLE IF NOT EXISTS cosmetic_unlocks (
       account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
       kind varchar(16) NOT NULL,
@@ -155,7 +156,7 @@ async function runSchemaDdl(run: Executor): Promise<void> {
       PRIMARY KEY (account_id, kind, item_id)
     )
   `);
-  await run.execute(sql`
+  statements.push(sql`
     CREATE TABLE IF NOT EXISTS battle_pass_purchases (
       order_id varchar(64) PRIMARY KEY,
       account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
@@ -166,11 +167,11 @@ async function runSchemaDdl(run: Executor): Promise<void> {
       created_at timestamptz NOT NULL DEFAULT now()
     )
   `);
-  await run.execute(sql`
+  statements.push(sql`
     CREATE INDEX IF NOT EXISTS battle_pass_purchases_account_idx
     ON battle_pass_purchases(account_id)
   `);
-  await run.execute(sql`
+  statements.push(sql`
     CREATE TABLE IF NOT EXISTS hint_usages (
       account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
       mode varchar(16) NOT NULL,
@@ -180,12 +181,15 @@ async function runSchemaDdl(run: Executor): Promise<void> {
       PRIMARY KEY (account_id, mode, context_key)
     )
   `);
-  await run.execute(sql`
+  statements.push(sql`
     CREATE TABLE IF NOT EXISTS battle_pass_migrations (
       name varchar(64) PRIMARY KEY,
       applied_at timestamptz NOT NULL DEFAULT now()
     )
   `);
+  // These statements contain no parameters. One simple-query round trip avoids dozens
+  // of sequential network waits on every cold worker, while preserving their order.
+  await run.execute(sql.join(statements, sql.raw(";\n")));
 }
 
 /**
@@ -409,14 +413,19 @@ export async function ensureBattlePassTables(run: Executor = db): Promise<void> 
   tablesInFlight = (async () => {
     try {
       await runSchemaDdl(db);
-      await db.execute(sql`INSERT INTO battle_pass_migrations (name) VALUES ('captain_levels_introduced_v3') ON CONFLICT DO NOTHING`);
-      await reconcileSeason1RewardRemap();
-      await reconcileSeason1RewardFillV2();
-      await reconcileSeason1PlacementAndCannonV3();
-      await reconcileSeason1Free30LegendaryV4();
-      await reconcileSeason1Lv7MysteryV5();
-      await reconcileSeason1KolenikoV6();
-      await reconcileImmortalEntitlementsV1();
+      // Once a migration has committed its marker, don't start seven more empty
+      // transactions on every cold start. Missing migrations still use their existing
+      // transactional implementations (including their atomic marker writes).
+      const existing = await db.execute<{ name: string }>(sql`SELECT name FROM battle_pass_migrations`);
+      const done = new Set(existing.rows.map(row => row.name));
+      if (!done.has("captain_levels_introduced_v3")) await db.execute(sql`INSERT INTO battle_pass_migrations (name) VALUES ('captain_levels_introduced_v3') ON CONFLICT DO NOTHING`);
+      if (!done.has("s1_reward_remap_2026_12_v1")) await reconcileSeason1RewardRemap();
+      if (!done.has("s1_reward_fill_2026_12_v2")) await reconcileSeason1RewardFillV2();
+      if (!done.has("s1_placement_1_13_cannon_v3")) await reconcileSeason1PlacementAndCannonV3();
+      if (!done.has("s1_free_30_legendary_chest_v4")) await reconcileSeason1Free30LegendaryV4();
+      if (!done.has("s1_lv7_mystery_box_v5")) await reconcileSeason1Lv7MysteryV5();
+      if (!done.has("s1_lv2_koleniko_v6")) await reconcileSeason1KolenikoV6();
+      if (!done.has("s1_immortal_entitlement_v1")) await reconcileImmortalEntitlementsV1();
       tablesReady = true;
     } finally {
       tablesInFlight = null;

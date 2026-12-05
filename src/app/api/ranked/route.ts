@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { after, NextRequest } from "next/server";
 import { currentCaptain, ensureGuest, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
 import { rankedAction, readRankedLobby, settleRankedDailyHonors } from "@/lib/ranked-server";
 
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     const queuePoll = req.nextUrl.searchParams.get("queue") === "1";
     // Award yesterday's end-of-day honors on idle lobby loads (skip on fast battle/queue polls).
     if (!matchId && !queuePoll) {
-      await settleRankedDailyHonors().catch((err) => console.error("ranked honors", err));
+      after(() => settleRankedDailyHonors().catch((err) => console.error("ranked honors", err)));
     }
     const lobby = await readRankedLobby(captain?.id ?? null, q, matchId, queuePoll);
     const res = privateJson({ captain, ...lobby });
