@@ -12,11 +12,12 @@ export const RANKED_MAX_ROUNDS = 12;
 /** Safety stop for endless Showdown ties; only then is a match decided on lives. */
 export const RANKED_ROUND_CAP = 30;
 export const RANKED_INTRO_MS = 5000;
-export const RANKED_REVEAL_MS = 3200;
+// No fixed pause between resolved rounds. Both players still get their full answer time.
+export const RANKED_REVEAL_MS = 0;
 /** Rounds in a row where both players answer before the next round becomes a Showdown. */
 export const RANKED_SHOWDOWN_STREAK = 5;
-/** Showdown reveals linger a little longer so the face-off can play out. */
-export const RANKED_SHOWDOWN_REVEAL_MS = 4200;
+/** Showdowns also start without a fixed inter-round pause. */
+export const RANKED_SHOWDOWN_REVEAL_MS = 0;
 
 export const RANKED_TIER_BONUS_SECONDS: Record<Tier, number> = {
   common: 1,

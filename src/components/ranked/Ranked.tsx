@@ -242,6 +242,8 @@ export default function Ranked() {
       lastFeedbackRef.current = body.action === "guess" && res.feedback && feedbackMatchId && feedbackRound != null
         ? { matchId: feedbackMatchId, roundNumber: feedbackRound, feedback: res.feedback }
         : null;
+      // An answer can immediately open the next round; don't show old feedback there.
+      const feedback = feedbackForRankedRound(lastFeedbackRef.current, res.activeMatch);
       setData((prev) => {
         if (res.partial && prev) {
           return {
@@ -251,10 +253,10 @@ export default function Ranked() {
             activeMatch: res.activeMatch,
             leaderboard: res.leaderboard.length ? res.leaderboard : prev.leaderboard,
             serverNow: Math.max(prev.serverNow, res.serverNow),
-            feedback: res.feedback,
+            feedback,
           };
         }
-        return res;
+        return { ...res, feedback };
       });
       if (res.activeMatch) setInspectingMatchId(res.activeMatch.id);
       return true;

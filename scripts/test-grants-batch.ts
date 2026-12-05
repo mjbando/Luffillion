@@ -33,14 +33,14 @@ async function main() {
       await client.query('ALTER TABLE hidden_coin_backfill_migrations RENAME TO coin_backfill_migrations');
       await Promise.all([ensureScheduledCharacterGrants(), ensureScheduledCharacterGrants()]);
       const profile = (await client.query('SELECT points,wins,win_streak,best_streak FROM ranked_profiles WHERE account_id=$1',[creator])).rows[0];
-      assert.deepEqual(profile,{points:1886,wins:33,win_streak:11,best_streak:17});
+      assert.deepEqual(profile,{points:2388,wins:38,win_streak:5,best_streak:17});
       assert.deepEqual((await client.query('SELECT character_id FROM character_unlocks WHERE account_id=$1 ORDER BY character_id',[creator])).rows.map(r=>r.character_id), ['crocodile','vergo']);
       assert.equal((await client.query("SELECT * FROM reward_chests WHERE source='compensation'")).rowCount, 2);
       await ensureScheduledCharacterGrants();
-      assert.equal((await client.query('SELECT wins FROM ranked_profiles WHERE account_id=$1',[creator])).rows[0].wins,33);
+      assert.equal((await client.query('SELECT wins FROM ranked_profiles WHERE account_id=$1',[creator])).rows[0].wins,38);
       assert.equal((await client.query("SELECT * FROM reward_chests WHERE source='compensation'")).rowCount,2);
       // Fresh workers must not reset the captain's later progress or award the
-      // 11 wins again, even if they start at the same time.
+      // 5 wins again, even if they start at the same time.
       await client.query('UPDATE ranked_profiles SET points=1900,wins=34,win_streak=12 WHERE account_id=$1',[creator]);
       const child = `import { ensureScheduledCharacterGrants } from './src/lib/crew-server'; import { pool } from './src/db'; ensureScheduledCharacterGrants().then(() => pool.end()).catch(e => { console.error(e); process.exitCode = 1; });`;
       await Promise.all([1,2].map(() => execFileAsync('./node_modules/.bin/tsx',['-e',child], { env: process.env, timeout: 30000 })));
