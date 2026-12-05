@@ -1,7 +1,7 @@
-import { reportRouteFailure, reportSlowRoute } from "@/lib/route-diagnostics";
+import { reportRouteFailure, reportSlowRanked, reportSlowRoute } from "@/lib/route-diagnostics";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
-import { db } from "@/db";
+import { db, pool } from "@/db";
 import { accounts } from "@/db/schema";
 import { currentCaptain, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
 import { equipCharacter } from "@/lib/crew-server";
@@ -39,9 +39,15 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const start = performance.now();
+  let authMs = 0;
+  let rankedHint = false;
   try {
     const body = await readMutation(req, 8192);
+    const authStart = performance.now();
     const captain = await currentCaptain(req);
+    authMs = performance.now() - authStart;
+    rankedHint = body.mode === "ranked" && body.action === "use_hint";
     if (!captain) throw new RequestProblem(401, "Sign in to use the Season 1 Battle Pass.");
 
     const action = String(body.action ?? "");
@@ -135,5 +141,7 @@ export async function POST(req: NextRequest) {
     throw new RequestProblem(400, "Unknown Battle Pass action.");
   } catch (err) {
     return failure(err);
+  } finally {
+    if (rankedHint) reportSlowRanked("hint", start, authMs, pool.waitingCount);
   }
 }

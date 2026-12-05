@@ -79,7 +79,12 @@ async function main() {
       assert.equal(resolved.state.rounds[i+1].p2BonusSeconds,RANKED_TIER_BONUS_SECONDS.epic);
     }
     lobby=await rankedAction(a,{action:"forfeit",matchId});
+    assert.equal(lobby.partial,true,"forfeit returns the result without rebuilding the lobby");
     assert.equal(lobby.activeMatch?.status,"finished");assert.equal(lobby.activeMatch?.result?.outcome,"loss");
+    const finishedPoll=await readRankedLobby(b,"",matchId);
+    assert.equal(finishedPoll.partial,true,"opponent gets the finished match via the fast path");
+    assert.equal(finishedPoll.activeMatch?.result?.outcome,"win");
+    assert.notEqual((await readRankedLobby(outsider,"",matchId)).activeMatch?.id,matchId,"match results stay private");
     assert.equal((await db.select().from(captainProgression).where(eq(captainProgression.accountId,a)))[0].streakProtectors,1);
     assert.equal((await db.select().from(xpLedger).where(eq(xpLedger.accountId,a))).filter(x=>x.source.startsWith("ranked_")).length,0);
     for(const id of [a,b]) {const [profile]=await db.select().from(rankedProfiles).where(eq(rankedProfiles.accountId,id));assert.equal(profile.points,0);assert.equal(profile.wins+profile.losses+profile.draws,0);}
@@ -107,6 +112,8 @@ async function main() {
         await assert.rejects(consumeHintToken(outsider,payload),/current unanswered/);
         const hints=await Promise.all([consumeHintToken(a,payload),consumeHintToken(a,payload)]);
         assert.equal(hints.filter(h=>!h.alreadyUsed).length,1);
+        assert.equal(hints[0].answer,hints[1].answer);
+        assert.equal((await db.select().from(captainProgression).where(eq(captainProgression.accountId,a)))[0].hintTokens,1,"concurrent hints spend once");
         assert.equal((await peekHintUsage(a,payload)).answer,hints[0].answer);
       } else if(i===1) {
         const payload={mode:"ranked" as const,matchId:ratedId,questionIndex:1};
@@ -157,7 +164,29 @@ async function main() {
     assert.ok(!done.state.result!.p1.rpBoostBonus,'expired RP boost does not apply');
     assert.equal((await db.select().from(rankedProfiles).where(eq(rankedProfiles.accountId,b)))[0].winStreak,0,'streak resets once shield is spent');
     for(const id of [a,b]) assert.equal((await db.select().from(xpLedger).where(eq(xpLedger.accountId,id))).filter(x=>x.ref===earlyId && (x.source==='ranked_play'||x.source==='ranked_win')).length,0);
-    console.log("Ranked: friend invites, access control, answers, bonuses, showdown, forfeit, friendly no-RP and rated knockout/one-time rewards verified (matchmaking not exercised).");
+    // A timeout settled by a poll must return the final result immediately too.
+    await rankedAction(a,{action:"friendlyInvite",targetId:b});
+    const fourth=(await db.select().from(rankedChallenges).where(eq(rankedChallenges.fromAccountId,a))).find(c=>c.status==="pending")!;
+    lobby=await rankedAction(b,{action:"acceptInvite",challengeId:fourth.id});
+    const timeoutId=lobby.activeMatch!.id;
+    const [timeoutMatch]=await db.select().from(rankedMatches).where(eq(rankedMatches.id,timeoutId));
+    timeoutMatch.state.mode="ranked";
+    timeoutMatch.state.p1.lives=1;
+    const round=timeoutMatch.state.rounds[0], start=Date.now()-20_000;
+    round.startedAt=start;round.endsAt=start+10_000;round.p1EndsAt=round.endsAt;round.p2EndsAt=round.endsAt;
+    round.p2={answer:"Luffy",tier:"common",answeredAt:start+100};
+    timeoutMatch.state.roundStartAt=start;timeoutMatch.state.roundEndAt=round.endsAt;
+    await db.update(rankedMatches).set({state:timeoutMatch.state,updatedAt:new Date()}).where(eq(rankedMatches.id,timeoutId));
+    const [beforeTimeout]=await db.select().from(rankedProfiles).where(eq(rankedProfiles.accountId,b));
+    const [settledPoll, opponentPoll]=await Promise.all([readRankedLobby(a,"",timeoutId),readRankedLobby(b,"",timeoutId)]);
+    assert.equal(settledPoll.partial,true);
+    assert.equal(opponentPoll.partial,true);
+    assert.equal(settledPoll.activeMatch?.status,"finished");
+    assert.equal(settledPoll.activeMatch?.result?.outcome,"loss");
+    assert.equal(opponentPoll.activeMatch?.result?.outcome,"win");
+    const [afterTimeout]=await db.select().from(rankedProfiles).where(eq(rankedProfiles.accountId,b));
+    assert.equal(afterTimeout.wins,beforeTimeout.wins+1,"concurrent settling awards only once");
+    console.log("Ranked: friend invites, access control, answers, bonuses, hints, showdown, forfeits, timed-out result polls and one-time rewards verified (matchmaking not exercised).");
   } finally {
     for(const id of [a,b,outsider]) await db.delete(accounts).where(eq(accounts.id,id));
     await pool.end();

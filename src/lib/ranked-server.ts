@@ -1,5 +1,5 @@
 import { questionHintWithoutAnswers } from "@/lib/question-hint";
-import { and, desc, eq, gt, gte, ilike, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, ilike, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, achievementUnlocks, adventureProgress, captainProgression, rankedChallenges, rankedDailyHonors, rankedFriends, rankedMatches, rankedProfiles } from "@/db/schema";
 import { UPDATE_LIVE } from "./release";
@@ -239,8 +239,9 @@ function extraQuestionId(used: string[]): string {
 
 async function lockAccounts(tx: Tx, ids: string[]) {
   const unique = [...new Set(ids)].sort();
-  for (const id of unique) {
-    await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, id)).for("update");
+  if (unique.length) {
+    await tx.select({ id: accounts.id }).from(accounts)
+      .where(inArray(accounts.id, unique)).orderBy(asc(accounts.id)).for("update");
   }
 }
 
@@ -390,9 +391,11 @@ async function finalizeMatch(
   reason: "knockout" | "rounds" | "forfeit",
 ): Promise<MatchRow> {
   if (match.status !== "active") return match;
+  // Every caller holds the match row lock until this transaction commits. The
+  // supplied state includes any just-resolved final round, so re-reading or
+  // writing the match before settlement would only add network round trips.
   await lockAccounts(tx, [match.player1Id, match.player2Id]);
-  const [fresh] = await tx.select().from(rankedMatches).where(eq(rankedMatches.id, match.id)).for("update");
-  if (!fresh || fresh.status !== "active") return fresh ?? match;
+  const fresh = match;
 
   const p1Outcome = outcome === "draw" ? "draw" : outcome === "p1" ? "win" : "loss";
   const p2Outcome = outcome === "draw" ? "draw" : outcome === "p2" ? "win" : "loss";
@@ -401,10 +404,13 @@ async function finalizeMatch(
   const friendly = fresh.state.mode === "friendly" || rankedSeasonOver();
   const vsBot = fresh.state.mode === "bot";
 
-  await ensureRankedProfile(tx, fresh.player1Id);
-  if (!vsBot) await ensureRankedProfile(tx, fresh.player2Id);
-  const [rp1] = await tx.select().from(rankedProfiles).where(eq(rankedProfiles.accountId, fresh.player1Id)).limit(1);
-  const [rp2Row] = vsBot ? [] : await tx.select().from(rankedProfiles).where(eq(rankedProfiles.accountId, fresh.player2Id)).limit(1);
+  const profileIds = vsBot ? [fresh.player1Id] : [fresh.player1Id, fresh.player2Id];
+  const createdProfiles = await tx.insert(rankedProfiles).values(profileIds.map(accountId => ({ accountId })))
+    .onConflictDoNothing().returning({ id: rankedProfiles.accountId });
+  for (const created of createdProfiles) await grantRankChests(tx, created.id, 0);
+  const profiles = await tx.select().from(rankedProfiles).where(inArray(rankedProfiles.accountId, profileIds));
+  const rp1 = profiles.find(profile => profile.accountId === fresh.player1Id)!;
+  const rp2Row = profiles.find(profile => profile.accountId === fresh.player2Id);
   // The bot has no ranked profile; it mirrors the human's RP for the match.
   const rp2 = rp2Row ?? { ...rp1, accountId: fresh.player2Id, winStreak: 0, bestStreak: 0 };
   const noRankChange = (points: number, streak: number): PlayerDeltaBreakdown => {
@@ -525,12 +531,16 @@ async function finalizeMatch(
       }
       if (won) {
         await creditCoins(tx, side.id, { source: "ranked", ref: fresh.id, amount: COINS_PER_RANKED_WIN });
-        // Win-streak achievements pay berries (3, 5 and 10 wins in a row).
-        for (const goal of streakGoals) if (side.delta.newStreak >= goal.target) await unlockRankedBerryAchievement(tx, side.id, goal.id);
-        // Giant Slayer: beat an opponent whose rank was higher when the battle started.
-        if (rankIndexFor(side.opp.points) > rankIndexFor(side.rp.points)) await unlockRankedBerryAchievement(tx, side.id, "ranked-giant-slayer");
-        for (const goal of winGoals) if (side.rp.wins + 1 >= goal.target) await unlockRankedBerryAchievement(tx, side.id, goal.id);
-        if (side.comeback) await unlockRankedBerryAchievement(tx, side.id, "ranked-comeback");
+        // Insert all qualifying achievements together, still inside the match transaction.
+        const earnedIds = [
+          ...streakGoals.filter(goal => side.delta.newStreak >= goal.target).map(goal => goal.id),
+          ...winGoals.filter(goal => side.rp.wins + 1 >= goal.target).map(goal => goal.id),
+          ...(rankIndexFor(side.opp.points) > rankIndexFor(side.rp.points) ? ["ranked-giant-slayer"] : []),
+          ...(side.comeback ? ["ranked-comeback"] : []),
+        ];
+        if (UPDATE_LIVE && earnedIds.length) {
+          await tx.insert(achievementUnlocks).values(earnedIds.map(achievementId => ({ accountId: side.id, achievementId }))).onConflictDoNothing();
+        }
       }
       // Every berry achievement earned during this battle shows up on the results screen.
       const allEarned = [...earned, ...await rankedBerryUnlocksSince(tx, side.id, fresh.createdAt)];
@@ -693,12 +703,7 @@ async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
     const lastRound = state.roundIndex + 1 >= RANKED_ROUND_CAP;
     if (knockout || lastRound) {
       const outcome = state.p1.lives > state.p2.lives ? "p1" : state.p2.lives > state.p1.lives ? "p2" : "draw";
-      const [updated] = await tx
-        .update(rankedMatches)
-        .set({ state, updatedAt: new Date(now) })
-        .where(eq(rankedMatches.id, current.id))
-        .returning();
-      return finalizeMatch(tx, updated ?? current, outcome, knockout ? "knockout" : "rounds");
+      return finalizeMatch(tx, { ...current, state }, outcome, knockout ? "knockout" : "rounds");
     }
 
     // Prepare next round after a brief reveal pause
@@ -1527,10 +1532,10 @@ export async function readRankedLobby(
       )
       .limit(1);
 
-    if (found && found.status === "active") {
+    if (found && (found.status === "active" || found.status === "finished")) {
       maybeTouchBattlePresence(accountId);
       let current = found;
-      if (matchNeedsAdvance(found, Date.now())) {
+      if (found.status === "active" && matchNeedsAdvance(found, Date.now())) {
         current = await db.transaction(async (tx) => {
           const [locked] = await tx
             .select()
@@ -1542,11 +1547,12 @@ export async function readRankedLobby(
           return advanceMatch(tx, locked);
         });
       }
-      if (current.status === "active") {
+      // The results screen only needs this match. Refresh the full lobby when it is closed.
+      // A match cancelled while we waited for its lock still falls through to the lobby.
+      if (current.status === "active" || current.status === "finished") {
+        if (current.status === "finished") cachedBattleLeaderboard = null;
         return fastBattlePayload(current, accountId);
       }
-      // Match just finished: invalidate cached leaderboard and fall through to full lobby summary.
-      cachedBattleLeaderboard = null;
     }
   }
 
@@ -1815,6 +1821,21 @@ export async function rankedAction(
     // The lobby refreshes when the captain leaves the results screen.
     if (outcome.match.status !== "active") cachedBattleLeaderboard = null;
     return fastBattlePayload(outcome.match, accountId, outcome.feedback);
+  }
+
+  if (action === "forfeit") {
+    const matchId = body.matchId;
+    if (!isUuid(matchId)) throw new RequestProblem(400, "Invalid match.");
+    const match = await db.transaction(async tx => {
+      const [raw] = await tx.select().from(rankedMatches)
+        .where(and(eq(rankedMatches.id, matchId), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId))))
+        .for("update").limit(1);
+      if (!raw) throw new RequestProblem(404, "Match not found.");
+      const settled = await advanceMatch(tx, raw);
+      if (settled.status !== "active") return settled;
+      return finalizeMatch(tx, settled, settled.player1Id === accountId ? "p2" : "p1", "forfeit");
+    });
+    return fastBattlePayload(match, accountId);
   }
 
   if (action === "queue") {
@@ -2123,30 +2144,6 @@ export async function rankedAction(
         ...(await buildLobbyData(tx, accountId, searchQuery, finalMatch)),
         feedback: { kind: "correct", pick },
       };
-    }
-
-    if (action === "forfeit") {
-      const matchId = body.matchId;
-      if (!isUuid(matchId)) throw new RequestProblem(400, "Invalid match.");
-      const [rawMatch] = await tx
-        .select()
-        .from(rankedMatches)
-        .where(
-          and(
-            eq(rankedMatches.id, matchId),
-            or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
-          ),
-        )
-        .for("update")
-        .limit(1);
-      if (!rawMatch) throw new RequestProblem(404, "Match not found.");
-      const settled = await advanceMatch(tx, rawMatch);
-      if (settled.status !== "active") {
-        return { ...(await buildLobbyData(tx, accountId, searchQuery, settled)) };
-      }
-      const winnerOutcome = settled.player1Id === accountId ? "p2" : "p1";
-      const finalized = await finalizeMatch(tx, settled, winnerOutcome, "forfeit");
-      return { ...(await buildLobbyData(tx, accountId, searchQuery, finalized)) };
     }
 
     throw new RequestProblem(400, "Unknown ranked action.");
