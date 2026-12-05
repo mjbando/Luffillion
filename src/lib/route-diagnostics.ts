@@ -11,3 +11,19 @@ export function reportRouteFailure(route: string, error: unknown) {
   // Never log query text, account identifiers, payment details, or request cookies.
   console.error(`[api-error] ${route} code=${code}`);
 }
+
+// Throttle per-worker slow-battle logs so an outage cannot flood the logs with
+// two match polls per player per second. No account IDs or answers are logged.
+const rankedSlowLogs = new Map<string, { last: number; suppressed: number }>();
+export function reportSlowRanked(route: "poll" | "guess" | "forfeit" | "hint", startedAt: number, authMs: number, poolWaiting: number) {
+  const elapsed = performance.now() - startedAt;
+  if (elapsed < 1_000) return;
+  const now = Date.now();
+  const previous = rankedSlowLogs.get(route);
+  if (previous && now - previous.last < 10_000) {
+    previous.suppressed++;
+    return;
+  }
+  console.warn(`[slow-ranked] ${route} total=${Math.round(elapsed)}ms auth=${Math.round(authMs)}ms pool_waiting=${poolWaiting} suppressed=${previous?.suppressed ?? 0}`);
+  rankedSlowLogs.set(route, { last: now, suppressed: 0 });
+}

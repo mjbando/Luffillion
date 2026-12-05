@@ -1445,10 +1445,28 @@ export async function consumeHintToken(accountId: string, payload: UseHintPayloa
     }
 
     // Lock the balance before checking usage: concurrent clicks cannot spend twice.
-    const [prog] = await tx.select({ hintTokens: captainProgression.hintTokens }).from(captainProgression)
-      .where(eq(captainProgression.accountId, accountId)).for("update").limit(1);
-    const [already] = await tx.select({ revealedClue: hintUsages.revealedClue }).from(hintUsages)
-      .where(and(eq(hintUsages.accountId, accountId), eq(hintUsages.mode, payload.mode), eq(hintUsages.contextKey, contextKey))).limit(1);
+    let prog: { hintTokens: number } | undefined;
+    let already: { revealedClue: string } | undefined;
+    if (payload.mode === "ranked") {
+      // The match lock serializes all Ranked hint uses for this match. Read its
+      // usage and lock the balance together, without delaying the timer further.
+      const rows = await tx.execute<{ hint_tokens: number | null; revealed_clue: string | null }>(sql`
+        WITH balance AS (
+          SELECT hint_tokens FROM captain_progression WHERE account_id = ${accountId} FOR UPDATE
+        )
+        SELECT (SELECT hint_tokens FROM balance) AS hint_tokens,
+          (SELECT revealed_clue FROM hint_usages WHERE account_id = ${accountId}
+           AND mode = 'ranked' AND context_key = ${contextKey}) AS revealed_clue
+      `);
+      const row = rows.rows[0];
+      if (row?.hint_tokens != null) prog = { hintTokens: row.hint_tokens };
+      if (row?.revealed_clue != null) already = { revealedClue: row.revealed_clue };
+    } else {
+      [prog] = await tx.select({ hintTokens: captainProgression.hintTokens }).from(captainProgression)
+        .where(eq(captainProgression.accountId, accountId)).for("update").limit(1);
+      [already] = await tx.select({ revealedClue: hintUsages.revealedClue }).from(hintUsages)
+        .where(and(eq(hintUsages.accountId, accountId), eq(hintUsages.mode, payload.mode), eq(hintUsages.contextKey, contextKey))).limit(1);
+    }
     if (already) {
       let stored: { clue: string; answer: string; round?: number } | null = null;
       try {
@@ -1476,10 +1494,21 @@ export async function consumeHintToken(accountId: string, payload: UseHintPayloa
       return { clue: stored.clue, answer: stored.answer, alreadyUsed: true, hintTokens: prog?.hintTokens ?? 0 };
     }
     if (!prog || prog.hintTokens < 1) throw new RequestProblem(400, "You have no Hint Tokens. Claim more from the Season Pass.");
-    await tx.update(captainProgression).set({ hintTokens: sql`${captainProgression.hintTokens} - 1`, updatedAt: new Date() })
-      .where(eq(captainProgression.accountId, accountId));
-    await tx.insert(hintUsages).values({ accountId, mode: payload.mode, contextKey,
-      revealedClue: JSON.stringify({ clue: suggested, answer, ...(rankedRound ? { round: rankedRound } : {}) }) });
+    const revealedClue = JSON.stringify({ clue: suggested, answer, ...(rankedRound ? { round: rankedRound } : {}) });
+    if (payload.mode === "ranked") {
+      await tx.execute(sql`
+        WITH spent AS (
+          UPDATE captain_progression SET hint_tokens = hint_tokens - 1, updated_at = now()
+          WHERE account_id = ${accountId} RETURNING account_id
+        )
+        INSERT INTO hint_usages (account_id, mode, context_key, revealed_clue)
+        SELECT account_id, 'ranked', ${contextKey}, ${revealedClue} FROM spent
+      `);
+    } else {
+      await tx.update(captainProgression).set({ hintTokens: sql`${captainProgression.hintTokens} - 1`, updatedAt: new Date() })
+        .where(eq(captainProgression.accountId, accountId));
+      await tx.insert(hintUsages).values({ accountId, mode: payload.mode, contextKey, revealedClue });
+    }
     return { clue: suggested, answer, alreadyUsed: false, hintTokens: prog.hintTokens - 1 };
   });
 }
