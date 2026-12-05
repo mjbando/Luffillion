@@ -9,6 +9,9 @@
 // stored between frames and every saga looks the same each time you return to it.
 
 import { R, circle, line, poly, puff, rnd, tiles, type Ctx, type Env } from "./sagas";
+import { marineMeteor } from "./voyage-motion";
+import { drawWanoDragon } from "./wano-dragon";
+import { drawSeaKing } from "./sea-king";
 
 export interface SagaFx {
   /** Replaces/extends the saga's sky (screen space). */
@@ -122,33 +125,6 @@ function field(
     const w = o.wob ? Math.sin(t / (o.wobT ?? 600) + i * 1.3) * o.wob : 0;
     draw(Math.round(x + w), Math.round(y), i, (y - y0) / span);
   }
-}
-
-/** A jagged lightning bolt from (x, y0) down to y1. */
-function bolt(c: Ctx, x: number, y0: number, y1: number, seed: number, core = "#ffffff", halo = "rgba(190,210,255,0.55)") {
-  const pts: [number, number][] = [[x, y0]];
-  let cx = x;
-  const steps = 9;
-  for (let k = 1; k <= steps; k++) {
-    cx += (rnd(seed + k) - 0.5) * 14;
-    pts.push([cx, y0 + ((y1 - y0) * k) / steps]);
-  }
-  for (const [w, col] of [[3, halo], [1, core]] as const) {
-    c.strokeStyle = col;
-    c.lineWidth = w;
-    c.beginPath();
-    pts.forEach(([px, py], k) => (k ? c.lineTo(Math.round(px) + 0.5, Math.round(py) + 0.5) : c.moveTo(Math.round(px) + 0.5, Math.round(py) + 0.5)));
-    c.stroke();
-  }
-  // a fork
-  const [fx, fy] = pts[4];
-  c.strokeStyle = core;
-  c.lineWidth = 1;
-  c.beginPath();
-  c.moveTo(fx, fy);
-  c.lineTo(fx + 8 + rnd(seed + 40) * 6, fy + 10);
-  c.lineTo(fx + 6 + rnd(seed + 41) * 10, fy + 20);
-  c.stroke();
 }
 
 /** Strength (0–1) of a recurring flash: every `period` ms, lasting `len` ms, with a double flicker. */
@@ -336,61 +312,9 @@ const alabasta: SagaFx = {
 };
 
 // =====================================================================
-// 3. SKYPIEA — a rainbow, Enel's thunderclouds and lightning, the Ark Maxim, golden sparkles
+// 3. SKYPIEA — soft cloud texture and gentle golden atmosphere
 // =====================================================================
-const SKY_PERIOD = 5200;
 const skyIsland: SagaFx = {
-  back: (e) => {
-    const { c, W, gy, t } = e;
-    // rainbow
-    const rx = W * 0.32 - e.cam * 0.02, ry = gy + 10;
-    const bands = ["255,90,90", "255,160,60", "255,230,90", "110,220,110", "90,170,255", "160,110,240"];
-    c.save();
-    bands.forEach((rgb, k) => {
-      c.strokeStyle = `rgba(${rgb},0.28)`;
-      c.lineWidth = 3;
-      c.beginPath();
-      c.arc(rx, ry, 110 - k * 3, Math.PI, TAU);
-      c.stroke();
-    });
-    c.restore();
-    // Enel's storm clouds on the right, lit from inside when lightning strikes
-    const f = flashAt(t, SKY_PERIOD, 300);
-    const sx = W * 0.78;
-    for (let k = 0; k < 5; k++) {
-      const x = sx - 40 + k * 22, y = 18 + (k % 2) * 6;
-      circle(c, x, y, 16 - (k % 2) * 3, f > 0.3 ? "#9aa3c7" : "#5f6688");
-      circle(c, x + 8, y + 6, 12, f > 0.3 ? "#7e88b0" : "#4a5070");
-    }
-    if (f > 0) {
-      const seed = Math.floor(t / SKY_PERIOD) * 13;
-      bolt(c, sx - 20 + rnd(seed) * 60, 26, gy - 10, seed, "#fff9db", "rgba(255,240,150,0.6)");
-      glow(c, sx, 24, 60, "255,250,200", 0.5 * f);
-    }
-    // the golden Ark Maxim crossing the sky
-    const ax = mod(t * 0.008 - e.cam * 0.05, W + 160) - 80, ay = 40 + Math.sin(t / 900) * 2;
-    poly(c, [ax, ay, ax + 34, ay, ax + 28, ay + 6, ax + 6, ay + 6], "#e0a800");
-    R(c, ax + 4, ay - 1, 26, 1, "#ffe066");
-    for (let k = 0; k < 4; k++) {
-      const flap = Math.round(Math.sin(t / 120 + k) * 1.5);
-      R(c, ax + 6 + k * 7, ay - 9 + flap, 5, 8, "#fff3bf");
-      R(c, ax + 6 + k * 7, ay - 9 + flap, 5, 1, "#e0a800");
-    }
-    R(c, ax + 16, ay - 14, 1, 14, "#8a6a00");
-    circle(c, ax + 36, ay + 2, 2, "#ffe066");
-  },
-  mid: (e) => {
-    const { c, W, gy, t } = e;
-    // floating cloud islets at different depths
-    tiles(e.cam * 0.3, 170, W, (sx, i) => {
-      const y = gy - 52 - rnd(i) * 22 + Math.sin(t / 1100 + i) * 2;
-      puff(c, sx, y, 0.9, "#ffffff", "#dbe9ff");
-      if (i % 2) {
-        R(c, sx + 9, y - 10, 1, 8, "#8b5a2b");
-        poly(c, [sx + 9, y - 10, sx + 3, y - 8, sx + 15, y - 8], "#2f9e44");
-      }
-    });
-  },
   ground: (e, x0, x1) => {
     const { c, gy, H, cam, t } = e;
     const a = Math.max(x0, cam - 20), b = Math.min(x1, cam + e.W + 20);
@@ -409,21 +333,12 @@ const skyIsland: SagaFx = {
     });
   },
   air: (e) => {
-    const { c, t } = e;
-    field(e, 16, 3, { vx: 0.004, vy: 0.008, par: 0.5, wob: 4, wobT: 700 }, (x, y, i) => {
-      if (i % 4 === 0) {
-        // a drifting feather
-        R(c, x, y, 3, 1, "#ffffff");
-        R(c, x + 1, y + 1, 1, 1, "#e7f0ff");
-      } else if (Math.sin(t / 200 + i) > 0) {
-        R(c, x, y, 1, 1, "#ffe066");
-      }
+    field(e, 8, 3, { vx: 0.002, vy: 0.003, par: 0.4, wob: 2 }, (x, y) => {
+      R(e.c, x, y, 1, 1, "#fff0a8");
     });
   },
   grade: (e) => {
     vwash(e, 0, e.gy, [[0, "rgba(255,255,255,0.10)"], [1, "rgba(255,255,255,0)"]], "lighter");
-    const f = flashAt(e.t, SKY_PERIOD, 300);
-    if (f) wash(e, `rgba(255,250,215,${(0.35 * f).toFixed(3)})`, "lighter");
     vignette(e, 0.16, "40,60,120");
   },
 };
@@ -439,7 +354,10 @@ const eniesLobby: SagaFx = {
     // the World Government flag, shot through and burning
     tiles(e.cam * 0.07, 380, W, (sx) => {
       const x = sx + 250, top = 14;
-      R(c, x, top, 2, gy - 50 - top, "#495057");
+      // A stone plinth at the waterline anchors the flagpole.
+      R(c, x - 6, gy - 40, 14, 4, "#788794");
+      R(c, x - 7, gy - 41, 16, 1, "#c8d1d7");
+      R(c, x, top, 2, gy - 40 - top, "#495057");
       const wv = (k: number) => Math.round(Math.sin(t / 260 + k * 0.6) * 1.5);
       for (let k = 0; k < 26; k++) R(c, x + 2 + k, top + 2 + wv(k), 1, 16, "#f8f9fa");
       // WG emblem
@@ -461,7 +379,8 @@ const eniesLobby: SagaFx = {
   mid: (e) => {
     const { c, W, gy, t } = e;
     // Buster Call battleships on the horizon, firing
-    const hy = gy - 46;
+    // The sea begins at gy - 36 in Enies Lobby's backdrop.
+    const hy = gy - 36;
     tiles(e.cam * 0.12, 150, W, (sx, i) => {
       const y = hy + Math.round(Math.sin(t / 800 + i) * 0.6);
       poly(c, [sx, y, sx + 30, y, sx + 26, y + 4, sx + 3, y + 4], "#343a40");
@@ -520,20 +439,14 @@ const eniesLobby: SagaFx = {
 };
 
 // =====================================================================
-// 5. THRILLER BARK — lightning, bats across the moon, creeping fog, will-o'-wisps
+// 5. THRILLER BARK — bats across the moon, creeping fog, will-o'-wisps
 // =====================================================================
-const TB_PERIOD = 6100;
 const thrillerBark: SagaFx = {
   back: (e) => {
     const { c, W, gy, t } = e;
-    const f = flashAt(t, TB_PERIOD, 340, 900);
-    if (f) {
-      const seed = Math.floor((t + 900) / TB_PERIOD) * 7;
-      bolt(c, W * 0.15 + rnd(seed) * W * 0.5, 0, gy - 40, seed, "#f3f0ff", "rgba(190,160,255,0.55)");
-    }
-    // the spires of Thriller Bark far behind
+    // The distant spires stay dark: no lightning or full-screen flashes.
     tiles(e.cam * 0.05, 300, W, (sx, i) => {
-      const col = f > 0.3 ? "#5b4b80" : "#2b1f45";
+      const col = "#2b1f45";
       for (let k = 0; k < 5; k++) {
         const h = 26 + rnd(i * 5 + k) * 30, x = sx + k * 14;
         R(c, x, gy - 28 - h, 6, h, col);
@@ -607,8 +520,6 @@ const thrillerBark: SagaFx = {
     });
   },
   grade: (e) => {
-    const f = flashAt(e.t, TB_PERIOD, 340, 900);
-    if (f) wash(e, `rgba(210,200,255,${(0.38 * f).toFixed(3)})`, "lighter");
     vignette(e, 0.55, "20,0,40");
   },
 };
@@ -665,33 +576,29 @@ const marineford: SagaFx = {
         line(c, x + 6, base - h, x + 9, base - h * 0.4, "#ffffff");
       }
     });
-    // magma meteors (Meteor Volcano)
-    for (let m = 0; m < 3; m++) {
-      const p = mod(t / 2600 + m / 3, 1);
-      if (p > 0.55) continue;
-      const k = p / 0.55;
-      const x0 = W * (0.2 + 0.3 * m) + 30, x = x0 - k * 40, y = -10 + k * (gy - 30);
-      line(c, x + 10, y - 14, x, y, "rgba(255,140,40,0.55)", 3);
-      line(c, x + 5, y - 7, x, y, "#ffd43b", 1);
-      circle(c, x, y, 3, "#c92a2a");
-      circle(c, x, y, 2, "#ff922b");
-      glow(c, x, y, 10, "255,120,40", 0.5);
-    }
   },
   mid: (e) => {
     const { c, W, gy, t } = e;
-    // explosions along the bay
-    tiles(e.cam * 0.2, 97, W, (sx, i) => {
-      const f = flashAt(t, 1900 + (i % 3) * 400, 420, i * 530);
-      if (!f) return;
-      const y = gy - 34, rr = 2 + (1 - f) * 7;
-      glow(c, sx, y, 9, "255,170,60", 0.7 * f);
-      for (let s = 0; s < 10; s++) {
-        const ang = (s / 10) * TAU + i;
-        R(c, sx + Math.cos(ang) * rr, y + Math.sin(ang) * rr * 0.7, 1, 1, s % 2 ? "#ffd43b" : "#ff6b00");
-      }
-      R(c, sx - 1, y - 1, 3, 3, f > 0.5 ? "#fff3bf" : "#ff922b");
-    });
+    const meteor = marineMeteor(t, W, gy);
+    if (meteor.phase === "fall") {
+      const { x, y } = meteor;
+      line(c, x + 8, y - 12, x, y, "rgba(255,140,40,0.55)", 3);
+      line(c, x + 4, y - 6, x, y, "#ffd43b", 1);
+      circle(c, x, y, 3, "#c92a2a");
+      circle(c, x, y, 2, "#ff922b");
+      glow(c, x, y, 10, "255,120,40", 0.4);
+    } else if (meteor.phase === "impact") {
+      const { x, y, progress } = meteor;
+      const h = Math.sin(progress * Math.PI) * 14;
+      const spread = 4 + progress * 12;
+      // Steam and spray emerge at the exact point where the fireball landed.
+      glow(c, x, y, 12 + progress * 8, "255,180,100", 0.35 * (1 - progress));
+      R(c, x - 1, y - h, 3, h, "#e7f8ff");
+      R(c, x - 4, y - h * 0.65, 2, h * 0.65, "#b4e4ff");
+      R(c, x + 3, y - h * 0.55, 2, h * 0.55, "#b4e4ff");
+      R(c, x - spread, y, spread * 2, 1, "#f1fbff");
+      if (progress < 0.3) circle(c, x, y - 1, 3, "#ffb34d");
+    }
   },
   ground: (e, x0, x1) => {
     const { c, gy, H, cam } = e;
@@ -777,36 +684,10 @@ const fishManIsland: SagaFx = {
       c.fill();
     }
     c.restore();
-    // a giant Sea King swimming past in the deep blue
-    const sx = mod(-t * 0.012 - e.cam * 0.04, W + 420) - 180, sy = 46 + Math.sin(t / 2200) * 5;
-    // one path, filled once, so the translucent silhouette has no darker overlaps
-    c.fillStyle = "rgba(8,40,90,0.5)";
-    c.beginPath();
-    const tailY = sy + Math.sin(t / 700 + 15 * 0.5) * 4;
-    for (let k = 0; k < 16; k++) {
-      const x = sx + 26 + k * 9, y = sy + Math.sin(t / 700 + k * 0.5) * 4;
-      c.moveTo(x + 9 - k * 0.4, y);
-      c.arc(x, y, 9 - k * 0.4, 0, TAU);
-    }
-    c.moveTo(sx + 27, sy); c.arc(sx + 14, sy, 13, 0, TAU);
-    c.moveTo(sx + 160, tailY); c.lineTo(sx + 178, tailY - 12); c.lineTo(sx + 174, tailY + 12); c.closePath();
-    c.moveTo(sx - 8, sy - 2); c.lineTo(sx + 6, sy - 8); c.lineTo(sx + 6, sy + 6); c.closePath();
-    for (let k = 0; k < 4; k++) {
-      const y = sy + Math.sin(t / 700 + (2 + k * 3) * 0.5) * 4;
-      c.moveTo(sx + 40 + k * 26, y - 7); c.lineTo(sx + 47 + k * 26, y - 17); c.lineTo(sx + 53 + k * 26, y - 6); c.closePath();
-    }
-    c.fill("nonzero");
-    R(c, sx + 6, sy - 4, 3, 2, "rgba(255,230,120,0.7)");
-    // Ryugu Palace in its bubble, far away
-    tiles(e.cam * 0.08, 420, W, (bx) => {
-      const x = bx + 300, y = gy - 46;
-      circle(c, x, y, 26, "rgba(200,240,255,0.10)");
-      c.strokeStyle = "rgba(220,250,255,0.35)";
-      c.beginPath(); c.arc(x, y, 26, 0, TAU); c.stroke();
-      R(c, x - 14, y - 2, 28, 16, "#f7a8c4");
-      for (let k = 0; k < 3; k++) { R(c, x - 12 + k * 10, y - 14, 5, 12, "#ffc9de"); poly(c, [x - 13 + k * 10, y - 14, x - 6 + k * 10, y - 14, x - 9.5 + k * 10, y - 21], "#e64980"); }
-      R(c, x - 3, y + 6, 6, 8, "#c2255c");
-    });
+    // The selection is stable for the whole voyage; absence never flickers
+    // frame-to-frame or changes when the player revisits the island.
+    if (!e.seaKing) return;
+    drawSeaKing(e);
   },
   mid: (e) => {
     const { c, W, gy, t } = e;
@@ -1040,40 +921,7 @@ const wano: SagaFx = {
       }
     }
     fogBand(e, gy - 46, 10, "255,210,200", 0.3, 0.006, 1.1, 0.05);
-    // Kaido, the azure dragon, snaking across the sky
-    const span = W + 260;
-    const hx = mod(t * 0.02 - e.cam * 0.04, span) - 130;
-    const seg = (k: number) => {
-      const x = hx - k * 5;
-      const y = 34 + Math.sin((t / 500) - k * 0.35) * 9 + Math.sin(x * 0.01) * 6;
-      return [x, y] as const;
-    };
-    for (let k = 34; k >= 0; k--) {
-      const [x, y] = seg(k);
-      const r = k > 28 ? 5 - (k - 28) * 0.6 : 5.5 - k * 0.04;
-      circle(c, x, y, r, "#2f6fd6");
-      R(c, x - 1, y - r, 3, 1, "#74b0ff");
-      R(c, x - 1, y + r - 2, 2, 1, "#e8f0ff");
-      if (k % 3 === 0) R(c, x, y - r - 2, 2, 2, "#ffffff"); // mane
-    }
-    const [x, y] = seg(0);
-    R(c, x, y - 4, 10, 7, "#2f6fd6");
-    R(c, x + 9, y - 2, 4, 4, "#2f6fd6");
-    R(c, x + 4, y - 3, 2, 2, "#ffd43b");
-    line(c, x + 2, y - 4, x - 3, y - 10, "#f1f3f5"); // horns
-    line(c, x + 5, y - 4, x + 3, y - 11, "#f1f3f5");
-    line(c, x + 12, y + 1, x + 20, y + 6 + Math.sin(t / 200) * 2, "#e8f0ff"); // whisker
-    line(c, x + 12, y - 1, x + 21, y - 4 + Math.sin(t / 230) * 2, "#e8f0ff");
-    // Bolo Breath every few seconds
-    const br = mod(t, 4200);
-    if (br < 900) {
-      const k = br / 900;
-      for (let f = 0; f < 10; f++) {
-        const d = f * 4 * (0.4 + k);
-        circle(c, x + 14 + d, y + Math.sin(f + t / 60) * (1 + f * 0.4), 2 + f * 0.5, f < 3 ? "#fff3bf" : f < 6 ? "#ffa94d" : "rgba(240,80,40,0.8)");
-      }
-      glow(c, x + 30, y, 30, "255,150,60", 0.5 * (1 - k));
-    }
+    drawWanoDragon(e);
   },
   mid: (e) => fogBand(e, e.gy - 4, 10, "255,225,215", 0.2, 0.008, 3.3, 0.4),
   ground: (e, x0, x1) => {
@@ -1170,26 +1018,6 @@ const elbaph: SagaFx = {
     }
     c.restore();
   },
-  mid: (e) => {
-    const { c, W, gy, t } = e;
-    // giants walking in the haze
-    tiles(e.cam * 0.22 + t * 0.004, 260, W, (sx, i) => {
-      const step = Math.sin(t / 900 + i);
-      const x = Math.round(sx), base = gy - 6;
-      c.fillStyle = "rgba(70,70,110,0.55)";
-      c.beginPath();
-      c.rect(Math.round(x + 6 + step * 3), base - 22, 6, 22);
-      c.rect(Math.round(x + 16 - step * 3), base - 22, 6, 22);
-      c.rect(x + 2, base - 52, 26, 32);
-      c.moveTo(x + 23, base - 58); c.arc(x + 15, base - 58, 8, 0, TAU);
-      c.moveTo(x + 6, base - 62); c.lineTo(x + 2, base - 72); c.lineTo(x + 10, base - 64); c.closePath(); // horned helmet
-      c.moveTo(x + 24, base - 62); c.lineTo(x + 28, base - 72); c.lineTo(x + 20, base - 64); c.closePath();
-      c.rect(x + 28, base - 50, 5, Math.round(24 + step * 2));
-      c.rect(x - 3, base - 50, 5, Math.round(24 - step * 2));
-      if (i % 2) c.rect(x + 34, base - 70, 2, 46); // spear
-      c.fill("nonzero");
-    });
-  },
   ground: (e, x0, x1) => {
     const { c, gy, H, cam } = e;
     strata(e, x0, x1, "#4f3a22", "#e7f5ff", "#8d99ae", 11);
@@ -1232,116 +1060,39 @@ const elbaph: SagaFx = {
   },
 };
 
-function fireworks(e: Env) {
-  const { c, W, gy, t } = e;
-  const cols = ["255,107,107", "255,212,59", "116,192,252", "177,151,252", "99,230,190", "255,146,43"];
-  for (let f = 0; f < 4; f++) {
-    const period = 2300 + f * 610;
-    const p = mod(t + f * 830, period) / period;
-    const seed = Math.floor((t + f * 830) / period) * 3 + f * 101;
-    const fx = Math.round(W * (0.12 + rnd(seed) * 0.76)), fy = Math.round(gy * 0.14 + rnd(seed + 1) * gy * 0.3);
-    const rgb = cols[Math.floor(rnd(seed + 2) * cols.length)];
-    if (p < 0.22) {
-      // the rocket climbing, with a sparkling trail
-      const k = p / 0.22, y = gy - 24 - (gy - 24 - fy) * k;
-      R(c, fx, y, 1, 3, "#fff3bf");
-      for (let s = 1; s < 5; s++) R(c, fx + (rnd(seed + s + Math.floor(t / 60)) - 0.5) * 2, y + 3 + s * 2, 1, 1, `rgba(${rgb},${(1 - s / 5).toFixed(2)})`);
-    } else if (p < 0.85) {
-      const k = (p - 0.22) / 0.63, a = Math.max(0, 1 - k * 1.1);
-      if (k < 0.12) glow(c, fx, fy, 26, rgb, 0.7 * (1 - k / 0.12));
-      if (k < 0.06) R(c, fx - 2, fy - 2, 5, 5, "#ffffff");
-      for (let s = 0; s < 22; s++) {
-        const ang = (s / 22) * TAU + seed;
-        const d = 3 + Math.sqrt(k) * 24;
-        const x = fx + Math.cos(ang) * d, y = fy + Math.sin(ang) * d + k * k * 10;
-        R(c, x, y, 2, 2, `rgba(${rgb},${a.toFixed(2)})`);
-        R(c, x, y, 1, 1, `rgba(255,255,255,${(a * 0.9).toFixed(2)})`);
-        const d2 = d * 0.75; // trailing spark
-        R(c, fx + Math.cos(ang) * d2, fy + Math.sin(ang) * d2 + k * k * 8, 1, 1, `rgba(${rgb},${(a * 0.5).toFixed(2)})`);
-      }
-    }
-  }
-}
-
 // =====================================================================
-// 12. LAUGH TALE — fireworks, a pillar of golden light, treasure everywhere, rising sparkles
+// 12. LAUGH TALE — calm water, golden motes and the last horizon
 // =====================================================================
 const laughTale: SagaFx = {
-  back: (e) => {
-    const { c, W, gy, t } = e;
-    // a pillar of golden light rising from the island
-    tiles(e.cam * 0.05, 360, W, (sx) => {
-      const x = sx + 280;
-      c.save();
-      c.globalCompositeOperation = "lighter";
-      const g = c.createLinearGradient(x - 12, 0, x + 12, 0);
-      const a = 0.22 + 0.06 * Math.sin(t / 500);
-      g.addColorStop(0, "rgba(255,210,80,0)");
-      g.addColorStop(0.5, `rgba(255,230,140,${a.toFixed(3)})`);
-      g.addColorStop(1, "rgba(255,210,80,0)");
-      c.fillStyle = g;
-      c.fillRect(x - 12, 0, 24, gy - 30);
-      c.restore();
-    });
-  },
   mid: (e) => {
     const { c, W, gy, t } = e;
-    // sun glints dancing on the sea
-    for (let k = 0; k < 24; k++) {
-      const x = mod(rnd(k) * W - e.cam * 0.25, W), y = gy - 14 + rnd(k + 4) * 12;
-      if (Math.sin(t / 180 + k * 2.1) > 0.6) { R(c, x, y, 3, 1, "#ffffff"); R(c, x + 1, y - 1, 1, 3, "rgba(255,255,255,0.7)"); }
+    // Soft reflections sit on the water below the island.
+    for (let k = 0; k < 20; k++) {
+      const x = mod(rnd(k + 630) * W - e.cam * 0.16, W);
+      const y = gy - 19 + rnd(k + 634) * 9;
+      if (Math.sin(t / 900 + k * 2.1) > 0.1) R(c, x, y, 3 + (k % 3), 1, "rgba(245,221,173,0.65)");
     }
   },
   ground: (e, x0, x1) => {
-    const { c, gy, H, cam, t } = e;
+    const { c, gy, H, cam } = e;
     const a = Math.max(x0, cam - 20), b = Math.min(x1, cam + e.W + 20);
-    for (let i = Math.floor(a / 9); i * 9 <= b; i++) {
-      const sx = Math.round(i * 9 - cam), r = rnd(i + 121);
-      const y = gy + 6 + Math.floor(r * (H - gy - 8));
-      if (r > 0.7) {
-        R(c, sx, y, 3, 2, "#f59f00");
-        R(c, sx, y, 3, 1, "#ffe066");
-        if (Math.sin(t / 250 + i) > 0.8) R(c, sx + 1, y - 2, 1, 1, "#ffffff");
-      } else if (r < 0.06) {
-        R(c, sx, y, 2, 2, ["#e03131", "#1c7ed6", "#37b24d"][mod(i, 3)]);
-      } else if (r < 0.3) R(c, sx, y, 2, 1, "#e9c46a");
+    for (let i = Math.floor(a / 19); i * 19 <= b; i++) {
+      const sx = Math.round(i * 19 - cam), r = rnd(i + 121);
+      const y = gy + 6 + Math.floor(r * Math.max(1, H - gy - 8));
+      R(c, sx, y, 5 + Math.floor(r * 5), 1, r > 0.6 ? "#b09a7d" : "#413d3c");
     }
-  },
-  front: (e) => {
-    const { c, H, gy, t } = e;
-    fg(e, 1.6, 82, (sx, i) => {
-      const r = rnd(i + 131);
-      // heap of gold coins
-      for (let k = 0; k < 9; k++) {
-        const x = sx + rnd(i * 9 + k) * 26, y = H - 2 - (k % 3) * 3 - (k > 5 ? 3 : 0);
-        circle(c, x, y, 3, k % 2 ? "#f59f00" : "#fcc419");
-        R(c, x - 1, y - 1, 2, 1, "#fff3bf");
-      }
-      if (r > 0.5) {
-        // a jewelled goblet
-        const x = sx + 32, top = Math.max(gy + 6, H - 16);
-        R(c, x, top, 8, 6, "#fab005");
-        R(c, x + 3, top + 6, 2, 6, "#e67700");
-        R(c, x + 1, H - 4, 6, 2, "#e67700");
-        R(c, x + 3, top + 2, 2, 2, "#e03131");
-      }
-      if (Math.sin(t / 220 + i * 3) > 0.85) { R(c, sx + 10, H - 12, 1, 3, "#ffffff"); R(c, sx + 9, H - 11, 3, 1, "#ffffff"); }
-    });
   },
   air: (e) => {
     const { c, t } = e;
-    fireworks(e);
-    field(e, 30, 12, { vx: 0.002, vy: -0.01, par: 0.5, wob: 3 }, (x, y, i) => {
-      const on = Math.sin(t / 160 + i * 1.7) > 0;
-      if (i % 4 === 0) { R(c, x, y, 2, 1, ["#ff6b6b", "#74c0fc", "#b197fc"][mod(i, 3)]); return; }
-      R(c, x, y, 1, 1, on ? "#fff3bf" : "#fcc419");
-      if (on && i % 3 === 0) { R(c, x - 1, y, 3, 1, "rgba(255,243,191,0.6)"); R(c, x, y - 1, 1, 3, "rgba(255,243,191,0.6)"); }
+    field(e, 14, 12, { vx: 0.001, vy: -0.004, par: 0.3, wob: 2 }, (x, y, i) => {
+      const bright = Math.sin(t / 900 + i * 1.7) > 0.5;
+      R(c, x, y, 1, 1, bright ? "#ffe7ab" : "rgba(255,222,162,0.45)");
+      if (bright && i % 4 === 0) R(c, x - 1, y, 3, 1, "rgba(255,232,182,0.55)");
     });
   },
   grade: (e) => {
-    glow(e.c, e.W * 0.5, e.gy * 0.15, e.W * 0.8, "255,220,120", 0.2);
-    wash(e, "rgba(255,200,90,0.06)", "multiply");
-    vignette(e, 0.22, "80,50,0");
+    wash(e, "rgba(225,192,145,0.025)", "screen");
+    vignette(e, 0.18, "10,18,38");
   },
 };
 

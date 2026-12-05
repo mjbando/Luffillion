@@ -239,6 +239,17 @@
   100% { opacity: 0; transform: translateY(-8px); }
 }
 .saga-banner { animation: saga-banner 2.6s ease-out forwards; }
+.saga-banner-final { animation-duration: 4.5s; }
+.saga-banner-final-card {
+  border-color: #fbd58a;
+  background: linear-gradient(145deg, #172c3e 0%, #172d37 50%, #593b2b 100%);
+  box-shadow: 0 0 0 2px #855e36, 0 0 24px rgba(255, 210, 124, 0.32), 0 10px 32px rgba(0, 0, 0, 0.45);
+}
+.saga-banner-final-card .font-pixel-display { color: #fff2cf; text-shadow: 0 0 12px rgba(255, 208, 111, 0.6); }
+@media (prefers-reduced-motion: reduce) {
+  .saga-banner-final { animation: saga-banner-final-reduced 4.5s linear forwards; }
+  @keyframes saga-banner-final-reduced { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+}
 
 @keyframes suggest-pop {
   0% { opacity: 0; transform: translateY(6px) scale(0.96); }

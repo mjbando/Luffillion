@@ -1,4 +1,5 @@
 // Procedural pixel-art scenes for each of the 12 sagas, modelled on iconic One Piece landmarks.
+import { rightwardSwimOffset } from "./voyage-motion";
 // Each scene has: sky (full screen), far (parallax backdrop) and near (ground + props
 // drawn in world space, clipped to the saga's segment so you physically cross borders).
 
@@ -11,6 +12,9 @@ export interface Env {
   gy: number; // ground line (art px)
   cam: number; // camera x (art px)
   t: number; // ms
+  sagaStart?: number; // world-space bounds for unique landmarks
+  sagaEnd?: number;
+  seaKing?: boolean; // stable for this day's voyage
 }
 
 export interface SagaScene {
@@ -330,7 +334,7 @@ const alabasta: SagaScene = {
     ridge(e, 0.15, gy - 14, 18, 0.01, 2, "#dd9a4f");
     // Alubarna palace on its cliff
     tiles(e.cam * 0.22, 480, e.W, (sx) => {
-      poly(c, [sx - 30, gy - 10, sx + 120, gy - 10, sx + 100, gy - 40, sx - 10, gy - 40], "#c98443");
+      poly(c, [sx - 30, gy - 10, sx + 140, gy - 10, sx + 120, gy - 40, sx - 10, gy - 40], "#c98443");
       R(c, sx, gy - 70, 90, 30, "#efc68c");
       R(c, sx, gy - 70, 90, 2, "#fff0d0");
       half(c, sx + 45, gy - 70, 16, "#e8b56b");
@@ -410,83 +414,86 @@ const alabasta: SagaScene = {
 // =====================================================================
 const skyIsland: SagaScene = {
   sky: (e) => {
-    grad(e.c, e.W, 0, e.H, ["#1b6fd8", "#5aaef5", "#e7f6ff"]);
-    sun(e.c, e.W * 0.18, e.gy * 0.18, 8, "#ffffff", "rgba(255,255,255,0.3)");
-    tiles(e.cam * 0.05, 130, e.W, (sx, i) => puff(e.c, sx, e.gy * 0.12 + rnd(i) * 30, 0.9, "#ffffff", "#e6f0ff"));
+    const { c, W, gy } = e;
+    grad(c, W, 0, e.H, ["#267bdc", "#75c8fa", "#eafaff"]);
+    // A quiet halo and high cloud banks give the island a sense of altitude.
+    sun(c, W * 0.8, gy * 0.2, 9, "#fffdf2", "rgba(255,250,209,0.28)");
+    tiles(e.cam * 0.045, 160, W, (sx, i) => {
+      puff(c, sx, gy * 0.2 + rnd(i + 5) * 14, 1.1, "#f8fdff", "#cae9fa");
+    });
   },
   far: (e) => {
-    const { c, gy, t } = e;
-    // Giant Jack beanstalk with Shandora ruins and the Golden Bell
-    tiles(e.cam * 0.18, 460, e.W, (sx) => {
-      for (let y = 0; y < gy; y += 2) R(c, sx + 12 + Math.round(Math.sin(y / 14) * 6), y, 10, 2, y % 8 ? "#5c940d" : "#74b816");
-      puff(c, sx - 20, gy - 70, 1.6, "#ffffff", "#dbe8f5");
-      // ruins
-      R(c, sx - 10, gy - 92, 50, 14, "#b0a48a");
-      for (let k = 0; k < 5; k++) R(c, sx - 8 + k * 10, gy - 104, 5, 12, "#c2b59b");
-      R(c, sx - 12, gy - 106, 54, 3, "#9c8f75");
-      // Golden Bell
-      const sw = 0;
-      R(c, sx + 16 + sw, gy - 124, 2, 6, "#5c3d1e");
-      poly(c, [sx + 8 + sw, gy - 106, sx + 26 + sw, gy - 106, sx + 23 + sw, gy - 118, sx + 11 + sw, gy - 118], "#fcc419");
-      R(c, sx + 7 + sw, gy - 107, 20, 2, "#e67700");
-      R(c, sx + 12 + sw, gy - 116, 2, 8, "#fff3bf");
+    const { c, gy, W } = e;
+    // Distant rolling banks merge into the White-White Sea.
+    R(c, 0, gy - 27, W, 27, "#c9ebf7");
+    tiles(e.cam * 0.08, 56, W, (sx, i) => {
+      circle(c, sx, gy - 26, 16 + rnd(i + 10) * 7, "#e1f5fc");
+      circle(c, sx + 26, gy - 21, 15, "#edfaff");
     });
-    // sea cloud surface + wavers
-    tiles(e.cam * 0.3, 46, e.W, (sx, i) => circle(c, sx, gy - 8 - rnd(i) * 6, 11 + rnd(i + 1) * 6, "#f4fbff"));
-    tiles(e.cam * 0.35 + t * 0.04, 260, e.W, (sx) => {
-      const y = gy - 20 + Math.round(Math.sin(t / 300 + sx) * 1);
-      poly(c, [sx, y, sx + 14, y, sx + 12, y + 3, sx + 2, y + 3], "#ffffff");
-      R(c, sx + 4, y - 6, 3, 6, "#f4a3a3");
-      circle(c, sx + 5, y - 8, 2, "#ffd8a8");
-      R(c, sx + 1, y - 6, 3, 2, "#ffffff");
-      R(c, sx + 7, y - 6, 3, 2, "#ffffff");
-      for (let k = 1; k < 5; k++) R(c, sx - k * 4, y + 2, 3, 1, "rgba(255,255,255,0.8)");
+
+    // Giant Jack and a single Shandora shrine. Its stepped stone base extends
+    // all the way into the cloud ground; the bell hangs from a real crossbeam.
+    const shrineOffset = e.cam * 0.18 + 200 - Math.max(0, W - 100) * 0.32;
+    tiles(shrineOffset, 460, W, (sx) => {
+      const cx = sx + 15;
+      for (let y = 0; y < gy; y += 2) {
+        const x = cx - 8 + Math.round(Math.sin(y / 25) * 6);
+        R(c, x, y, 16, 2, y % 12 < 6 ? "#367c51" : "#4b9860");
+        R(c, x + 3, y, 2, 2, "#80c581");
+      }
+      // Connected foundation and stepped approach, not a floating platform.
+      R(c, cx - 46, gy - 16, 92, 16, "#b0a184");
+      R(c, cx - 50, gy - 20, 100, 4, "#ded0a9");
+      R(c, cx - 43, gy - 24, 86, 4, "#b7a57e");
+      R(c, cx - 28, gy - 6, 56, 6, "#d6c79e");
+      R(c, cx - 23, gy - 10, 46, 4, "#e9dcb6");
+      R(c, cx - 17, gy - 14, 34, 4, "#f6e9c2");
+      for (let n = 0; n < 8; n++) R(c, cx - 42 + n * 12, gy - 18, 1, 14, "#94876e");
+      // Four carved pillars and a golden pediment frame the bell.
+      for (const x of [-38, -28, 23, 33]) {
+        R(c, cx + x, gy - 78, 6, 54, "#d5c49d");
+        R(c, cx + x, gy - 75, 2, 48, "#f2e3bd");
+        R(c, cx + x - 1, gy - 79, 8, 3, "#a88d62");
+        R(c, cx + x - 1, gy - 27, 8, 3, "#927e61");
+      }
+      R(c, cx - 43, gy - 83, 86, 5, "#a48653");
+      R(c, cx - 45, gy - 86, 90, 3, "#ead499");
+      poly(c, [cx - 43, gy - 86, cx, gy - 105, cx + 43, gy - 86], "#c7ac74");
+      poly(c, [cx - 32, gy - 89, cx, gy - 102, cx + 32, gy - 89], "#f0d993");
+      R(c, cx - 5, gy - 95, 10, 3, "#b18b4a");
+      R(c, cx - 2, gy - 83, 4, 8, "#77542a");
+      // Rounded, shaded golden bell with a clapper and a quiet highlight.
+      half(c, cx, gy - 67, 13, "#f6ca48");
+      poly(c, [cx - 12, gy - 67, cx + 12, gy - 67, cx + 16, gy - 40, cx - 16, gy - 40], "#eaaa24");
+      R(c, cx - 17, gy - 42, 34, 4, "#a96f16");
+      R(c, cx - 15, gy - 43, 30, 2, "#ffd763");
+      R(c, cx - 9, gy - 65, 4, 19, "#fff0a0");
+      R(c, cx + 8, gy - 63, 3, 16, "#c98519");
+      circle(c, cx, gy - 36, 3, "#916018");
     });
   },
   near: (e, x0, x1) => {
     const { c, gy, t } = e;
     const a = Math.round(x0 - e.cam);
-    R(c, a, gy, x1 - x0, e.H - gy, "#ffffff");
-    R(c, a, gy + 10, x1 - x0, e.H - gy, "#e3eefa");
-    props(e, x0, x1, 10, (sx, i) => circle(c, sx, gy + 1, 5 + rnd(i) * 3, "#ffffff"));
-    props(e, x0, x1, 13, (sx, i) => circle(c, sx, gy + 12, 4 + rnd(i + 5) * 3, "#f0f6fd"));
-    props(e, x0 + 30, x1 - 40, 74, (sx, i) => {
-      const k = i % 3;
-      if (k === 0) {
-        // Angel Island cloud house with a spiral shell roof
-        circle(c, sx + 14, gy - 10, 13, "#f3f8ff");
-        R(c, sx + 1, gy - 10, 26, 10, "#f3f8ff");
-        circle(c, sx + 14, gy - 22, 6, "#ffe8cc");
-        circle(c, sx + 14, gy - 22, 3, "#ffd8a8");
-        circle(c, sx + 14, gy - 22, 1, "#f59f00");
-        R(c, sx + 11, gy - 10, 6, 10, "#4dabf7");
-        half(c, sx + 14, gy - 10, 3, "#4dabf7");
-        circle(c, sx + 5, gy - 13, 2, "#ffd43b");
-        circle(c, sx + 23, gy - 13, 2, "#ffd43b");
-      } else if (k === 1) {
-        // Skypiean with little wings (Conis-style) + Pierre the pegasus
-        const fl = Math.round(Math.sin(t / 150) * 1);
-        R(c, sx + 4, gy - 10, 5, 7, "#f8f9fa");
-        circle(c, sx + 6.5, gy - 13, 2.5, "#ffd8a8");
-        R(c, sx + 4, gy - 16, 5, 2, "#ffe066");
-        R(c, sx + 1, gy - 12 + fl, 3, 2, "#ffffff");
-        R(c, sx + 9, gy - 12 + fl, 3, 2, "#ffffff");
-        R(c, sx + 5, gy - 3, 1, 3, "#ffd8a8");
-        R(c, sx + 7, gy - 3, 1, 3, "#ffd8a8");
-        const py = gy - 34 + Math.round(Math.sin(t / 400) * 3);
-        R(c, sx + 22, py, 10, 5, "#ffd43b");
-        R(c, sx + 31, py - 4, 3, 5, "#ffd43b");
-        R(c, sx + 18, py - 3 + fl, 6, 2, "#ffffff");
-        R(c, sx + 25, py - 4 - fl, 6, 2, "#ffffff");
-        R(c, sx + 23, py + 5, 1, 3, "#fab005");
-        R(c, sx + 29, py + 5, 1, 3, "#fab005");
+    R(c, a, gy, x1 - x0, e.H - gy, "#d7edf8");
+    R(c, a, gy, x1 - x0, 4, "#f6fdff");
+    R(c, a, gy + 6, x1 - x0, 2, "#c0dfef");
+    // Low cloud contours and a few grounded ruins leave the runner unobstructed.
+    props(e, x0, x1, 28, (sx, i) => {
+      R(c, sx, gy + 14 + (i % 3) * 5, 13, 1, "#c6e3f1");
+    });
+    // These props are anchored in world space. Do not hide them based on the
+    // parallax shrine's screen position: that makes them pop during a run.
+    props(e, x0 + 30, x1 - 35, 110, (sx, i) => {
+      if (i % 2 === 0) {
+        palm(c, sx + 6, gy, 27, t, "#2c998b", "#67c9ac");
+        R(c, sx - 2, gy - 2, 18, 2, "#a6d9d2");
       } else {
-        // spiral sky palm + Dial shells
-        palm(c, sx + 6, gy, 24, t, "#20c997", "#63e6be");
-        circle(c, sx + 18, gy - 2, 2.5, "#ffc9c9");
-        circle(c, sx + 18, gy - 2, 1, "#ff8787");
-        circle(c, sx + 24, gy - 2, 2.5, "#d0bfff");
-        circle(c, sx + 24, gy - 2, 1, "#9775fa");
+        // A broken Shandorian column sits directly on the cloud surface.
+        R(c, sx, gy - 13, 12, 13, "#cfbe94");
+        R(c, sx + 2, gy - 11, 2, 9, "#f1dfad");
+        R(c, sx - 2, gy - 3, 16, 3, "#aa9775");
+        R(c, sx - 1, gy - 15, 14, 2, "#e8d6a9");
       }
     });
   },
@@ -615,17 +622,35 @@ const thrillerBark: SagaScene = {
       R(c, sx + 160, gy - 100, 3, 100, "#140a22");
       poly(c, [sx + 145, gy - 92, sx + 178, gy - 92, sx + 172, gy - 70, sx + 150, gy - 72], "#21123a");
     });
-    // Gecko Moria's mansion
-    tiles(e.cam * 0.2, 360, e.W, (sx) => {
-      R(c, sx, gy - 62, 80, 62, "#1c0f2e");
-      poly(c, [sx - 6, gy - 62, sx + 86, gy - 62, sx + 40, gy - 88], "#1c0f2e");
-      R(c, sx + 8, gy - 82, 8, 24, "#1c0f2e");
-      poly(c, [sx + 6, gy - 82, sx + 18, gy - 82, sx + 12, gy - 92], "#1c0f2e");
-      R(c, sx + 64, gy - 80, 8, 22, "#1c0f2e");
-      poly(c, [sx + 62, gy - 80, sx + 74, gy - 80, sx + 68, gy - 90], "#1c0f2e");
-      for (let k = 0; k < 7; k++) R(c, sx + 6 + k * 11, gy - 50, 4, 6, (k + Math.floor(t / 700)) % 3 ? "#2b1a40" : "#ffd43b");
-      for (let k = 0; k < 7; k++) R(c, sx + 6 + k * 11, gy - 34, 4, 6, k % 2 ? "#ffd43b" : "#2b1a40");
-      R(c, sx + 34, gy - 16, 12, 16, "#0b0614");
+    // A grounded Gothic castle, large enough to read against the night sky.
+    const castleOffset = e.cam * 0.2 + 140 - Math.max(0, e.W - 100) * 0.32;
+    tiles(castleOffset, 650, e.W, (sx) => {
+      R(c, sx - 5, gy - 14, 122, 14, "#21172e");
+      R(c, sx + 12, gy - 63, 88, 52, "#39294d");
+      poly(c, [sx + 8, gy - 63, sx + 104, gy - 63, sx + 56, gy - 91], "#25182f");
+      // Tall outer towers, peaked roofs and stone highlights.
+      for (const x of [0, 92]) {
+        R(c, sx + x, gy - 78, 20, 66, "#473453");
+        R(c, sx + x + 2, gy - 76, 3, 59, "#59405f");
+        R(c, sx + x - 2, gy - 80, 24, 3, "#271a35");
+        poly(c, [sx + x - 3, gy - 80, sx + x + 23, gy - 80, sx + x + 10, gy - 108], "#271a35");
+        R(c, sx + x + 9, gy - 112, 1, 5, "#9b8ca5");
+        R(c, sx + x + 7, gy - 64, 6, 10, "#e3aa52");
+        R(c, sx + x + 9, gy - 64, 1, 10, "#6c4b47");
+      }
+      // Central spire, amber windows and a tall arched entrance.
+      R(c, sx + 46, gy - 94, 20, 32, "#483653");
+      poly(c, [sx + 43, gy - 94, sx + 69, gy - 94, sx + 56, gy - 116], "#271a35");
+      R(c, sx + 55, gy - 120, 2, 5, "#a999ad");
+      for (let row = 0; row < 2; row++) for (let k = 0; k < 5; k++) {
+        const x = sx + 25 + k * 14, y = gy - 52 + row * 17;
+        R(c, x, y, 5, 8, k === 2 && row === 1 ? "#6c4b66" : "#e1a555");
+        half(c, x + 2.5, y, 2.5, "#e1a555");
+        R(c, x + 2, y, 1, 8, "#6c4b47");
+      }
+      R(c, sx + 48, gy - 22, 16, 22, "#110d1c");
+      half(c, sx + 56, gy - 22, 8, "#110d1c");
+      R(c, sx + 55, gy - 22, 1, 22, "#5d4351");
     });
     ridge(e, 0.45, gy, 10, 0.03, 7, "#24163a");
     // bats + Negative Hollows (Perona's ghosts)
@@ -820,17 +845,15 @@ const fishManIsland: SagaScene = {
   },
   far: (e) => {
     const { c, gy, t } = e;
-    // Sea King drifting in the deep
-    tiles(e.cam * 0.08 + t * 0.006, 700, e.W, (sx) => {
-      const y = gy * 0.3;
-      for (let k = 0; k < 20; k++) circle(c, sx + k * 6, y + Math.sin(t / 600 + k / 3) * 6, 6 - k * 0.2, "rgba(20,60,90,0.6)");
-      circle(c, sx - 4, y + Math.sin(t / 600) * 6, 8, "rgba(20,60,90,0.6)");
-    });
     // Fish-Man Island: the giant bubble with Ryugu Palace on coral
-    tiles(e.cam * 0.18, 460, e.W, (sx) => {
+    // One world-anchored landmark, fully inside the Fish-Man segment. It does
+    // not jump as the camera moves or repeat at the Marineford boundary.
+    const start = e.sagaStart ?? 0, end = e.sagaEnd ?? 545;
+    const sx = start + (end - start) * 0.5 - 70 - e.cam;
+    if (sx + 178 >= 0 && sx - 38 <= e.W) {
       c.fillStyle = "rgba(190,240,255,0.08)";
       c.beginPath();
-      c.arc(sx + 70, gy + 10, 80, Math.PI, 0);
+      c.arc(sx + 70, gy, 108, Math.PI, 0);
       c.fill();
       c.strokeStyle = "rgba(220,250,255,0.5)";
       c.lineWidth = 2;
@@ -850,17 +873,17 @@ const fishManIsland: SagaScene = {
       for (let k = 0; k < 4; k++) R(c, sx + 58 + k * 7, gy - 60, 3, 5, "#5f3dc4");
       // Sun Tree Eve light
       for (let k = 0; k < 3; k++) line(c, sx + 70, gy - 160, sx + 40 + k * 30, gy - 40, "rgba(255,255,200,0.12)", 3);
-    });
+    }
     // schools of fish
-    tiles(e.cam * 0.35 + t * 0.015, 70, e.W, (sx, i) => {
+    tiles(rightwardSwimOffset(e.cam, t, 0.35, 0.015), 70, e.W, (sx, i) => {
       const y = gy * 0.25 + rnd(i) * gy * 0.45 + Math.sin(t / 500 + i) * 2;
-      const col = ["#ffa94d", "#ffe066", "#63e6be", "#ff8787"][i % 4];
+      const col = ["#ffa94d", "#ffe066", "#63e6be", "#ff8787"][((i % 4) + 4) % 4];
       R(c, sx, y, 6, 3, col);
       tri(c, sx, y + 1.5, sx - 3, y - 1, sx - 3, y + 4, col);
       R(c, sx + 4, y, 1, 1, "#000000");
     });
     // mermaids swimming
-    tiles(e.cam * 0.3 + t * 0.02, 260, e.W, (sx, i) => {
+    tiles(rightwardSwimOffset(e.cam, t, 0.3, 0.02), 260, e.W, (sx, i) => {
       const y = gy * 0.45 + rnd(i) * 30 + Math.sin(t / 400 + i) * 4;
       const tail = Math.round(Math.sin(t / 200 + i) * 2);
       circle(c, sx + 12, y, 2.5, "#ffd8a8");
@@ -945,7 +968,7 @@ const dressrosa: SagaScene = {
       }
       for (let k = 0; k < 7; k++) R(c, sx + 15 + k * 11, gy - 92, 4, 6, "#7a5233");
       // pink flamingo-feather flag
-      R(c, sx + 50, gy - 140, 1, 14, "#5c3d1e");
+      R(c, sx + 50, gy - 140, 1, 40, "#5c3d1e");
       R(c, sx + 51, gy - 140, 8, 5, "#f06595");
     });
     // hillside town with orange roofs + sunflowers
@@ -1115,21 +1138,10 @@ const wholeCake: SagaScene = {
 // =====================================================================
 const wano: SagaScene = {
   sky: (e) => {
-    const { c, W, gy, t } = e;
+    const { c, W, gy } = e;
     grad(c, W, 0, gy, ["#d9480f", "#ff8a5c", "#ffd8a8"]);
     sun(c, W * 0.7, gy * 0.32, 14, "#ff3b3b", "rgba(255,120,90,0.25)");
-    // Kaido's dragon form coiling through the sky
-    const dx = ((t * 0.02) % (W + 240)) - 120;
-    const dy = gy * 0.18;
-    for (let k = 0; k < 26; k++) {
-      const x = dx - k * 4;
-      const y = dy + Math.sin(t / 400 - k / 3) * 6;
-      circle(c, x, y, 3.2 - k * 0.07, "#4c6ef5");
-      if (k % 3 === 0) R(c, x - 1, y - 4, 2, 2, "#edf2ff");
-    }
-    circle(c, dx + 3, dy + Math.sin(t / 400) * 6, 4.5, "#4c6ef5");
-    R(c, dx + 5, dy - 5 + Math.sin(t / 400) * 6, 1, 3, "#ffd43b");
-    R(c, dx + 2, dy - 6 + Math.sin(t / 400) * 6, 1, 3, "#ffd43b");
+
   },
   far: (e) => {
     const { c, gy, t } = e;
@@ -1226,191 +1238,335 @@ const wano: SagaScene = {
 };
 
 // =====================================================================
-// 11. ELBAPH — Treasure Tree Adam, giants, viking ships
+// 11. ELBAPH — ancient giant battlefield beneath Treasure Tree Adam
 // =====================================================================
 const elbaph: SagaScene = {
   sky: (e) => {
-    grad(e.c, e.W, 0, e.gy, ["#4dabf7", "#a5d8ff", "#e7f5ff"]);
-    driftClouds(e, "#ffffff", "#d0e6f8", 0.06);
+    grad(e.c, e.W, 0, e.gy, ["#233455", "#7586a8", "#edbfa8"]);
   },
   far: (e) => {
-    const { c, gy, W, t } = e;
-    // Treasure Tree Adam: a trunk so big the canopy is the sky
-    tiles(e.cam * 0.1, 700, W, (sx) => {
-      R(c, sx, 0, 110, gy, "#6b4b2a");
-      for (let k = 0; k < 6; k++) R(c, sx + 8 + k * 18, 0, 4, gy, k % 2 ? "#5a3d21" : "#7d5a35");
-      for (let k = -3; k < 6; k++) circle(c, sx + 55 + k * 50, 4, 46, k % 2 ? "#2b7a2e" : "#2f8a33");
-      poly(c, [sx - 50, gy - 20, sx, gy - 50, sx, gy - 30], "#6b4b2a");
-      poly(c, [sx + 160, gy - 20, sx + 110, gy - 60, sx + 110, gy - 36], "#6b4b2a");
-      // giant town built on the branches
-      for (let k = 0; k < 3; k++) {
-        R(c, sx + 120 + k * 30, gy - 120 - k * 6, 24, 16, "#a0704a");
-        poly(c, [sx + 118 + k * 30, gy - 120 - k * 6, sx + 146 + k * 30, gy - 120 - k * 6, sx + 132 + k * 30, gy - 132 - k * 6], "#5c3d2e");
-      }
-      R(c, sx + 110, gy - 104, 110, 4, "#6b4b2a");
+    const { c, W, gy, cam } = e;
+    // Layered, snow-capped cliffs make the island feel vast, not like a village.
+    tiles(cam * 0.12, 150, W, (sx, i) => {
+      const peak = gy - 53 - (i % 2 === 0 ? 23 : 7);
+      poly(c, [sx - 35, gy, sx + 28, peak, sx + 100, gy], "#566c80");
+      poly(c, [sx + 28, peak, sx + 8, peak + 24, sx + 20, peak + 19,
+        sx + 27, peak + 24, sx + 34, peak + 18, sx + 50, peak + 27], "#d2dfe0");
     });
-    ridge(e, 0.3, gy - 4, 24, 0.012, 3, "#4a8f45");
-    // giants walking in the distance
-    tiles(e.cam * 0.35 + t * 0.008, 300, W, (sx, i) => {
-      const step = Math.round(Math.sin(t / 500 + i) * 2);
-      const col = "rgba(60,40,30,0.55)";
-      R(c, sx, gy - 84, 22, 40, col);
-      circle(c, sx + 11, gy - 92, 9, col);
-      poly(c, [sx + 2, gy - 96, sx - 6, gy - 108, sx + 4, gy - 98], col);
-      poly(c, [sx + 20, gy - 96, sx + 28, gy - 108, sx + 18, gy - 98], col);
-      R(c, sx + 2, gy - 44, 7, 40 + step, col);
-      R(c, sx + 13, gy - 44, 7, 40 - step, col);
-      R(c, sx - 6, gy - 80, 6, 30, col);
-      R(c, sx + 22, gy - 80, 6, 30, col);
-      R(c, sx + 28, gy - 100, 3, 50, col);
-    });
+    ridge(e, 0.2, gy - 2, 23, 0.012, 3, "#3d6457");
+    // A single enormous, branching tree with roots seated on the ridge.
+    // Its position is world anchored; its slower movement gives depth.
+    const center = (e.sagaStart ?? 0) + ((e.sagaEnd ?? 545) - (e.sagaStart ?? 0)) * 0.48;
+    const tx = W * 0.48 + (center - (cam + W * 0.48)) * 0.27;
+    poly(c, [tx - 75, gy, tx - 42, gy - 18, tx - 29, gy - 49, tx - 24, -5,
+      tx + 25, -5, tx + 30, gy - 48, tx + 43, gy - 18, tx + 75, gy,
+      tx + 38, gy - 4, tx + 24, gy - 15, tx + 8, gy - 7, tx - 7, gy - 20,
+      tx - 27, gy - 6], "#493d39");
+    poly(c, [tx - 23, gy - 28, tx - 15, gy - 65, tx - 12, 0, tx - 3, 0,
+      tx - 5, gy - 42, tx - 10, gy - 19], "#78604b");
+    poly(c, [tx + 7, gy - 19, tx + 10, gy - 55, tx + 12, 0, tx + 19, 0,
+      tx + 19, gy - 49, tx + 26, gy - 21], "#645344");
+    // Forked limbs and an irregular canopy frame rather than hide the sky.
+    poly(c, [tx - 23, gy - 90, tx - 58, gy - 118, tx - 85, gy - 139, tx - 73, gy - 137,
+      tx - 44, gy - 120, tx - 18, gy - 112], "#493d39");
+    poly(c, [tx + 22, gy - 88, tx + 58, gy - 120, tx + 84, gy - 128, tx + 73, gy - 117,
+      tx + 42, gy - 96, tx + 25, gy - 71], "#493d39");
+    poly(c, [tx - 115, gy - 141, tx - 108, gy - 158, tx - 94, gy - 162,
+      tx - 84, gy - 175, tx - 65, gy - 171, tx - 51, gy - 183, tx - 32, gy - 177,
+      tx - 16, gy - 190, tx + 5, gy - 182, tx + 23, gy - 189, tx + 40, gy - 180,
+      tx + 60, gy - 184, tx + 76, gy - 171, tx + 94, gy - 169, tx + 108, gy - 156,
+      tx + 115, gy - 140, tx + 99, gy - 135, tx + 87, gy - 141, tx + 73, gy - 130,
+      tx + 58, gy - 137, tx + 43, gy - 126, tx + 25, gy - 135, tx + 7, gy - 127,
+      tx - 12, gy - 136, tx - 30, gy - 128, tx - 47, gy - 138, tx - 64, gy - 132,
+      tx - 79, gy - 143, tx - 96, gy - 138], "#274d44");
+    // Small irregular flecks suggest leaves without a row of identical circles.
+    for (let k = 0; k < 50; k++) {
+      const dx = (rnd(k + 800) - 0.5) * 186;
+      const y = gy - 159 + (rnd(k + 900) - 0.5) * 27;
+      R(c, tx + dx, y, 4 + (k % 3) * 2, 2, k % 3 ? "#386957" : "#4b8062");
+    }
+    // Fine wood notches show the tree's scale without adding houses or figures.
+    for (let k = 0; k < 5; k++) {
+      const y = gy - 35 - k * 22;
+      line(c, tx - 8, y, tx + 2, y - 4, "#91755a");
+      line(c, tx + 9, y - 8, tx + 17, y - 12, "#493d39");
+    }
   },
   near: (e, x0, x1) => {
-    groundBand(e, x0, x1, "#6fcf63", "#6b4f2f", 4);
-    const { c, gy } = e;
-    props(e, x0, x1, 9, (sx, i) => {
-      if (rnd(i) > 0.4) R(c, sx, gy - 2, 1, 2, "#51b84a");
+    const { c, gy, cam } = e;
+    groundBand(e, x0, x1, "#8ba56f", "#504939", 3);
+    // Ancient standing stones and broken runes, grounded along the battlefield.
+    for (const fraction of [0.15, 0.85]) {
+      const x = x0 + (x1 - x0) * fraction - cam;
+      poly(c, [x - 11, gy, x - 10, gy - 35, x - 4, gy - 42,
+        x + 9, gy - 39, x + 12, gy], "#485b5a");
+      poly(c, [x - 8, gy - 2, x - 7, gy - 33, x - 3, gy - 38,
+        x + 5, gy - 36, x + 7, gy - 2], "#82918a");
+      line(c, x, gy - 28, x, gy - 12, "#c8c6a2");
+      line(c, x, gy - 27, x + 5, gy - 23, "#c8c6a2");
+      line(c, x, gy - 20, x - 4, gy - 16, "#c8c6a2");
+      R(c, x - 12, gy - 2, 25, 2, "#617653");
+    }
+    props(e, x0, x1, 25, (sx, i) => {
+      const h = 3 + Math.floor(rnd(i + 211) * 4);
+      R(c, sx, gy - h, 1, h, "#657e59");
+      R(c, sx + 2, gy - 2, 3, 2, "#a8bb7d");
     });
-    props(e, x0 + 30, x1 - 60, 130, (sx, i) => {
-      const k = i % 4;
-      if (k === 0) {
-        // giant viking longhouse — towers over Luffy
-        R(c, sx, gy - 56, 90, 56, "#a0704a");
-        for (let p = 0; p < 90; p += 8) R(c, sx + p, gy - 56, 1, 56, "#7a5233");
-        poly(c, [sx - 12, gy - 56, sx + 102, gy - 56, sx + 45, gy - 98], "#5c3d2e");
-        R(c, sx + 44, gy - 104, 2, 8, "#5c3d2e");
-        tri(c, sx + 40, gy - 104, sx + 50, gy - 104, sx + 52, gy - 112, "#5c3d2e");
-        R(c, sx + 34, gy - 32, 22, 32, "#3d2817");
-        circle(c, sx + 14, gy - 42, 9, "#c92a2a");
-        circle(c, sx + 14, gy - 42, 3, "#ced4da");
-        circle(c, sx + 76, gy - 42, 9, "#1971c2");
-        circle(c, sx + 76, gy - 42, 3, "#ced4da");
-      } else if (k === 1) {
-        // half-buried giant helmet + giant axe
-        half(c, sx + 30, gy, 28, "#adb5bd");
-        R(c, sx + 2, gy - 4, 56, 4, "#868e96");
-        tri(c, sx + 4, gy - 18, sx + 12, gy - 14, sx - 6, gy - 44, "#f1e3c6");
-        tri(c, sx + 56, gy - 18, sx + 48, gy - 14, sx + 66, gy - 44, "#f1e3c6");
-        R(c, sx + 86, gy - 76, 5, 76, "#7a5233");
-        poly(c, [sx + 91, gy - 76, sx + 91, gy - 50, sx + 116, gy - 54, sx + 116, gy - 72], "#ced4da");
-        R(c, sx + 91, gy - 76, 25, 2, "#f1f3f5");
-      } else if (k === 2) {
-        // giant viking ship beached
-        poly(c, [sx - 10, gy - 30, sx + 110, gy - 30, sx + 96, gy, sx + 4, gy], "#8b5a2b");
-        R(c, sx - 10, gy - 32, 120, 3, "#f2c94c");
-        for (let s = 0; s < 6; s++) circle(c, sx + 8 + s * 18, gy - 20, 6, s % 2 ? "#c92a2a" : "#f1f3f5");
-        poly(c, [sx + 110, gy - 30, sx + 122, gy - 54, sx + 114, gy - 58, sx + 104, gy - 32], "#8b5a2b");
-        circle(c, sx + 118, gy - 56, 4, "#8b5a2b");
-        R(c, sx + 48, gy - 90, 3, 60, "#5c3d1e");
-        R(c, sx + 26, gy - 86, 48, 34, "#f1f3f5");
-        for (let s = 0; s < 4; s++) R(c, sx + 26, gy - 82 + s * 9, 48, 3, "#c92a2a");
-      } else {
-        // giant mushroom + boulders
-        R(c, sx + 18, gy - 44, 12, 44, "#f1e3c6");
-        half(c, sx + 24, gy - 40, 26, "#e8590c");
-        circle(c, sx + 14, gy - 52, 3, "#ffffff");
-        circle(c, sx + 30, gy - 56, 4, "#ffffff");
-        circle(c, sx + 38, gy - 46, 2.5, "#ffffff");
-        half(c, sx + 70, gy, 16, "#868e96");
-        half(c, sx + 88, gy, 9, "#adb5bd");
-      }
-    });
+    // A fallen giant's horned helm with a colossal sword driven into it.
+    // The helmet rests on the turf; the blade visibly meets its crown.
+    const hx = x0 + (x1 - x0) * 0.515 - e.cam;
+    poly(c, [hx - 37, gy, hx - 30, gy - 8, hx + 33, gy - 8, hx + 41, gy], "#536652");
+    half(c, hx, gy - 3, 31, "#354352");
+    half(c, hx, gy - 5, 27, "#8799a5");
+    half(c, hx - 5, gy - 7, 21, "#a9b8bd");
+    // Sweeping ivory horns emerging from the helmet's sides.
+    poly(c, [hx - 24, gy - 14, hx - 35, gy - 18, hx - 44, gy - 30, hx - 45, gy - 43,
+      hx - 40, gy - 37, hx - 34, gy - 30, hx - 24, gy - 29], "#ead7ae");
+    poly(c, [hx + 24, gy - 14, hx + 35, gy - 18, hx + 44, gy - 30, hx + 45, gy - 43,
+      hx + 40, gy - 37, hx + 34, gy - 30, hx + 24, gy - 29], "#ead7ae");
+    R(c, hx - 31, gy - 9, 62, 9, "#42515b");
+    R(c, hx - 29, gy - 9, 58, 2, "#d6b767");
+    for (let k = -2; k <= 2; k++) circle(c, hx + k * 10, gy - 4, 1, "#e6c779");
+    // Split visor and embossed nose guard make the helmet read clearly.
+    poly(c, [hx - 19, gy - 8, hx - 4, gy - 8, hx - 6, gy - 1, hx - 17, gy - 1], "#202d38");
+    poly(c, [hx + 19, gy - 8, hx + 4, gy - 8, hx + 6, gy - 1, hx + 17, gy - 1], "#202d38");
+    R(c, hx - 3, gy - 12, 6, 12, "#c2c9c3");
+    // Sword: point embedded in the crown, broad silver blade and gold hilt.
+    poly(c, [hx + 3, gy - 25, hx + 5, gy - 35, hx + 29, gy - 77, hx + 38, gy - 72, hx + 12, gy - 31], "#344553");
+    poly(c, [hx + 5, gy - 28, hx + 8, gy - 36, hx + 30, gy - 74, hx + 35, gy - 71, hx + 10, gy - 33], "#d8e2dc");
+    line(c, hx + 8, gy - 34, hx + 32, gy - 73, "#ffffff");
+    poly(c, [hx + 23, gy - 79, hx + 27, gy - 84, hx + 43, gy - 74, hx + 40, gy - 69], "#b98b43");
+    poly(c, [hx + 29, gy - 82, hx + 34, gy - 80, hx + 44, gy - 97, hx + 39, gy - 100], "#744b32");
+    for (let k = 0; k < 3; k++) line(c, hx + 33 + k * 3, gy - 84 - k * 5, hx + 37 + k * 3, gy - 82 - k * 5, "#d2a45b");
+    circle(c, hx + 42, gy - 100, 3, "#d5ad5f");
+
   },
 };
 
 // =====================================================================
-// 12. LAUGH TALE — Thousand Sunny, Roger's treasure, Road Poneglyphs
+// 12. LAUGH TALE — the last island, where the final voyage meets legend
 // =====================================================================
+function laughTaleIslandX(e: Env) {
+  const center = (e.sagaStart ?? 6060) + 205;
+  // One landmark, positioned in world space with gentle background parallax.
+  return e.W * 0.5 + (center - (e.cam + e.W * 0.3)) * 0.2;
+}
+
 const laughTale: SagaScene = {
   sky: (e) => {
     const { c, W, gy, t } = e;
-    grad(c, W, 0, gy, ["#15aabf", "#66d9e8", "#fff1a8"]);
-    sun(c, W * 0.5, gy * 0.26, 13, "#fff9db", "rgba(255,236,153,0.35)");
-    for (let k = 0; k < 12; k++) {
-      const a = (k * Math.PI) / 6 + t / 4000;
-      line(c, W * 0.5, gy * 0.26, W * 0.5 + Math.cos(a) * 60, gy * 0.26 + Math.sin(a) * 60, "rgba(255,248,200,0.18)", 2);
-    }
-    tiles(0, 23, W, (sx, i) => {
-      if (Math.sin(t / 300 + i * 1.7) > 0.85) R(c, sx, rnd(i) * gy * 0.7, 1, 1, "#ffffff");
+    grad(c, W, 0, gy, ["#142550", "#405b87", "#d78381", "#ffce8c"]);
+    const x = laughTaleIslandX(e), y = gy - 113;
+    // The sun at the end of the world backlights the island's outline.
+    circle(c, x, y, 59, "rgba(255,201,134,0.08)");
+    circle(c, x, y, 50, "rgba(255,212,149,0.13)");
+    circle(c, x, y, 41, "#edb580");
+    circle(c, x - 5, y - 6, 33, "#ffe0a2");
+    // Wide, restrained dawn rays rise behind the island, not in front of it.
+    poly(c, [x - 9, y + 5, x - 85, 0, x - 70, 0, x + 2, y + 5], "rgba(255,214,164,0.08)");
+    poly(c, [x + 3, y + 5, x + 53, 0, x + 67, 0, x + 14, y + 5], "rgba(255,214,164,0.08)");
+    tiles(e.cam * 0.025, 53, W, (sx, i) => {
+      const sy = 9 + rnd(i + 841) * Math.max(8, gy * 0.38);
+      const bright = Math.sin(t / 1600 + i * 2) > 0.3;
+      R(c, sx + 6, sy, 1, 1, bright ? "#fff3d9" : "#b1b6cd");
+      if (i % 3 === 0) {
+        R(c, sx + 5, sy, 3, 1, "#f4d6b8");
+        R(c, sx + 6, sy - 1, 1, 3, "#f4d6b8");
+      }
     });
-    driftClouds(e, "#ffffff", "#e0f4f7", 0.1);
+    // A few connected navigation stars hint at the voyage that led here.
+    tiles(e.cam * 0.025, 170, W, (sx, i) => {
+      const sy = 13 + rnd(i + 991) * gy * 0.16;
+      line(c, sx + 9, sy + 12, sx + 24, sy + 4, "rgba(255,226,188,0.30)");
+      line(c, sx + 24, sy + 4, sx + 42, sy + 10, "rgba(255,226,188,0.30)");
+      line(c, sx + 42, sy + 10, sx + 53, sy, "rgba(255,226,188,0.30)");
+      for (const [dx, dy] of [[9, 12], [24, 4], [42, 10], [53, 0]]) {
+        R(c, sx + dx, sy + dy, 2, 2, "#ffeac6");
+      }
+    });
+    // Long, layered clouds catch the color of the final dawn.
+    tiles(e.cam * 0.04, 145, W, (sx, i) => {
+      const cy = gy * (0.46 + rnd(i + 919) * 0.18);
+      R(c, sx, cy, 48, 2, "rgba(255,211,184,0.26)");
+      R(c, sx + 10, cy - 3, 34, 2, "rgba(255,211,184,0.19)");
+      R(c, sx + 22, cy - 5, 15, 2, "rgba(255,211,184,0.15)");
+    });
   },
   far: (e) => {
-    const { c, gy, W, t } = e;
-    sea(e, gy - 26, 26, "#0fb3c4", "#7ee8f2");
-    // the laughing skull rock that gives the island its name
-    tiles(e.cam * 0.18, 460, W, (sx) => {
-      circle(c, sx + 34, gy - 46, 30, "#e9e3d0");
-      R(c, sx + 12, gy - 26, 44, 18, "#e9e3d0");
-      circle(c, sx + 24, gy - 50, 7, "#3b2f2f");
-      circle(c, sx + 44, gy - 50, 7, "#3b2f2f");
-      poly(c, [sx + 32, gy - 40, sx + 36, gy - 40, sx + 34, gy - 36], "#3b2f2f");
-      R(c, sx + 18, gy - 32, 32, 7, "#3b2f2f");
-      for (let k = 0; k < 7; k++) R(c, sx + 19 + k * 4.5, gy - 32, 3, 2, "#e9e3d0");
-      for (let k = 0; k < 7; k++) R(c, sx + 19 + k * 4.5, gy - 27, 3, 2, "#e9e3d0");
-      R(c, sx + 2, gy - 72, 64, 4, "#f2c94c");
-      R(c, sx + 12, gy - 78, 44, 6, "#f2c94c");
-      R(c, sx + 2, gy - 70, 64, 2, "#c0392b");
+    const { c, W, gy, t } = e;
+    const x = laughTaleIslandX(e);
+    // The last sea and distant silhouettes give the final island its scale.
+    tiles(e.cam * 0.1, 170, W, (sx, i) => {
+      const peak = gy - (i % 2 === 0 ? 49 : 37);
+      poly(c, [sx - 35, gy - 22, sx + 10, peak, sx + 42, gy - 27, sx + 108, gy - 22], "#47687a");
+      poly(c, [sx - 27, gy - 22, sx + 11, peak + 12, sx + 52, gy - 22], "#588d8b");
     });
-    // The Thousand Sunny at anchor
-    tiles(e.cam * 0.24, 380, W, (sx) => {
-      sailShip(c, sx + 200, gy - 18, 1, { hull: "#f2c94c", trim: "#8b5a2b", sail: "#ffffff", sailMark: "#111111", head: "lion", t });
-    });
+    sea(e, gy - 25, 25, "#176a76", "#a0d2bf");
+    // A single enormous island grows from the sea, with layered rocky shores.
+    poly(c, [x - 152, gy - 15, x - 125, gy - 30, x - 104, gy - 50,
+      x - 86, gy - 65, x - 71, gy - 111, x - 51, gy - 122, x - 31, gy - 116,
+      x - 12, gy - 132, x + 7, gy - 121, x + 27, gy - 129, x + 50, gy - 115,
+      x + 68, gy - 105, x + 85, gy - 62, x + 110, gy - 48, x + 137, gy - 28,
+      x + 152, gy - 14, x + 120, gy - 8, x - 120, gy - 8], "#193e48");
+    poly(c, [x - 124, gy - 18, x - 101, gy - 45, x - 78, gy - 70, x - 63, gy - 108,
+      x - 49, gy - 115, x - 32, gy - 109, x - 11, gy - 124, x + 9, gy - 114,
+      x + 29, gy - 120, x + 49, gy - 108, x + 62, gy - 96, x + 79, gy - 58,
+      x + 104, gy - 42, x + 127, gy - 18], "#47746e");
+    // Faceted cliffs and mossy ledges make the landscape feel ancient and wild.
+    poly(c, [x - 119, gy - 19, x - 87, gy - 54, x - 72, gy - 64, x - 56, gy - 101,
+      x - 54, gy - 54, x - 73, gy - 28], "#315b5b");
+    poly(c, [x + 119, gy - 19, x + 85, gy - 48, x + 72, gy - 65, x + 52, gy - 98,
+      x + 58, gy - 54, x + 80, gy - 27], "#315b5b");
+    poly(c, [x - 88, gy - 55, x - 72, gy - 70, x - 58, gy - 73, x - 62, gy - 66,
+      x - 79, gy - 62], "#8eaf82");
+    poly(c, [x + 62, gy - 71, x + 76, gy - 68, x + 91, gy - 53, x + 77, gy - 59,
+      x + 65, gy - 60], "#8eaf82");
+    for (const side of [-1, 1]) {
+      const ox = x + side * 81;
+      line(c, ox, gy - 48, ox - side * 13, gy - 35, "#75a08a", 2);
+      line(c, ox + side * 15, gy - 30, ox + side * 24, gy - 22, "#75a08a");
+    }
+    // Ruined watchtowers are built into the cliffs; their footings sit on
+    // broad stone ledges rather than hanging in the sky.
+    for (const side of [-1, 1]) {
+      const tx = x + side * 68;
+      R(c, tx - 12, gy - 65, 24, 6, "#547c6d");
+      R(c, tx - 8, gy - 100, 16, 35, "#385f5b");
+      R(c, tx - 5, gy - 97, 10, 32, "#88a48a");
+      R(c, tx - 10, gy - 102, 20, 4, "#b0b697");
+      for (let k = 0; k < 3; k++) R(c, tx - 8 + k * 6, gy - 107, 4, 5, "#799c88");
+      R(c, tx - 2, gy - 89, 4, 8, "#263f41");
+      R(c, tx - 5, gy - 68, 10, 2, "#d0c299");
+      // A small weathered banner is fastened to each tower.
+      const bx = tx + side * 7;
+      R(c, bx, gy - 98, 1, 23, "#cfb985");
+      poly(c, [bx, gy - 97, bx + side * 10, gy - 96, bx + side * 9, gy - 84,
+        bx + side * 5, gy - 87, bx, gy - 83], "#9e4e4e");
+      R(c, bx + side * 5, gy - 94, 1, 5, "#f0c077");
+    }
+    // Palm silhouettes grow from the island's ledges, not from the sky.
+    palm(c, x - 92, gy - 52, 20, t, "#245d52", "#6ba76e");
+    palm(c, x + 95, gy - 49, 22, t, "#245d52", "#6ba76e");
+    // A waterfall descends the right-hand cliff into the sea; highlights move
+    // with the water while the rock and camera stay world anchored.
+    poly(c, [x + 72, gy - 57, x + 78, gy - 57, x + 82, gy - 42,
+      x + 95, gy - 16, x + 86, gy - 16, x + 77, gy - 40], "#63bdb3");
+    poly(c, [x + 75, gy - 55, x + 78, gy - 54, x + 82, gy - 40,
+      x + 91, gy - 17, x + 88, gy - 17, x + 79, gy - 39], "#b5e6d2");
+    for (let k = 0; k < 3; k++) {
+      const y = (t / 220 + k * 9) % 27;
+      R(c, x + 76 + y * 0.44, gy - 51 + y, 2, 4, "#e6f4d9");
+    }
+    R(c, x + 84, gy - 15, 16, 2, "#ccebdd");
+    R(c, x + 80, gy - 12, 25, 1, "#90d5c9");
+    // An immense natural cavern frames warm light and a secret in the depths.
+    // It evokes the legend without claiming what the One Piece looks like.
+    poly(c, [x - 55, gy - 22, x - 54, gy - 66, x - 48, gy - 87,
+      x - 30, gy - 103, x - 13, gy - 109, x + 14, gy - 107,
+      x + 34, gy - 97, x + 50, gy - 78, x + 55, gy - 22], "#1a3d43");
+    poly(c, [x - 46, gy - 23, x - 44, gy - 64, x - 38, gy - 82,
+      x - 24, gy - 94, x - 10, gy - 99, x + 12, gy - 97,
+      x + 28, gy - 89, x + 42, gy - 71, x + 45, gy - 23], "#122b35");
+    c.save();
+    c.beginPath();
+    c.moveTo(x - 46, gy - 23); c.lineTo(x - 44, gy - 64); c.lineTo(x - 38, gy - 82);
+    c.lineTo(x - 24, gy - 94); c.lineTo(x - 10, gy - 99); c.lineTo(x + 12, gy - 97);
+    c.lineTo(x + 28, gy - 89); c.lineTo(x + 42, gy - 71); c.lineTo(x + 45, gy - 23);
+    c.closePath(); c.clip();
+    circle(c, x, gy - 56, 29, "#484332");
+    circle(c, x, gy - 56, 19, "#ae7845");
+    circle(c, x, gy - 56, 11, "#edbf79");
+    circle(c, x, gy - 56, 5, "#fff0bd");
+    poly(c, [x - 3, gy - 53, x + 3, gy - 53, x + 34, gy - 24, x - 34, gy - 24], "rgba(242,189,105,0.32)");
+    line(c, x - 21, gy - 74, x - 8, gy - 63, "#c48d55");
+    line(c, x + 22, gy - 75, x + 8, gy - 63, "#c48d55");
+    // A single closed treasure chest is symbolic, not a claim about the
+    // unrevealed form of the One Piece. It sits on a carved stone plinth.
+    poly(c, [x - 32, gy - 28, x - 27, gy - 36, x + 27, gy - 36,
+      x + 32, gy - 28], "#42554c");
+    R(c, x - 28, gy - 32, 56, 4, "#9a9b7c");
+    half(c, x, gy - 55, 22, "#3d302a");
+    half(c, x, gy - 55, 19, "#87522f");
+    R(c, x - 22, gy - 56, 44, 20, "#49372c");
+    R(c, x - 19, gy - 53, 38, 14, "#925c31");
+    R(c, x - 22, gy - 56, 44, 3, "#e0b35f");
+    R(c, x - 22, gy - 39, 44, 3, "#bd873e");
+    for (const side of [-1, 1]) {
+      R(c, x + side * 13 - 2, gy - 68, 4, 28, "#dfb55d");
+      R(c, x + side * 13 - 1, gy - 68, 1, 27, "#ffe1a0");
+    }
+    R(c, x - 5, gy - 52, 10, 10, "#e9bd64");
+    R(c, x - 3, gy - 50, 6, 6, "#6a472f");
+    R(c, x - 1, gy - 49, 2, 4, "#f5db9c");
+    // Gold studs, inset jewels and a crest make the final reward distinctive.
+    for (const side of [-1, 1]) {
+      R(c, x + side * 18 - 1, gy - 51, 2, 2, "#ffe4a3");
+      R(c, x + side * 8 - 1, gy - 42, 2, 2, "#ffe4a3");
+      R(c, x + side * 17 - 1, gy - 42, 2, 2, "#f4d287");
+      R(c, x + side * 12 - 2, gy - 62, 4, 3, side < 0 ? "#e36c72" : "#79d9d0");
+    }
+    R(c, x - 3, gy - 70, 6, 2, "#e9c16d");
+    R(c, x - 1, gy - 72, 2, 6, "#ffe6a3");
+    // A few coins and glints suggest discovery without revealing the contents.
+    for (const dx of [-27, -23, 23, 27]) {
+      circle(c, x + dx, gy - 34, 2, "#d6a54d");
+      R(c, x + dx - 1, gy - 35, 2, 1, "#ffe3a0");
+    }
+    for (const [dx, dy] of [[-31, -66], [27, -73], [5, -83]]) {
+      R(c, x + dx, gy + dy - 2, 1, 5, "#ffe6ab");
+      R(c, x + dx - 2, gy + dy, 5, 1, "#ffe6ab");
+    }
+    c.restore();
+    // A weathered sun carving evokes the island's ancient, Joy Boy-era legend.
+    circle(c, x, gy - 111, 8, "#a9986e");
+    circle(c, x, gy - 111, 5, "#e3be7e");
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4;
+      line(c, x + Math.cos(a) * 9, gy - 111 + Math.sin(a) * 9,
+        x + Math.cos(a) * 12, gy - 111 + Math.sin(a) * 12, "#d7b77c");
+    }
+    // Carved rock and a broad, connected stone causeway lead to the cavern.
+    for (const side of [-1, 1]) {
+      const cx = x + side * 47;
+      poly(c, [cx - 4, gy - 25, cx - 4, gy - 66, cx + 4, gy - 68,
+        cx + 5, gy - 25], "#76998a");
+      R(c, cx - 5, gy - 29, 11, 4, "#b2b89a");
+      for (let k = 0; k < 4; k++) R(c, cx - 2, gy - 60 + k * 6, 5, 1, "#c5c4a0");
+    }
+    R(c, x - 57, gy - 26, 114, 4, "#b4af8c");
+    R(c, x - 69, gy - 22, 138, 4, "#748e80");
+    R(c, x - 80, gy - 18, 160, 5, "#a1aa8e");
+    poly(c, [x - 122, gy - 13, x - 87, gy - 15, x + 90, gy - 15,
+      x + 122, gy - 13, x + 101, gy - 8, x - 100, gy - 8], "#335e5e");
+    // One Sunny is anchored in open water beside the island.
+    const shipX = x + 150;
+    sailShip(c, shipX, gy - 16, 0.8, { hull: "#b77e3a", trim: "#e7b85d", sail: "#fff0d7", sailMark: "#34434a", head: "lion", t: t - shipX * 500 });
   },
   near: (e, x0, x1) => {
-    groundBand(e, x0, x1, "#fff3bf", "#f2d48a", 3);
-    const { c, gy, t } = e;
-    props(e, x0, x1, 11, (sx, i) => {
-      if (Math.sin(t / 250 + i * 2.3) > 0.8) R(c, sx, gy + 4 + (i % 4) * 4, 1, 1, "#ffffff");
-      if (i % 9 === 0) R(c, sx, gy + 10, 3, 2, "#ff8787");
+    const { c, gy, t, cam } = e;
+    groundBand(e, x0, x1, "#dec492", "#65544a", 3);
+    // A single ancient inscribed stone suggests the history of the island.
+    const sx = x0 + 105 - cam;
+    poly(c, [sx, gy, sx + 2, gy - 33, sx + 6, gy - 37, sx + 23, gy - 34, sx + 25, gy], "#652e3b");
+    poly(c, [sx + 3, gy - 2, sx + 5, gy - 31, sx + 8, gy - 33,
+      sx + 20, gy - 30, sx + 22, gy - 2], "#ac5551");
+    R(c, sx - 2, gy - 3, 29, 3, "#b6a47f");
+    for (let k = 0; k < 6; k++) {
+      R(c, sx + 7, gy - 28 + k * 4, 10, 1, "#edb98c");
+      R(c, sx + 7 + (k % 3) * 4, gy - 27 + k * 4, 1, 2, "#edb98c");
+    }
+    // Broken, grounded columns, scattered sand and a few gold glints.
+    props(e, x0 + 40, x1, 230, (px, i) => {
+      R(c, px + 6, gy - 23, 9, 23, "#5a7a70");
+      R(c, px + 8, gy - 21, 4, 21, "#9eaea0");
+      R(c, px + 3, gy - 4, 15, 4, "#b2ad92");
+      R(c, px + 5, gy - 24, 6, 2, "#dfd3aa");
+      if (i % 2 === 0) R(c, px + 19, gy - 5, 8, 5, "#7e9586");
     });
-    props(e, x0 + 20, x1 + 400, 50, (sx, i) => {
-      const k = i % 5;
-      if (k === 0) {
-        palm(c, sx + 6, gy, 30, t);
-      } else if (k === 1) {
-        // open treasure chest overflowing with gold
-        R(c, sx, gy - 11, 22, 11, "#8b5a2b");
-        R(c, sx, gy - 7, 22, 2, "#fcc419");
-        R(c, sx + 9, gy - 9, 4, 4, "#fcc419");
-        poly(c, [sx - 1, gy - 12, sx + 23, gy - 12, sx + 21, gy - 22, sx + 1, gy - 22], "#7a4a1f");
-        R(c, sx - 1, gy - 22, 24, 2, "#fcc419");
-        R(c, sx + 2, gy - 14, 18, 4, "#ffd43b");
-        circle(c, sx + 6, gy - 14, 3, "#fab005");
-        circle(c, sx + 15, gy - 14, 3, "#fab005");
-        R(c, sx + 10, gy - 16, 2, 2, "#e64980");
-        R(c, sx + 4, gy - 16, 2, 2, "#4dabf7");
-        const sp = Math.sin(t / 180 + i);
-        if (sp > 0.3) {
-          R(c, sx + 5, gy - 26, 1, 3, "#ffffff");
-          R(c, sx + 4, gy - 25, 3, 1, "#ffffff");
-        }
-        if (sp < -0.4) {
-          R(c, sx + 17, gy - 25, 1, 3, "#ffffff");
-          R(c, sx + 16, gy - 24, 3, 1, "#ffffff");
-        }
-      } else if (k === 2) {
-        circle(c, sx + 8, gy, 9, "#fcc419");
-        circle(c, sx + 8, gy - 2, 6, "#ffe066");
-        R(c, sx + 17, gy - 4, 3, 3, "#4dabf7");
-        R(c, sx + 2, gy - 3, 3, 3, "#69db7c");
-        R(c, sx + 9, gy - 7, 2, 2, "#e64980");
-        // Roger's straw hat?! resting on the gold
-        R(c, sx + 3, gy - 9, 10, 1, "#f2c94c");
-        R(c, sx + 5, gy - 11, 6, 2, "#f2c94c");
-        R(c, sx + 5, gy - 10, 6, 1, "#c0392b");
-      } else if (k === 3) {
-        // red Road Poneglyph
-        R(c, sx, gy - 26, 20, 26, "#c92a2a");
-        R(c, sx, gy - 26, 20, 2, "#e03131");
-        R(c, sx + 18, gy - 26, 2, 26, "#a61e1e");
-        for (let r = 0; r < 6; r++) R(c, sx + 3, gy - 22 + r * 4, 13, 1, "#8b1a1a");
-        circle(c, sx + 10, gy - 30, 1.5 + Math.sin(t / 300) * 0.5, "rgba(255,240,180,0.9)");
-      } else {
-        // the Straw Hat jolly roger planted in the sand
-        R(c, sx + 4, gy - 34, 1, 34, "#5c3d1e");
-        jollyRoger(c, sx + 5, gy - 34, 14, 10, 0);
-      }
+    props(e, x0, x1, 25, (px, i) => {
+      R(c, px, gy - 2, 9 + Math.floor(rnd(i + 811) * 8), 2, "#c7ac82");
+      R(c, px + 3, gy + 3 + (i % 3) * 5, 8, 1, "#887060");
+      if (Math.sin(t / 900 + i * 1.7) > 0.94) R(c, px + 5, gy - 4, 2, 1, "#fff0c7");
     });
   },
 };

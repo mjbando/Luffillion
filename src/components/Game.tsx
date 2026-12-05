@@ -15,6 +15,7 @@ import {
   type Tier,
 } from "@/data/tiers";
 import PixelWorld, { type RunSignal, type WorldStatus } from "./PixelWorld";
+import SagaArrivalBanner from "./SagaArrivalBanner";
 import Effects from "./Effects";
 import CaptainLog, { LogIcon } from "./CaptainLog";
 import BerryMark from "./BerryMark";
@@ -877,21 +878,8 @@ export default function Game() {
         initialMode={accountMode} claimRewardPrompt={claimRewardPrompt}
         onSessionChange={sessionChanged} onClose={() => setAccountOpen(false)} />}
       {posterOpen && allDone && <WantedPosterModal poster={posterData} onClose={() => setPosterOpen(false)} />}
-      <PixelWorld key={`${daily.day}:${daily.captain?.id ?? "guest"}`} storageKey={daily.captain ? undefined : `luffillion-pos:${daily.day}`} signal={runSignal} initialPos={Math.max(initialPos, journeyPos)} goldHat={hasGoldHat} characterId={equippedCharacter} onStatus={handleWorld} />
-      {sagaBanner && (
-        <div
-          key={sagaBanner.id}
-          className="saga-banner pointer-events-none fixed inset-x-0 bottom-[118px] z-30 flex justify-center px-3"
-        >
-          <div className="px-box px-scan border-t-2 border-amber-300 px-6 py-2 text-center">
-            <p className="text-sm tracking-[0.4em] text-amber-300">
-              SAGA {sagaBanner.saga + 1} / {SAGAS.length}
-            </p>
-            <p className="font-pixel-display text-2xl font-bold text-white">{SAGAS[sagaBanner.saga].name}</p>
-            <p className="text-base text-slate-400">{SAGAS[sagaBanner.saga].subtitle}</p>
-          </div>
-        </div>
-      )}
+      <PixelWorld key={`${daily.day}:${daily.captain?.id ?? "guest"}`} sightingKey={`${daily.day}:${daily.captain?.id ?? "guest"}`} storageKey={daily.captain ? undefined : `luffillion-pos:${daily.day}`} signal={runSignal} initialPos={Math.max(initialPos, journeyPos)} goldHat={hasGoldHat} characterId={equippedCharacter} onStatus={handleWorld} />
+      {sagaBanner && <SagaArrivalBanner key={sagaBanner.id} saga={sagaBanner.saga} />}
       {fx && <Effects key={fx.id} tier={fx.tier} seed={fx.id} />}
       {allDone && showCountdown && daily.archive && (
         <ArchiveDoneScreen
