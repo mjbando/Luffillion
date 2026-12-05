@@ -1416,7 +1416,7 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
   });
 
   for (const peer of eligible) {
-    const attempt = await db.transaction(async (tx): Promise<{ kind: "paired"; match: MatchRow } | { kind: "next" }> => {
+    const attempt = await db.transaction(async (tx): Promise<{ kind: "paired"; match: MatchRow } | { kind: "next" } | { kind: "stopped" }> => {
       await lockAccounts(tx, [peer.accountId, accountId]);
       const pairCutoff = new Date(Date.now() - ONLINE_MS);
 
@@ -1434,11 +1434,18 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
         .limit(1);
       if (alreadyMine) return { kind: "paired", match: alreadyMine };
 
+      // A cancellation may have committed while this poll was waiting for the
+      // account locks. Re-check and lock both queue rows before pairing.
+      const [selfProfile] = await tx.select({ queuedAt: rankedProfiles.queuedAt, lastSeenAt: rankedProfiles.lastSeenAt })
+        .from(rankedProfiles).where(eq(rankedProfiles.accountId, accountId)).for("update").limit(1);
+      if (!selfProfile?.queuedAt || selfProfile.queuedAt <= pairCutoff || selfProfile.lastSeenAt <= pairCutoff) {
+        return { kind: "stopped" };
+      }
       const [peerProfile] = await tx
         .select({ queuedAt: rankedProfiles.queuedAt, lastSeenAt: rankedProfiles.lastSeenAt })
         .from(rankedProfiles)
         .where(eq(rankedProfiles.accountId, peer.accountId))
-        .limit(1);
+        .for("update").limit(1);
       if (!peerProfile?.queuedAt || peerProfile.queuedAt <= pairCutoff || peerProfile.lastSeenAt <= pairCutoff) {
         return { kind: "next" };
       }
@@ -1460,6 +1467,7 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
     });
 
     if (attempt.kind === "paired") return attempt.match;
+    if (attempt.kind === "stopped") return null;
   }
 
   return null;
@@ -1729,11 +1737,21 @@ async function saveRankedGuess(
   return row ? { ...match, state: row.state, updatedAt: new Date(row.updated_at) } : match;
 }
 
+export interface RankedActionTimings {
+  setupMs?: number;
+  lockMs?: number;
+  saveMs?: number;
+  resolveMs?: number;
+}
+
 export async function rankedAction(
   accountId: string,
   body: Record<string, unknown>,
+  timings?: RankedActionTimings,
 ): Promise<Omit<RankedLobbyResponse, "captain">> {
+  const setupStart = performance.now();
   await ensureBattlePassTables();
+  if (timings) timings.setupMs = performance.now() - setupStart;
   const action = typeof body.action === "string" ? body.action : "";
   const searchQuery = typeof body.q === "string" ? body.q : "";
 
@@ -1747,6 +1765,7 @@ export async function rankedAction(
 
     maybeTouchBattlePresence(accountId);
 
+    const lockStart = performance.now();
     const outcome = await db.transaction(async (tx): Promise<{ match: MatchRow; feedback?: RankedLobbyResponse["feedback"] }> => {
       const [rawMatch] = await tx
         .select()
@@ -1759,6 +1778,7 @@ export async function rankedAction(
         )
         .for("update")
         .limit(1);
+      if (timings) timings.lockMs = performance.now() - lockStart;
       if (!rawMatch) throw new RequestProblem(404, "Match not found.");
       // Check and timestamp answers after acquiring the match lock.
       const nowDate = new Date();
@@ -1794,7 +1814,9 @@ export async function rankedAction(
 
       const hit = checkGuess(question, guess);
       if (!hit) {
+        const saveStart = performance.now();
         const saved = await saveRankedGuess(tx, match, state, accountId, false, nowDate);
+        if (timings) timings.saveMs = performance.now() - saveStart;
         return {
           match: saved,
           feedback: { kind: "wrong", suggestion: suggestGuess(question, guess) },
@@ -1809,8 +1831,12 @@ export async function rankedAction(
       if (role === "p1") r.p1 = pick;
       else r.p2 = pick;
 
+      const saveStart = performance.now();
       const saved = await saveRankedGuess(tx, match, state, accountId, true, nowDate);
+      if (timings) timings.saveMs = performance.now() - saveStart;
+      const resolveStart = performance.now();
       const finalMatch = await advanceMatch(tx, saved);
+      if (timings) timings.resolveMs = performance.now() - resolveStart;
       return {
         match: finalMatch,
         feedback: { kind: "correct", pick },
@@ -1869,10 +1895,8 @@ export async function rankedAction(
       .update(rankedProfiles)
       .set({ queuedAt: nowDate, lastSeenAt: nowDate, updatedAt: nowDate })
       .where(eq(rankedProfiles.accountId, accountId));
-    const matched = await pairQueuedCaptain(accountId);
-    // A queue confirmation only needs the changed state. The client already has the
-    // lobby lists; rebuilding them here delayed the button by many database round trips.
-    if (matched) return fastBattlePayload(matched, accountId);
+    // Queue entry is committed. Confirm it immediately; the queue poll starts
+    // right away and performs matchmaking without holding up this response.
     return fastQueuePayload(true);
   }
 

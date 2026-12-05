@@ -46,9 +46,9 @@ export default function Ranked() {
       const startActionSeq = actionSeq.current;
       try {
         const params = new URLSearchParams();
-        // A battle view does not need the lobby's player-search query. Including
-        // it prevents the server from using the lightweight match-only poll.
-        if (query.trim() && !matchId) params.set("q", query.trim());
+        // Battle and matchmaking polls do not need the lobby's player search;
+        // including it prevents the server's lightweight polling paths.
+        if (query.trim() && !matchId && !queueMode) params.set("q", query.trim());
         if (matchId) params.set("match", matchId);
         else if (queueMode) params.set("queue", "1");
         const url = `/api/ranked${params.toString() ? `?${params.toString()}` : ""}`;
