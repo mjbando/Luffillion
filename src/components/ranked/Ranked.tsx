@@ -60,7 +60,8 @@ export default function Ranked() {
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
           try {
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 8_000);
+            // Initial loads need enough time for the database's 10-second connection timeout.
+            const timer = setTimeout(() => controller.abort(), dataRef.current ? 8_000 : 15_000);
             try {
               startedAt = Date.now();
               d = await voyageRequest<RankedLobbyResponse>(url, "GET", undefined, controller.signal);
@@ -74,7 +75,7 @@ export default function Ranked() {
             break;
           } catch (err) {
             lastErr = err;
-            if (version !== scope.current || attempt + 1 >= maxAttempts || (err instanceof Error && err.message === "Ranked is taking too long to respond. Please try again.")) throw err;
+            if (version !== scope.current || attempt + 1 >= maxAttempts) throw err;
             await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
           }
         }
