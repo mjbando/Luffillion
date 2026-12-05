@@ -1160,7 +1160,7 @@ export default function RankedBattle({
     playClick();
     void onGuess(trimmed).then((ok) => {
       if (ok) {
-        setGuess("");
+        setGuess((current) => current.trim() === trimmed ? "" : current);
         requestAnimationFrame(() => inputRef.current?.focus());
       }
     });
@@ -1628,7 +1628,7 @@ export default function RankedBattle({
                         if (busy || remainingMs <= 0 || phase !== "answering" || round.yourPick) return;
                         setGuess(answer);
                         void onGuess(answer).then((ok) => {
-                          if (ok) setGuess("");
+                          if (ok) setGuess((current) => current === answer ? "" : current);
                         });
                       }}
                       matchId={match.id}
@@ -1636,7 +1636,7 @@ export default function RankedBattle({
                       fillDisabled={busy || remainingMs <= 0}
                     />
                   </div>
-                  {feedback?.kind === "wrong" && (
+                  {!busy && feedback?.kind === "wrong" && (
                     <div className="rk-miss mb-3 text-center text-base text-rose-300">
                       {feedback.suggestion ? (
                         <button
@@ -1644,8 +1644,9 @@ export default function RankedBattle({
                           disabled={busy}
                           onClick={() => {
                             playSuggest();
-                            void onGuess(feedback.suggestion!).then((ok) => {
-                              if (ok) setGuess("");
+                            const suggestion = feedback.suggestion!;
+                            void onGuess(suggestion).then((ok) => {
+                              if (ok) setGuess((current) => current === suggestion ? "" : current);
                             });
                           }}
                           className="border border-amber-300/70 bg-[#1a2540] px-3 py-1 text-amber-200 hover:bg-[#24335a]"
@@ -1674,9 +1675,10 @@ export default function RankedBattle({
                       className={`rk-answer-input h-12 flex-1 px-3 text-xl ${feedback?.kind === "wrong" ? "is-miss" : ""}`}
                     />
                     <button type="submit" disabled={busy || !guess.trim()} className="rk-btn-gold rk-attack-btn h-12 px-6">
-                      {busy ? "…" : "ATTACK ▸"}
+                      {busy ? "CHECKING…" : "ATTACK ▸"}
                     </button>
                   </form>
+                  {busy && <p role="status" className="mt-2 text-sm text-slate-300">Checking your answer…</p>}
                 </div>
               )}
             </div>
