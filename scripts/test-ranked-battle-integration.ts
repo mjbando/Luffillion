@@ -8,6 +8,7 @@ import { accounts, rankedChallenges, rankedMatches, rankedProfiles, captainProgr
 import { rankedAction, readRankedLobby } from "../src/lib/ranked-server";
 import { activateDoubleRpToken, activateDoubleXpToken, consumeHintToken, peekHintUsage } from "../src/lib/battle-pass-server";
 import { getRankedQuestion } from "../src/lib/ranked-questions";
+import { checkGuess, suggestGuess } from "../src/lib/daily";
 import { RANKED_REVEAL_MS, RANKED_SHOWDOWN_REVEAL_MS, RANKED_TIER_BONUS_SECONDS } from "../src/lib/ranked";
 
 async function main() {
@@ -66,7 +67,25 @@ async function main() {
           await db.update(rankedMatches).set({state:lateRow.state,updatedAt:new Date()}).where(eq(rankedMatches.id,matchId));
         } finally { await conn.query("ROLLBACK").catch(()=>{}); conn.release(); }
       }
-      if(i===0) {const wrong=await rankedAction(a,{action:"guess",matchId,guess:"zzqx wrong answer"});assert.equal(wrong.feedback?.kind,"wrong");}
+      if(i===0) {
+        const wrong=await rankedAction(a,{action:"guess",matchId,guess:"zzqx wrong answer"});
+        assert.deepEqual(wrong.feedback,{kind:"wrong",suggestion:suggestGuess(q,"zzqx wrong answer")});
+        // Suggestions must be exactly the same after the answer transaction commits.
+        const typo=Object.values(q.tiers).flat().map(entry=>entry.split('|')[0]+'z')
+          .find(candidate=>!checkGuess(q,candidate) && suggestGuess(q,candidate));
+        assert.ok(typo,"question should have a misspelling with a suggestion");
+        const suggestion=suggestGuess(q,typo);
+        const miss=await rankedAction(a,{action:"guess",matchId,guess:typo});
+        assert.deepEqual(miss.feedback,{kind:"wrong",suggestion});
+        const concurrent=await Promise.all([
+          rankedAction(a,{action:"guess",matchId,guess:typo}),
+          rankedAction(b,{action:"guess",matchId,guess:typo}),
+        ]);
+        assert.ok(concurrent.every(result=>result.feedback?.kind==="wrong" && result.feedback.suggestion===suggestion));
+        const [afterMiss]=await db.select().from(rankedMatches).where(eq(rankedMatches.id,matchId));
+        assert.equal(afterMiss.state.rounds[0].p1Attempts,3);
+        assert.equal(afterMiss.state.rounds[0].p2Attempts,1);
+      }
       const hitA=await rankedAction(a,{action:"guess",matchId,guess:answerA}); assert.equal(hitA.feedback?.kind,"correct");
       // Repeat submissions cannot replace an already locked answer.
       await rankedAction(a,{action:"guess",matchId,guess:answerB});

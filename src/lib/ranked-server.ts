@@ -1766,7 +1766,7 @@ export async function rankedAction(
     maybeTouchBattlePresence(accountId);
 
     const lockStart = performance.now();
-    const outcome = await db.transaction(async (tx): Promise<{ match: MatchRow; feedback?: RankedLobbyResponse["feedback"] }> => {
+    const outcome = await db.transaction(async (tx): Promise<{ match: MatchRow; feedback?: RankedLobbyResponse["feedback"]; wrongQuestion?: Question }> => {
       const [rawMatch] = await tx
         .select()
         .from(rankedMatches)
@@ -1817,10 +1817,9 @@ export async function rankedAction(
         const saveStart = performance.now();
         const saved = await saveRankedGuess(tx, match, state, accountId, false, nowDate);
         if (timings) timings.saveMs = performance.now() - saveStart;
-        return {
-          match: saved,
-          feedback: { kind: "wrong", suggestion: suggestGuess(question, guess) },
-        };
+        // Spell-check is only presentation: release the match lock before
+        // calculating it so the opponent's answer is not held up by it.
+        return { match: saved, wrongQuestion: question };
       }
 
       const pick: RankedRoundPick = {
@@ -1846,7 +1845,10 @@ export async function rankedAction(
     // Even the decisive answer can respond with the finished match immediately.
     // The lobby refreshes when the captain leaves the results screen.
     if (outcome.match.status !== "active") cachedBattleLeaderboard = null;
-    return fastBattlePayload(outcome.match, accountId, outcome.feedback);
+    const feedback = outcome.wrongQuestion
+      ? { kind: "wrong" as const, suggestion: suggestGuess(outcome.wrongQuestion, guess) }
+      : outcome.feedback;
+    return fastBattlePayload(outcome.match, accountId, feedback);
   }
 
   if (action === "forfeit") {
