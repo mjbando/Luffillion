@@ -238,6 +238,25 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
           best_streak = GREATEST(ranked_profiles.best_streak, 11),
           updated_at = now()
       `);
+      // A new, atomic marker prevents duplicate wins after retries or worker restarts.
+      statements.push(sql`
+        WITH target AS (
+          SELECT id FROM captain_accounts WHERE username_key = 'luffy' FOR UPDATE
+        ), marker AS (
+          INSERT INTO coin_backfill_migrations (migration_key)
+          SELECT 'luffy_rp_2388_streak_5_plus5wins_v1' FROM target
+          ON CONFLICT (migration_key) DO NOTHING
+          RETURNING migration_key
+        )
+        INSERT INTO ranked_profiles (account_id, points, wins, win_streak, best_streak, updated_at)
+        SELECT target.id, 2388, 5, 5, 5, now() FROM target CROSS JOIN marker
+        ON CONFLICT (account_id) DO UPDATE SET
+          points = 2388,
+          wins = ranked_profiles.wins + 5,
+          win_streak = 5,
+          best_streak = GREATEST(ranked_profiles.best_streak, 5),
+          updated_at = now()
+      `);
       statements.push(sql`
         INSERT INTO character_unlocks (account_id, character_id, source)
         SELECT id, 'crocodile', 'grant' FROM captain_accounts WHERE username_key = 'luffy'

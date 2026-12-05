@@ -706,12 +706,12 @@ async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
       return finalizeMatch(tx, { ...current, state }, outcome, knockout ? "knockout" : "rounds");
     }
 
-    // Prepare next round after a brief reveal pause
+    // Prepare the next round once both players have answered or timed out.
     const nextIdx = state.roundIndex + 1;
     // Overtime: past regulation, every round is a Showdown until someone falls.
     const nextShowdown = state.bothAnsweredStreak >= RANKED_SHOWDOWN_STREAK || nextIdx >= RANKED_MAX_ROUNDS;
     if (nextIdx >= state.questionIds.length) state.questionIds.push(extraQuestionId(state.questionIds));
-    // Longer pause around Showdowns so the announcement and face-off can play.
+    // Both pause constants are zero, including around Showdowns.
     const nextStart = now + (r.showdown || nextShowdown ? RANKED_SHOWDOWN_REVEAL_MS : RANKED_REVEAL_MS);
     const p1BonusSeconds = r.p1 ? RANKED_TIER_BONUS_SECONDS[r.p1.tier] : 0;
     const p2BonusSeconds = r.p2 ? RANKED_TIER_BONUS_SECONDS[r.p2.tier] : 0;

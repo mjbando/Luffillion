@@ -411,8 +411,8 @@ export default function RankedLobby({
               {seasonOver
                 ? `Ranked battles are closed until Season ${RANKED_SEASON.number + 1}. Friendly battles with friends are still open.`
                 : inQueue
-                ? `Looking for the closest-ranked captain (Legend can also face Platinum).`
-                : `Matchmaking pairs you with the closest-ranked captain; Legend can also face Platinum.`}
+                ? `Looking for the closest-ranked captain.`
+                : `Matchmaking pairs you with the closest-ranked captain.`}
             </p>
           </div>
         </section>
@@ -607,7 +607,7 @@ export default function RankedLobby({
                 <p>• Rank gap and RP gap both count.</p>
                 <p>• Win streaks: +10 RP (3 wins), +20 RP (5 wins), +50 RP (10 wins), plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
                 <p>• Rank chests: reach a rank to earn its treasure chest (Bronze is free for everyone, Legend is mythic).</p>
-                <p>• Matchmaking: closest rank first, usually within {RANKED_MAX_TIER_GAP} matchmaking ranks; Legend and Immortal can also face Platinum. Legend divisions count as one rank.</p>
+                <p>• Matchmaking: closest rank first, usually within {RANKED_MAX_TIER_GAP} matchmaking ranks. Legend divisions count as one rank.</p>
                 <p>• Bot battles (half RP): bots get increasingly more difficult according to your win streak.</p>
                 <p>• Battle XP: full for the first 10 Ranked or bot matches each day, half for the next 10, and one quarter after that. Resets at midnight Eastern. Early forfeits award no battle XP to either side. Achievement XP is unaffected; 2× XP doubles what you earn.</p>
                 <p>• Bounty (never goes down): +฿10,000 a win, +฿5,000 more if you keep every life. Beat a captain 1 rank above you for ฿50,000, or 2+ ranks above for ฿100,000.</p>

@@ -1540,10 +1540,6 @@ function ResultPanel({ qs }: { qs: QState }) {
           </>
         )}
       </div>
-      <p className="border border-dashed border-white/15 px-3 py-2 text-base text-slate-400">
-        🔒 Every possible answer unlocks after question {DAILY_QUESTION_COUNT}. You&apos;ll get a recap where you can
-        explore each question&apos;s full list.
-      </p>
     </div>
   );
 }

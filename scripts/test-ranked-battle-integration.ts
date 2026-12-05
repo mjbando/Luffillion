@@ -75,6 +75,8 @@ async function main() {
       lobby=await rankedAction(b,{action:"guess",matchId,guess:answerB});assert.equal(lobby.feedback?.kind,"correct");
       const [resolved]=await db.select().from(rankedMatches).where(eq(rankedMatches.id,matchId));
       assert.equal(resolved.state.roundIndex,i+1);assert.equal(resolved.state.rounds[i].loser,i===5?"p1":null);
+      assert.equal(resolved.state.rounds[i+1].startedAt, resolved.state.rounds[i].resolvedAt, "next round starts as soon as the round resolves");
+      assert.equal(lobby.activeMatch?.round?.phase, "answering", "no reveal pause, including Showdowns");
       assert.equal(resolved.state.rounds[i+1].p1BonusSeconds,RANKED_TIER_BONUS_SECONDS.common);
       assert.equal(resolved.state.rounds[i+1].p2BonusSeconds,RANKED_TIER_BONUS_SECONDS.epic);
     }
