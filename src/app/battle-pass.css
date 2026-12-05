@@ -1418,7 +1418,7 @@ button.bp-hslot:hover:not(:disabled) {
 @keyframes bp-vault-stars { to { opacity:.35; } }
 @keyframes bp-vault-camera { 0% { opacity:0; transform:scale(1.16); } 10% { opacity:1; transform:scale(1); } 66% { transform:scale(1.04); } 71% { transform:scale(1.1); } 78% { transform:scale(1); } 92% { opacity:1; } 100% { opacity:0; } }
 @keyframes bp-vault-chest { 0% { transform:translateY(100px) scale(.3); opacity:0; } 18% { transform:translateY(0) scale(1); opacity:1; } 36% { transform:translateY(-8px) rotate(-2deg); } 45% { transform:translateY(0) rotate(3deg); } 55% { transform:rotate(-5deg) scale(1.04); } 63% { transform:rotate(6deg) scale(1.08); } 70% { transform:scale(1.2); } 78% { transform:translateY(5px) scale(1); } 100% { transform:translateY(0) scale(1); } }
-@keyframes bp-vault-lid { 0%,66% { transform:rotate(0); } 74%,100% { transform:translate(-20px,-24px) rotate(-45deg); } }
+@keyframes bp-vault-lid { 0%,66% { transform:rotate(0); } 74%,100% { transform:translate(-2px,-2px) rotate(-45deg); } }
 @keyframes bp-vault-lock { 0%,67% { opacity:1; transform:translateY(0); } 72%,100% { opacity:0; transform:translateY(40px); } }
 @keyframes bp-vault-glow { 0%,30% { opacity:.1; transform:scale(.5); } 67% { opacity:1; transform:scale(1.25); } 78% { opacity:1; transform:scale(1.7); } 100% { opacity:.4; transform:scale(1); } }
 @keyframes bp-vault-bolt { 0%,48%,54%,60%,66%,75%,100% { opacity:0; } 51%,57%,63%,70% { opacity:1; } }

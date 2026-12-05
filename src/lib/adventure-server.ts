@@ -172,7 +172,9 @@ export async function readAdventure(accountId: string | null, attemptId?: string
 export async function pendingAdventureMystery(accountId:string, completed:number) {
   await ensureBattlePassTables();
   await db.execute(sql`INSERT INTO adventure_mystery_boxes (account_id,level)
-    SELECT ${accountId}::uuid, n FROM generate_series(10, ${Math.min(completed,100)}::integer, 10) n
+    SELECT account_id, level FROM adventure_clears
+    WHERE account_id=${accountId}::uuid AND level BETWEEN 10 AND ${Math.min(completed,100)}
+      AND level % 10 = 0
     ON CONFLICT DO NOTHING`);
   const result=await db.execute<{level:number;reward:MysteryBoxRoll|null}>(sql`
     SELECT level,reward FROM adventure_mystery_boxes WHERE account_id=${accountId} AND revealed_at IS NULL ORDER BY level LIMIT 1`);

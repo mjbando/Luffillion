@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { db, pool } from '../src/db';
-import { accounts, adventureProgress, adventureAttempts, captainProgression, characterUnlocks } from '../src/db/schema';
+import { accounts, adventureProgress, adventureClears, adventureAttempts, captainProgression, characterUnlocks } from '../src/db/schema';
 import { adventureAction, adventureMysteryAction, pendingAdventureMystery } from '../src/lib/adventure-server';
 import { ensureBattlePassTables } from '../src/lib/battle-pass-server';
 import { rollMysteryBoxReward } from '../src/lib/mystery-box-server';
@@ -44,8 +44,12 @@ async function main(){
     question=bossQuestion(saved.state.questionIds[0])!;
     for(const entry of question.entries.slice(0,3)) await adventureAction(boss,{action:'guess',attemptId:replayId,cursor:0,guess:entry.split('|')[0]});
     assert.equal(await pendingAdventureMystery(boss,10),null,'replaying a boss does not grant another box');
-    // Historical progress backfills every boss once and survives repeated checks.
+    // A progress number alone or a non-boss clear must never create a box.
     await db.insert(adventureProgress).values({accountId:old,completed:30});
+    await db.insert(adventureClears).values({accountId:old,level:9,bestScore:700});
+    assert.equal(await pendingAdventureMystery(old,30),null);
+    // Recorded historical boss victories backfill once and survive repeated checks.
+    await db.insert(adventureClears).values([10,20,30].map(level=>({accountId:old,level,bestScore:700})));
     await Promise.all([pendingAdventureMystery(old,30),pendingAdventureMystery(old,30)]);
     let oldBoxes=await db.execute<{level:number}>(sql`SELECT level FROM adventure_mystery_boxes WHERE account_id=${old} ORDER BY level`);
     assert.deepEqual(oldBoxes.rows.map(r=>r.level),[10,20,30]);

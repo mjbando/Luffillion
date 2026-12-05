@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Gift, X } from "lucide-react";
 import CharacterPortrait from "./CharacterPortrait";
 import BerryMark from "./BerryMark";
 import PixelChest from "./PixelChest";
+import MysteryBoxArt from "./MysteryBoxArt";
 import KrakenSummonArt from "./pass-art/KrakenSummonArt";
 import type { CharacterId } from "@/data/playable-characters";
 import { TREASURE_RARITY_COLORS, type ChestRarity } from "@/lib/treasure";
@@ -57,6 +58,7 @@ function RewardArt({ reward, size = "slot" }: { reward: PassReward; size?: "slot
   }
   if (reward.type === "berries") return <BerryMark size={size === "large" ? 44 : 30} />;
   if (reward.type === "chest") return <PixelChest chest={reward.itemId as ChestRarity} size={size === "large" ? 54 : 40} />;
+  if (reward.type === "mystery_box") return <MysteryBoxArt size={px} />;
   if (reward.type === "placeholder") return <span className="bp-reserved-mark">?</span>;
   if (reward.type === "victory" && reward.itemId === "summon-kraken") {
     return <KrakenSummonArt size={size === "large" ? 64 : 48} />;
@@ -85,15 +87,6 @@ function RewardArt({ reward, size = "slot" }: { reward: PassReward; size?: "slot
           <path fill="#0f172a" d="M8 5h8v6h-1v3h-2v2h-2v-2H9v-3H8z" />
           <path fill="#fb923c" d="M11 6h2v2h1v4h-1v2h-2v-2h-1V8h1z" />
           <path fill="#fef08a" d="M11 9h2v3h-2z" />
-        </>
-      ) : reward.type === "mystery_box" ? (
-        /* Ornate gilded mystery lockbox */
-        <>
-          <path fill="#231834" d="M3 5h18v15H3z" />
-          <path fill="#7e22ce" d="M4 6h16v5H4z" />
-          <path fill="#581c87" d="M4 12h16v7H4z" />
-          <path fill="#fbbf24" d="M3 10h18v2H3zM10 6h4v13h-4z" />
-          <path fill="#fef08a" d="M11 8h2v3h-1v2h-1v-3h1V9h-1zM11 14h2v2h-2z" />
         </>
       ) : reward.type === "death_anim" && reward.itemId === "drown" ? (
         /* Sinking into ocean waves + splash */
@@ -247,7 +240,7 @@ export function MysteryBoxOverlay({ roll, onClose, context="pass" }: { roll: Mys
         <div className="bp-vault-ring ring-outer" aria-hidden="true"/><div className="bp-vault-ring ring-inner" aria-hidden="true"/>
         <div className="bp-vault-runes" aria-hidden="true"><span>✦</span><span>⚓</span><span>✦</span><span>⚓</span><span>✦</span><span>⚓</span></div>
         <div className="bp-vault-bolts" aria-hidden="true"><i/><i/><i/><i/></div>
-        <div className="bp-vault-treasure" aria-hidden="true"><div className="bp-vault-glow"/><PixelChest chest="epic" glow="#ffd772" size={300}/></div>
+        <div className="bp-vault-treasure" aria-hidden="true"><div className="bp-vault-glow"/><MysteryBoxArt size={300}/></div>
         <div className="bp-vault-wave wave-one" aria-hidden="true"/><div className="bp-vault-wave wave-two" aria-hidden="true"/>
         <div className="bp-vault-shards" aria-hidden="true">{Array.from({length:24},(_,i)=><i key={i} style={{'--shard':i} as React.CSSProperties}/>)}</div>
         <div className="bp-vault-flash" aria-hidden="true"/>
@@ -268,7 +261,7 @@ export function MysteryBoxOverlay({ roll, onClose, context="pass" }: { roll: Mys
           <div className="bp-mystery-stars"/><div className="bp-mystery-rays"/><div className="bp-mystery-halo"/><div className="bp-mystery-dial"/><div className="bp-mystery-beam"/><div className="bp-mystery-shockwave"/>
           <div className="bp-mystery-particles">{Array.from({length:12},(_,i)=><i key={i} style={{'--particle':i} as React.CSSProperties}/>)}</div>
           <i className="bp-mystery-spark spark-a">✦</i><i className="bp-mystery-spark spark-b">✧</i><i className="bp-mystery-spark spark-c">✦</i><i className="bp-mystery-spark spark-d">✧</i>
-          <div className="bp-mystery-chest"><PixelChest chest="epic" glow="#fff0a4" size={148}/></div>
+          <div className="bp-mystery-chest"><MysteryBoxArt size={148}/></div>
           <div className="bp-mystery-flash"/>
         </div>
         <div className="bp-mystery-viewport mt-1">
