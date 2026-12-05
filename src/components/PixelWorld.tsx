@@ -7,8 +7,10 @@ import type { Tier } from "@/data/tiers";
 import { drawDust, drawGoldHat, drawSprite, type Ctx } from "./pixel/art";
 import { runnerSprite } from "./pixel/runners";
 import { characterById, DEFAULT_CHARACTER, type CharacterId } from "@/data/playable-characters";
-import { SAGA_DETAILS, SAGA_SCENES, drawSignpost, type Env } from "./pixel/sagas";
-import { SAGA_FX, drawFront } from "./pixel/saga-fx";
+import { drawSignpost, type Env } from "./pixel/sagas";
+import { drawVoyageScene } from "./pixel/voyage-scene";
+import { seaKingForVoyage } from "./pixel/voyage-motion";
+import { drawLaughArrival, LAUGH_ARRIVAL_MS } from "./pixel/laugh-arrival";
 
 export interface RunSignal {
   id: number;
@@ -31,6 +33,7 @@ interface Props {
   initialPos: number; // where Luffy currently stands (saved cumulative score); he never moves back
   characterId?: CharacterId;
   goldHat?: boolean; // earned upon landing a One in a Luffillion answer for this run
+  sightingKey?: string; // day and player identity, used only for the visual selection
   onStatus?: (status: WorldStatus) => void;
 }
 
@@ -55,7 +58,7 @@ const smooth = (x: number) => {
 
 // Full-screen pixel world. Luffy's position is cumulative across the day:
 // each correct answer moves him forward by the points earned, through 12 sagas.
-export default function PixelWorld({ signal, initialPos, goldHat = false, characterId = DEFAULT_CHARACTER, onStatus, storageKey }: Props) {
+export default function PixelWorld({ signal, initialPos, goldHat = false, characterId = DEFAULT_CHARACTER, onStatus, storageKey, sightingKey }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const runRef = useRef({ from: initialPos, to: initialPos, start: 0, dur: 1, running: false, pos: initialPos });
   const statusRef = useRef(onStatus);
@@ -113,9 +116,29 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    let seaKingKey = sightingKey ?? new Date().toISOString().slice(0, 10);
+    if (storageKey) {
+      // Give guest voyages an independent, day-scoped roll that survives reloads.
+      // No account identity or network request is needed.
+      const guestRollKey = `${storageKey}:sea-king`;
+      try {
+        let token = localStorage.getItem(guestRollKey);
+        if (!token) {
+          token = Math.random().toString(36).slice(2);
+          localStorage.setItem(guestRollKey, token);
+        }
+        seaKingKey += `:${token}`;
+      } catch {
+        // If storage is blocked, at least keep a consistent roll for this mount.
+        seaKingKey += `:${Math.random()}`;
+      }
+    }
+    const seaKing = seaKingForVoyage(seaKingKey);
     let raf = 0;
     let cam = -1;
     let last = "";
+    let previousSaga: number | null = null;
+    let laughArrivalAt: number | null = null;
     const dust: Dust[] = [];
 
     const resize = () => {
@@ -173,35 +196,41 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
 
       const target = Math.max(0, Math.min(lx - W * 0.3, WORLD_END - W));
       cam = cam < 0 ? target : cam + (target - cam) * 0.12;
-      const env: Env = { c, W, H, gy, cam, t };
+      const env: Env = { c, W, H, gy, cam, t, seaKing };
+      const currentSaga = sagaIndexAt(r.pos);
+      if (currentSaga === 11 && previousSaga !== 11) {
+        // A resumed voyage starting here also gets a welcome. No extra motion
+        // is shown for players who request reduced motion.
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) laughArrivalAt = t;
+      }
+      previousSaga = currentSaga;
 
-      // --- Each saga is drawn entirely inside its own stretch of the world:
-      //     sky, backdrop, ground and details are all clipped to the segment, so
-      //     sagas never blend into each other.
-      //     Each saga also has atmosphere layers (SAGA_FX): sky set pieces, mid-distance life,
-      //     ground texture, and — after the runner — foreground parallax, weather and lighting.
-      const visible: { k: number; sx0: number; sx1: number }[] = [];
+      // Each saga is clipped to its own stretch; the runner stays above the scenery
+      // and its atmospheric lighting so it remains easy to see.
       for (let k = 0; k < SAGAS.length; k++) {
         const x0 = k === 0 ? -WORLD_END : worldX(SAGAS[k].at);
         const x1 = k === SAGAS.length - 1 ? WORLD_END * 2 : worldX(SAGAS[k].at + SAGA_LENGTH);
         const sx0 = Math.max(0, Math.round(x0 - cam));
         const sx1 = Math.min(W, Math.round(x1 - cam));
         if (sx1 <= 0 || sx0 >= W) continue;
-        visible.push({ k, sx0, sx1 });
-        const fx = SAGA_FX[k];
         c.save();
         c.beginPath();
         c.rect(sx0, 0, sx1 - sx0, H);
         c.clip();
-        if (fx.sky) fx.sky(env);
-        else SAGA_SCENES[k].sky(env);
-        fx.back?.(env);
-        SAGA_SCENES[k].far(env);
-        fx.mid?.(env);
-        SAGA_SCENES[k].near(env, Math.max(x0, 0), x1);
-        fx.ground?.(env, Math.max(x0, 0), x1);
-        SAGA_DETAILS[k](env, Math.max(x0, 0), x1);
+        drawVoyageScene(k, env, Math.max(x0, 0), x1);
         c.restore();
+      }
+
+      if (laughArrivalAt !== null && currentSaga === 11 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const elapsed = t - laughArrivalAt;
+        if (elapsed < LAUGH_ARRIVAL_MS) {
+          // Keep the celebration on Laugh Tale's side of the boundary and
+          // behind signs and the runner, even during a cross-saga run.
+          const left = Math.max(0, Math.round(worldX(SAGAS[11].at) - cam));
+          c.save(); c.beginPath(); c.rect(left, 0, Math.max(0, W - left), H); c.clip();
+          drawLaughArrival(c, W, gy, elapsed);
+          c.restore();
+        } else laughArrivalAt = null;
       }
 
       // --- Saga signposts at each border.
@@ -252,20 +281,6 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       drawSprite(c, sprite.rows, sx, sy, sprite.palette);
       if (goldHatRef.current) drawGoldHat(c, sx + sprite.goldHat.x, sy + sprite.goldHat.y, t);
 
-      // --- In front of the runner: foreground parallax, weather and each saga's light.
-      for (const { k, sx0, sx1 } of visible) {
-        const fx = SAGA_FX[k];
-        if (!fx.front && !fx.air && !fx.grade) continue;
-        c.save();
-        c.beginPath();
-        c.rect(sx0, 0, sx1 - sx0, H);
-        c.clip();
-        drawFront(fx, env);
-        fx.air?.(env);
-        fx.grade?.(env);
-        c.restore();
-      }
-
       // --- Throttled HUD updates.
       const idx = sagaIndexAt(r.pos);
       const pct = Math.round((r.pos / JOURNEY_MAX) * 100);
@@ -290,7 +305,7 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [storageKey]);
+  }, [storageKey, sightingKey]);
 
   return (
     <canvas
