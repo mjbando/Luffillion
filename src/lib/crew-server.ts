@@ -46,14 +46,17 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
   if (grantsInFlight) return grantsInFlight;
   grantsInFlight = (async () => {
     try {
-      await db.execute(sql`
+      // These parameter-free, idempotent grants must run in order. Send them in
+      // one database round trip rather than making every cold shop load wait for ten.
+      const statements = [];
+      statements.push(sql`
         INSERT INTO character_unlocks (account_id, character_id, source)
         SELECT id, 'vergo', 'grant'
         FROM captain_accounts
         WHERE username_key = 'luffy'
         ON CONFLICT (account_id, character_id) DO NOTHING
       `);
-      await db.execute(sql`
+      statements.push(sql`
         WITH target AS (
           SELECT rp.account_id
           FROM ranked_profiles rp
@@ -73,7 +76,7 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
         FROM target, marker
         WHERE rp.account_id = target.account_id
       `);
-      await db.execute(sql`
+      statements.push(sql`
         WITH target AS (
           SELECT rp.account_id
           FROM ranked_profiles rp
@@ -97,7 +100,7 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
         FROM target, marker
         WHERE rp.account_id = target.account_id
       `);
-      await db.execute(sql`
+      statements.push(sql`
         WITH target AS (
           SELECT rp.account_id
           FROM ranked_profiles rp
@@ -122,7 +125,7 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
         FROM target, marker
         WHERE rp.account_id = target.account_id
       `);
-      await db.execute(sql`
+      statements.push(sql`
         WITH target AS (
           SELECT rp.account_id
           FROM ranked_profiles rp
@@ -146,7 +149,7 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
         FROM target, marker
         WHERE rp.account_id = target.account_id
       `);
-      await db.execute(sql`
+      statements.push(sql`
         WITH target AS (
           SELECT rp.account_id
           FROM ranked_profiles rp
@@ -170,7 +173,7 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
         FROM target, marker
         WHERE rp.account_id = target.account_id
       `);
-      await db.execute(sql`
+      statements.push(sql`
         WITH target AS (
           SELECT rp.account_id
           FROM ranked_profiles rp
@@ -196,7 +199,7 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
       `);
       // One-time account adjustment. The marker and profile update are atomic,
       // so restarting a worker cannot award the seven wins more than once.
-      await db.execute(sql`
+      statements.push(sql`
         WITH target AS (
           SELECT id FROM captain_accounts WHERE username_key = 'luffy'
         ), marker AS (
@@ -214,12 +217,12 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
           best_streak = GREATEST(ranked_profiles.best_streak, 7),
           updated_at = now()
       `);
-      await db.execute(sql`
+      statements.push(sql`
         INSERT INTO character_unlocks (account_id, character_id, source)
         SELECT id, 'crocodile', 'grant' FROM captain_accounts WHERE username_key = 'luffy'
         ON CONFLICT (account_id, character_id) DO NOTHING
       `);
-      await db.execute(sql`
+      statements.push(sql`
         WITH marker AS (
           INSERT INTO coin_backfill_migrations (migration_key)
           VALUES ('grant_downtime_rare_chest_2026_11_30')
@@ -233,6 +236,7 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
         WHERE ca.username_key NOT LIKE '~%'
         ON CONFLICT (account_id, source, ref) DO NOTHING
       `);
+      await db.execute(sql.join(statements, sql.raw(";\n")));
       grantsAppliedInWorker = true;
     } catch (err) {
       console.error("scheduled character grants", err);

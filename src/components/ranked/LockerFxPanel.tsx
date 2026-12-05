@@ -54,6 +54,8 @@ export default function LockerFxPanel({
   onChanged?: () => void;
 }) {
   const [state, setState] = useState<BattlePassStateResponse | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
@@ -70,20 +72,29 @@ export default function LockerFxPanel({
   useEffect(() => {
     if (!captainId) return;
     let alive = true;
+    let controller: AbortController | null = null;
     const load = () => {
-      void voyageRequest<BattlePassStateResponse>("/api/battle-pass")
+      controller?.abort();
+      const current = new AbortController();
+      controller = current;
+      const timeout = setTimeout(() => current.abort(), 12_000);
+      void voyageRequest<BattlePassStateResponse>("/api/battle-pass", "GET", undefined, current.signal)
         .then((fresh) => {
-          if (alive) setState(fresh);
+          if (alive && controller === current) { setState(fresh); setLoadError(""); }
         })
-        .catch(() => undefined);
+        .catch((error) => {
+          if (alive && controller === current) setLoadError(current.signal.aborted ? "Boosts & FX is taking too long to respond." : error instanceof Error ? error.message : "Could not load Boosts & FX.");
+        })
+        .finally(() => clearTimeout(timeout));
     };
     load();
     window.addEventListener("luffillion:pass-updated", load);
     return () => {
       alive = false;
+      controller?.abort();
       window.removeEventListener("luffillion:pass-updated", load);
     };
-  }, [captainId]);
+  }, [captainId, retry]);
 
   if (!captain) {
     return (
@@ -107,7 +118,8 @@ export default function LockerFxPanel({
   }
 
   if (!state) {
-    return <div className="p-6 text-center text-base text-amber-200">Loading Boosts &amp; FX…</div>;
+    return loadError ? <div role="alert" className="p-6 text-center text-base text-rose-200">{loadError} <button type="button" className="underline" onClick={() => { setLoadError(""); setRetry(n => n + 1); }}>Try again</button></div>
+      : <div className="p-6 text-center text-base text-amber-200">Loading Boosts &amp; FX…</div>;
   }
 
   async function equip(kind: CosmeticKind | "character", itemId: string) {

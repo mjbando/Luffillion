@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { inspectPlayer } from "@/lib/player-lookup-server";
 import { voyageRequest } from "@/lib/voyage-client";
 
@@ -26,11 +26,23 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const seq = useRef(0);
+  const activeRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => { seq.current++; activeRequest.current?.abort(); }, []);
+  async function read<T>(path: string): Promise<T> {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    let timedOut = false;
+    const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 12_000);
+    try { return await voyageRequest<T>(path, "GET", undefined, controller.signal); }
+    catch (error) { if (timedOut) throw new Error("Player lookup is taking too long. Please try again."); throw error; }
+    finally { clearTimeout(timeout); if (activeRequest.current === controller) activeRequest.current = null; }
+  }
   async function search(e: FormEvent) {
     e.preventDefault(); const request = ++seq.current;
     setBusy(true); setError(""); setPlayer(null); setMatches([]); setSearched(false);
     try {
-      const data = await voyageRequest<{ players: Match[]; hasMore: boolean }>(`/api/analytics/players?q=${encodeURIComponent(query.trim())}`);
+      const data = await read<{ players: Match[]; hasMore: boolean }>(`/api/analytics/players?q=${encodeURIComponent(query.trim())}`);
       if (seq.current !== request) return;
       setMatches(data.players); setHasMore(data.hasMore); setSearched(true);
     } catch (e) { if (seq.current === request) setError(e instanceof Error ? e.message : "Search failed."); }
@@ -39,7 +51,7 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
   async function select(id: string) {
     const request = ++seq.current; setBusy(true); setError(""); setPlayer(null);
     try {
-      const data = await voyageRequest<{ player: Player }>(`/api/analytics/players?id=${encodeURIComponent(id)}`);
+      const data = await read<{ player: Player }>(`/api/analytics/players?id=${encodeURIComponent(id)}`);
       if (seq.current === request) setPlayer(data.player);
     } catch (e) { if (seq.current === request) setError(e instanceof Error ? e.message : "Player lookup failed."); }
     finally { if (seq.current === request) setBusy(false); }

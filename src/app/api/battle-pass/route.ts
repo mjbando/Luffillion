@@ -1,3 +1,4 @@
+import { reportRouteFailure, reportSlowRoute } from "@/lib/route-diagnostics";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { db } from "@/db";
@@ -21,13 +22,20 @@ import type { CosmeticKind } from "@/data/battle-pass";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const startedAt = performance.now();
   try {
     const captain = await currentCaptain(req);
-    if (captain) await reconcilePendingPayPalOrders(captain.id);
-    return privateJson(await loadBattlePassState(captain?.id ?? null));
+    // Recovery and the normal read are independent. If recovery actually grants
+    // a pass, reload after it commits so the response never shows stale ownership.
+    const [state, recovered] = await Promise.all([
+      loadBattlePassState(captain?.id ?? null),
+      captain ? reconcilePendingPayPalOrders(captain.id) : Promise.resolve(false),
+    ]);
+    return privateJson(recovered && captain ? await loadBattlePassState(captain.id) : state);
   } catch (err) {
+    if (!(err instanceof RequestProblem)) reportRouteFailure("battle-pass", err);
     return failure(err);
-  }
+  } finally { reportSlowRoute("battle-pass", startedAt); }
 }
 
 export async function POST(req: NextRequest) {

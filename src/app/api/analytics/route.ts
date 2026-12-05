@@ -1,7 +1,8 @@
+import { reportRouteFailure, reportSlowRoute } from "@/lib/route-diagnostics";
 import { NextRequest } from "next/server";
 import { currentCaptain, failure, privateJson, RequestProblem } from "@/lib/account-server";
 import { isCodeCreator } from "@/lib/codes-server";
-import { buildMatchAnalytics } from "@/lib/analytics-server";
+import { buildAnalyticsHistory, buildLiveAnalytics, buildMatchAnalytics, loadSummaryAndTimeline } from "@/lib/analytics-server";
 import type { AnalyticsGameFilter, AnalyticsTimeWindow } from "@/lib/analytics-types";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,8 @@ const VALID_MODES = new Set<AnalyticsGameFilter>([
 const VALID_WINDOWS = new Set<AnalyticsTimeWindow>(["all", "1h", "24h", "7d"]);
 
 export async function GET(req: NextRequest) {
+  const startedAt = performance.now();
+  let diagnosticName = "analytics";
   try {
     const captain = await currentCaptain(req);
     if (!captain || !(await isCodeCreator(captain.id))) {
@@ -34,9 +37,16 @@ export async function GET(req: NextRequest) {
     const offset = Math.max(0, Number.parseInt(sp.get("offset") ?? "0", 10) || 0);
     const forceFresh = sp.get("fresh") === "1";
 
-    const data = await buildMatchAnalytics({ mode, player, window, offset, forceFresh });
+    const options = { mode, player, window, offset, forceFresh };
+    const part = sp.get("part");
+    if (part === "live" || part === "history" || part === "stats") diagnosticName = `analytics:${part}`;
+    const data = part === "live" ? await buildLiveAnalytics(options)
+      : part === "history" ? await buildAnalyticsHistory(options)
+      : part === "stats" ? await loadSummaryAndTimeline(forceFresh)
+      : await buildMatchAnalytics(options);
     return privateJson(data);
   } catch (error) {
+    if (!(error instanceof RequestProblem)) reportRouteFailure(diagnosticName, error);
     return failure(error);
-  }
+  } finally { reportSlowRoute(diagnosticName, startedAt); }
 }
