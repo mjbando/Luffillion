@@ -217,6 +217,27 @@ export async function ensureScheduledCharacterGrants(): Promise<void> {
           best_streak = GREATEST(ranked_profiles.best_streak, 7),
           updated_at = now()
       `);
+      // One-time adjustment requested for luffy. The marker and profile change
+      // commit together, so multiple workers or restarts cannot add wins twice.
+      // Lock the captain first, matching Ranked settlement's account lock.
+      statements.push(sql`
+        WITH target AS (
+          SELECT id FROM captain_accounts WHERE username_key = 'luffy' FOR UPDATE
+        ), marker AS (
+          INSERT INTO coin_backfill_migrations (migration_key)
+          SELECT 'luffy_rp_1886_streak_11_plus11wins_v1' FROM target
+          ON CONFLICT (migration_key) DO NOTHING
+          RETURNING migration_key
+        )
+        INSERT INTO ranked_profiles (account_id, points, wins, win_streak, best_streak, updated_at)
+        SELECT target.id, 1886, 11, 11, 11, now() FROM target CROSS JOIN marker
+        ON CONFLICT (account_id) DO UPDATE SET
+          points = 1886,
+          wins = ranked_profiles.wins + 11,
+          win_streak = 11,
+          best_streak = GREATEST(ranked_profiles.best_streak, 11),
+          updated_at = now()
+      `);
       statements.push(sql`
         INSERT INTO character_unlocks (account_id, character_id, source)
         SELECT id, 'crocodile', 'grant' FROM captain_accounts WHERE username_key = 'luffy'
