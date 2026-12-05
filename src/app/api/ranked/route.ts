@@ -2,7 +2,7 @@ import { pool } from "@/db";
 import { reportSlowRanked } from "@/lib/route-diagnostics";
 import { after, NextRequest } from "next/server";
 import { currentCaptain, ensureGuest, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
-import { rankedAction, readRankedLobby, settleRankedDailyHonors } from "@/lib/ranked-server";
+import { rankedAction, readRankedLobby, settleRankedDailyHonors, type RankedActionTimings } from "@/lib/ranked-server";
 
 import { RANKED_MAINTENANCE, OVERFLOW_MAINTENANCE_MESSAGE, UPDATE_LIVE } from "@/lib/release";
 export const dynamic = "force-dynamic";
@@ -39,7 +39,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const start = performance.now();
   let authMs = 0;
-  let action: "guess" | "forfeit" | "other" = "other";
+  let action: "guess" | "queue" | "forfeit" | "other" = "other";
+  const timings: RankedActionTimings = {};
   try {
     if (!UPDATE_LIVE) throw new RequestProblem(404, "Coming soon.");
     if (RANKED_MAINTENANCE) throw new RequestProblem(503, OVERFLOW_MAINTENANCE_MESSAGE);
@@ -47,12 +48,22 @@ export async function POST(req: NextRequest) {
     authMs = performance.now() - start;
     if (!captain) throw new RequestProblem(401, "Sign in to battle in Online Ranked mode.");
     const body = await readMutation(req, 4096);
-    if (body.action === "guess" || body.action === "forfeit") action = body.action;
+    if (body.action === "guess" || body.action === "queue" || body.action === "forfeit") action = body.action;
     if (body.accountId && body.accountId !== captain.id) {
       throw new RequestProblem(409, "Your account changed. Reload before continuing.");
     }
-    const result = await rankedAction(captain.id, body);
-    return privateJson({ captain, ...result });
+    const result = await rankedAction(captain.id, body, timings);
+    const response = privateJson({ captain, ...result });
+    // Allows the player to distinguish network time from server-side work in
+    // browser DevTools without exposing account IDs, answers, or match data.
+    const timingEntries: [string, number | undefined][] = [
+      ["auth", authMs], ["setup", timings.setupMs], ["lock", timings.lockMs],
+      ["save", timings.saveMs], ["resolve", timings.resolveMs], ["total", performance.now() - start],
+    ];
+    response.headers.set("Server-Timing", timingEntries
+      .filter((entry): entry is [string, number] => entry[1] !== undefined)
+      .map(([name, duration]) => `${name};dur=${Math.max(0, duration).toFixed(1)}`).join(", "));
+    return response;
   } catch (err) {
     if (!(err instanceof RequestProblem)) {
       console.error("Ranked action failed:", err);

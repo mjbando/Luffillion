@@ -15,7 +15,7 @@ export function reportRouteFailure(route: string, error: unknown) {
 // Throttle per-worker slow-battle logs so an outage cannot flood the logs with
 // two match polls per player per second. No account IDs or answers are logged.
 const rankedSlowLogs = new Map<string, { last: number; suppressed: number }>();
-export function reportSlowRanked(route: "poll" | "guess" | "forfeit" | "hint", startedAt: number, authMs: number, poolWaiting: number) {
+export function reportSlowRanked(route: "poll" | "guess" | "queue" | "forfeit" | "hint", startedAt: number, authMs: number, poolWaiting: number) {
   const elapsed = performance.now() - startedAt;
   if (elapsed < 1_000) return;
   const now = Date.now();
