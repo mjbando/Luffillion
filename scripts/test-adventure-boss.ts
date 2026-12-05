@@ -6,8 +6,7 @@ import { db,pool } from '../src/db';
 import { accounts,adventureAttempts,adventureProgress } from '../src/db/schema';
 import { adventureAction,readAdventure } from '../src/lib/adventure-server';
 import { bossQuestion } from '../src/data/adventure/boss-questions';
-import { adventureLevel } from '../src/data/adventure/levels';
-import { levelQuestions } from '../src/data/adventure/questions';
+import { ADVENTURE_FACTS } from '../src/data/adventure/questions';
 import { consumeHintToken } from '../src/lib/battle-pass-server';
 async function main(){
   assert.ok(['localhost','127.0.0.1','::1'].includes(new URL(process.env.DATABASE_URL??'').hostname));
@@ -16,7 +15,7 @@ async function main(){
     await db.insert(adventureProgress).values({accountId:id,completed:9});
     // Legacy boss in progress is restarted under the new, honest rules on resume.
     const legacy=randomUUID();
-    const ids=levelQuestions(adventureLevel(10)!,legacy).map(q=>q.id);
+    const ids=ADVENTURE_FACTS.filter(q=>q.arc==='loguetown').slice(0,7).map(q=>q.id);
     await db.insert(adventureAttempts).values({id:legacy,accountId:id,level:10,status:'active',state:{questionIds:ids,cursor:1,rounds:{0:{startedAt:Date.now()-1000,attempts:1,status:'solved',answer:'old'}}}});
     const migrated=await readAdventure(id,legacy);
     assert.equal(migrated.attempt?.bossMode,true);assert.equal(migrated.attempt?.cursor,0);assert.equal(migrated.attempt?.question,null);
@@ -48,7 +47,20 @@ async function main(){
     for(const entry of newQ.entries.slice(0,3))r=await adventureAction(id,{action:'guess',attemptId:second,cursor:0,guess:entry.split('|').at(-1)});
     assert.equal(r.attempt?.status,'passed');assert.equal(r.attempt?.correct,3);assert.equal(r.profile.completed,10);
     assert.equal(r.attempt?.recap?.[0].accepted.length,newQ.entries.length);
-    console.log('Boss: 25 seconds, penalties, aliases, duplicates, resume, timeout, new retry and clear verified.');
+    // Existing multi-answer boss IDs stay intact even if they are no longer in this level's pool.
+    await db.update(adventureProgress).set({completed:19}).where(eq(adventureProgress.accountId,id));
+    const oldBoss=randomUUID();
+    await db.insert(adventureAttempts).values({id:oldBoss,accountId:id,level:20,status:'active',state:{questionIds:['boss-monster-trio'],cursor:0,rounds:{}}});
+    const oldStarted=await adventureAction(id,{action:'begin',attemptId:oldBoss,cursor:0});
+    assert.equal(oldStarted.attempt?.question?.id,'boss-monster-trio');
+    const oldGuess=await adventureAction(id,{action:'guess',attemptId:oldBoss,cursor:0,guess:'Zoro'});
+    assert.equal(oldGuess.attempt?.correct,1);
+    await adventureAction(id,{action:'abandon',attemptId:oldBoss,cursor:0});
+    const afterOld=await adventureAction(id,{action:'start',level:20});
+    const [newSaved]=await db.select().from(adventureAttempts).where(eq(adventureAttempts.id,afterOld.attempt!.id));
+    assert.notEqual(newSaved.state.questionIds[0],'boss-monster-trio');
+    assert.equal(bossQuestion(newSaved.state.questionIds[0])?.arc,'alabasta');
+    console.log('Boss: 25 seconds, penalties, aliases, duplicates, legacy resume, timeout, new retry and clear verified.');
   } finally {await db.delete(accounts).where(eq(accounts.id,id));await pool.end();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
