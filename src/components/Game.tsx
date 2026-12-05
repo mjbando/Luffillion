@@ -340,19 +340,18 @@ export default function Game() {
       for (let attempt = 0; attempt < 3; attempt++) {
         if (cancelled) return;
         controller = new AbortController();
-        const timeout = setTimeout(() => controller?.abort(), 8_000);
+        // Give the database time to reconnect (its own timeout is 10 seconds).
+        const timeout = setTimeout(() => controller?.abort(), 15_000);
         try {
           await loadRun(undefined, controller.signal);
           return;
         } catch (error) {
           if (cancelled) return;
-          if (controller.signal.aborted) {
-            lastError = new Error("The server is taking too long. Please try again.");
-            break;
-          }
-          lastError = error;
-          // A replay that can't open (signed out, not in the archive) falls back to today's voyage.
-          if (archiveRequest.current) { archiveRequest.current = null; syncArchiveUrl(null); attempt--; continue; }
+          const timedOut = controller.signal.aborted;
+          lastError = timedOut ? new Error("The server is taking too long. Please try again.") : error;
+          // A timed-out archive is retried, not silently switched to today's run.
+          if (!timedOut && archiveRequest.current) { archiveRequest.current = null; syncArchiveUrl(null); attempt--; continue; }
+          // A timed-out request can recover on the next attempt, just like a network error.
           if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
         } finally {
           clearTimeout(timeout);
