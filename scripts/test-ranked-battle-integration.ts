@@ -8,7 +8,7 @@ import { accounts, rankedChallenges, rankedMatches, rankedProfiles, captainProgr
 import { rankedAction, readRankedLobby } from "../src/lib/ranked-server";
 import { activateDoubleRpToken, activateDoubleXpToken, consumeHintToken, peekHintUsage } from "../src/lib/battle-pass-server";
 import { getRankedQuestion } from "../src/lib/ranked-questions";
-import { RANKED_TIER_BONUS_SECONDS } from "../src/lib/ranked";
+import { RANKED_REVEAL_MS, RANKED_SHOWDOWN_REVEAL_MS, RANKED_TIER_BONUS_SECONDS } from "../src/lib/ranked";
 
 async function main() {
   assert.ok(["localhost","127.0.0.1","::1"].includes(new URL(process.env.DATABASE_URL ?? "").hostname), "Local PostgreSQL only");
@@ -75,8 +75,13 @@ async function main() {
       lobby=await rankedAction(b,{action:"guess",matchId,guess:answerB});assert.equal(lobby.feedback?.kind,"correct");
       const [resolved]=await db.select().from(rankedMatches).where(eq(rankedMatches.id,matchId));
       assert.equal(resolved.state.roundIndex,i+1);assert.equal(resolved.state.rounds[i].loser,i===5?"p1":null);
-      assert.equal(resolved.state.rounds[i+1].startedAt, resolved.state.rounds[i].resolvedAt, "next round starts as soon as the round resolves");
-      assert.equal(lobby.activeMatch?.round?.phase, "answering", "no reveal pause, including Showdowns");
+      const revealMs = resolved.state.rounds[i].showdown || resolved.state.rounds[i+1].showdown ? RANKED_SHOWDOWN_REVEAL_MS : RANKED_REVEAL_MS;
+      assert.equal(resolved.state.rounds[i+1].startedAt - resolved.state.rounds[i].resolvedAt!, revealMs, "reveal has time for attack and death animations");
+      assert.equal(lobby.activeMatch?.round?.phase, "reveal", "both players see the round reveal before the next question");
+      const firstPlayerView=await readRankedLobby(a,"",matchId);
+      assert.equal(firstPlayerView.activeMatch?.round?.phase,"reveal");
+      assert.equal(firstPlayerView.activeMatch?.lastReveal?.roundNumber,i+1);
+      assert.equal(lobby.activeMatch?.lastReveal?.roundNumber,i+1);
       assert.equal(resolved.state.rounds[i+1].p1BonusSeconds,RANKED_TIER_BONUS_SECONDS.common);
       assert.equal(resolved.state.rounds[i+1].p2BonusSeconds,RANKED_TIER_BONUS_SECONDS.epic);
     }

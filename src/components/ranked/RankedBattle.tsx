@@ -954,13 +954,17 @@ export default function RankedBattle({
   useEffect(() => {
     if (feedback?.kind === "correct" && feedback.pick) {
       const tier = feedback.pick.tier;
-      const roundNumber = roundNumRef.current;
+      const roundNumber = phase === "reveal" || phase === "finished"
+        ? match.lastReveal?.roundNumber ?? roundNumRef.current
+        : roundNumRef.current;
       playPull(tier);
       const frame = requestAnimationFrame(() => setFx({ id: Date.now(), tier, round: roundNumber }));
       return () => cancelAnimationFrame(frame);
     } else if (feedback?.kind === "wrong") {
       playWrong();
     }
+  // Only new feedback triggers the effect; round/poll updates must not replay it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feedback]);
 
   const youDeathChoice = match.you.cosmetics?.death ?? match.you.equipped?.death ?? "default";
@@ -1327,7 +1331,7 @@ export default function RankedBattle({
               pose={youPose}
               poseKey={`${youPose}:${revealKey ?? round?.roundNumber ?? "end"}`}
               aura={yourTierColor}
-              shout={fx && phase === "answering" && fx.round === round?.roundNumber ? { text: `${TIER_SHOUT[fx.tier]} +${RANKED_TIER_BONUS_SECONDS[fx.tier]}s`, color: RANKED_TIER_COLORS[fx.tier], key: String(fx.id) } : null}
+              shout={fx && ((phase === "answering" && fx.round === round?.roundNumber) || ((phase === "reveal" || phase === "finished") && fx.round === reveal?.roundNumber)) ? { text: `${TIER_SHOUT[fx.tier]} +${RANKED_TIER_BONUS_SECONDS[fx.tier]}s`, color: RANKED_TIER_COLORS[fx.tier], key: String(fx.id) } : null}
               damage={youHurt && phase === "reveal" ? revealKey : null}
               burning={showdownLive && !round?.yourPick}
               deathFx={youRoundDeath}
