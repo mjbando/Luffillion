@@ -356,6 +356,52 @@ function deriveVariants(questionId: string, entry: ParsedEntry): string[] {
   return [...variants].filter(Boolean);
 }
 
+// Reviewed identity-specific aliases, not a general rule that accepts arbitrary ranks or owners.
+// Anchors are exact listed answer keys; these tables never add an answer to a question.
+const ADMIRAL_ALIASES = [
+  { anchors: ["kizaru", "borsalino"], aliases: ["Admiral Kizaru", "Admiral Borsalino"] },
+  { anchors: ["akainu", "sakazuki"], aliases: ["Admiral Akainu", "Admiral Sakazuki", "Fleet Admiral Akainu", "Fleet Admiral Sakazuki"] },
+  { anchors: ["aokiji", "kuzan"], aliases: ["Admiral Aokiji", "Admiral Kuzan"] },
+  { anchors: ["fujitora", "issho"], aliases: ["Admiral Fujitora", "Admiral Issho"] },
+  { anchors: ["ryokugyu", "aramaki", "green bull", "greenbull"], aliases: ["Admiral Ryokugyu", "Admiral Aramaki", "Admiral Green Bull"] },
+];
+
+// Only apply owner descriptions in weapon contexts. Some names (e.g. Ace) can also
+// refer to characters, so they deliberately aren't inferred from the name alone.
+const WEAPON_ALIASES = [
+  // Keep older snapshots anchored to their original display name; new banks use Kazemachi.
+  { anchors: ["kazemachi"], aliases: ["Rayleigh's sword", "Rayleigh's saber", "Rayleigh's sabre", "Silvers Rayleigh's sword"] },
+  { anchors: ["rayleigh s saber", "rayleighs saber", "rayleigh s sword", "rayleighs sword"], aliases: ["Rayleigh's sword", "Rayleigh's saber", "Rayleigh's sabre", "Silvers Rayleigh's sword"] },
+  { anchors: ["gryphon", "griffin"], aliases: ["Shanks' sword"] },
+  { anchors: ["kikoku"], aliases: ["Law's sword"] },
+  { anchors: ["yoru", "kokuto yoru", "black blade yoru"], aliases: ["Mihawk's sword"] },
+  { anchors: ["rai u", "raiu"], aliases: ["Shiryu's sword"] },
+  { anchors: ["durandal"], aliases: ["Cavendish's sword"] },
+  { anchors: ["shigure"], aliases: ["Tashigi's sword"] },
+  { anchors: ["soul solid"], aliases: ["Brook's sword"] },
+];
+
+function reviewedVariants(question: Question, entry: ParsedEntry, explicit: Map<string, ParsedEntry>): string[] {
+  const letter = /--starts-([a-z])$/.exec(question.id)?.[1];
+  const weaponContext = question.matchAs === "swords" || /(?:^|--or--)swords(?:--|$)/.test(question.id)
+    || /\b(?:sword|swords|weapon|weapons|blade|blades|meito)\b/i.test(question.prompt);
+  const groups = weaponContext ? [...ADMIRAL_ALIASES, ...WEAPON_ALIASES] : ADMIRAL_ALIASES;
+  const result: string[] = [];
+  for (const group of groups) {
+    // Union banks can list the same identity twice. Use the first anchor's existing
+    // exact-match winner so the added spelling follows the same scoring as that name.
+    const anchor = group.anchors.find((key) => explicit.has(key));
+    if (!anchor || explicit.get(anchor) !== entry) continue;
+    for (const alias of group.aliases) {
+      for (const key of [normalize(alias), normalize(alias.replace(/['’]/g, ""))]) {
+        // Letter questions filter each spelling, not just the identity behind it.
+        if (key && (!letter || key.replace(/[^a-z]/g, "").startsWith(letter))) result.push(key);
+      }
+    }
+  }
+  return result;
+}
+
 // Keyed by the question object, not its id: a legacy day or Ranked can reuse an id with a different answer list.
 const indexCache = new WeakMap<Question, Map<string, ParsedEntry>>();
 
@@ -418,7 +464,7 @@ function getIndex(question: Question): Map<string, ParsedEntry> {
   // Pass 2: Derived convenience aliases (only added when unambiguous across the whole question).
   const candidates = new Map<string, ParsedEntry | null>();
   for (const entry of entries) {
-    for (const variant of deriveVariants(question.matchAs ?? question.id, variantSource.get(entry) ?? entry)) {
+    for (const variant of [...deriveVariants(question.matchAs ?? question.id, variantSource.get(entry) ?? entry), ...reviewedVariants(question, entry, map)]) {
       if (map.has(variant)) continue;
       const existing = candidates.get(variant);
       if (existing === undefined) {

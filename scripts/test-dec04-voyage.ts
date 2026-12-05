@@ -30,7 +30,7 @@ for (const q of questions) {
   }
 }
 assert.deepEqual(DAILY_SCHEDULE["2026-12-03"], ["q-arc-thriller-bark", "q-visited-islands", "q-supreme-blades", "q-ancient-zoan-fruit", "q-no-bounty", "q-fire", "q-germa-66"]);
-assert.deepEqual(DAILY_SCHEDULE["2026-12-05"], ["q-east-blue-characters", "q-impel-down-levels", "q-cursed-black-blades", "q-all-stars-sweet-titanic", "q-animals-creatures", "q-logia-user", "q-switched-sides"]);
+assert.deepEqual(DAILY_SCHEDULE["2026-12-05"], ["daily-dec05-straw-hat-wearers", "daily-dec05-under-three-feet", "daily-dec05-fruit-succession", "daily-dec05-east-blue-victories", "daily-dec05-named-captain-crews", "daily-dec05-bonney-age", "daily-dec05-marine-pirate"]);
 assert.equal(checkGuess(questions[0], "Roger")?.tier, "uncommon");
 for (const name of ["Thatch", "Masked Deuce", "Jewelry Bonney", "Shachi"]) assert.ok(checkGuess(questions[0], name), name);
 for (const name of ["Kadar", "Hototogisu", "Boo Kong", "Yarisugi", "Caesar Clown"]) assert.ok(checkGuess(questions[3], name), name);

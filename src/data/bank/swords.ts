@@ -87,7 +87,7 @@ export const SWORDS_QUESTION: Question = {
       "Green Blood Yoru|Seraphim Sword",
       "King's Breaker Sword",
       "Vista's Rose Rapiers",
-      "Rayleigh's Saber",
+      "Kazemachi",
       "Garling's Saber",
       "Rocks's Saber",
       "Kyros's Greatsword",
