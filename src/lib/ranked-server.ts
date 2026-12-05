@@ -711,7 +711,7 @@ async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
     // Overtime: past regulation, every round is a Showdown until someone falls.
     const nextShowdown = state.bothAnsweredStreak >= RANKED_SHOWDOWN_STREAK || nextIdx >= RANKED_MAX_ROUNDS;
     if (nextIdx >= state.questionIds.length) state.questionIds.push(extraQuestionId(state.questionIds));
-    // Both pause constants are zero, including around Showdowns.
+    // Keep the reveal on screen long enough for attacks and finishers.
     const nextStart = now + (r.showdown || nextShowdown ? RANKED_SHOWDOWN_REVEAL_MS : RANKED_REVEAL_MS);
     const p1BonusSeconds = r.p1 ? RANKED_TIER_BONUS_SECONDS[r.p1.tier] : 0;
     const p2BonusSeconds = r.p2 ? RANKED_TIER_BONUS_SECONDS[r.p2.tier] : 0;

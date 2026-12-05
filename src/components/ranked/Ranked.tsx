@@ -242,7 +242,7 @@ export default function Ranked() {
       lastFeedbackRef.current = body.action === "guess" && res.feedback && feedbackMatchId && feedbackRound != null
         ? { matchId: feedbackMatchId, roundNumber: feedbackRound, feedback: res.feedback }
         : null;
-      // An answer can immediately open the next round; don't show old feedback there.
+      // Keep correct feedback through its reveal, but not into the next question.
       const feedback = feedbackForRankedRound(lastFeedbackRef.current, res.activeMatch);
       setData((prev) => {
         if (res.partial && prev) {
