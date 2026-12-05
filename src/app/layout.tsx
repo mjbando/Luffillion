@@ -16,6 +16,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        {/* Google Tag Manager: the same container is installed once on every page. */}
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PXVD8MGG"></script>
+        <script dangerouslySetInnerHTML={{ __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());` }} />
         {/* Google AdSense. Ad formats and placement are set in the AdSense dashboard (Ads → By site). */}
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3460671766515899" crossOrigin="anonymous"></script>
       </head>
