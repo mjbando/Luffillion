@@ -26,10 +26,14 @@ export const runFields = { day: runs.dayKey, score: runs.score, solved: runs.sol
 
 export async function dailySave(day: string, owner: Owner | null) {
   if (!owner) return { finished: null, checkpoint: null };
-  const [finished] = await db.select(runFields).from(runs).where(and(eq(runs.dayKey, day), ownsRun(owner))).limit(1);
+  const [finishedRows, savedRows] = await Promise.all([
+    db.select(runFields).from(runs).where(and(eq(runs.dayKey, day), ownsRun(owner))).limit(1),
+    owner.accountId ? db.select({ progress: checkpoints.progress }).from(checkpoints)
+      .where(and(eq(checkpoints.accountId, owner.accountId), eq(checkpoints.dayKey, day))).limit(1) : Promise.resolve([]),
+  ]);
+  const finished = finishedRows[0];
   if (finished || !owner.accountId) return { finished: finished ?? null, checkpoint: null };
-  const [saved] = await db.select({ progress: checkpoints.progress }).from(checkpoints)
-    .where(and(eq(checkpoints.accountId, owner.accountId), eq(checkpoints.dayKey, day))).limit(1);
+  const saved = savedRows[0];
   return { finished: null, checkpoint: hasCurrentQuestionIds(saved?.progress, day) ? saved.progress : null };
 }
 

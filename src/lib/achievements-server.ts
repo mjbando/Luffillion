@@ -14,9 +14,12 @@ type ScoreBucket = { day: string; score: number; count: number };
 /** Past Eastern calendar days (< today) are immutable; cache their score histograms per worker. */
 const finalizedDayBuckets = new Map<string, ScoreBucket[]>();
 const recentDailyAchievementCheck = new Map<string, number>();
+const dailyAchievementChecksInFlight = new Map<string, Promise<{ newlyUnlocked: string[] }>>();
 
 export function invalidateDailyAchievementCheck(accountId: string) {
   recentDailyAchievementCheck.delete(accountId);
+  // Do not let an older in-flight check re-establish the throttle after invalidation.
+  dailyAchievementChecksInFlight.delete(accountId);
 }
 
 /** Called with a transaction client or root db pool (parallelizes reads when using root pool). */
@@ -128,12 +131,23 @@ export async function loadAchievements(accountId: string): Promise<AchievementRe
 
 /** Throttled lock-free check for /api/daily page loads so opening the home page stays fast. */
 export async function loadAchievementsForDailyLoad(accountId: string): Promise<{ newlyUnlocked: string[] }> {
+  const pending = dailyAchievementChecksInFlight.get(accountId);
+  if (pending) return pending;
   const now = Date.now();
   const prev = recentDailyAchievementCheck.get(accountId) ?? 0;
   if (now - prev < 300_000) return { newlyUnlocked: [] };
   if (recentDailyAchievementCheck.size > 2000) recentDailyAchievementCheck.clear();
-  recentDailyAchievementCheck.set(accountId, now);
-  await ensureBattlePassTables();
-  const report = await evaluateAchievementsFor(db, accountId);
-  return { newlyUnlocked: report.newlyUnlocked };
+  const work = (async () => {
+    await ensureBattlePassTables();
+    const report = await evaluateAchievementsFor(db, accountId);
+    return { newlyUnlocked: report.newlyUnlocked };
+  })();
+  dailyAchievementChecksInFlight.set(accountId, work);
+  try {
+    const result = await work;
+    if (dailyAchievementChecksInFlight.get(accountId) === work) recentDailyAchievementCheck.set(accountId, Date.now());
+    return result;
+  } finally {
+    if (dailyAchievementChecksInFlight.get(accountId) === work) dailyAchievementChecksInFlight.delete(accountId);
+  }
 }

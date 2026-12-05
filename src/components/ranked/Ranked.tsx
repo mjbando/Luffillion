@@ -50,20 +50,29 @@ export default function Ranked() {
         if (matchId) params.set("match", matchId);
         else if (queueMode) params.set("queue", "1");
         const url = `/api/ranked${params.toString() ? `?${params.toString()}` : ""}`;
-        const maxAttempts = dataRef.current ? 1 : 3;
+        const maxAttempts = dataRef.current ? 1 : 2;
         let d: RankedLobbyResponse | null = null;
         let lastErr: unknown;
         let startedAt = 0;
         let receivedAt = 0;
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
           try {
-            startedAt = Date.now();
-            d = await voyageRequest<RankedLobbyResponse>(url);
-            receivedAt = Date.now();
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 8_000);
+            try {
+              startedAt = Date.now();
+              d = await voyageRequest<RankedLobbyResponse>(url, "GET", undefined, controller.signal);
+              receivedAt = Date.now();
+            } catch (err) {
+              if (controller.signal.aborted) throw new Error("Ranked is taking too long to respond. Please try again.");
+              throw err;
+            } finally {
+              clearTimeout(timer);
+            }
             break;
           } catch (err) {
             lastErr = err;
-            if (version !== scope.current || attempt + 1 >= maxAttempts) throw err;
+            if (version !== scope.current || attempt + 1 >= maxAttempts || (err instanceof Error && err.message === "Ranked is taking too long to respond. Please try again.")) throw err;
             await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
           }
         }

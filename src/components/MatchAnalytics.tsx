@@ -767,6 +767,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [nowTick, setNowTick] = useState(() => Date.now());
   const reqSeq = useRef(0);
+  const analyticsRequest = useRef<AbortController | null>(null);
 
   // Debounce player search input
   useEffect(() => {
@@ -775,9 +776,17 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
   }, [playerInput]);
 
   const fetchAnalytics = useCallback(
-    async (opts?: { forceFresh?: boolean; appendOffset?: number }) => {
+    async (opts?: { forceFresh?: boolean; appendOffset?: number; background?: boolean }) => {
+      // A slow request must be allowed to finish: a 5-second refresh used to
+      // invalidate it repeatedly, so Match Stats could spin forever.
+      if (opts?.background && analyticsRequest.current) return;
       const isAppend = typeof opts?.appendOffset === "number" && opts.appendOffset > 0;
       const seq = ++reqSeq.current;
+      analyticsRequest.current?.abort();
+      const controller = new AbortController();
+      analyticsRequest.current = controller;
+      let timedOut = false;
+      const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 20_000);
       if (isAppend) setLoadingMore(true);
       else if (!data) setLoading(true);
 
@@ -789,7 +798,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
         if (isAppend && opts?.appendOffset) sp.set("offset", String(opts.appendOffset));
         if (opts?.forceFresh) sp.set("fresh", "1");
 
-        const res = await voyageRequest<MatchAnalyticsResponse>(`/api/analytics?${sp.toString()}`);
+        const res = await voyageRequest<MatchAnalyticsResponse>(`/api/analytics?${sp.toString()}`, "GET", undefined, controller.signal);
         if (seq !== reqSeq.current) return;
 
         setData(res);
@@ -806,8 +815,11 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
         setError("");
       } catch (e) {
         if (seq !== reqSeq.current) return;
-        setError(e instanceof Error ? e.message : "Could not load match analytics.");
+        setError(timedOut ? "Match Stats is taking too long. Please try refreshing." : e instanceof Error ? e.message : "Could not load match analytics.");
+        setAutoRefresh(false); // Avoid a retry storm while the database is struggling.
       } finally {
+        clearTimeout(timeout);
+        if (analyticsRequest.current === controller) analyticsRequest.current = null;
         if (seq === reqSeq.current) {
           setLoading(false);
           setLoadingMore(false);
@@ -832,11 +844,16 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
     const id = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       if (pastItems.length <= 35) {
-        void fetchAnalytics();
+        void fetchAnalytics({ background: true });
       }
     }, 5000);
     return () => clearInterval(id);
   }, [autoRefresh, fetchAnalytics, pastItems.length, tab]);
+
+  useEffect(() => () => {
+    reqSeq.current++;
+    analyticsRequest.current?.abort();
+  }, []);
 
   // 1-second UI clock tick for live elapsed timers
   useEffect(() => {
@@ -1136,7 +1153,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
           {error && tab !== "players" && (
             <div role="alert" className="mb-3 border border-rose-400/50 bg-rose-500/15 px-3 py-2 text-sm text-rose-200">
-              {error}
+              {error} <button type="button" onClick={() => void fetchAnalytics({ forceFresh: true })} className="ml-2 underline underline-offset-2 hover:text-white">Try again</button>
             </div>
           )}
 
