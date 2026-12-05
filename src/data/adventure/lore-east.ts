@@ -2,10 +2,10 @@ import type { LoreSet } from "./lore-types";
 
 export const EAST_LORE: Record<string, LoreSet> = {
   "romance-dawn": {
-    core: `Who gives Luffy his straw hat? :: Shanks|Red-Haired Shanks
+    core: `Who gives young Luffy his straw hat before leaving Foosha Village? :: Shanks|Red-Haired Shanks
 Who becomes Luffy's first crew member? :: Roronoa Zoro|Zoro
-Which young boy dreams of becoming a Marine? :: Koby|Coby
-Which captain has an axe for a hand? :: Morgan|Axe-Hand Morgan|Captain Morgan`,
+Which boy working for Alvida dreams of becoming a Marine? :: Koby|Coby
+Which Marine captain in Shells Town has an axe for a hand? :: Morgan|Axe-Hand Morgan|Captain Morgan`,
     lore: `What village is Luffy's hometown? :: Foosha Village|Foosha|Windmill Village
 What is the name of Morgan's son? :: Helmeppo
 Which pirate captain makes Koby work aboard her ship? :: Alvida

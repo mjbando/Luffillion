@@ -56,7 +56,7 @@ export const ADVENTURE_LEVELS: AdventureLevel[] = ADVENTURE_SAGAS.flatMap(saga=>
   const base=number<=20?400:number<=60?500:600;
   return {number,saga:saga.number,arc,boss,
     name:number===100?"Pirate King Final Challenge":boss?`${saga.number===9?"Whole Cake":saga.name} Boss Challenge`:ARC_NAMES[arc],
-    target:Math.min(700,base+(boss?100:0)),difficulty:adventureDifficulty(number)};
+    target:boss?300:Math.min(700,base),difficulty:adventureDifficulty(number)};
 }));
 export function adventureLevel(number: unknown): AdventureLevel | null {
   return typeof number==="number" && Number.isInteger(number) && number>=1 && number<=100 ? ADVENTURE_LEVELS[number-1] : null;

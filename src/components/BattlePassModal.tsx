@@ -14,9 +14,10 @@ import {
   playDrownFinish,
   playKrakenFinish,
   playPlankFinish,
-  playPull,
-  playSuggest,
-  playTick,
+  playMysteryCharge,
+  playMysteryBurst,
+  playMysteryReveal,
+  playMysterySpinTick,
 } from "@/lib/sound";
 import {
   BATTLE_PASS_ENDS_AT,
@@ -158,17 +159,17 @@ function RewardArt({ reward, size = "slot" }: { reward: PassReward; size?: "slot
 /** Decoy items for the animated Mystery Box spin reel (strictly non-pass skins, chests, berries, boosts). */
 const REEL_DECOYS: MysteryBoxRoll[] = [
   { kind: "chest", chestRarity: "rare", label: "Rare Chest", sublabel: "Treasure Chest", rarity: "rare" },
-  { kind: "berries", amount: 500, label: "500 Berries", sublabel: "Berry Stash", rarity: "epic" },
+  { kind: "berries", amount: 500, label: "500 Berries", sublabel: "Berry Stash", rarity: "rare" },
   { kind: "character", characterId: "zoro", label: "Roronoa Zoro", sublabel: "Character Recruit", rarity: "rare" },
-  { kind: "hint_token", amount: 3, label: "3× Hint Tokens", sublabel: "Suggested Answers", rarity: "rare" },
+  { kind: "hint_token", amount: 2, label: "2× Hint Tokens", sublabel: "Suggested Answers", rarity: "rare" },
   { kind: "chest", chestRarity: "epic", label: "Epic Chest", sublabel: "Treasure Chest", rarity: "epic" },
   { kind: "character", characterId: "law", label: "Trafalgar Law", sublabel: "Character Recruit", rarity: "legendary" },
-  { kind: "double_rp", amount: 1, label: "2× RP Boost", sublabel: "Ranked Win Boost", rarity: "legendary" },
+  { kind: "double_rp", amount: 1, label: "2× RP Boost", sublabel: "Ranked Win Boost", rarity: "mythic" },
   { kind: "berries", amount: 1000, label: "1,000 Berries", sublabel: "War Chest", rarity: "legendary" },
-  { kind: "streak_protector", amount: 1, label: "1× Streak Protector", sublabel: "Win Streak Shield", rarity: "epic" },
+  { kind: "hint_token", amount: 3, label: "3× Hint Tokens", sublabel: "Suggested Answers", rarity: "legendary" },
   { kind: "chest", chestRarity: "legendary", label: "Legendary Chest", sublabel: "Treasure Chest", rarity: "legendary" },
   { kind: "character", characterId: "ace", label: "Portgas D. Ace", sublabel: "Character Recruit", rarity: "epic" },
-  { kind: "double_xp", amount: 2, label: "2× Double XP", sublabel: "XP Boost", rarity: "epic" },
+  { kind: "double_xp", amount: 1, label: "2× XP Boost", sublabel: "XP Boost", rarity: "legendary" },
 ];
 
 function MysteryRollArt({ item, large = false }: { item: MysteryBoxRoll; large?: boolean }) {
@@ -190,9 +191,13 @@ function MysteryRollArt({ item, large = false }: { item: MysteryBoxRoll; large?:
   return <RewardArt reward={synthetic} size={large ? "large" : "slot"} />;
 }
 
-function MysteryBoxOverlay({ roll, onClose }: { roll: MysteryBoxRoll; onClose: () => void }) {
+export function MysteryBoxOverlay({ roll, onClose, context="pass" }: { roll: MysteryBoxRoll; onClose: () => void; context?:"pass"|"adventure" }) {
   const [settled, setSettled] = useState(false);
+  const [phase, setPhase] = useState<'opening'|'reel'>('opening');
+  const trackRef = useRef<HTMLDivElement>(null);
+  const playedCharge = useRef(false);
   const WIN_INDEX = 22;
+  const OPENING_MS = 6000, INTRO_MS = 0, SPIN_MS = 15000;
 
   const strip = useMemo(() => {
     const items: MysteryBoxRoll[] = [];
@@ -204,43 +209,71 @@ function MysteryBoxOverlay({ roll, onClose }: { roll: MysteryBoxRoll; onClose: (
   }, [roll]);
 
   useEffect(() => {
-    playPull("epic");
-    const ticks = [140, 290, 460, 650, 870, 1120, 1400];
-    const timers = ticks.map((ms, i) => setTimeout(() => playTick(i >= 5), ms));
-    const done = setTimeout(() => {
-      setSettled(true);
-      playSuggest();
-    }, 1750);
-    return () => {
-      timers.forEach(clearTimeout);
-      clearTimeout(done);
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (phase === 'opening') {
+      if(!reduced&&!playedCharge.current){playedCharge.current=true;playMysteryCharge();}
+      const burst=reduced?null:setTimeout(playMysteryBurst,OPENING_MS*0.7);
+      const reveal=setTimeout(()=>setPhase('reel'),reduced?0:OPENING_MS);
+      return ()=>{clearTimeout(reveal);if(burst)clearTimeout(burst);};
+    }
+    let frame=0, lastCell=0;
+    // Follow the reel's actual position so the mechanical ratchet slows with it.
+    const tickReel=()=>{
+      const track=trackRef.current;
+      if (!track) return;
+      const matrix=new DOMMatrixReadOnly(getComputedStyle(track).transform);
+      const cell=Math.min(WIN_INDEX,Math.floor((Math.abs(matrix.m41)+62)/124));
+      if(cell>lastCell){lastCell=cell;playMysterySpinTick(cell>=19);}
+      frame=requestAnimationFrame(tickReel);
     };
-  }, [roll]);
+    if(!reduced) frame=requestAnimationFrame(tickReel);
+    const done=setTimeout(()=>{cancelAnimationFrame(frame);setSettled(true);playMysteryReveal();},reduced?0:SPIN_MS);
+    return ()=>{cancelAnimationFrame(frame);clearTimeout(done);};
+  }, [phase]);
 
-  const accent = TREASURE_RARITY_COLORS[roll.rarity] ?? "#c084fc";
+  // Keep the reward a surprise until the reel stops.
+  const accent = settled ? (TREASURE_RARITY_COLORS[roll.rarity] ?? "#c084fc") : "#bd8aff";
 
   return (
     <div
-      className="fixed inset-0 z-[85] grid place-items-center bg-black/85 p-4"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-black/85 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="bp-mystery-title"
       onClick={() => { if (settled) onClose(); }}
     >
-      <div
+      {phase==='opening' ? <div className="bp-vault-cinematic" aria-hidden="false">
+        <div className="bp-vault-stars" aria-hidden="true"/><div className="bp-vault-rays" aria-hidden="true"/>
+        <div className="bp-vault-ring ring-outer" aria-hidden="true"/><div className="bp-vault-ring ring-inner" aria-hidden="true"/>
+        <div className="bp-vault-runes" aria-hidden="true"><span>✦</span><span>⚓</span><span>✦</span><span>⚓</span><span>✦</span><span>⚓</span></div>
+        <div className="bp-vault-bolts" aria-hidden="true"><i/><i/><i/><i/></div>
+        <div className="bp-vault-treasure" aria-hidden="true"><div className="bp-vault-glow"/><PixelChest chest="epic" glow="#ffd772" size={300}/></div>
+        <div className="bp-vault-wave wave-one" aria-hidden="true"/><div className="bp-vault-wave wave-two" aria-hidden="true"/>
+        <div className="bp-vault-shards" aria-hidden="true">{Array.from({length:24},(_,i)=><i key={i} style={{'--shard':i} as React.CSSProperties}/>)}</div>
+        <div className="bp-vault-flash" aria-hidden="true"/>
+        <div className="bp-vault-copy"><p>✦ THE GRAND LINE VAULT ✦</p><h3 id="bp-mystery-title">UNSEALING THE MYSTERY BOX</h3><span>AN UNKNOWN TREASURE AWAITS</span></div>
+      </div> : <div
         className="bp-mystery-modal w-full max-w-xl"
-        style={{ "--mystery-accent": accent } as React.CSSProperties}
+        data-settled={settled}
+        style={{ "--mystery-accent": accent, "--mystery-intro": `${INTRO_MS}ms`, "--mystery-spin-time": `${SPIN_MS}ms` } as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="bp-log-kicker text-center">SEASON 01 · MYSTERY BOX</p>
+        <p className="bp-log-kicker text-center">{context === "adventure" ? "ADVENTURE · BOSS REWARD" : "SEASON 01 · MYSTERY BOX"}</p>
         <h3 id="bp-mystery-title" className="mt-1 text-center font-pixel-display text-2xl text-amber-100">
           {settled ? "MYSTERY REWARD UNLOCKED!" : "ROLLING GRAND LINE VAULT…"}
         </h3>
 
-        {/* Horizontal Slot Reel */}
-        <div className="bp-mystery-viewport mt-4">
+        {/* A pixel chest charges, bursts open, then the reel takes over. */}
+        <div className="bp-mystery-stage" aria-hidden="true">
+          <div className="bp-mystery-stars"/><div className="bp-mystery-rays"/><div className="bp-mystery-halo"/><div className="bp-mystery-dial"/><div className="bp-mystery-beam"/><div className="bp-mystery-shockwave"/>
+          <div className="bp-mystery-particles">{Array.from({length:12},(_,i)=><i key={i} style={{'--particle':i} as React.CSSProperties}/>)}</div>
+          <i className="bp-mystery-spark spark-a">✦</i><i className="bp-mystery-spark spark-b">✧</i><i className="bp-mystery-spark spark-c">✦</i><i className="bp-mystery-spark spark-d">✧</i>
+          <div className="bp-mystery-chest"><PixelChest chest="epic" glow="#fff0a4" size={148}/></div>
+          <div className="bp-mystery-flash"/>
+        </div>
+        <div className="bp-mystery-viewport mt-1">
           <div className="bp-mystery-needle" aria-hidden="true" />
-          <div className="bp-mystery-track">
+          <div className="bp-mystery-track" ref={trackRef}>
             {strip.map((item, idx) => {
               const col = TREASURE_RARITY_COLORS[item.rarity] ?? "#94a3b8";
               return (
@@ -265,7 +298,9 @@ function MysteryBoxOverlay({ roll, onClose }: { roll: MysteryBoxRoll; onClose: (
         {/* Settled Spotlight */}
         {settled && (
           <div className="bp-mystery-reveal mt-4 text-center">
-            <div className="mx-auto grid h-24 w-24 place-items-center border-2 bg-black/40" style={{ borderColor: accent }}>
+            <div className="bp-mystery-reward-aura" aria-hidden="true"/>
+            <div className="bp-mystery-win-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div>
+            <div className="bp-mystery-prize mx-auto grid h-24 w-24 place-items-center border-2 bg-black/40" style={{ borderColor: accent }}>
               <MysteryRollArt item={roll} large />
             </div>
             <p className="mt-2 font-pixel-display text-xs uppercase tracking-[0.22em]" style={{ color: accent }}>
@@ -278,7 +313,7 @@ function MysteryBoxOverlay({ roll, onClose }: { roll: MysteryBoxRoll; onClose: (
             </button>
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

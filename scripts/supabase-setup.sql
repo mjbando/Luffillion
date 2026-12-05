@@ -179,6 +179,17 @@ CREATE TABLE IF NOT EXISTS adventure_clears (
   PRIMARY KEY (account_id, level)
 );
 
+-- One durable Mystery Box per Adventure boss, including retroactive clears.
+CREATE TABLE IF NOT EXISTS adventure_mystery_boxes (
+  account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
+  level integer NOT NULL CHECK (level BETWEEN 10 AND 100 AND level % 10 = 0),
+  reward jsonb,
+  revealed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (account_id, level)
+);
+ALTER TABLE adventure_mystery_boxes ENABLE ROW LEVEL SECURITY;
+
 CREATE TABLE IF NOT EXISTS adventure_attempts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
@@ -280,7 +291,7 @@ CREATE TABLE IF NOT EXISTS code_redemptions (
 
 COMMIT;
 
--- Verification query: returns 26 when all Luffillion tables are ready.
+-- Verification query: returns 27 when all Luffillion tables are ready.
 SELECT count(*)::int AS tables_created
 FROM information_schema.tables
 WHERE table_schema = 'public'
@@ -289,7 +300,7 @@ WHERE table_schema = 'public'
     'voyage_checkpoints', 'runs', 'archive_runs', 'bounties', 'bounty_gains',
     'achievement_unlocks', 'character_unlocks', 'treasure_chest_openings',
     'reward_chests', 'coin_ledger', 'coin_backfill_migrations',
-    'adventure_progress', 'adventure_clears', 'adventure_attempts',
+    'adventure_progress', 'adventure_clears', 'adventure_attempts', 'adventure_mystery_boxes',
     'ranked_profiles', 'ranked_challenges', 'ranked_matches',
     'ranked_daily_honors', 'ranked_friends', 'site_presence',
     'redeem_codes', 'code_redemptions'

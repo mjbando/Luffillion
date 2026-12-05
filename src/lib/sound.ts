@@ -260,6 +260,41 @@ export function playTick(urgent: boolean): void {
   });
 }
 
+/** A non-musical, mechanical wind-up for the vault. */
+export function playMysteryCharge(): void {
+  const a=getAudio();if(!a)return;
+  const t=a.ctx.currentTime;
+  playNoise(a.ctx,a.out,t,0,2.3,0.08,"bandpass",250,1300);
+  playTone(a.ctx,a.out,t,{freq:68,slideTo:108,dur:3.6,type:"sine",vol:0.14,attack:0.4});
+  playNoise(a.ctx,a.out,t,2.1,1.9,0.07,"bandpass",850,2700);
+}
+
+/** Non-melodic crack and bass impact when the vault bursts. */
+export function playMysteryBurst(): void {
+  const a=getAudio();if(!a)return;
+  const t=a.ctx.currentTime;
+  playTone(a.ctx,a.out,t,{freq:85,slideTo:35,dur:0.7,type:"sine",vol:0.3,attack:0.003});
+  playNoise(a.ctx,a.out,t,0,0.65,0.13,"bandpass",800,3800);
+  playNoise(a.ctx,a.out,t,0.1,0.9,0.055,"highpass",1900,4800);
+}
+
+/** A mechanical final clunk, with no correct-answer fanfare. */
+export function playMysteryReveal(): void {
+  const a=getAudio();if(!a)return;
+  const t=a.ctx.currentTime;
+  playTone(a.ctx,a.out,t,{freq:96,slideTo:48,dur:0.24,type:"sine",vol:0.17,attack:0.003});
+  playNoise(a.ctx,a.out,t,0,0.2,0.065,"bandpass",700,1800);
+}
+
+/** A soft metallic ratchet as a Mystery Box reel passes each prize. */
+export function playMysterySpinTick(final: boolean): void {
+  const a = getAudio();
+  if (!a) return;
+  const t = a.ctx.currentTime;
+  playTone(a.ctx, a.out, t, { freq: final ? 380 : 290, slideTo: final ? 240 : 180, dur: 0.05, type: "triangle", vol: 0.12, attack: 0.002 });
+  playNoise(a.ctx, a.out, t, 0, 0.035, 0.045, "bandpass", 1200, 850);
+}
+
 /** Descending horn when the 25s timer expires */
 export function playTimeout(): void {
   const a = getAudio();
