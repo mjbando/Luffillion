@@ -1,14 +1,19 @@
 import { answerFreeHint } from "@/lib/question-hint";
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, adventureAttempts, adventureClears, adventureProgress } from "@/db/schema";
 import { ADVENTURE_POINTS, ADVENTURE_QUESTIONS, ADVENTURE_SECONDS, ADVENTURE_SAGAS, ARC_NAMES, adventureLevel } from "@/data/adventure/levels";
 import { adventureFact, answerAdventure, levelQuestions, suggestAdventure } from "@/data/adventure/questions";
+import { bossQuestionsForLevel, bossQuestion } from "@/data/adventure/boss-questions";
+import { checkGuess, suggestGuess } from "@/lib/daily";
+import type { Question } from "@/data/questions";
 import { RequestProblem } from "./account-server";
 import { COINS_PER_ADVENTURE_LEVEL } from "./coins";
 import { creditCoins } from "./currency-server";
 import { creditXp, ensureBattlePassTables } from "./battle-pass-server";
+import { rollMysteryBoxReward } from "./mystery-box-server";
+import type { MysteryBoxRoll } from "@/data/battle-pass";
 import { XP_ADVENTURE_CLEAR, XP_ADVENTURE_PLAYED } from "@/data/battle-pass";
 import type { AdventureAttemptView, AdventureProfile, AdventureRecap, AdventureResponse, AdventureState } from "./adventure-types";
 
@@ -16,7 +21,13 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Attempt = typeof adventureAttempts.$inferSelect;
 const duration = ADVENTURE_SECONDS * 1000;
 const isUUID = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
-export function adventureScore(state: AdventureState) { return Object.values(state.rounds).filter(r=>r.status==="solved").length * ADVENTURE_POINTS; }
+const isBossRun = (state:AdventureState) => Boolean(bossQuestion(state.questionIds[0]));
+const bossMatchQuestion = (id:string):Question => {
+  const q=bossQuestion(id)!;
+  return {id:q.id,prompt:q.prompt,hint:'',tiers:{common:q.entries,uncommon:[],rare:[],epic:[],luffillion:[]}};
+};
+const roundDeadline = (round:AdventureState['rounds'][number]) => round.startedAt+duration-(round.penaltyMs??0);
+export function adventureScore(state: AdventureState) { return isBossRun(state) ? (state.rounds[0]?.bossAnswers?.length??0)*ADVENTURE_POINTS : Object.values(state.rounds).filter(r=>r.status==="solved").length * ADVENTURE_POINTS; }
 
 export function emptyAdventureProfile(): AdventureProfile {
   return { completed:0,unlockedThrough:1,clears:[],
@@ -41,6 +52,14 @@ function recap(attempt: Attempt, index: number): AdventureRecap {
 function serialize(attempt: Attempt | undefined | null): AdventureAttemptView | null {
   if (!attempt) return null;
   const {state,status}=attempt;
+  if(isBossRun(state)) {
+    const q=bossQuestion(state.questionIds[0])!, r=state.rounds[0], answers=r?.bossAnswers??[];
+    return {id:attempt.id,level:attempt.level,status,cursor:state.cursor,score:adventureScore(state),correct:answers.length,
+      bossMode:true,bossAnswers:answers,deadline:status==='active'&&r?roundDeadline(r):null,
+      question:status==='active'&&r?{id:q.id,prompt:q.prompt,hint:'Give three different answers.',depth:q.depth}:null,
+      outcomes:Array.from({length:3},(_,i)=>i<answers.length?'solved':status==='failed'?'expired':null),lastResult:null,
+      recap:status==='passed'||status==='failed'?[{depth:q.depth,prompt:q.prompt,answer:answers.join(', ')||null,accepted:q.entries.map(e=>e.split('|')[0]),correct:status==='passed',points:adventureScore(state),attempts:r?.attempts??0}]:null};
+  }
   const r=state.rounds[state.cursor];
   const fact=status==="active" && r?.startedAt ? adventureFact(state.questionIds[state.cursor]) : null;
   const last=state.cursor>0 ? recap(attempt,state.cursor-1) : null;
@@ -54,14 +73,18 @@ function serialize(attempt: Attempt | undefined | null): AdventureAttemptView | 
 }
 async function writeAttempt(tx: Tx, attempt: Attempt): Promise<Attempt> {
   const level=adventureLevel(attempt.level)!;
-  if (attempt.status==="active" && attempt.state.cursor===ADVENTURE_QUESTIONS) {
-    attempt.status=adventureScore(attempt.state)>=level.target?"passed":"failed";
+  if (attempt.status==="active" && attempt.state.cursor===(isBossRun(attempt.state)?1:ADVENTURE_QUESTIONS)) {
+    // Existing seven-question boss attempts keep their original target.
+    const target=level.boss&&!isBossRun(attempt.state)?Math.min(700,(level.number<=20?400:level.number<=60?500:600)+100):level.target;
+    attempt.status=adventureScore(attempt.state)>=target?"passed":"failed";
     if (attempt.status==="passed") {
       const [profile]=await tx.select().from(adventureProgress).where(eq(adventureProgress.accountId,attempt.accountId)).limit(1);
       const completed=profile?.completed??0;
       if (attempt.level>completed+1) throw new RequestProblem(403,"Complete the earlier levels first.");
       await tx.insert(adventureClears).values({accountId:attempt.accountId,level:attempt.level,bestScore:adventureScore(attempt.state)})
         .onConflictDoUpdate({target:[adventureClears.accountId,adventureClears.level],set:{bestScore:sql`greatest(${adventureClears.bestScore}, ${adventureScore(attempt.state)})`}});
+      // Award once per boss, inside the same transaction as progress and other rewards.
+      if(attempt.level%10===0) await tx.execute(sql`INSERT INTO adventure_mystery_boxes (account_id,level) VALUES (${attempt.accountId},${attempt.level}) ON CONFLICT DO NOTHING`);
       // Keyed by level, so replaying a cleared level never pays out again.
       await creditCoins(tx, attempt.accountId, { source: "adventure", ref: String(attempt.level), amount: COINS_PER_ADVENTURE_LEVEL });
       await creditXp(tx, attempt.accountId, { source: "adventure", ref: String(attempt.level), amount: XP_ADVENTURE_CLEAR }, true);
@@ -77,9 +100,18 @@ async function writeAttempt(tx: Tx, attempt: Attempt): Promise<Attempt> {
   const [saved]=await tx.update(adventureAttempts).set({state:attempt.state,status:attempt.status,updatedAt:new Date()}).where(eq(adventureAttempts.id,attempt.id)).returning();
   return saved;
 }
+// An unfinished boss from the old seven-question format must not resume under
+// rules that no longer exist. Completed attempts remain unchanged for history.
+async function upgradeActiveBoss(tx:Tx, attempt:Attempt):Promise<Attempt> {
+  if(attempt.status!=="active" || !adventureLevel(attempt.level)?.boss || isBossRun(attempt.state)) return attempt;
+  const options=bossQuestionsForLevel(attempt.level);
+  attempt.state={questionIds:[options[randomInt(options.length)].id],cursor:0,rounds:{}};
+  return writeAttempt(tx,attempt);
+}
 async function expire(tx: Tx, attempt: Attempt): Promise<Attempt> {
+  attempt=await upgradeActiveBoss(tx,attempt);
   const r=attempt.state.rounds[attempt.state.cursor];
-  if (attempt.status!=="active" || !r || r.status || Date.now()<r.startedAt+duration) return attempt;
+  if (attempt.status!=="active" || !r || r.status || Date.now()<roundDeadline(r)) return attempt;
   r.status="expired";r.resolvedAt=Date.now();attempt.state.cursor++;
   return writeAttempt(tx,attempt);
 }
@@ -112,8 +144,9 @@ export async function readAdventure(accountId: string | null, attemptId?: string
     db.select().from(adventureClears).where(eq(adventureClears.accountId, accountId)).orderBy(asc(adventureClears.level)),
   ]);
   const r = rawAttempt?.state.rounds[rawAttempt.state.cursor];
-  const needsExpire = Boolean(rawAttempt && rawAttempt.status === "active" && r && !r.status && Date.now() >= r.startedAt + duration);
-  if (needsExpire) {
+  const needsExpire = Boolean(rawAttempt && rawAttempt.status === "active" && r && !r.status && Date.now() >= roundDeadline(r));
+  const needsBossUpgrade=Boolean(rawAttempt && rawAttempt.status==='active' && adventureLevel(rawAttempt.level)?.boss && !isBossRun(rawAttempt.state));
+  if (needsExpire || needsBossUpgrade) {
     await ensureBattlePassTables();
     return db.transaction(async tx=>{
       await lockedCaptain(tx,accountId);
@@ -135,6 +168,39 @@ export async function readAdventure(accountId: string | null, attemptId?: string
   return { profile, attempt: serialize(rawAttempt) };
 }
 
+/** Backfill prior saga clears lazily; the unique key keeps retries and replays safe. */
+export async function pendingAdventureMystery(accountId:string, completed:number) {
+  await ensureBattlePassTables();
+  await db.execute(sql`INSERT INTO adventure_mystery_boxes (account_id,level)
+    SELECT ${accountId}::uuid, n FROM generate_series(10, ${Math.min(completed,100)}::integer, 10) n
+    ON CONFLICT DO NOTHING`);
+  const result=await db.execute<{level:number;reward:MysteryBoxRoll|null}>(sql`
+    SELECT level,reward FROM adventure_mystery_boxes WHERE account_id=${accountId} AND revealed_at IS NULL ORDER BY level LIMIT 1`);
+  return result.rows[0]??null;
+}
+
+/** Roll and acknowledge separately so refreshes show the same reward without paying twice. */
+export async function adventureMysteryAction(accountId:string, action:'open_mystery'|'ack_mystery', level:unknown) {
+  if(!Number.isInteger(level)||Number(level)<10||Number(level)>100||Number(level)%10!==0) throw new RequestProblem(400,'Choose a valid saga reward.');
+  await ensureBattlePassTables();
+  return db.transaction(async tx=>{
+    await lockedCaptain(tx,accountId);
+    const rows=await tx.execute<{reward:MysteryBoxRoll|null;revealed_at:Date|null}>(sql`
+      SELECT reward,revealed_at FROM adventure_mystery_boxes WHERE account_id=${accountId} AND level=${Number(level)} FOR UPDATE`);
+    const box=rows.rows[0];
+    if(!box) throw new RequestProblem(404,'This Mystery Box has not been earned.');
+    if(box.revealed_at) return;
+    if(action==='open_mystery' && !box.reward) {
+      const reward=await rollMysteryBoxReward(tx,accountId,`adv:${Number(level)}`);
+      await tx.execute(sql`UPDATE adventure_mystery_boxes SET reward=${JSON.stringify(reward)}::jsonb WHERE account_id=${accountId} AND level=${Number(level)}`);
+    }
+    if(action==='ack_mystery') {
+      if(!box.reward) throw new RequestProblem(409,'Open the Mystery Box first.');
+      await tx.execute(sql`UPDATE adventure_mystery_boxes SET revealed_at=now() WHERE account_id=${accountId} AND level=${Number(level)}`);
+    }
+  });
+}
+
 export async function adventureAction(accountId: string, body: Record<string,unknown>) {
   await ensureBattlePassTables();
   return db.transaction(async tx=>{
@@ -151,9 +217,18 @@ export async function adventureAction(accountId: string, body: Record<string,unk
         return {profile,attempt:serialize(active)};
       }
       const id=randomUUID();
-      const selected=levelQuestions(level,id);
-      if (selected.length!==ADVENTURE_QUESTIONS) throw new RequestProblem(500,"This level's question chart is incomplete.");
-      const [created]=await tx.insert(adventureAttempts).values({id,accountId,level:level.number,state:{questionIds:selected.map(q=>q.id),cursor:0,rounds:{}}}).returning();
+      let ids:string[];
+      if(level.boss) {
+        // Exclude the previous attempt, so a retry always changes the question.
+        const [previous]=await tx.select().from(adventureAttempts).where(and(eq(adventureAttempts.accountId,accountId),eq(adventureAttempts.level,level.number))).orderBy(desc(adventureAttempts.createdAt)).limit(1);
+        const options=bossQuestionsForLevel(level.number).filter(q=>q.id!==previous?.state.questionIds[0]);
+        ids=[options[randomInt(options.length)].id];
+      } else {
+        const selected=levelQuestions(level,id);
+        if (selected.length!==ADVENTURE_QUESTIONS) throw new RequestProblem(500,"This level's question chart is incomplete.");
+        ids=selected.map(q=>q.id);
+      }
+      const [created]=await tx.insert(adventureAttempts).values({id,accountId,level:level.number,state:{questionIds:ids,cursor:0,rounds:{}}}).returning();
       return {profile,attempt:serialize(created)};
     }
     if (!["begin","guess","timeout","abandon"].includes(String(body.action))) throw new RequestProblem(400,"Unknown adventure action.");
@@ -171,14 +246,27 @@ export async function adventureAction(accountId: string, body: Record<string,unk
       } else if (body.action==="guess") {
         if (!round) throw new RequestProblem(409,"Press Set Sail before answering.");
         if (typeof body.guess!=="string" || !body.guess.trim() || body.guess.length>256) throw new RequestProblem(400,"Type one answer (up to 256 characters).");
-        const fact=adventureFact(attempt.state.questionIds[cursor]);
-        const match=answerAdventure(fact,body.guess.trim());
         round.attempts++;
-        if (match) {
-          round.status="solved";round.answer=match.name;round.resolvedAt=Date.now();attempt.state.cursor++;
-          feedback={kind:"correct"};
-        } else feedback={kind:"wrong",suggestion:suggestAdventure(fact,body.guess)};
+        if(isBossRun(attempt.state)) {
+          const q=bossMatchQuestion(attempt.state.questionIds[0]);
+          const match=checkGuess(q,body.guess.trim());
+          const answers=round.bossAnswers??(round.bossAnswers=[]);
+          if(match && answers.includes(match.name)) feedback={kind:"duplicate"};
+          else if(match) {
+            answers.push(match.name);feedback={kind:"correct"};
+            if(answers.length===3) {round.status="solved";round.resolvedAt=Date.now();attempt.state.cursor++;}
+          } else {
+            round.penaltyMs=(round.penaltyMs??0)+3000;
+            feedback={kind:"wrong",suggestion:suggestGuess(q,body.guess)};
+          }
+        } else {
+          const fact=adventureFact(attempt.state.questionIds[cursor]);
+          const match=answerAdventure(fact,body.guess.trim());
+          if (match) {round.status="solved";round.answer=match.name;round.resolvedAt=Date.now();attempt.state.cursor++;feedback={kind:"correct"};}
+          else feedback={kind:"wrong",suggestion:suggestAdventure(fact,body.guess)};
+        }
         attempt=await writeAttempt(tx,attempt);
+        attempt=await expire(tx,attempt);
       }
     }
     if (previous!==attempt.state.cursor && attempt.state.rounds[previous]?.status==="expired") feedback={kind:"expired"};

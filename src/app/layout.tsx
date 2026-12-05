@@ -8,7 +8,7 @@ import SitePresence from "@/components/SitePresence";
 import UpdateAnnouncement from "@/components/UpdateAnnouncement";
 
 export const metadata: Metadata = {
-  title: "Luffillion: One Piece Trivia",
+  title: "Luffillion",
   description: "Seven random One Piece questions per run. The nichest answers score the most, and Luffy runs the whole series.",
 };
 

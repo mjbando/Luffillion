@@ -410,7 +410,7 @@ export interface MysteryBoxRoll {
   kind: "character" | "chest" | "berries" | "hint_token" | "double_xp" | "double_rp" | "streak_protector";
   label: string;
   sublabel: string;
-  rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
+  rarity: "common" | "uncommon" | "rare" | "epic" | "legendary" | "mythic";
   characterId?: string;
   chestRarity?: string;
   amount?: number;

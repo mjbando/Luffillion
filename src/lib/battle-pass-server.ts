@@ -54,8 +54,7 @@ import {
   type PassReward,
   type XpSource,
 } from "@/data/battle-pass";
-import { characterById, type CharacterId } from "@/data/playable-characters";
-import { CHARACTER_POOLS } from "./treasure";
+import { rollMysteryBoxReward } from "./mystery-box-server";
 import { creditCoins } from "./currency-server";
 import { RequestProblem } from "./account-server";
 import { getDailyRun, normalize, parseEntries, todayKey } from "./daily";
@@ -187,6 +186,17 @@ async function runSchemaDdl(run: Executor): Promise<void> {
       applied_at timestamptz NOT NULL DEFAULT now()
     )
   `);
+  statements.push(sql`
+    CREATE TABLE IF NOT EXISTS adventure_mystery_boxes (
+      account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
+      level integer NOT NULL CHECK (level BETWEEN 10 AND 100 AND level % 10 = 0),
+      reward jsonb,
+      revealed_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (account_id, level)
+    )
+  `);
+  statements.push(sql`ALTER TABLE adventure_mystery_boxes ENABLE ROW LEVEL SECURITY`);
   // These statements contain no parameters. One simple-query round trip avoids dozens
   // of sequential network waits on every cold worker, while preserving their order.
   await run.execute(sql.join(statements, sql.raw(";\n")));
@@ -896,153 +906,6 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
   };
 }
 
-const PASS_EXCLUDED_SKIN_IDS = new Set<string>(["davy-jones", "maccus", "koleniko", "gear-6", "luffy"]);
-
-/**
- * Mystery Box roller (Paid Lv. 7 & 13): pulls a genuinely random reward from across the entire game —
- * any non-pass playable skin, treasure chest, Berry stash, boost, or Streak Protector — while
- * strictly excluding Battle Pass skins, name colors, and animations.
- */
-async function rollMysteryBoxReward(tx: Tx, accountId: string, level: number, track: "free" | "paid"): Promise<MysteryBoxRoll> {
-  const ticket = randomInt(0, 1000);
-
-  if (ticket < 380) {
-    const skinTier: "common" | "uncommon" | "rare" | "epic" | "legendary" =
-      ticket < 110 ? "common"
-        : ticket < 210 ? "uncommon"
-          : ticket < 295 ? "rare"
-            : ticket < 350 ? "epic"
-              : "legendary";
-    const existingRows = await tx
-      .select({ id: characterUnlocks.characterId })
-      .from(characterUnlocks)
-      .where(eq(characterUnlocks.accountId, accountId));
-    const owned = new Set(existingRows.map((r) => r.id));
-
-    const tierOrder: Array<"common" | "uncommon" | "rare" | "epic" | "legendary"> = [
-      skinTier,
-      "legendary",
-      "epic",
-      "rare",
-      "uncommon",
-      "common",
-    ];
-    for (const tier of tierOrder) {
-      const candidates = CHARACTER_POOLS[tier].filter(
-        (cid: CharacterId) => !PASS_EXCLUDED_SKIN_IDS.has(cid) && !owned.has(cid),
-      );
-      if (candidates.length > 0) {
-        const picked = candidates[randomInt(0, candidates.length)];
-        await tx
-          .insert(characterUnlocks)
-          .values({ accountId, characterId: picked, source: "mystery_box" })
-          .onConflictDoNothing();
-        const ch = characterById(picked);
-        return {
-          kind: "character",
-          characterId: picked,
-          label: ch.name,
-          sublabel: `${tier[0].toUpperCase()}${tier.slice(1)} Character Recruit`,
-          rarity: tier,
-        };
-      }
-    }
-  }
-
-  if (ticket < 650) {
-    const chestRarity: "uncommon" | "rare" | "epic" | "legendary" =
-      ticket < 470 ? "uncommon" : ticket < 560 ? "rare" : ticket < 620 ? "epic" : "legendary";
-    await tx
-      .insert(rewardChests)
-      .values({
-        accountId,
-        chestRarity,
-        source: "mystery_box",
-        ref: `s${BATTLE_PASS_SEASON}:mystery:${track}:${level}`,
-      })
-      .onConflictDoNothing();
-    const title = `${chestRarity[0].toUpperCase()}${chestRarity.slice(1)} Chest`;
-    return {
-      kind: "chest",
-      chestRarity,
-      label: title,
-      sublabel: "Sent to Unopened Chests",
-      rarity: chestRarity,
-    };
-  }
-
-  if (ticket < 800) {
-    const berries = ticket < 710 ? 250 : ticket < 770 ? 500 : 1000;
-    const rarity = berries >= 1000 ? "legendary" : berries >= 500 ? "epic" : "rare";
-    await creditCoins(tx, accountId, {
-      source: "pass",
-      ref: `s${BATTLE_PASS_SEASON}:mystery:${track}:${level}`,
-      amount: berries,
-    });
-    return {
-      kind: "berries",
-      amount: berries,
-      label: `${berries.toLocaleString()} Berries`,
-      sublabel: "Credited to your Berry pouch",
-      rarity,
-    };
-  }
-
-  if (ticket < 860) {
-    await tx
-      .update(captainProgression)
-      .set({ hintTokens: sql`${captainProgression.hintTokens} + 3`, updatedAt: new Date() })
-      .where(eq(captainProgression.accountId, accountId));
-    return {
-      kind: "hint_token",
-      amount: 3,
-      label: "3× Hint Tokens",
-      sublabel: "Suggested answers in any mode",
-      rarity: "rare",
-    };
-  }
-
-  if (ticket < 910) {
-    await tx
-      .update(captainProgression)
-      .set({ doubleXpTokens: sql`${captainProgression.doubleXpTokens} + 2`, updatedAt: new Date() })
-      .where(eq(captainProgression.accountId, accountId));
-    return {
-      kind: "double_xp",
-      amount: 2,
-      label: "2× Double XP Boosts",
-      sublabel: "60m of 2× XP across all modes",
-      rarity: "epic",
-    };
-  }
-
-  if (ticket < 955) {
-    await tx
-      .update(captainProgression)
-      .set({ doubleRpTokens: sql`${captainProgression.doubleRpTokens} + 1`, updatedAt: new Date() })
-      .where(eq(captainProgression.accountId, accountId));
-    return {
-      kind: "double_rp",
-      amount: 1,
-      label: "2× RP Boost",
-      sublabel: "30m · doubles RP on Ranked wins",
-      rarity: "legendary",
-    };
-  }
-
-  await tx
-    .update(captainProgression)
-    .set({ streakProtectors: sql`${captainProgression.streakProtectors} + 1`, updatedAt: new Date() })
-    .where(eq(captainProgression.accountId, accountId));
-  return {
-    kind: "streak_protector",
-    amount: 1,
-    label: "1× Streak Protector",
-    sublabel: "Keeps your Ranked win streak intact",
-    rarity: "epic",
-  };
-}
-
 async function applySingleReward(
   tx: Tx,
   accountId: string,
@@ -1090,7 +953,7 @@ async function applySingleReward(
       return null;
     }
     case "mystery_box": {
-      return rollMysteryBoxReward(tx, accountId, level, track);
+      return rollMysteryBoxReward(tx, accountId, `s${BATTLE_PASS_SEASON}:${track}:${level}`);
     }
     case "chest": {
       if (!reward.itemId || !["uncommon", "rare", "epic", "legendary"].includes(reward.itemId)) throw new Error("Invalid pass chest rarity");
@@ -1147,6 +1010,8 @@ export async function claimBattlePassReward(accountId: string, level: number, tr
   if (reward.type === "placeholder") throw new RequestProblem(400, "This reward is coming soon.");
 
   const outcome = await db.transaction(async (tx) => {
+    // Match Adventure's lock order to prevent reward-claim deadlocks.
+    await tx.select({id:accounts.id}).from(accounts).where(eq(accounts.id,accountId)).for("update");
     const [prog] = await tx
       .select()
       .from(captainProgression)
@@ -1177,6 +1042,8 @@ export async function claimBattlePassReward(accountId: string, level: number, tr
 export async function claimAllBattlePassRewards(accountId: string) {
   await ensureCaptainXpBackfilled(accountId);
   const outcome = await db.transaction(async (tx) => {
+    // Match Adventure's lock order to prevent reward-claim deadlocks.
+    await tx.select({id:accounts.id}).from(accounts).where(eq(accounts.id,accountId)).for("update");
     const [prog] = await tx
       .select()
       .from(captainProgression)
@@ -1413,6 +1280,8 @@ export async function consumeHintToken(accountId: string, payload: UseHintPayloa
       const round = cursor === undefined ? undefined : attempt?.state.rounds[cursor];
       if (!attempt || attempt.status !== "active" || !round?.startedAt || round.status || Date.now() >= round.startedAt + ADVENTURE_SECONDS * 1000 || (payload.questionIndex !== undefined && payload.questionIndex !== cursor))
         throw new RequestProblem(400, "Hints can only be used on the current active Adventure question.");
+      // The new boss challenge needs three distinct answers; single-answer hints do not apply.
+      if (attempt.state.questionIds[cursor!]?.startsWith("boss-")) throw new RequestProblem(400, "Hints are not available for boss challenges.");
       const fact = adventureFact(attempt.state.questionIds[cursor!]);
       // Adventure questions have one canonical answer and aliases, not rarity tiers.
       answer = fact.answers.split("|")[0].trim();

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { currentCaptain, ensureGuest, failure, privateJson, readMutation, RequestProblem, SESSION } from "@/lib/account-server";
-import { adventureAction, readAdventure } from "@/lib/adventure-server";
+import { adventureAction, adventureMysteryAction, pendingAdventureMystery, readAdventure } from "@/lib/adventure-server";
 import { equippedCharacterFor } from "@/lib/crew-server";
 import { loadBattlePassState } from "@/lib/battle-pass-server";
 
@@ -34,7 +34,8 @@ export async function GET(req: NextRequest) {
       captain = null;
       result = await readAdventure(null, null);
     }
-    const res = privateJson({ ...result, captain, equippedCharacter, hintTokens, serverNow: Date.now() });
+    const pendingMystery = captain ? await pendingAdventureMystery(captain.id, result.profile.completed) : null;
+    const res = privateJson({ ...result, captain, equippedCharacter, hintTokens, pendingMystery, serverNow: Date.now() });
     ensureGuest(req, res);
     return res;
   } catch (error) { return failure(error); }
@@ -45,10 +46,12 @@ export async function POST(req: NextRequest) {
     if (!captain) throw new RequestProblem(401,"Sign in to save your Adventure progress and unlock islands.");
     const body=await readMutation(req,4096);
     if (body.accountId!==captain.id) throw new RequestProblem(409,"Your account changed. Reload before continuing.");
-    const [result, passState] = await Promise.all([
-      adventureAction(captain.id,body),
-      loadBattlePassState(captain.id),
+    const isMystery=body.action==='open_mystery'||body.action==='ack_mystery';
+    if(isMystery) await adventureMysteryAction(captain.id,body.action as 'open_mystery'|'ack_mystery',body.level);
+    const result=isMystery ? await readAdventure(captain.id,typeof body.attemptId==='string'?body.attemptId:null) : await adventureAction(captain.id,body);
+    const [passState,equippedCharacter,pendingMystery] = await Promise.all([
+      loadBattlePassState(captain.id), equippedCharacterFor(captain.id), pendingAdventureMystery(captain.id,result.profile.completed),
     ]);
-    return privateJson({...result,captain,equippedCharacter:await equippedCharacterFor(captain.id),hintTokens:passState.hintTokens,serverNow:Date.now()});
+    return privateJson({...result,captain,equippedCharacter,hintTokens:passState.hintTokens,pendingMystery,serverNow:Date.now()});
   } catch(error){return failure(error);}
 }
