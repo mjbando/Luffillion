@@ -84,18 +84,18 @@ for (const url of [base, dbUrl]) assert(['localhost','127.0.0.1','::1'].includes
       await stalled.getByRole('button',{name:'Open game menu'}).waitFor({timeout:5000});
       await stalled.close();
 
-      // A six-and-a-half-second analytics response should not be invalidated by
-      // the five-second auto-refresh; it must complete with no overlapping request.
+      // An eleven-and-a-half-second analytics response should not be invalidated by
+      // the ten-second auto-refresh; it must complete with no overlapping request.
       const stats = await context.newPage(); let analyticsCalls=0, active=0, maxActive=0;
       await stats.route('**/api/analytics?**', async route => {
         analyticsCalls++; active++; maxActive=Math.max(active,maxActive);
-        try { const response=await route.fetch(); await new Promise(r=>setTimeout(r,6500)); await route.fulfill({response}); }
+        try { const response=await route.fetch(); await new Promise(r=>setTimeout(r,11500)); await route.fulfill({response}); }
         catch {} finally { active--; }
       });
       await stats.goto(base,{waitUntil:'domcontentloaded'});
       await stats.getByTitle('Creator Match Stats & Analytics').filter({visible:true}).click({timeout:7000});
       await stats.getByText('Loading live match telemetry…').waitFor();
-      await stats.waitForTimeout(5600);
+      await stats.waitForTimeout(10600);
       assert.equal(analyticsCalls,1,'refresh must not invalidate the in-flight request');
       await stats.getByText('WHO IS ONLINE & IN QUEUE RIGHT NOW').waitFor({timeout:12000});
       assert.equal(maxActive,1);
@@ -109,7 +109,7 @@ for (const url of [base, dbUrl]) assert(['localhost','127.0.0.1','::1'].includes
       });
       await timeoutStats.goto(base,{waitUntil:'domcontentloaded'});
       await timeoutStats.getByTitle('Creator Match Stats & Analytics').filter({visible:true}).click({timeout:7000});
-      await timeoutStats.getByRole('alert').getByText(/Match Stats is taking too long/i).waitFor({timeout:23000});
+      await timeoutStats.getByRole('alert').getByText(/This section is taking too long/i).waitFor({timeout:23000});
       assert.equal(timeoutCalls,1);
       releaseStats();
       await timeoutStats.getByRole('button',{name:'Try again'}).click();

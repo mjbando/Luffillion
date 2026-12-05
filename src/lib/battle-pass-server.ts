@@ -609,6 +609,11 @@ export async function creditXp(
 export async function ensureCaptainXpBackfilled(accountId: string): Promise<void> {
   if (!accountId || accountId.startsWith("~")) return;
   await ensureBattlePassTables();
+  // Placement never resets. Most returning captains have already been placed,
+  // so avoid opening and locking a transaction on every locker or pass load.
+  const [existingPlacement] = await db.select({ placed: captainProgression.placementV3 })
+    .from(captainProgression).where(eq(captainProgression.accountId, accountId)).limit(1);
+  if (existingPlacement?.placed) return;
   await db.transaction(async tx => {
     await tx.insert(captainProgression).values({ accountId }).onConflictDoNothing();
     const [progress] = await tx.select().from(captainProgression)

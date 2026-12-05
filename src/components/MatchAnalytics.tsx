@@ -759,15 +759,19 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [showStaleTabs, setShowStaleTabs] = useState(false);
 
-  const [data, setData] = useState<MatchAnalyticsResponse | null>(null);
+  const [data, setData] = useState<Pick<MatchAnalyticsResponse, "serverNow" | "livePulse" | "ongoing"> | null>(null);
+  const [stats, setStats] = useState<Pick<MatchAnalyticsResponse, "summary" | "timeline"> | null>(null);
+  const [history, setHistory] = useState<MatchAnalyticsResponse["pastGames"] | null>(null);
   const [pastItems, setPastItems] = useState<PastGameEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingParts, setLoadingParts] = useState<Record<string, boolean>>({});
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [nowTick, setNowTick] = useState(() => Date.now());
-  const reqSeq = useRef(0);
-  const analyticsRequest = useRef<AbortController | null>(null);
+  const requests = useRef<Record<string, AbortController | undefined>>({});
+  const currentPart = tab === "past" ? "history" : tab === "times" ? "stats" : "live";
+  const loading = Boolean(loadingParts[currentPart]);
+  const error = errors[currentPart] ?? "";
 
   // Debounce player search input
   useEffect(() => {
@@ -777,82 +781,74 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
 
   const fetchAnalytics = useCallback(
     async (opts?: { forceFresh?: boolean; appendOffset?: number; background?: boolean }) => {
-      // A slow request must be allowed to finish: a 5-second refresh used to
-      // invalidate it repeatedly, so Match Stats could spin forever.
-      if (opts?.background && analyticsRequest.current) return;
-      const isAppend = typeof opts?.appendOffset === "number" && opts.appendOffset > 0;
-      const seq = ++reqSeq.current;
-      analyticsRequest.current?.abort();
+      if (tab === "players") return;
+      const part = tab === "past" ? "history" : tab === "times" ? "stats" : "live";
+      if (opts?.background && requests.current[part]) return;
+      requests.current[part]?.abort();
       const controller = new AbortController();
-      analyticsRequest.current = controller;
+      requests.current[part] = controller;
+      const isAppend = part === "history" && typeof opts?.appendOffset === "number" && opts.appendOffset > 0;
       let timedOut = false;
       const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 20_000);
       if (isAppend) setLoadingMore(true);
-      else if (!data) setLoading(true);
-
+      else {
+        setLoadingParts(prev => ({ ...prev, [part]: true }));
+        if (part === "history") setHistory(null);
+      }
+      setErrors(prev => ({ ...prev, [part]: "" }));
       try {
-        const sp = new URLSearchParams();
-        sp.set("mode", modeFilter);
-        sp.set("window", timeWindow);
+        const sp = new URLSearchParams({ part, mode: modeFilter, window: timeWindow });
         if (appliedPlayer) sp.set("player", appliedPlayer);
         if (isAppend && opts?.appendOffset) sp.set("offset", String(opts.appendOffset));
         if (opts?.forceFresh) sp.set("fresh", "1");
-
-        const res = await voyageRequest<MatchAnalyticsResponse>(`/api/analytics?${sp.toString()}`, "GET", undefined, controller.signal);
-        if (seq !== reqSeq.current) return;
-
-        setData(res);
-        setNowTick(res.serverNow);
-        if (isAppend) {
-          setPastItems((prev) => {
-            const seen = new Set(prev.map((p) => p.id));
-            const extra = res.pastGames.items.filter((p) => !seen.has(p.id));
-            return [...prev, ...extra];
+        const res = await voyageRequest<unknown>(`/api/analytics?${sp.toString()}`, "GET", undefined, controller.signal);
+        if (requests.current[part] !== controller) return;
+        if (part === "live") {
+          const live = res as Pick<MatchAnalyticsResponse, "serverNow" | "livePulse" | "ongoing">;
+          setData(live);
+          setNowTick(live.serverNow);
+        } else if (part === "history") {
+          const page = res as MatchAnalyticsResponse["pastGames"];
+          setHistory(page);
+          if (isAppend) setPastItems(prev => {
+            const seen = new Set(prev.map(p => p.id));
+            return [...prev, ...page.items.filter(p => !seen.has(p.id))];
           });
-        } else {
-          setPastItems(res.pastGames.items);
-        }
-        setError("");
+          else setPastItems(page.items);
+        } else setStats(res as Pick<MatchAnalyticsResponse, "summary" | "timeline">);
       } catch (e) {
-        if (seq !== reqSeq.current) return;
-        setError(timedOut ? "Match Stats is taking too long. Please try refreshing." : e instanceof Error ? e.message : "Could not load match analytics.");
-        setAutoRefresh(false); // Avoid a retry storm while the database is struggling.
+        if (requests.current[part] !== controller) return;
+        setErrors(prev => ({ ...prev, [part]: timedOut ? "This section is taking too long. Please try again." : e instanceof Error ? e.message : "Could not load match analytics." }));
+        if (part === "live") setAutoRefresh(false);
       } finally {
         clearTimeout(timeout);
-        if (analyticsRequest.current === controller) analyticsRequest.current = null;
-        if (seq === reqSeq.current) {
-          setLoading(false);
+        if (requests.current[part] === controller) {
+          delete requests.current[part];
+          setLoadingParts(prev => ({ ...prev, [part]: false }));
           setLoadingMore(false);
         }
       }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [modeFilter, timeWindow, appliedPlayer],
+    }, [tab, modeFilter, timeWindow, appliedPlayer],
   );
 
-  // Initial + filter-driven fetch
+  // Each tab loads only what it needs. Slow all-time stats or history no longer
+  // prevent the live view or player lookup from opening.
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      void fetchAnalytics();
-    });
+    const frame = requestAnimationFrame(() => { void fetchAnalytics(); });
     return () => cancelAnimationFrame(frame);
   }, [fetchAnalytics]);
 
-  // Auto-refresh every 5s when enabled (updates live pulse + first page if not scrolled deep)
   useEffect(() => {
-    if (!autoRefresh || tab === "players") return;
+    if (!autoRefresh || tab !== "live") return;
     const id = setInterval(() => {
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      if (pastItems.length <= 35) {
-        void fetchAnalytics({ background: true });
-      }
-    }, 5000);
+      if (document.visibilityState !== "hidden") void fetchAnalytics({ background: true });
+    }, 10_000);
     return () => clearInterval(id);
-  }, [autoRefresh, fetchAnalytics, pastItems.length, tab]);
+  }, [autoRefresh, fetchAnalytics, tab]);
 
   useEffect(() => () => {
-    reqSeq.current++;
-    analyticsRequest.current?.abort();
+    for (const controller of Object.values(requests.current)) controller?.abort();
+    requests.current = {};
   }, []);
 
   // 1-second UI clock tick for live elapsed timers
@@ -887,13 +883,13 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
 
   // Convert all-time UTC hour-of-day buckets into viewer's local clock hours (0..23)
   const localHoursOfDay = useMemo(() => {
-    if (!data) return [];
+    if (!stats) return [];
     const offsetMin = new Date().getTimezoneOffset(); // minutes behind UTC
     const map = new Map<number, { localHour: number; ranked: number; daily: number; adventure: number; total: number }>();
     for (let h = 0; h < 24; h++) {
       map.set(h, { localHour: h, ranked: 0, daily: 0, adventure: 0, total: 0 });
     }
-    for (const b of data.timeline.utcHoursOfDay) {
+    for (const b of stats.timeline.utcHoursOfDay) {
       const shiftedHours = Math.round(b.utcHour - offsetMin / 60);
       const localH = ((shiftedHours % 24) + 24) % 24;
       const cur = map.get(localH)!;
@@ -903,7 +899,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
       cur.total += b.total;
     }
     return Array.from(map.values()).sort((a, b) => a.localHour - b.localHour);
-  }, [data]);
+  }, [stats]);
 
   const peakLocalHour = useMemo(() => {
     if (!localHoursOfDay.length) return null;
@@ -975,14 +971,14 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
                   ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
                   : "border-white/20 bg-white/5 text-slate-300"
               }`}
-              title="Toggle 5-second live auto-refresh"
+              title="Toggle 10-second live auto-refresh"
             >
               <span
                 className={`h-2 w-2 rounded-full ${
                   autoRefresh ? "animate-pulse bg-emerald-400" : "bg-slate-500"
                 }`}
               />
-              {autoRefresh ? "LIVE 5s" : "PAUSED"}
+              {autoRefresh ? "LIVE 10s" : "PAUSED"}
             </button>
             <button
               type="button"
@@ -1043,16 +1039,16 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
             <div className="border border-cyan-400/25 bg-cyan-500/[0.07] px-2.5 py-1.5">
               <p className="text-[10px] tracking-widest text-cyan-300/80">LAST 24H GAMES</p>
               <p className="font-pixel-display text-lg text-cyan-200">
-                {data.summary.gamesLast24h.toLocaleString()}{" "}
+                {stats ? stats.summary.gamesLast24h.toLocaleString() : <button type="button" onClick={() => setTab("times")} className="text-sm underline">View stats</button>}{" "}
                 <span className="font-sans text-xs text-slate-400">
-                  ({data.summary.rankedLast24h} rk · {data.summary.dailyRunsLast24h + data.summary.archiveRunsLast24h} dy)
+                  {stats && `(${stats.summary.rankedLast24h} rk · ${stats.summary.dailyRunsLast24h + stats.summary.archiveRunsLast24h} dy)`}
                 </span>
               </p>
             </div>
             <div className="col-span-2 border border-purple-400/25 bg-purple-500/[0.07] px-2.5 py-1.5 sm:col-span-1">
               <p className="text-[10px] tracking-widest text-purple-300/80">COMPLETED GAMES</p>
               <p className="font-pixel-display text-lg text-purple-200">
-                {data.summary.completedGamesTotal.toLocaleString()}
+                {stats ? stats.summary.completedGamesTotal.toLocaleString() : <button type="button" onClick={() => setTab("times")} className="text-sm underline">View stats</button>}
               </p>
             </div>
           </div>
@@ -1095,9 +1091,9 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
               }`}
             >
               <Clock size={15} /> PAST GAMES
-              {data && (
+              {history && (
                 <span className="rounded-xs bg-white/15 px-1.5 py-0.5 text-xs text-slate-200">
-                  {data.pastGames.totalMatching.toLocaleString()}
+                  {history.totalMatching.toLocaleString()}
                 </span>
               )}
             </button>
@@ -1157,9 +1153,13 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          {tab === "players" ? <PlayerLookup onViewGames={jumpToPlayer} /> : loading && !data ? (
-            <div className="py-16 text-center text-slate-300">Loading live match telemetry…</div>
-          ) : !data ? null : tab === "live" ? (
+          {tab === "players" ? <PlayerLookup onViewGames={jumpToPlayer} /> : tab === "live" && !data ? (
+            loading || !error ? <div className="py-16 text-center text-slate-300">Loading live match telemetry…</div> : null
+          ) : tab === "past" && (!history || loading) ? (
+            loading || !error ? <div className="py-16 text-center text-slate-300">Loading game history…</div> : null
+          ) : tab === "times" && !stats ? (
+            loading || !error ? <div className="py-16 text-center text-slate-300">Loading activity statistics…</div> : null
+          ) : tab === "live" && data ? (
             <div className="space-y-5">
               {/* Online Captains & Matchmaking Queue */}
               <section className="border border-white/15 bg-[#0c172b] p-3">
@@ -1386,7 +1386,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
                 </div>
               </section>
             </div>
-          ) : tab === "past" ? (
+          ) : tab === "past" && history ? (
             <div className="space-y-3">
               {/* Filter Controls */}
               <div className="space-y-2 border border-white/15 bg-[#0c172b] p-2.5">
@@ -1432,7 +1432,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
                   </div>
                   <span className="text-slate-300">
                     Showing <strong className="text-white">{pastItems.length}</strong> of{" "}
-                    <strong className="text-amber-200">{data.pastGames.totalMatching.toLocaleString()}</strong> games
+                    <strong className="text-amber-200">{history.totalMatching.toLocaleString()}</strong> games
                     {appliedPlayer ? (
                       <>
                         {" "}
@@ -1462,7 +1462,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
                 </div>
               )}
 
-              {data.pastGames.hasMore && (
+              {history.hasMore && (
                 <div className="pt-2 text-center">
                   <button
                     type="button"
@@ -1478,7 +1478,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
                 </div>
               )}
             </div>
-          ) : (
+          ) : stats ? (
             /* TIMES & STATS TAB */
             <div className="space-y-5">
               {/* Detailed Breakdown Cards */}
@@ -1486,29 +1486,29 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
                 <div className="border border-rose-400/30 bg-[#0c172b] p-3">
                   <h3 className="font-pixel-display text-sm tracking-wider text-rose-200">⚔ RANKED BATTLES</h3>
                   <p className="mt-1 font-pixel-display text-2xl text-white">
-                    {data.summary.rankedFinishedTotal.toLocaleString()}{" "}
+                    {stats.summary.rankedFinishedTotal.toLocaleString()}{" "}
                     <span className="font-sans text-xs text-slate-400">completed</span>
                   </p>
                   <div className="mt-2 space-y-1 text-xs text-slate-300">
                     <div className="flex justify-between">
                       <span>PvP Ranked Finished:</span>
-                      <strong className="text-white">{data.summary.rankedPvpFinished.toLocaleString()}</strong>
+                      <strong className="text-white">{stats.summary.rankedPvpFinished.toLocaleString()}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Friendly Duels:</span>
-                      <strong className="text-white">{data.summary.rankedFriendlyFinished.toLocaleString()}</strong>
+                      <strong className="text-white">{stats.summary.rankedFriendlyFinished.toLocaleString()}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Marine Bot Battles:</span>
-                      <strong className="text-white">{data.summary.rankedBotFinished.toLocaleString()}</strong>
+                      <strong className="text-white">{stats.summary.rankedBotFinished.toLocaleString()}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Unique Ranked Captains:</span>
-                      <strong className="text-cyan-300">{data.summary.rankedUniquePlayers.toLocaleString()}</strong>
+                      <strong className="text-cyan-300">{stats.summary.rankedUniquePlayers.toLocaleString()}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Avg Match Duration:</span>
-                      <strong className="text-amber-200">{formatDuration(data.summary.rankedAvgDurationSec)}</strong>
+                      <strong className="text-amber-200">{formatDuration(stats.summary.rankedAvgDurationSec)}</strong>
                     </div>
                   </div>
                 </div>
@@ -1516,28 +1516,28 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
                 <div className="border border-amber-400/30 bg-[#0c172b] p-3">
                   <h3 className="font-pixel-display text-sm tracking-wider text-amber-200">☀ DAILY &amp; ARCHIVE</h3>
                   <p className="mt-1 font-pixel-display text-2xl text-white">
-                    {(data.summary.dailyRunsTotal + data.summary.archiveRunsTotal).toLocaleString()}
+                    {(stats.summary.dailyRunsTotal + stats.summary.archiveRunsTotal).toLocaleString()}
                   </p>
                   <div className="mt-2 space-y-1 text-xs text-slate-300">
                     <div className="flex justify-between">
                       <span>Daily Voyages (All):</span>
-                      <strong className="text-white">{data.summary.dailyRunsTotal.toLocaleString()}</strong>
+                      <strong className="text-white">{stats.summary.dailyRunsTotal.toLocaleString()}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Signed-in Captains:</span>
-                      <strong className="text-emerald-300">{data.summary.dailyRunsSignedIn.toLocaleString()}</strong>
+                      <strong className="text-emerald-300">{stats.summary.dailyRunsSignedIn.toLocaleString()}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Guest Voyages:</span>
-                      <strong className="text-slate-200">{data.summary.dailyRunsGuest.toLocaleString()}</strong>
+                      <strong className="text-slate-200">{stats.summary.dailyRunsGuest.toLocaleString()}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Archive Replays:</span>
-                      <strong className="text-purple-300">{data.summary.archiveRunsTotal.toLocaleString()}</strong>
+                      <strong className="text-purple-300">{stats.summary.archiveRunsTotal.toLocaleString()}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Last 24 Hours:</span>
-                      <strong className="text-cyan-300">{data.summary.dailyRunsLast24h.toLocaleString()}</strong>
+                      <strong className="text-cyan-300">{stats.summary.dailyRunsLast24h.toLocaleString()}</strong>
                     </div>
                   </div>
                 </div>
@@ -1545,17 +1545,17 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
                 <div className="border border-emerald-400/30 bg-[#0c172b] p-3">
                   <h3 className="font-pixel-display text-sm tracking-wider text-emerald-200">🧭 ADVENTURE &amp; CREW</h3>
                   <p className="mt-1 font-pixel-display text-2xl text-white">
-                    {data.summary.captainsTotal.toLocaleString()}{" "}
+                    {stats.summary.captainsTotal.toLocaleString()}{" "}
                     <span className="font-sans text-xs text-slate-400">registered captains</span>
                   </p>
                   <div className="mt-2 space-y-1 text-xs text-slate-300">
                     <div className="flex justify-between">
                       <span>Adventure Attempts:</span>
-                      <strong className="text-white">{data.summary.adventureAttemptsTotal.toLocaleString()}</strong>
+                      <strong className="text-white">{stats.summary.adventureAttemptsTotal.toLocaleString()}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Adventure Passed:</span>
-                      <strong className="text-emerald-300">{data.summary.adventurePassedTotal.toLocaleString()}</strong>
+                      <strong className="text-emerald-300">{stats.summary.adventurePassedTotal.toLocaleString()}</strong>
                     </div>
                     {peakLocalHour && peakLocalHour.total > 0 && (
                       <div className="flex justify-between pt-1 text-amber-200">
@@ -1592,10 +1592,10 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
                 </div>
 
                 {(() => {
-                  const max24 = Math.max(1, ...data.timeline.last24Hours.map((b) => b.total));
+                  const max24 = Math.max(1, ...stats.timeline.last24Hours.map((b) => b.total));
                   return (
                     <div className="mt-3 grid grid-cols-12 gap-1 sm:grid-cols-24">
-                      {data.timeline.last24Hours.map((b) => {
+                      {stats.timeline.last24Hours.map((b) => {
                         const d = new Date(b.hourStartIso);
                         const lbl = formatHourLabel(d.getHours());
                         const rkH = Math.round((b.ranked / max24) * 96);
@@ -1690,7 +1690,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/10">
-                      {[...data.timeline.last14Days].reverse().map((d) => (
+                      {[...stats.timeline.last14Days].reverse().map((d) => (
                         <tr key={d.day} className="hover:bg-white/[0.03]">
                           <td className="py-1.5 pr-3 font-medium text-slate-200">{d.day}</td>
                           <td className="py-1.5 px-3 text-right tabular-nums text-rose-200">
@@ -1712,7 +1712,7 @@ function MatchAnalyticsModal({ onClose }: { onClose: () => void }) {
                 </div>
               </section>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>,

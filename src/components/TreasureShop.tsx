@@ -105,13 +105,15 @@ export default function TreasureShop({ captain, onSignIn }: { captain: Captain |
 
   useEffect(() => {
     let active = true;
-    voyageRequest<ShopData>("/api/treasure")
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12_000);
+    voyageRequest<ShopData>("/api/treasure", "GET", undefined, controller.signal)
       .then((response) => {
-        if (active) setData({ ...response, receivedAt: Date.now() });
+        if (active) { setData({ ...response, receivedAt: Date.now() }); setError(""); }
       })
-      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Could not load the shop."); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .catch((cause) => { if (active) setError(controller.signal.aborted ? "The shop is taking too long to respond." : cause instanceof Error ? cause.message : "Could not load the shop."); })
+      .finally(() => { clearTimeout(timeout); if (active) setLoading(false); });
+    return () => { active = false; clearTimeout(timeout); controller.abort(); };
   }, [captainId, reloadKey]);
 
   useEffect(() => {
@@ -233,7 +235,7 @@ export default function TreasureShop({ captain, onSignIn }: { captain: Captain |
           <div className="mb-3 flex items-center justify-between border border-amber-300/30 bg-amber-300/[.07] px-4 py-3">
             <span className="text-sm tracking-wider text-amber-100">YOUR BERRIES</span>
             <span className="flex items-center gap-2 font-pixel text-3xl tabular-nums text-amber-200">
-              <BerryMark size={20} /> {loading ? "…" : (data?.coins ?? 0).toLocaleString()}
+              <BerryMark size={20} /> {loading && !data ? "…" : data ? data.coins.toLocaleString() : "—"}
             </span>
           </div>
 
@@ -252,7 +254,7 @@ export default function TreasureShop({ captain, onSignIn }: { captain: Captain |
         </>
       )}
 
-      {error && <p role="alert" className="ts-error mb-3">{error}</p>}
+      {error && <p role="alert" className="ts-error mb-3">{error} <button type="button" className="ml-2 underline" onClick={() => { setError(""); setLoading(true); setReloadKey(k => k + 1); }}>Try again</button></p>}
       {boughtNotice && (
         <p role="status" className="mb-3 border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-200">
           {boughtNotice}

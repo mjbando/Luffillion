@@ -184,7 +184,7 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {open === "milestones" && <MilestonesPanel captain={captain} onSignIn={signIn} initialReport={info} loadReport={loadReport} />}
           {open === "shop" && <TreasureShop key={captain?.id ?? "guest"} captain={captain} onSignIn={signIn} />}
-          {open === "locker" && <LockerFxPanel captain={captain} onSignIn={signIn} onChanged={onChanged} />}
+          {open === "locker" && <LockerFxPanel key={captain?.id ?? "guest"} captain={captain} onSignIn={signIn} onChanged={onChanged} />}
           {(open === "achievements" || open === "characters") && (captain
             ? <AchievementsPanel key={`${captain.id}:${open}`} mode={open === "achievements" ? "ranked" : "characters"} captain={captain}
                 refreshKey={String(revision)} onUnlock={noop} equippedCharacter={equipped} onEquip={handleEquip}

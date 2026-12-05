@@ -1,3 +1,4 @@
+import { reportRouteFailure, reportSlowRoute } from "@/lib/route-diagnostics";
 import { and, desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { currentCharacterId, isFormerAchievementCharacter, rosterEntry } from "@/data/roster";
@@ -15,6 +16,7 @@ import { UPDATE_LIVE } from "@/lib/release";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const startedAt = performance.now();
   try {
     if (!UPDATE_LIVE) throw new RequestProblem(404, "Coming soon.");
     const now = new Date();
@@ -68,8 +70,9 @@ export async function GET(req: NextRequest) {
 
     return privateJson({ coins: account.coins, unlockedCharacterIds, recentOpenings, unopenedChests, dailyShop });
   } catch (error) {
+    if (!(error instanceof RequestProblem)) reportRouteFailure("treasure", error);
     return failure(error);
-  }
+  } finally { reportSlowRoute("treasure", startedAt); }
 }
 
 export async function POST(req: NextRequest) {

@@ -122,15 +122,24 @@ let cachedSummary: {
   timeline: MatchAnalyticsResponse["timeline"];
 } | null = null;
 
-async function loadSummaryAndTimeline(forceFresh: boolean): Promise<{
+let summaryInFlight: Promise<Pick<MatchAnalyticsResponse, "summary" | "timeline">> | null = null;
+
+export async function loadSummaryAndTimeline(forceFresh: boolean): Promise<Pick<MatchAnalyticsResponse, "summary" | "timeline">> {
+  if (!forceFresh && cachedSummary && Date.now() < cachedSummary.expiresAt) {
+    return { summary: cachedSummary.summary, timeline: cachedSummary.timeline };
+  }
+  if (summaryInFlight) return summaryInFlight;
+  const work = computeSummaryAndTimeline();
+  summaryInFlight = work;
+  try { return await work; }
+  finally { if (summaryInFlight === work) summaryInFlight = null; }
+}
+
+async function computeSummaryAndTimeline(): Promise<{
   summary: MatchAnalyticsResponse["summary"];
   timeline: MatchAnalyticsResponse["timeline"];
 }> {
   const now = Date.now();
-  if (!forceFresh && cachedSummary && now < cachedSummary.expiresAt) {
-    return { summary: cachedSummary.summary, timeline: cachedSummary.timeline };
-  }
-
   const cutoff24h = new Date(now - 86_400_000);
 
   const [countsRes, hours24Res, hoursOfDayRes, days14Res] = await Promise.all([
@@ -155,14 +164,34 @@ async function loadSummaryAndTimeline(forceFresh: boolean): Promise<{
       adv_24h: number;
       adv_passed_total: number;
     }>(sql`
+      WITH rk AS (
+        SELECT count(*)::int AS ranked_total,
+          count(*) FILTER (WHERE status <> 'active')::int AS ranked_finished_total,
+          count(*) FILTER (WHERE status <> 'active' AND updated_at >= ${cutoff24h})::int AS ranked_24h,
+          count(*) FILTER (WHERE status <> 'active' AND coalesce(state->>'mode', 'ranked') = 'ranked')::int AS ranked_pvp_finished,
+          count(*) FILTER (WHERE status <> 'active' AND state->>'mode' = 'friendly')::int AS ranked_friendly_finished,
+          count(*) FILTER (WHERE status <> 'active' AND state->>'mode' = 'bot')::int AS ranked_bot_finished,
+          coalesce(round(avg(LEAST(1800, GREATEST(0, EXTRACT(EPOCH FROM (updated_at - created_at)))))
+            FILTER (WHERE status <> 'active' AND updated_at >= created_at))::int, 0) AS ranked_avg_dur_sec
+        FROM ranked_matches
+      ), dy AS (
+        SELECT count(*)::int AS daily_runs_total,
+          count(*) FILTER (WHERE (created_at AT TIME ZONE 'UTC') >= ${cutoff24h})::int AS daily_runs_24h,
+          count(*) FILTER (WHERE account_id IS NOT NULL)::int AS daily_runs_signed_in,
+          count(*) FILTER (WHERE account_id IS NULL)::int AS daily_runs_guest
+        FROM runs
+      ), ar AS (
+        SELECT count(*)::int AS archive_runs_total,
+          count(*) FILTER (WHERE created_at >= ${cutoff24h})::int AS archive_runs_24h FROM archive_runs
+      ), ad AS (
+        SELECT count(*)::int AS adv_attempts_total,
+          count(*) FILTER (WHERE status <> 'active')::int AS adv_finished_total,
+          count(*) FILTER (WHERE status <> 'active' AND updated_at >= ${cutoff24h})::int AS adv_24h,
+          count(*) FILTER (WHERE status = 'passed')::int AS adv_passed_total FROM adventure_attempts
+      )
       SELECT
         (SELECT count(*)::int FROM captain_accounts WHERE username_key NOT LIKE '~%') AS captains_total,
-        (SELECT count(*)::int FROM ranked_matches) AS ranked_total,
-        (SELECT count(*)::int FROM ranked_matches WHERE status <> 'active') AS ranked_finished_total,
-        (SELECT count(*)::int FROM ranked_matches WHERE status <> 'active' AND updated_at >= ${cutoff24h}) AS ranked_24h,
-        (SELECT count(*)::int FROM ranked_matches WHERE status <> 'active' AND coalesce(state->>'mode', 'ranked') = 'ranked') AS ranked_pvp_finished,
-        (SELECT count(*)::int FROM ranked_matches WHERE status <> 'active' AND state->>'mode' = 'friendly') AS ranked_friendly_finished,
-        (SELECT count(*)::int FROM ranked_matches WHERE status <> 'active' AND state->>'mode' = 'bot') AS ranked_bot_finished,
+        rk.*,
         (SELECT count(DISTINCT p.id)::int
          FROM (
            SELECT player1_id AS id FROM ranked_matches WHERE status <> 'active'
@@ -171,21 +200,8 @@ async function loadSummaryAndTimeline(forceFresh: boolean): Promise<{
          ) p
          JOIN captain_accounts ca ON ca.id = p.id
          WHERE ca.username_key NOT LIKE '~%') AS ranked_unique_players,
-        coalesce((
-          SELECT round(avg(LEAST(1800, GREATEST(0, EXTRACT(EPOCH FROM (updated_at - created_at))))))::int
-          FROM ranked_matches
-          WHERE status <> 'active' AND updated_at >= created_at
-        ), 0) AS ranked_avg_dur_sec,
-        (SELECT count(*)::int FROM runs) AS daily_runs_total,
-        (SELECT count(*)::int FROM runs WHERE (created_at AT TIME ZONE 'UTC') >= ${cutoff24h}) AS daily_runs_24h,
-        (SELECT count(*)::int FROM runs WHERE account_id IS NOT NULL) AS daily_runs_signed_in,
-        (SELECT count(*)::int FROM runs WHERE account_id IS NULL) AS daily_runs_guest,
-        (SELECT count(*)::int FROM archive_runs) AS archive_runs_total,
-        (SELECT count(*)::int FROM archive_runs WHERE created_at >= ${cutoff24h}) AS archive_runs_24h,
-        (SELECT count(*)::int FROM adventure_attempts) AS adv_attempts_total,
-        (SELECT count(*)::int FROM adventure_attempts WHERE status <> 'active') AS adv_finished_total,
-        (SELECT count(*)::int FROM adventure_attempts WHERE status <> 'active' AND updated_at >= ${cutoff24h}) AS adv_24h,
-        (SELECT count(*)::int FROM adventure_attempts WHERE status = 'passed') AS adv_passed_total
+        dy.*, ar.*, ad.*
+      FROM rk CROSS JOIN dy CROSS JOIN ar CROSS JOIN ad
     `),
     db.execute<{
       bucket_iso: string;
@@ -386,36 +402,26 @@ async function loadSummaryAndTimeline(forceFresh: boolean): Promise<{
   }));
 
   const timeline = { last24Hours, utcHoursOfDay, last14Days };
-  cachedSummary = { expiresAt: now + 8_000, summary, timeline };
+  cachedSummary = { expiresAt: Date.now() + 60_000, summary, timeline };
   return { summary, timeline };
 }
 
-export async function buildMatchAnalytics(opts: {
+type AnalyticsOptions = {
   mode: AnalyticsGameFilter;
   player: string;
   window: AnalyticsTimeWindow;
   offset: number;
   forceFresh?: boolean;
-}): Promise<MatchAnalyticsResponse> {
+};
+
+export async function buildLiveAnalytics(opts: Pick<AnalyticsOptions, "player">): Promise<Pick<MatchAnalyticsResponse, "serverNow" | "livePulse" | "ongoing">> {
   const now = Date.now();
   const presenceCutoff = new Date(now - PRESENCE_WINDOW_MS);
   const queueCutoff = new Date(now - QUEUE_ACTIVE_MS);
   const solvesCutoff = new Date(now - 5 * 60_000);
   const playerSearch = opts.player.trim();
-  const likePattern = playerSearch ? `%${playerSearch.replace(/[%_\\]/g, "\\$&")}%` : null;
-
-  const windowMs =
-    opts.window === "1h"
-      ? 3_600_000
-      : opts.window === "24h"
-        ? 86_400_000
-        : opts.window === "7d"
-          ? 7 * 86_400_000
-          : null;
-  const windowCutoff = windowMs ? new Date(now - windowMs) : null;
 
   const [
-    { summary, timeline },
     accuratePresence,
     solves5mRes,
     onlineCaptainsRes,
@@ -424,7 +430,6 @@ export async function buildMatchAnalytics(opts: {
     activeDailyRes,
     activeAdvRes,
   ] = await Promise.all([
-    loadSummaryAndTimeline(Boolean(opts.forceFresh)),
     getAccuratePresenceCounts(db, true),
     db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n
@@ -756,6 +761,31 @@ export async function buildMatchAnalytics(opts: {
 
   const activeRankedLiveCount = ongoingRankedAll.filter((m) => m.liveState === "live").length;
   const activeRankedStaleCount = ongoingRankedAll.filter((m) => m.liveState === "stale").length;
+
+  return {
+    serverNow: now,
+    livePulse: {
+      onlineTotal: accuratePresence.total,
+      onlineCaptainsCount: accuratePresence.captains,
+      onlineGuestsCount: accuratePresence.guests,
+      inQueueCount: queuedPlayers.length,
+      activeRankedLiveCount,
+      activeRankedStaleCount,
+      activeDailyCount: ongoingDailyAll.length,
+      activeAdventureCount: ongoingAdvAll.length,
+      solvesLast5m: solves5mRes.rows[0]?.n ?? 0,
+      onlineCaptains,
+      queuedPlayers,
+    },
+    ongoing: { ranked: ongoingRankedFiltered, daily: ongoingDailyFiltered, adventure: ongoingAdvFiltered },
+  };
+}
+
+export async function buildAnalyticsHistory(opts: AnalyticsOptions): Promise<MatchAnalyticsResponse["pastGames"]> {
+  const playerSearch = opts.player.trim();
+  const likePattern = playerSearch ? `%${playerSearch.replace(/[%_\\]/g, "\\$&")}%` : null;
+  const windowMs = opts.window === "1h" ? 3_600_000 : opts.window === "24h" ? 86_400_000 : opts.window === "7d" ? 7 * 86_400_000 : null;
+  const windowCutoff = windowMs ? new Date(Date.now() - windowMs) : null;
 
   const includeRanked =
     opts.mode === "all" ||
@@ -1119,33 +1149,13 @@ export async function buildMatchAnalytics(opts: {
     }
   }
 
-  return {
-    serverNow: now,
-    livePulse: {
-      onlineTotal: accuratePresence.total,
-      onlineCaptainsCount: accuratePresence.captains,
-      onlineGuestsCount: accuratePresence.guests,
-      inQueueCount: queuedPlayers.length,
-      activeRankedLiveCount,
-      activeRankedStaleCount,
-      activeDailyCount: ongoingDailyAll.length,
-      activeAdventureCount: ongoingAdvAll.length,
-      solvesLast5m: solves5mRes.rows[0]?.n ?? 0,
-      onlineCaptains,
-      queuedPlayers,
-    },
-    summary,
-    timeline,
-    ongoing: {
-      ranked: ongoingRankedFiltered,
-      daily: ongoingDailyFiltered,
-      adventure: ongoingAdvFiltered,
-    },
-    pastGames: {
-      items: pastItems,
-      totalMatching,
-      hasMore,
-      nextOffset: safeOffset + pageSlice.length,
-    },
-  };
+  return { items: pastItems, totalMatching, hasMore, nextOffset: safeOffset + pageSlice.length };
+}
+
+/** Full response remains available to older clients. */
+export async function buildMatchAnalytics(opts: AnalyticsOptions): Promise<MatchAnalyticsResponse> {
+  const [live, { summary, timeline }, pastGames] = await Promise.all([
+    buildLiveAnalytics(opts), loadSummaryAndTimeline(Boolean(opts.forceFresh)), buildAnalyticsHistory(opts),
+  ]);
+  return { ...live, summary, timeline, pastGames };
 }
