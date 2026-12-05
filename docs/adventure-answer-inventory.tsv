@@ -31,7 +31,7 @@ adv-orange-town-deep-5	orange-town	What pirate crew did young Shanks and Buggy b
 adv-orange-town-deep-6	orange-town	What is the name of the Buggy Pirates' flagship?	Big Top	not reviewed
 adv-syrup-village-core-0	syrup-village	Which future Straw Hat lives in Syrup Village?	Usopp	not reviewed
 adv-syrup-village-core-1	syrup-village	Which wealthy girl is Usopp's friend?	Kaya	not reviewed
-adv-syrup-village-core-2	syrup-village	Who is secretly Captain Kuro?	Klahadore	not reviewed
+adv-syrup-village-core-2	syrup-village	What name does Captain Kuro use while posing as Kaya's butler?	Klahadore	not reviewed
 adv-syrup-village-core-3	syrup-village	What ship does Kaya give the Straw Hats?	Going Merry|Merry	not reviewed
 adv-syrup-village-lore-0	syrup-village	Who is the Black Cat Pirates' hypnotist?	Jango|Django	not reviewed
 adv-syrup-village-lore-1	syrup-village	Which pirate crew attacks Syrup Village?	Black Cat Pirates	not reviewed
@@ -63,10 +63,10 @@ adv-arlong-park-core-0	arlong-park	Which fish-man pirate is the main villain of 
 adv-arlong-park-core-1	arlong-park	Which Straw Hat asks Luffy to help save her village?	Nami	not reviewed
 adv-arlong-park-core-2	arlong-park	Who was Nami's adoptive mother?	Bell-mere|Bellemere	not reviewed
 adv-arlong-park-core-3	arlong-park	Which octopus fish-man fights with six swords?	Hatchan|Hachi	not reviewed
-adv-arlong-park-lore-0	arlong-park	What is Nami's home village called?	Cocoyasi Village|Cocoyashi Village|Cocoyasi	not reviewed
+adv-arlong-park-lore-0	arlong-park	What is Nami's home village called?	Cocoyasi Village|Cocoyashi Village|Cocoyasi|Cocoyashi|Coco Village|Coco|Coconut Village	not reviewed
 adv-arlong-park-lore-1	arlong-park	What is Nami's adoptive sister's name?	Nojiko	not reviewed
 adv-arlong-park-lore-2	arlong-park	Which village policeman wears a pinwheel on his hat?	Genzo	not reviewed
-adv-arlong-park-lore-3	arlong-park	How many berries does Arlong demand for Nami to buy back her village?	100 million|100000000|100 million berries	not reviewed
+adv-arlong-park-lore-3	arlong-park	How many berries does Arlong demand for Nami to buy back her village?	100 million|100000000|100 million berries|100,000,000|100,000,000 berries|100000000 berries|100 million beli|one hundred million|one hundred million berries|100m|100m berries	not reviewed
 adv-arlong-park-deep-0	arlong-park	Which corrupt Marine takes Nami's savings?	Nezumi	not reviewed
 adv-arlong-park-deep-1	arlong-park	What is the name of the sea cow used by Arlong's crew?	Momoo|Mohmoo	not reviewed
 adv-arlong-park-deep-2	arlong-park	What is Arlong's saw-shaped sword called?	Kiribachi	not reviewed
@@ -122,7 +122,7 @@ adv-whisky-peak-deep-6	whisky-peak	Which numbered agent partners with Miss Wedne
 adv-little-garden-core-0	little-garden	Which giant is Brogy's duelling rival?	Dorry	not reviewed
 adv-little-garden-core-1	little-garden	Which giant is Dorry's duelling rival?	Brogy	not reviewed
 adv-little-garden-core-2	little-garden	Which wax-wielding Baroque Works agent traps the crew?	Mr. 3|Galdino	not reviewed
-adv-little-garden-core-3	little-garden	What prehistoric animals still live on Little Garden?	Dinosaurs|Dinosaur	not reviewed
+adv-little-garden-core-3	little-garden	What group of animals includes the T. rex and Triceratops seen on Little Garden?	Dinosaurs|Dinosaur	not reviewed
 adv-little-garden-lore-0	little-garden	Which artist is Mr. 3's partner?	Miss Goldenweek|Marianne	not reviewed
 adv-little-garden-lore-1	little-garden	What island are Dorry and Brogy originally from?	Elbaph|Elbaf	not reviewed
 adv-little-garden-lore-2	little-garden	Which Straw Hat is inspired by the giants' warrior pride?	Usopp	not reviewed
@@ -162,7 +162,7 @@ adv-alabasta-core-9	alabasta	What is the name of Baroque Works' plan to seize Al
 adv-alabasta-core-10	alabasta	What codename does Vivi use while undercover in Baroque Works?	Miss Wednesday	not reviewed
 adv-alabasta-core-11	alabasta	What codename does Igaram use in Baroque Works?	Mr. 8	not reviewed
 adv-alabasta-core-12	alabasta	What criminal organization does Crocodile lead?	Baroque Works	not reviewed
-adv-alabasta-core-13	alabasta	Which Baroque Works agent is also known as Mr. 2?	Bentham|Bon Clay	not reviewed
+adv-alabasta-core-13	alabasta	Which Baroque Works agent is also known as Mr. 2?	Bentham|Bon Clay|Bon Kurei|Mr. 2 Bon Clay|Mr. 2 Bon Kurei	not reviewed
 adv-alabasta-core-14	alabasta	What is the name of Alabasta's royal duck squadron?	Super Spot-Billed Duck Troops|Super Spot-Billed Ducks	not reviewed
 adv-alabasta-core-15	alabasta	Which Baroque Works agent is known as Mr. 5?	Gem	not reviewed
 adv-alabasta-core-16	alabasta	Which Baroque Works agent is known as Miss Valentine?	Mikita	not reviewed
@@ -268,7 +268,7 @@ adv-long-ring-core-2	long-ring	Which Straw Hat is taken by Foxy after the first 
 adv-long-ring-core-3	long-ring	Which Admiral confronts the crew after the Davy Back Fight?	Aokiji|Kuzan	not reviewed
 adv-long-ring-lore-0	long-ring	What is the old man living on Long Ring Long Land called?	Tonjit	not reviewed
 adv-long-ring-lore-1	long-ring	What is Tonjit's horse called?	Shelly|Sherry	not reviewed
-adv-long-ring-lore-2	long-ring	Which two Straw Hats team up for the Groggy Ring?	Zoro and Sanji|Sanji and Zoro	not reviewed
+adv-long-ring-lore-2	long-ring	Which two Straw Hats team up for the Groggy Ring?	Zoro and Sanji|Sanji and Zoro|Zoro and Sanji|Sanji and Zoro|Zoro Sanji|Sanji Zoro|Zoro and Vinsmoke Sanji|Vinsmoke Sanji and Zoro|Zoro Vinsmoke Sanji|Vinsmoke Sanji Zoro|Zolo and Sanji|Sanji and Zolo|Zolo Sanji|Sanji Zolo|Zolo and Vinsmoke Sanji|Vinsmoke Sanji and Zolo|Zolo Vinsmoke Sanji|Vinsmoke Sanji Zolo|Roronoa Zoro and Sanji|Sanji and Roronoa Zoro|Roronoa Zoro Sanji|Sanji Roronoa Zoro|Roronoa Zoro and Vinsmoke Sanji|Vinsmoke Sanji and Roronoa Zoro|Roronoa Zoro Vinsmoke Sanji|Vinsmoke Sanji Roronoa Zoro|Roronoa Zolo and Sanji|Sanji and Roronoa Zolo|Roronoa Zolo Sanji|Sanji Roronoa Zolo|Roronoa Zolo and Vinsmoke Sanji|Vinsmoke Sanji and Roronoa Zolo|Roronoa Zolo Vinsmoke Sanji|Vinsmoke Sanji Roronoa Zolo	not reviewed
 adv-long-ring-lore-3	long-ring	What is the name of Foxy's ship?	Sexy Foxy	not reviewed
 adv-long-ring-deep-0	long-ring	What is Foxy's Devil Fruit called?	Noro Noro no Mi|Slow-Slow Fruit|Noro Noro	not reviewed
 adv-long-ring-deep-1	long-ring	How many seconds does a Slow-Slow Beam normally slow its target?	30|Thirty|30 seconds	not reviewed
@@ -343,7 +343,7 @@ adv-post-enies-deep-5	post-enies	What is Iceburg's pet mouse called?	Tyrannosaur
 adv-post-enies-deep-6	post-enies	Which numbered Sunny vehicle is a small Going Merry-shaped boat?	Mini Merry II|Mini Merry 2|Mini Merry	not reviewed
 adv-thriller-bark-core-0	thriller-bark	Which skeleton musician joins the crew in Thriller Bark?	Brook	not reviewed
 adv-thriller-bark-core-1	thriller-bark	Which Warlord steals the Straw Hats' shadows?	Gecko Moria|Moria	not reviewed
-adv-thriller-bark-core-2	thriller-bark	Which giant zombie receives Luffy's shadow?	Oars	not reviewed
+adv-thriller-bark-core-2	thriller-bark	Which giant zombie receives Luffy's shadow?	Oars|Oz|Odz|Ohz	not reviewed
 adv-thriller-bark-core-3	thriller-bark	Which ghost princess lives on Thriller Bark?	Perona	not reviewed
 adv-thriller-bark-lore-0	thriller-bark	Which zombie samurai fights Zoro?	Ryuma|Shimotsuki Ryuma	not reviewed
 adv-thriller-bark-lore-1	thriller-bark	What sword does Ryuma give Zoro?	Shusui	not reviewed
@@ -428,8 +428,8 @@ adv-sabaody-deep-5	sabaody	Which axe-wielding government officer commands the Pa
 adv-sabaody-deep-6	sabaody	How many Supernovas with 100-million-plus bounties gather at Sabaody?	11|Eleven	not reviewed
 adv-amazon-lily-core-0	amazon-lily	Which Pirate Empress rules Amazon Lily?	Boa Hancock|Hancock	not reviewed
 adv-amazon-lily-core-1	amazon-lily	What all-female pirate crew does Hancock lead?	Kuja Pirates	not reviewed
-adv-amazon-lily-core-2	amazon-lily	Who helps Luffy sneak into Impel Down?	Boa Hancock|Hancock	not reviewed
-adv-amazon-lily-core-3	amazon-lily	Which young Kuja warrior first helps Luffy?	Marguerite	not reviewed
+adv-amazon-lily-core-2	amazon-lily	Which Warlord hides Luffy aboard her ship to sneak him into Impel Down?	Boa Hancock|Hancock	not reviewed
+adv-amazon-lily-core-3	amazon-lily	Which Kuja woman makes Luffy replacement clothes and later saves him when his raft sinks?	Marguerite	not reviewed
 adv-amazon-lily-lore-0	amazon-lily	What is Hancock's petrification Devil Fruit called?	Mero Mero no Mi|Love-Love Fruit|Mero Mero	not reviewed
 adv-amazon-lily-lore-1	amazon-lily	Which sea belt surrounds Amazon Lily?	Calm Belt	not reviewed
 adv-amazon-lily-lore-2	amazon-lily	What is Hancock's pet snake called?	Salome	not reviewed
@@ -442,12 +442,12 @@ adv-amazon-lily-deep-4	amazon-lily	Which vice admiral waits outside Amazon Lily 
 adv-amazon-lily-deep-5	amazon-lily	What type of sea snakes tow the Kuja ship?	Yuda	not reviewed
 adv-amazon-lily-deep-6	amazon-lily	Which form of Haki is imbued into the Kuja warriors' arrows?	Armament Haki|Busoshoku Haki|Busoshoku	not reviewed
 adv-impel-down-core-0	impel-down	Who is the chief warden when Luffy enters Impel Down?	Magellan	not reviewed
-adv-impel-down-core-1	impel-down	Who is Luffy trying to rescue?	Portgas D. Ace|Ace	not reviewed
-adv-impel-down-core-2	impel-down	Which former Baroque Works agent sacrifices his escape to open the Gates of Justice?	Bon Clay|Bentham|Mr. 2	not reviewed
+adv-impel-down-core-1	impel-down	Who is Luffy trying to rescue from Impel Down?	Portgas D. Ace|Ace	not reviewed
+adv-impel-down-core-2	impel-down	Which former Baroque Works agent sacrifices his escape to open the Gates of Justice?	Bon Clay|Bentham|Mr. 2|Bon Kurei|Mr. 2 Bon Clay|Mr. 2 Bon Kurei	not reviewed
 adv-impel-down-core-3	impel-down	Which revolutionary secretly rules Newkama Land?	Emporio Ivankov|Ivankov	not reviewed
 adv-impel-down-lore-0	impel-down	Which Devil Fruit gives Magellan his poison powers?	Doku Doku no Mi|Venom-Venom Fruit|Doku Doku	not reviewed
 adv-impel-down-lore-1	impel-down	Which Warlord is imprisoned beside Ace?	Jinbe|Jimbei	not reviewed
-adv-impel-down-lore-2	impel-down	Which former Alabasta villain joins the breakout?	Crocodile	not reviewed
+adv-impel-down-lore-2	impel-down	Which former Warlord who led Baroque Works joins Luffy's breakout from Impel Down?	Crocodile	not reviewed
 adv-impel-down-lore-3	impel-down	What hidden half-level is Newkama Land on?	Level 5.5|5.5	not reviewed
 adv-impel-down-deep-0	impel-down	Which deputy warden dreams of taking Magellan's job?	Hannyabal	not reviewed
 adv-impel-down-deep-1	impel-down	Which chief guard with a sword joins Blackbeard?	Shiryu|Shiliew	not reviewed
@@ -501,7 +501,7 @@ adv-post-war-deep-6	post-war	How many seasons does Rusukaina experience in a yea
 adv-return-sabaody-core-0	return-sabaody	After how many years do the Straw Hats reunite at Sabaody?	2|Two|Two years	not reviewed
 adv-return-sabaody-core-1	return-sabaody	Who leads the fake Straw Hat crew?	Demaro Black	not reviewed
 adv-return-sabaody-core-2	return-sabaody	What stage name does Brook use during his music career?	Soul King	not reviewed
-adv-return-sabaody-core-3	return-sabaody	Who guards the Thousand Sunny during the crew's absence?	Bartholomew Kuma|Kuma	not reviewed
+adv-return-sabaody-core-3	return-sabaody	Which former Warlord was programmed to protect the Thousand Sunny until a Straw Hat returned?	Bartholomew Kuma|Kuma	not reviewed
 adv-return-sabaody-lore-0	return-sabaody	Which Straw Hat is the first to return to Sabaody?	Roronoa Zoro|Zoro	not reviewed
 adv-return-sabaody-lore-1	return-sabaody	Who coats the Thousand Sunny for the undersea voyage?	Silvers Rayleigh|Rayleigh	not reviewed
 adv-return-sabaody-lore-2	return-sabaody	Which Fake Straw Hat is a fox posing as Chopper?	Nora Gitsune	not reviewed
@@ -525,7 +525,7 @@ adv-fishman-island-lore-4	fishman-island	What is the name of the large plaza whe
 adv-fishman-island-lore-5	fishman-island	What is the name of Neptune's underwater palace?	Ryugu Palace|Ryugu Castle	not reviewed
 adv-fishman-island-lore-6	fishman-island	Which large shark carries Shirahoshi inside a bubble?	Megalo	not reviewed
 adv-fishman-island-lore-7	fishman-island	What is the name of the mermaid-run cafe in the Mermaid Cove?	Mermaid Cafe	not reviewed
-adv-fishman-island-lore-8	fishman-island	Which mermaid befriends the Straw Hats and works at the Mermaid Cafe?	Camie|Keimi	not reviewed
+adv-fishman-island-lore-8	fishman-island	Which mermaid the Straw Hats first met near Sabaody later works at the Mermaid Cafe?	Camie|Keimi	not reviewed
 adv-fishman-island-lore-9	fishman-island	What is the name of the district where Hody and his followers grew up?	Fish-Man District|Fishman District	not reviewed
 adv-fishman-island-lore-10	fishman-island	Which army protects the Ryugu Kingdom?	Neptune Army	not reviewed
 adv-fishman-island-lore-11	fishman-island	What is the name of the giant ship kept beneath Fish-Man Island?	Noah	not reviewed
@@ -580,7 +580,7 @@ adv-punk-hazard-core-0	punk-hazard	Which scientist is the main antagonist of Pun
 adv-punk-hazard-core-1	punk-hazard	Which pirate proposes an alliance with Luffy?	Trafalgar Law|Law	not reviewed
 adv-punk-hazard-core-2	punk-hazard	Which samurai is found in separated pieces?	Kin'emon|Kinemon	not reviewed
 adv-punk-hazard-core-3	punk-hazard	Which child can become a small pink dragon?	Kozuki Momonosuke|Momonosuke|Momo	not reviewed
-adv-punk-hazard-lore-0	punk-hazard	Which two Admirals' duel changed Punk Hazard's climate?	Akainu and Aokiji|Aokiji and Akainu|Sakazuki and Kuzan|Kuzan and Sakazuki	not reviewed
+adv-punk-hazard-lore-0	punk-hazard	Which two Admirals' duel changed Punk Hazard's climate?	Akainu and Aokiji|Aokiji and Akainu|Sakazuki and Kuzan|Kuzan and Sakazuki|Akainu and Aokiji|Aokiji and Akainu|Akainu Aokiji|Aokiji Akainu|Akainu and Kuzan|Kuzan and Akainu|Akainu Kuzan|Kuzan Akainu|Sakazuki and Aokiji|Aokiji and Sakazuki|Sakazuki Aokiji|Aokiji Sakazuki|Sakazuki and Kuzan|Kuzan and Sakazuki|Sakazuki Kuzan|Kuzan Sakazuki	not reviewed
 adv-punk-hazard-lore-1	punk-hazard	Which G-5 vice admiral secretly works for Doflamingo?	Vergo	not reviewed
 adv-punk-hazard-lore-2	punk-hazard	Which snow Logia user works for Caesar?	Monet	not reviewed
 adv-punk-hazard-lore-3	punk-hazard	What chemical is produced for making SMILE fruits?	SAD	not reviewed
@@ -771,7 +771,7 @@ adv-egghead-core-3	egghead	Which satellite betrays the other Vegapunks?	York	not
 adv-egghead-lore-0	egghead	Which satellite represents evil?	Lilith	not reviewed
 adv-egghead-lore-1	egghead	Which satellite represents good?	Shaka	not reviewed
 adv-egghead-lore-2	egghead	Which Admiral leads the assault on Egghead?	Kizaru|Borsalino	not reviewed
-adv-egghead-lore-3	egghead	Which Elder Star accompanies the Marines to Egghead?	Saint Jaygarcia Saturn|Saturn	not reviewed
+adv-egghead-lore-3	egghead	Which Elder Star travels to Egghead aboard a Marine ship with Kizaru?	Saint Jaygarcia Saturn|Saturn	not reviewed
 adv-egghead-lore-4	egghead	What is the name of Vegapunk's brain-expanding Devil Fruit?	Nomi Nomi no Mi|Brain-Brain Fruit|Nomi Nomi	not reviewed
 adv-egghead-lore-5	egghead	Who is Bonney's adoptive father?	Bartholomew Kuma|Kuma	not reviewed
 adv-egghead-deep-0	egghead	Which satellite represents thought?	Edison	not reviewed
@@ -822,7 +822,69 @@ adv-laugh-tale-deep-4	laugh-tale	Which family of stonemasons created the Ponegly
 adv-laugh-tale-deep-5	laugh-tale	What is the collected historical record of the Poneglyphs called?	Rio Poneglyph	not reviewed
 adv-laugh-tale-deep-6	laugh-tale	How many historical Poneglyphs form the Rio Poneglyph?	9|Nine	not reviewed
 adv-laugh-tale-deep-7	laugh-tale	What did Roger famously do when he discovered Joy Boy's treasure?	He laughed|Laughed|Laugh	not reviewed
-boss-east-blue-crew	loguetown	Name three members of the Straw Hat crew when they first entered the Grand Line.	Monkey D. Luffy|Luffy ; Roronoa Zoro|Zoro|Roronoa Zolo|Zolo ; Nami ; Usopp|Ussop ; Sanji|Vinsmoke Sanji	wiki overview only; primary-source review pending
-boss-monster-trio	loguetown	Name the three Straw Hats known as the Monster Trio.	Monkey D. Luffy|Luffy ; Roronoa Zoro|Zoro|Roronoa Zolo|Zolo ; Sanji|Vinsmoke Sanji	wiki overview only; primary-source review pending
-boss-sworn-brothers	post-war	Name the three childhood friends who shared sake cups and became sworn brothers.	Monkey D. Luffy|Luffy ; Portgas D. Ace|Ace ; Sabo	wiki overview only; primary-source review pending
-boss-marineford-admirals	marineford	Name the three Marine Admirals serving during the Marineford war.	Akainu|Sakazuki ; Aokiji|Kuzan ; Kizaru|Borsalino	wiki overview only; primary-source review pending
+adv-romance-dawn-easy-0	romance-dawn	What does Luffy want to become?	Pirate King|King of the Pirates	not reviewed
+adv-romance-dawn-easy-1	romance-dawn	What animal bites off Shanks's arm while he saves Luffy?	Sea King|A Sea King|Lord of the Coast	not reviewed
+adv-romance-dawn-easy-2	romance-dawn	What weapon does Zoro use in battle?	Swords|Sword|Katana	not reviewed
+adv-romance-dawn-easy-3	romance-dawn	What hat does Luffy receive from Shanks?	Straw hat|A straw hat	not reviewed
+adv-orange-town-easy-0	orange-town	Which clown pirate has a big red nose?	Buggy|Buggy the Clown	not reviewed
+adv-orange-town-easy-1	orange-town	Who leads the pirates attacking Orange Town?	Buggy|Buggy the Clown	not reviewed
+adv-orange-town-easy-2	orange-town	Which Devil Fruit lets Buggy split his body apart?	Bara Bara no Mi|Chop-Chop Fruit|Bara Bara|Chop Chop	not reviewed
+adv-orange-town-easy-3	orange-town	Who is the thief and navigator Luffy meets in Orange Town?	Nami	not reviewed
+adv-syrup-village-easy-0	syrup-village	What weapon does Usopp use to fire projectiles?	Slingshot|A slingshot	not reviewed
+adv-syrup-village-easy-1	syrup-village	What pirate pretends to be Kaya's butler Klahadore?	Captain Kuro|Kuro	not reviewed
+adv-syrup-village-easy-2	syrup-village	Who gives the Going Merry to Luffy's crew?	Kaya	not reviewed
+adv-syrup-village-easy-3	syrup-village	Who repeatedly warns Syrup Village that pirates are coming?	Usopp	not reviewed
+adv-baratie-easy-0	baratie	Is the Baratie restaurant on a ship or on land?	Ship|A ship|On a ship|On a boat|Boat	not reviewed
+adv-baratie-easy-1	baratie	What is Sanji's job at the Baratie?	Cook|Chef	not reviewed
+adv-baratie-easy-2	baratie	Which Straw Hat challenges Mihawk to a sword fight at the Baratie?	Zoro|Roronoa Zoro	not reviewed
+adv-baratie-easy-3	baratie	Who raised and trained Sanji at the Baratie?	Zeff|Red Leg Zeff	not reviewed
+adv-arlong-park-easy-0	arlong-park	Who defeats Arlong at Arlong Park?	Luffy|Monkey D. Luffy	not reviewed
+adv-arlong-park-easy-1	arlong-park	What does Luffy give Nami to wear before fighting Arlong?	Straw hat|His straw hat|Hat	not reviewed
+adv-arlong-park-easy-2	arlong-park	What does Nami draw for Arlong's crew?	Maps|Map|Sea charts|Charts	not reviewed
+adv-arlong-park-easy-3	arlong-park	Who is Nami's adoptive mother killed by Arlong?	Bell-mere|Bellemere	not reviewed
+adv-loguetown-easy-0	loguetown	What town was Gol D. Roger executed in?	Loguetown|Logue Town	not reviewed
+adv-loguetown-easy-1	loguetown	Who tries to execute Luffy on the platform in Loguetown?	Buggy	not reviewed
+adv-loguetown-easy-2	loguetown	Which Marine in Loguetown can turn into smoke?	Smoker	not reviewed
+adv-loguetown-easy-3	loguetown	Who is the swordswoman serving under Smoker in Loguetown?	Tashigi	not reviewed
+adv-reverse-mountain-easy-0	reverse-mountain	What animal is Laboon?	Whale|A whale	not reviewed
+adv-reverse-mountain-easy-1	reverse-mountain	Who draws a pirate flag on Laboon's head?	Luffy|Monkey D. Luffy	not reviewed
+adv-reverse-mountain-easy-2	reverse-mountain	What sea do the Straw Hats enter after crossing Reverse Mountain?	Grand Line|The Grand Line	not reviewed
+adv-reverse-mountain-easy-3	reverse-mountain	Who is the doctor living at Twin Cape with Laboon?	Crocus	not reviewed
+adv-whisky-peak-easy-0	whisky-peak	What pirate hunter fights the bounty hunters at Whisky Peak?	Zoro|Roronoa Zoro	not reviewed
+adv-whisky-peak-easy-1	whisky-peak	Which princess travels undercover as Miss Wednesday?	Vivi|Nefertari Vivi	not reviewed
+adv-whisky-peak-easy-2	whisky-peak	What organization are the Whisky Peak bounty hunters part of?	Baroque Works	not reviewed
+adv-whisky-peak-easy-3	whisky-peak	Who fights Zoro after believing he attacked the people of Whisky Peak for no reason?	Luffy|Monkey D. Luffy	not reviewed
+adv-little-garden-easy-0	little-garden	What kind of people are Dorry and Brogy?	Giants|Giant	not reviewed
+adv-little-garden-easy-1	little-garden	Which Straw Hat admires the giants' warrior spirit on Little Garden?	Usopp	not reviewed
+adv-little-garden-easy-2	little-garden	What substance does Mr. 3 use to trap his enemies?	Wax|Candle wax	not reviewed
+adv-little-garden-easy-3	little-garden	What prehistoric animals roam Little Garden?	Dinosaurs|Dinosaur	not reviewed
+adv-drum-island-easy-0	drum-island	What kind of animal is Chopper before he eats his Devil Fruit?	Reindeer|A reindeer	not reviewed
+adv-drum-island-easy-1	drum-island	Which Straw Hat needs medical treatment when the crew arrives at Drum Island?	Nami	not reviewed
+adv-drum-island-easy-2	drum-island	Who becomes the Straw Hats' doctor after Drum Island?	Chopper|Tony Tony Chopper	not reviewed
+adv-drum-island-easy-3	drum-island	What falls on Drum Island and covers it in white?	Snow	not reviewed
+adv-alabasta-easy-0	alabasta	Which princess asks the Straw Hats to help save Alabasta?	Vivi|Nefertari Vivi	not reviewed
+adv-alabasta-easy-1	alabasta	Who defeats Crocodile in Alabasta?	Luffy|Monkey D. Luffy	not reviewed
+adv-alabasta-easy-2	alabasta	What type of power does Crocodile use against Luffy?	Sand|Sand powers|Sand fruit	not reviewed
+adv-alabasta-easy-3	alabasta	What animal is Vivi's companion Karoo?	Duck|A duck	not reviewed
+boss-east-blue-crew	loguetown	Name three members of the Straw Hat crew when they first entered the Grand Line.	Monkey D. Luffy|Luffy ; Roronoa Zoro|Zoro|Roronoa Zolo|Zolo ; Nami ; Usopp|Ussop ; Sanji|Vinsmoke Sanji	source review pending; see audit notes
+boss-monster-trio	loguetown	Name the three Straw Hats known as the Monster Trio.	Monkey D. Luffy|Luffy ; Roronoa Zoro|Zoro|Roronoa Zolo|Zolo ; Sanji|Vinsmoke Sanji	source review pending; see audit notes
+boss-sworn-brothers	post-war	Name the three childhood friends who shared sake cups and became sworn brothers.	Monkey D. Luffy|Luffy ; Portgas D. Ace|Ace ; Sabo	source review pending; see audit notes
+boss-marineford-admirals	marineford	Name the three Marine Admirals serving during the Marineford war.	Akainu|Sakazuki ; Aokiji|Kuzan ; Kizaru|Borsalino	source review pending; see audit notes
+boss-loguetown-opponents	loguetown	Name the clown pirate, slippery pirate and Marine captain who oppose Luffy in Loguetown.	Buggy ; Alvida ; Smoker	source review pending; see audit notes
+boss-alabasta-agents	alabasta	Name Crocodile, Miss All Sunday, and the ballet-dancing Mr. 2 from Baroque Works.	Crocodile|Mr. 0|Mr 0 ; Nico Robin|Robin|Miss All Sunday ; Bentham|Bon Clay|Bon Kurei|Mr. 2|Mr 2|Mr. 2 Bon Clay|Mr. 2 Bon Kurei	source review pending; see audit notes
+boss-alabasta-allies	alabasta	Name Vivi, her father the king, and her duck companion in Alabasta.	Nefertari Vivi|Vivi ; Nefertari Cobra|Cobra ; Karoo|Carue	source review pending; see audit notes
+boss-skypiea-crew	skypiea	Name three Straw Hats who reached Skypiea aboard the Going Merry.	Monkey D. Luffy|Luffy ; Roronoa Zoro|Zoro|Roronoa Zolo|Zolo ; Nami ; Usopp|Ussop ; Sanji|Vinsmoke Sanji ; Tony Tony Chopper|Chopper ; Nico Robin|Robin	source review pending; see audit notes
+boss-skypiea-people	skypiea	Name the lightning god, the Shandian warrior with a bazooka, and the former god of Skypiea.	Enel|Eneru ; Wyper|Wiper ; Gan Fall|Ganfall	source review pending; see audit notes
+boss-enies-cp9	enies-lobby	Name Lucci, the giraffe Zoan, and the bubble user of CP9 at Enies Lobby.	Rob Lucci|Lucci ; Kaku ; Kalifa|Califa	source review pending; see audit notes
+boss-enies-rescue	enies-lobby	At Enies Lobby, name the archaeologist being rescued, the CP9 chief, and the ship that saves the crew.	Nico Robin|Robin ; Spandam ; Going Merry|Merry	source review pending; see audit notes
+boss-thriller-villains	thriller-bark	Name three of these Thriller Bark villains: Moria, the ghost princess, the invisible man, and the doctor.	Gecko Moria|Moria ; Perona ; Absalom ; Dr. Hogback|Hogback	source review pending; see audit notes
+boss-thriller-shadows	thriller-bark	Name the skeleton musician, zombie samurai, and giant zombie who receives Luffy’s shadow in Thriller Bark.	Brook ; Ryuma|Shimotsuki Ryuma ; Oars|Oz|Odz|Ohz	source review pending; see audit notes
+boss-marineford-pirates	marineford	Name three of the pirates Luffy, his brother, and the Emperor who fights to rescue that brother at Marineford.	Monkey D. Luffy|Luffy ; Portgas D. Ace|Ace ; Whitebeard|Edward Newgate	source review pending; see audit notes
+boss-fishman-royals	fishman-island	Name the Fish-Man Island king, his mermaid princess daughter, and his late queen.	Neptune|King Neptune ; Shirahoshi ; Otohime|Queen Otohime	source review pending; see audit notes
+boss-fishman-antagonists	fishman-island	Name the New Fish-Man Pirates captain, the pirate who targets Shirahoshi, and the Straw Hat captain who confronts them.	Hody Jones|Hody ; Vander Decken IX|Vander Decken ; Monkey D. Luffy|Luffy	source review pending; see audit notes
+boss-dressrosa-family	dressrosa	Name the string user, toy-making officer, and stone-controlling officer of the Donquixote Family in Dressrosa.	Donquixote Doflamingo|Doflamingo ; Sugar ; Pica	source review pending; see audit notes
+boss-dressrosa-arena	dressrosa	Name Luffy’s colosseum alias, the gladiator who is Kyros’s daughter, and the brother who wins Ace’s fruit.	Lucy ; Rebecca ; Sabo	source review pending; see audit notes
+boss-whole-cake-family	whole-cake	Name the Emperor Big Mom, the mochi fighter Luffy battles, and Sanji’s intended bride on Whole Cake Island.	Big Mom|Charlotte Linlin|Linlin ; Charlotte Katakuri|Katakuri ; Charlotte Pudding|Pudding	source review pending; see audit notes
+boss-whole-cake-rescue	whole-cake	Name the cook being rescued, the Straw Hat captain, and the rabbit Mink who travels with them to Whole Cake Island.	Sanji|Vinsmoke Sanji ; Monkey D. Luffy|Luffy ; Carrot	source review pending; see audit notes
+boss-laugh-tale-voyagers	laugh-tale	Name Roger, his first mate, and the Wano samurai who reached Laugh Tale with him.	Gol D. Roger|Roger|Gold Roger ; Silvers Rayleigh|Rayleigh ; Kozuki Oden|Oden	source review pending; see audit notes
+boss-laugh-tale-road	laugh-tale	On Zou, three Road Poneglyphs are known: name the island and the two Emperors who possess them.	Zou ; Kaido|Kaidou ; Big Mom|Charlotte Linlin|Linlin	source review pending; see audit notes

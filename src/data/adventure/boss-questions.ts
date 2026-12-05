@@ -1,18 +1,55 @@
 import type { AdventureArc } from './levels';
 
-// Closed, time-specific sets keep the answers fair and avoid future manga changes.
-// Sources: https://onepiece.fandom.com/wiki/One_Piece_(Manga) (East Blue overview)
-// and https://onepiece.fandom.com/wiki/Straw_Hat_Pirates (Monster Trio).
 export interface BossQuestion { id:string; arc:AdventureArc; prompt:string; entries:string[]; depth:1 }
+const q = (id:string, arc:AdventureArc, prompt:string, entries:string[]): BossQuestion => ({id,arc,prompt,entries,depth:1});
+const crew = ['Monkey D. Luffy|Luffy','Roronoa Zoro|Zoro|Roronoa Zolo|Zolo','Nami','Usopp|Ussop','Sanji|Vinsmoke Sanji'];
+const skyCrew = [...crew,'Tony Tony Chopper|Chopper','Nico Robin|Robin'];
+
+// Keep old IDs for active attempts and history, even when no longer offered.
 export const BOSS_QUESTIONS:BossQuestion[] = [
-  {id:'boss-east-blue-crew',arc:'loguetown',depth:1,prompt:'Name three members of the Straw Hat crew when they first entered the Grand Line.',entries:['Monkey D. Luffy|Luffy','Roronoa Zoro|Zoro|Roronoa Zolo|Zolo','Nami','Usopp|Ussop','Sanji|Vinsmoke Sanji']},
-  {id:'boss-monster-trio',arc:'loguetown',depth:1,prompt:'Name the three Straw Hats known as the Monster Trio.',entries:['Monkey D. Luffy|Luffy','Roronoa Zoro|Zoro|Roronoa Zolo|Zolo','Sanji|Vinsmoke Sanji']},
-  // Chapter 585: https://onepiece.fandom.com/wiki/Chapter_585
-  {id:'boss-sworn-brothers',arc:'post-war',depth:1,prompt:'Name the three childhood friends who shared sake cups and became sworn brothers.',entries:['Monkey D. Luffy|Luffy','Portgas D. Ace|Ace','Sabo']},
-  // Chapter 319: https://onepiece.fandom.com/wiki/Chapter_319
-  {id:'boss-marineford-admirals',arc:'marineford',depth:1,prompt:'Name the three Marine Admirals serving during the Marineford war.',entries:['Akainu|Sakazuki','Aokiji|Kuzan','Kizaru|Borsalino']},
+  q('boss-east-blue-crew','loguetown','Name three members of the Straw Hat crew when they first entered the Grand Line.',crew),
+  q('boss-monster-trio','loguetown','Name the three Straw Hats known as the Monster Trio.',[crew[0],crew[1],crew[4]]),
+  q('boss-sworn-brothers','post-war','Name the three childhood friends who shared sake cups and became sworn brothers.',['Monkey D. Luffy|Luffy','Portgas D. Ace|Ace','Sabo']),
+  q('boss-marineford-admirals','marineford','Name the three Marine Admirals serving during the Marineford war.',['Akainu|Sakazuki','Aokiji|Kuzan','Kizaru|Borsalino']),
+  q('boss-loguetown-opponents','loguetown','Name the clown pirate, slippery pirate and Marine captain who oppose Luffy in Loguetown.',['Buggy','Alvida','Smoker']),
+  q('boss-alabasta-agents','alabasta','Name Crocodile, Miss All Sunday, and the ballet-dancing Mr. 2 from Baroque Works.',['Crocodile|Mr. 0|Mr 0','Nico Robin|Robin|Miss All Sunday','Bentham|Bon Clay|Bon Kurei|Mr. 2|Mr 2|Mr. 2 Bon Clay|Mr. 2 Bon Kurei']),
+  q('boss-alabasta-allies','alabasta','Name Vivi, her father the king, and her duck companion in Alabasta.',['Nefertari Vivi|Vivi','Nefertari Cobra|Cobra','Karoo|Carue']),
+  q('boss-skypiea-crew','skypiea','Name three Straw Hats who reached Skypiea aboard the Going Merry.',skyCrew),
+  q('boss-skypiea-people','skypiea','Name the lightning god, the Shandian warrior with a bazooka, and the former god of Skypiea.',['Enel|Eneru','Wyper|Wiper','Gan Fall|Ganfall']),
+  q('boss-enies-cp9','enies-lobby','Name Lucci, the giraffe Zoan, and the bubble user of CP9 at Enies Lobby.',['Rob Lucci|Lucci','Kaku','Kalifa|Califa']),
+  q('boss-enies-rescue','enies-lobby','At Enies Lobby, name the archaeologist being rescued, the CP9 chief, and the ship that saves the crew.',['Nico Robin|Robin','Spandam','Going Merry|Merry']),
+  q('boss-thriller-villains','thriller-bark','Name three of these Thriller Bark villains: Moria, the ghost princess, the invisible man, and the doctor.',['Gecko Moria|Moria','Perona','Absalom','Dr. Hogback|Hogback']),
+  q('boss-thriller-shadows','thriller-bark','Name the skeleton musician, zombie samurai, and giant zombie who receives Luffy’s shadow in Thriller Bark.',['Brook','Ryuma|Shimotsuki Ryuma','Oars|Oz|Odz|Ohz']),
+  q('boss-marineford-pirates','marineford','Name three of the pirates Luffy, his brother, and the Emperor who fights to rescue that brother at Marineford.',['Monkey D. Luffy|Luffy','Portgas D. Ace|Ace','Whitebeard|Edward Newgate']),
+  q('boss-fishman-royals','fishman-island','Name the Fish-Man Island king, his mermaid princess daughter, and his late queen.',['Neptune|King Neptune','Shirahoshi','Otohime|Queen Otohime']),
+  q('boss-fishman-antagonists','fishman-island','Name the New Fish-Man Pirates captain, the pirate who targets Shirahoshi, and the Straw Hat captain who confronts them.',['Hody Jones|Hody','Vander Decken IX|Vander Decken','Monkey D. Luffy|Luffy']),
+  q('boss-dressrosa-family','dressrosa','Name the string user, toy-making officer, and stone-controlling officer of the Donquixote Family in Dressrosa.',['Donquixote Doflamingo|Doflamingo','Sugar','Pica']),
+  q('boss-dressrosa-arena','dressrosa','Name Luffy’s colosseum alias, the gladiator who is Kyros’s daughter, and the brother who wins Ace’s fruit.',['Lucy','Rebecca','Sabo']),
+  q('boss-whole-cake-family','whole-cake','Name the Emperor Big Mom, the mochi fighter Luffy battles, and Sanji’s intended bride on Whole Cake Island.',['Big Mom|Charlotte Linlin|Linlin','Charlotte Katakuri|Katakuri','Charlotte Pudding|Pudding']),
+  q('boss-whole-cake-rescue','whole-cake','Name the cook being rescued, the Straw Hat captain, and the rabbit Mink who travels with them to Whole Cake Island.',['Sanji|Vinsmoke Sanji','Monkey D. Luffy|Luffy','Carrot']),
+  // Chapter 967: Roger, Rayleigh and Oden reached the final island together.
+  q('boss-laugh-tale-voyagers','laugh-tale','Name Roger, his first mate, and the Wano samurai who reached Laugh Tale with him.',['Gol D. Roger|Roger|Gold Roger','Silvers Rayleigh|Rayleigh','Kozuki Oden|Oden']),
+  // Chapter 818: the known Road Poneglyphs were on Zou, with Kaido, and with Big Mom.
+  q('boss-laugh-tale-road','laugh-tale','On Zou, three Road Poneglyphs are known: name the island and the two Emperors who possess them.',['Zou','Kaido|Kaidou','Big Mom|Charlotte Linlin|Linlin']),
 ];
 export function bossQuestion(id:string) { return BOSS_QUESTIONS.find(question=>question.id===id); }
 
-// Avoid introducing later story characters in the earliest sagas.
-export function bossQuestionsForLevel(level:number) { return level<60?BOSS_QUESTIONS.slice(0,2):BOSS_QUESTIONS; }
+const LEVEL_BOSS_IDS:Record<number, readonly string[]> = {
+  10:['boss-east-blue-crew','boss-loguetown-opponents'],
+  20:['boss-alabasta-agents','boss-alabasta-allies'],
+  30:['boss-skypiea-crew','boss-skypiea-people'],
+  40:['boss-enies-cp9','boss-enies-rescue'],
+  50:['boss-thriller-villains','boss-thriller-shadows'],
+  60:['boss-marineford-admirals','boss-marineford-pirates'],
+  70:['boss-fishman-royals','boss-fishman-antagonists'],
+  80:['boss-dressrosa-family','boss-dressrosa-arena'],
+  90:['boss-whole-cake-family','boss-whole-cake-rescue'],
+  100:['boss-laugh-tale-voyagers','boss-laugh-tale-road'],
+};
+export function bossQuestionsForLevel(level:number) {
+  return (LEVEL_BOSS_IDS[level] ?? []).map(id => {
+    const found = bossQuestion(id);
+    if (!found) throw new Error(`Unknown boss question ${id}`);
+    return found;
+  });
+}

@@ -17,6 +17,16 @@ async function main() {
   for (const accountId of [id,other]) await db.insert(accounts).values({id:accountId,username:"Adventure Test",usernameKey:`adv-${accountId.slice(0,12)}`,passwordHash:"test"});
   try {
     await db.insert(captainProgression).values({accountId:id, hintTokens:3, doubleXpUntil:new Date(Date.now()+3_600_000), placementV3:1, backfilledV2:1});
+    // A regular run saved before the curated pool still resumes its original IDs.
+    const legacyId=randomUUID();
+    const legacyIds=['adv-romance-dawn-deep-2','adv-romance-dawn-deep-3','adv-romance-dawn-deep-4','adv-romance-dawn-deep-5','adv-romance-dawn-core-0','adv-romance-dawn-core-1','adv-romance-dawn-core-2'];
+    await db.insert(adventureAttempts).values({id:legacyId,accountId:other,level:1,status:'active',state:{questionIds:legacyIds,cursor:0,rounds:{}}});
+    const oldRun=await adventureAction(other,{action:'begin',attemptId:legacyId,cursor:0});
+    assert.equal(oldRun.attempt?.question?.id,legacyIds[0]);
+    const oldAnswer=await adventureAction(other,{action:'guess',attemptId:legacyId,cursor:0,guess:'Rika'});
+    assert.equal(oldAnswer.attempt?.cursor,1);
+    assert.equal((await readAdventure(other,legacyId)).attempt?.cursor,1);
+
     await assert.rejects(adventureAction(id,{action:"start",level:2}),/Clear level 1/);
     let res = await adventureAction(id,{action:"start",level:1});
     const attemptId = res.attempt!.id;

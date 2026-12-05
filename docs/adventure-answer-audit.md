@@ -1,7 +1,7 @@
 # Adventure answer audit — in progress
 
-This is not a completed verification. The Adventure bank currently contains 823
-single-answer facts (including aliases) and four new multi-answer boss questions.
+This is not a completed verification. The Adventure bank includes the legacy
+single-answer facts and newly added easy facts and multi-answer boss questions.
 `adventure-answer-inventory.tsv` lists each prompt and its currently accepted
 entries. It is a checklist, not evidence that the entries are exhaustive or correct.
 
@@ -21,9 +21,37 @@ entries. It is a checklist, not evidence that the entries are exhaustive or corr
   https://onepiece.fandom.com/wiki/Admiral.
 
 These are secondary-source leads only. Original manga/SBS text has not been
-inspected for either item. The boss pool is deliberately small (two questions in early sagas, four from level 60 onward)
-while a larger, checked pool is assembled; a retry is guaranteed to switch to
-another question, but questions will repeat across bosses.
+inspected for these entries. The earlier four boss IDs remain readable for
+saved attempts; only arc-specific questions are offered to new attempts.
+
+## Easier arc-specific selection (in progress)
+
+New regular attempts draw seven different facts from a hand-picked pool for the
+level's arc. Some are repeated across levels in a long arc to avoid selecting
+obscure facts just to fill space. Legacy fact IDs remain available to saved runs.
+Each boss now has two arc-specific prompts; retries switch between them. Earlier
+boss IDs remain available for existing attempts and history.
+
+The wiki's arc summaries are preliminary secondary-source leads for the new
+boss questions, not an exhaustive or primary-source audit:
+[Loguetown](https://onepiece.fandom.com/wiki/Loguetown_Arc),
+[Alabasta](https://onepiece.fandom.com/wiki/Arabasta_Arc),
+[Skypiea](https://onepiece.fandom.com/wiki/Skypiea_Arc),
+[Enies Lobby](https://onepiece.fandom.com/wiki/Enies_Lobby_Arc),
+[Thriller Bark](https://onepiece.fandom.com/wiki/Thriller_Bark_Arc),
+[Marineford](https://onepiece.fandom.com/wiki/Marineford_Arc),
+[Fish-Man Island](https://onepiece.fandom.com/wiki/Fish-Man_Island_Arc),
+[Dressrosa](https://onepiece.fandom.com/wiki/Dressrosa_Arc), and
+[Whole Cake Island](https://onepiece.fandom.com/wiki/Whole_Cake_Island_Arc).
+
+Level 100 avoids future-story speculation. The wiki's
+[Chapter 967](https://onepiece.fandom.com/wiki/Chapter_967) summary describes
+Roger, Rayleigh and Oden reaching Laugh Tale. Its
+[Chapter 818](https://onepiece.fandom.com/wiki/Chapter_818) summary describes
+the known Road Poneglyph locations when Robin learns about them on Zou: one on
+Zou, one with Kaido, one with Big Mom, and the fourth lost. Direct panel and
+alias review is still needed. The level-100 Road Poneglyph question is scoped to
+that point in the story.
 
 ## Remaining work
 
@@ -61,3 +89,56 @@ are useful leads, not a completed exhaustive answer audit.
 
 Direct panel inspection and review of alternate translations/aliases remain
 outstanding for all of these. Do not label them completely verified yet.
+
+## Targeted answer review: corrections, not a completed audit
+
+The current fixed assignments contain 294 distinct regular question IDs and 20
+boss prompts. The whole legacy bank remains available for saved runs. This pass
+found examples of missing aliases and overly broad wording; the counts do not
+mean all questions or all possible spellings have been verified. The matching
+regression test checks the examples below and exercises the listed aliases, but
+cannot prove lore completeness.
+
+- `adv-impel-down-lore-2`: Crocodile was not the only Alabasta-era villain in
+  the breakout; Mr. 1, Mr. 2 and Mr. 3 also joined it. The question now asks
+  specifically for the former Warlord who led Baroque Works. Secondary source:
+  [Baroque Works](https://onepiece.fandom.com/wiki/Baroque_Works).
+- `adv-return-sabaody-core-3`: Duval and Hatchan also protected the Sunny, so
+  the question now specifies the Warlord programmed to protect it until a Straw
+  Hat returned. [Fish-Man Island arc](https://onepiece.fandom.com/wiki/Fish-Man_Island_Arc)
+  describes their roles and Kuma's program.
+- `adv-amazon-lily-core-3`: Marguerite, Sweet Pea and Aphelandra found and
+  helped Luffy together. The question now identifies Marguerite by the clothes
+  she makes and her rescue of Luffy from the sea. [Marguerite](https://onepiece.fandom.com/wiki/Marguerite).
+- `adv-fishman-island-lore-8`: other Mermaid Cafe workers also befriended the
+  Straw Hats; the question now identifies Camie by their earlier Sabaody meeting.
+  [Ishilly](https://onepiece.fandom.com/wiki/Ishilly) and
+  [Camie](https://onepiece.fandom.com/wiki/Camie).
+- `adv-little-garden-core-3`: Little Garden also has prehistoric animals beyond
+  dinosaurs. The prompt now asks for the group containing the named examples.
+  [Animal species](https://onepiece.fandom.com/wiki/Animal_Species/Arabasta_Saga).
+- `adv-syrup-village-core-2`: the prompt now asks for Kuro's butler alias,
+  avoiding the tautological reading of “Who is secretly Captain Kuro?”
+  [Kuro](https://onepiece.fandom.com/wiki/Kuro). The Usopp slingshot question
+  now asks for the weapon used to fire projectiles, not the projectile itself.
+- `adv-egghead-lore-3`: specifies the Elder who travelled with Kizaru; the other
+  Elders later reached Egghead too. [Jaygarcia Saturn](https://onepiece.fandom.com/wiki/Jaygarcia_Saturn).
+- `adv-arlong-park-lore-0`: added Coco Village and Coconut Village, identified as
+  alternate translation names by [Cocoyasi Village](https://onepiece.fandom.com/wiki/Cocoyasi_Village).
+  The price question now accepts common number formatting and “beli”.
+- `adv-long-ring-lore-2` and `adv-punk-hazard-lore-0`: added both orders and
+  mixed familiar names for each pair. [Chapter 312](https://onepiece.fandom.com/wiki/Chapter_312)
+  identifies Zoro and Sanji; [Punk Hazard](https://onepiece.fandom.com/wiki/Punk_Hazard)
+  identifies Akainu/Sakazuki and Aokiji/Kuzan.
+- `adv-alabasta-core-13`, `adv-impel-down-core-2` and `boss-alabasta-agents`:
+  added Bon Kurei and relevant Mr. 2 combinations. [Baroque Works](https://onepiece.fandom.com/wiki/Baroque_Works).
+- `adv-thriller-bark-core-2` and `boss-thriller-shadows`: added Oz, Odz and Ohz,
+  alternate renderings discussed by [Oars](https://onepiece.fandom.com/wiki/Oars).
+- `adv-orange-town-easy-2` now asks for Buggy's fruit instead of relying on an
+  open-ended description of how his body can separate. [Bara Bara no Mi](https://onepiece.fandom.com/wiki/Bara_Bara_no_Mi).
+  `adv-baratie-easy-0` now uses a ship-or-land choice rather than a free-form
+  description of a restaurant ship. [Baratie](https://onepiece.fandom.com/wiki/Baratie).
+
+These references are secondary source leads, not original-panel verification.
+Additional answer possibilities, alternate translations, old saved-question
+wording, and all remaining regular and boss entries still require review.
