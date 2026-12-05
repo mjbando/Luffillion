@@ -1681,6 +1681,48 @@ export async function readRankedLobby(
   return buildLobbyData(db as unknown as Tx, accountId, searchQuery, activeMatch);
 }
 
+/**
+ * The match row is already locked by the caller. Save the answer, its streak,
+ * and any exact-threshold unlock in one round trip and the same transaction.
+ * This keeps resets, duplicate submissions and rewards authoritative while
+ * avoiding a separate network wait for every guess.
+ */
+async function saveRankedGuess(
+  tx: Tx, match: MatchRow, state: RankedMatchState, accountId: string, correct: boolean, now: Date,
+): Promise<MatchRow> {
+  if (!UPDATE_LIVE || state.mode === "friendly") {
+    const [saved] = await tx.update(rankedMatches).set({ state, updatedAt: now })
+      .where(eq(rankedMatches.id, match.id)).returning();
+    return saved ?? match;
+  }
+  const milestones = RANKED_BERRY_ACHIEVEMENTS.filter(def => def.goal === "answer-streak");
+  const goals = milestones.length
+    ? sql`VALUES ${sql.join(milestones.map(def => sql`(${def.id}::text, ${def.target}::integer)`), sql`, `)}`
+    : sql`SELECT NULL::text, NULL::integer WHERE false`;
+  const result = await tx.execute<{ state: RankedMatchState; updated_at: string | Date }>(sql`
+    WITH saved AS (
+      UPDATE ranked_matches SET state = ${JSON.stringify(state)}::jsonb, updated_at = ${now.toISOString()}::timestamptz
+      WHERE id = ${match.id} RETURNING state, updated_at
+    ), streak AS (
+      INSERT INTO ranked_answer_streaks (account_id, current_streak)
+      SELECT ${accountId}::uuid, ${correct ? 1 : 0} FROM saved
+      ON CONFLICT (account_id) DO UPDATE
+      SET current_streak = ${correct ? sql`ranked_answer_streaks.current_streak + 1` : sql`0`}
+      RETURNING current_streak
+    ), awards AS (
+      INSERT INTO achievement_unlocks (account_id, achievement_id)
+      SELECT ${accountId}::uuid, goals.id
+      FROM streak JOIN (${goals}) AS goals(id, target) ON goals.target = streak.current_streak
+      WHERE ${correct}
+      ON CONFLICT DO NOTHING
+      RETURNING achievement_id
+    )
+    SELECT saved.state, saved.updated_at, (SELECT count(*) FROM awards) AS award_count FROM saved
+  `);
+  const row = result.rows[0];
+  return row ? { ...match, state: row.state, updatedAt: new Date(row.updated_at) } : match;
+}
+
 export async function rankedAction(
   accountId: string,
   body: Record<string, unknown>,
@@ -1745,15 +1787,10 @@ export async function rankedAction(
       else r.p2Attempts++;
 
       const hit = checkGuess(question, guess);
-      if (state.mode !== "friendly") await recordRankedAnswer(tx, accountId, Boolean(hit));
       if (!hit) {
-        const [saved] = await tx
-          .update(rankedMatches)
-          .set({ state, updatedAt: nowDate })
-          .where(eq(rankedMatches.id, match.id))
-          .returning();
+        const saved = await saveRankedGuess(tx, match, state, accountId, false, nowDate);
         return {
-          match: saved ?? match,
+          match: saved,
           feedback: { kind: "wrong", suggestion: suggestGuess(question, guess) },
         };
       }
@@ -1766,29 +1803,18 @@ export async function rankedAction(
       if (role === "p1") r.p1 = pick;
       else r.p2 = pick;
 
-      const [saved] = await tx
-        .update(rankedMatches)
-        .set({ state, updatedAt: nowDate })
-        .where(eq(rankedMatches.id, match.id))
-        .returning();
-
-      const finalMatch = await advanceMatch(tx, saved ?? match);
+      const saved = await saveRankedGuess(tx, match, state, accountId, true, nowDate);
+      const finalMatch = await advanceMatch(tx, saved);
       return {
         match: finalMatch,
         feedback: { kind: "correct", pick },
       };
     });
 
-    if (outcome.match.status === "active") {
-      return fastBattlePayload(outcome.match, accountId, outcome.feedback);
-    }
-
-    cachedBattleLeaderboard = null;
-    const fullLobby = await buildLobbyData(db as unknown as Tx, accountId, searchQuery, outcome.match);
-    return {
-      ...fullLobby,
-      ...(outcome.feedback ? { feedback: outcome.feedback } : {}),
-    };
+    // Even the decisive answer can respond with the finished match immediately.
+    // The lobby refreshes when the captain leaves the results screen.
+    if (outcome.match.status !== "active") cachedBattleLeaderboard = null;
+    return fastBattlePayload(outcome.match, accountId, outcome.feedback);
   }
 
   if (action === "queue") {

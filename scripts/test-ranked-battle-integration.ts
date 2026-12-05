@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, pool } from "../src/db";
-import { accounts, rankedChallenges, rankedMatches, rankedProfiles, captainProgression, xpLedger } from "../src/db/schema";
+import { accounts, rankedChallenges, rankedMatches, rankedProfiles, captainProgression, xpLedger, rankedAnswerStreaks, achievementUnlocks } from "../src/db/schema";
 import { rankedAction, readRankedLobby } from "../src/lib/ranked-server";
 import { activateDoubleRpToken, activateDoubleXpToken, consumeHintToken, peekHintUsage } from "../src/lib/battle-pass-server";
 import { getRankedQuestion } from "../src/lib/ranked-questions";
@@ -90,6 +90,9 @@ async function main() {
     const pending=(await db.select().from(rankedChallenges).where(eq(rankedChallenges.fromAccountId,a))).find(c=>c.status==="pending")!;
     lobby=await rankedAction(b,{action:"acceptInvite",challengeId:pending.id});
     const ratedId=lobby.activeMatch!.id;
+    // Friendly guesses never increment a ranked answer streak.
+    assert.equal((await db.select().from(rankedAnswerStreaks).where(eq(rankedAnswerStreaks.accountId,a))).length,0);
+    await db.insert(rankedAnswerStreaks).values({accountId:a,currentStreak:9});
     await db.update(rankedProfiles).set({winStreak:3,bestStreak:3}).where(eq(rankedProfiles.accountId,b));
     for(let i=0;i<3;i++) {
       const [row]=await db.select().from(rankedMatches).where(eq(rankedMatches.id,ratedId));
@@ -110,8 +113,21 @@ async function main() {
         assert.equal((await peekHintUsage(a,payload)).matchExhausted,true);
         await assert.rejects(consumeHintToken(a,payload),/already used your one Hint Token/);
       }
+      if (i===0) {
+        const misses=await Promise.all([rankedAction(a,{action:"guess",matchId:ratedId,guess:"zzqx wrong answer"}),rankedAction(a,{action:"guess",matchId:ratedId,guess:"zzqx wrong answer"})]);
+        assert.ok(misses.every(x=>x.feedback?.kind==="wrong"));
+        assert.equal((await db.select().from(rankedAnswerStreaks).where(eq(rankedAnswerStreaks.accountId,a)))[0].currentStreak,0);
+        const [afterMisses]=await db.select().from(rankedMatches).where(eq(rankedMatches.id,ratedId));
+        assert.equal(afterMisses.state.rounds[0].p1Attempts,2);
+        await db.update(rankedAnswerStreaks).set({currentStreak:9}).where(eq(rankedAnswerStreaks.accountId,a));
+      }
       lobby=await rankedAction(a,{action:"guess",matchId:ratedId,guess:answer});
+      if (i===0) {
+        assert.equal((await db.select().from(rankedAnswerStreaks).where(eq(rankedAnswerStreaks.accountId,a)))[0].currentStreak,10);
+        assert.equal((await db.select().from(achievementUnlocks).where(eq(achievementUnlocks.accountId,a))).filter(x=>x.achievementId==="ranked-answers-10").length,1);
+      }
     }
+    assert.equal(lobby.partial,true,"the finished answer returns without rebuilding the lobby");
     assert.equal(lobby.activeMatch?.status,"finished");assert.equal(lobby.activeMatch?.result?.outcome,"win");
     const [winner]=await db.select().from(rankedProfiles).where(eq(rankedProfiles.accountId,a));
     const [loser]=await db.select().from(rankedProfiles).where(eq(rankedProfiles.accountId,b));
