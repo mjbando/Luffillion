@@ -1,0 +1,450 @@
+[
+  {
+    "id": "daily-dec07-01",
+    "prompt": "Name a member of the Straw Hat Grand Fleet.",
+    "hint": "Includes Straw Hats, former members, companions, and noncanon characters.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy",
+        "Roronoa Zoro|Zoro|Roronoa Zolo|Zolo",
+        "Nami",
+        "Usopp|Sogeking|Soge King",
+        "Sanji|Vinsmoke Sanji",
+        "Tony Tony Chopper|Chopper|Tony Chopper",
+        "Nico Robin|Robin",
+        "Franky|Cutty Flam",
+        "Brook|Soul King",
+        "Jinbe|Jinbei|Jimbei"
+      ],
+      "uncommon": [
+        "Cavendish|Hakuba",
+        "Bartolomeo|Barto",
+        "Sai|Don Sai",
+        "Leo",
+        "Hajrudin|Hajrudin the New Giant",
+        "Nefertari Vivi|Vivi|Nefertari D. Vivi|Miss Wednesday",
+        "Karoo|Karou",
+        "Zeus"
+      ],
+      "rare": [
+        "Ideo",
+        "Orlumbus",
+        "Don Chinjao|Chinjao|Chin Jao|Qing Jiao",
+        "Baby 5|Baby Five",
+        "Suleiman",
+        "Blue Gilly",
+        "Boo",
+        "Gerd",
+        "Stansen",
+        "Road",
+        "Goldberg"
+      ],
+      "epic": [
+        "Abdullah",
+        "Jeet",
+        "Gambia",
+        "Bomba",
+        "Rampo",
+        "Bian|Bee Anne",
+        "Kabu",
+        "Farul|Faruru",
+        "Columbus|Colonbus",
+        "Inhel",
+        "Cotton",
+        "Wicca",
+        "Baxcon",
+        "Daikon",
+        "Flapper",
+        "Bobomba",
+        "Maujii",
+        "Nubon",
+        "Pellini",
+        "Chao",
+        "Eikon",
+        "Chicory",
+        "Piper",
+        "Nash"
+      ],
+      "luffillion": [
+        "Alvero"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec07-02",
+    "prompt": "Name a Whitebeard Pirate or subordinate captain.",
+    "hint": "Includes former members, named pairs, companions, and noncanon characters.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Edward Newgate|Whitebeard|Newgate",
+        "Portgas D. Ace|Ace|Gol D. Ace|Fire Fist Ace",
+        "Marco|Polo Marco|Marco the Phoenix",
+        "Marshall D. Teach|Blackbeard|Teach"
+      ],
+      "uncommon": [
+        "Kozuki Oden|Kouzuki Oden|Oden",
+        "Jozu|Diamond Jozu",
+        "Vista|Flower Sword Vista",
+        "Thatch",
+        "Izou|Izo",
+        "Inuarashi|Inu",
+        "Nekomamushi|Neko"
+      ],
+      "rare": [
+        "Whitey Bay",
+        "Squard|Squardo",
+        "Little Oars Jr.|Little Oars Junior|Oars Jr",
+        "Blamenco",
+        "Rakuyo",
+        "Namur",
+        "Curiel",
+        "Kozuki Toki|Kouzuki Toki|Toki",
+        "Masked Deuce|Deuce"
+      ],
+      "epic": [
+        "Blenheim",
+        "Kingdew",
+        "Haruta",
+        "Atmos",
+        "Speed Jiru",
+        "Fossa",
+        "Epoida",
+        "Tate",
+        "Doma",
+        "McGuy",
+        "Elmy",
+        "A O|AO",
+        "Karma",
+        "Stefan|Stephen",
+        "Skull",
+        "Mihar",
+        "Kotatsu",
+        "Saber",
+        "Aggie 68|Aggie",
+        "Finamore",
+        "Ganryu",
+        "Ducky Bree",
+        "Ossamondo",
+        "Barry",
+        "Wallace",
+        "Banshee",
+        "Kukai",
+        "Dogya",
+        "Kimel",
+        "Cornelia",
+        "Leonero",
+        "Hublot",
+        "Hakuto",
+        "Chameleone",
+        "Andre",
+        "Kinga",
+        "Islewan",
+        "Decalvan Brothers",
+        "Ramba",
+        "Delacuaji",
+        "Palms",
+        "Bizarre",
+        "Pavlik",
+        "Choi",
+        "Arthur",
+        "Blondie",
+        "Hangan",
+        "Zodia",
+        "Amadob",
+        "Brew",
+        "Agsilly",
+        "Julius",
+        "Wallem",
+        "Brocca",
+        "Kechatch",
+        "Baggaley",
+        "Zucca",
+        "Rush",
+        "Ninth",
+        "Nosgarl",
+        "Cands",
+        "Vitan",
+        "Colscon",
+        "Reforte",
+        "Great Michael",
+        "Happygun",
+        "Sleepy",
+        "Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo",
+        "Kozuki Hiyori|Kouzuki Hiyori|Hiyori|Komurasaki"
+      ],
+      "luffillion": [
+        "Forliewbs"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec07-03",
+    "prompt": "Name a Blackbeard Pirate or member of a subordinate crew.",
+    "hint": "Includes former members, pets, and noncanon characters.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Marshall D. Teach|Blackbeard|Teach",
+        "Kuzan|Aokiji"
+      ],
+      "uncommon": [
+        "Jesus Burgess|Burgess",
+        "Shiryu|Shiliew|Shiryu of the Rain",
+        "Van Augur|Augur",
+        "Catarina Devon"
+      ],
+      "rare": [
+        "Laffitte|Lafitte",
+        "Doc Q|Doctor Q",
+        "Avalo Pizarro",
+        "Sanjuan Wolf|San Juan Wolf",
+        "Vasco Shot",
+        "Stronger"
+      ],
+      "epic": [
+        "Peachbeard|Pinkbeard",
+        "Kikipatsu",
+        "Maki",
+        "Tori",
+        "Camel",
+        "Bad One Gracie|Gracie",
+        "Neiro"
+      ],
+      "luffillion": [
+        "Noir"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec07-04",
+    "prompt": "Name a Giant Warrior Pirate or New Giant Warrior Pirate.",
+    "hint": "Includes named current and former members, identifiable individuals, companions, and noncanon characters.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Dorry|Blue Ogre Dorry",
+        "Brogy|Red Ogre Brogy"
+      ],
+      "uncommon": [
+        "Hajrudin",
+        "Oimo",
+        "Kashii|Kashi"
+      ],
+      "rare": [
+        "Jarul|Jarl",
+        "Jorul|Jorl",
+        "Gerd",
+        "Stansen",
+        "Road",
+        "Goldberg"
+      ],
+      "epic": [
+        "Bjorn|Bjorn the Giant Pirate",
+        "Sig",
+        "Raideen",
+        "Kiba",
+        "Thormann",
+        "Gantonio",
+        "D. D. Tee|DD Tee|DDT",
+        "Rhodes",
+        "Jericho",
+        "Hogan",
+        "Killkhan",
+        "Achao",
+        "Piper",
+        "Nash",
+        "Bent's Father|Bents Father|Father of Bent"
+      ],
+      "luffillion": [
+        "Blyue"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec07-05",
+    "prompt": "Name a Thriller Bark Pirate or identifiable zombie.",
+    "hint": "Includes named pairs and numbered zombies, including noncanon characters.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Gecko Moria|Moria|Moriah",
+        "Perona",
+        "Absalom",
+        "Oars|Oars Zombie|Zombie 900"
+      ],
+      "uncommon": [
+        "Dr. Hogback|Hogback|Doctor Hogback",
+        "Ryuma|Shimotsuki Ryuma|Zombie Ryuma",
+        "Victoria Cindry|Cindry|Zombie Cindry|Zombie 400",
+        "Kumashi|Kumacy",
+        "Captain John|John|Zombie John"
+      ],
+      "rare": [
+        "Hildon|Zombie 21",
+        "Jigoro|Jigoro of the Wind|Zombie 850",
+        "Tararan|Taralan",
+        "Inuppe",
+        "Lola|Zombie Lola",
+        "Cerberus|Zombie 82",
+        "Ganzui|Zombie 889",
+        "Gill Bastar|Zombie Gill Bastar"
+      ],
+      "epic": [
+        "Buhichuck|Zombie 298",
+        "Hippo Gentleman|Gentleman Hippo|Zombie 28",
+        "Gyoro",
+        "Nin",
+        "Bao",
+        "Unigaro|Zombie 42",
+        "MocDonald|Zombie 115",
+        "Rug Bear",
+        "Wall Zombie",
+        "Jack-in-the-Box|Zombie 256",
+        "Risky Brothers|Risky Brothers Zombies",
+        "Penguin Zombie Duo|Penguin Zombies",
+        "Pre",
+        "Tea",
+        "Zombie 27",
+        "Zombie 36|Zebra Kangaroo|Zombie 31|Zombie 96",
+        "Zombie 37|Lion Cow Zombie",
+        "Zombie 38",
+        "Zombie 43",
+        "Zombie 50",
+        "Zombie 52",
+        "Zombie 55",
+        "Zombie 60",
+        "Zombie 61",
+        "Zombie 63",
+        "Zombie 69|Manticore Zombie",
+        "Zombie 83",
+        "Zombie 159|Giant Earthworm Zombie|Zombie 151|Zombie 153",
+        "Zombie 154",
+        "Zombie 193|Cheshire Cat Zombie",
+        "Zombie 204",
+        "Zombie 217|Zombie 207",
+        "Zombie 260",
+        "Zombie 329",
+        "Zombie 353",
+        "Zombie 401",
+        "Zombie 405",
+        "Zombie 408",
+        "Zombie 409",
+        "Zombie 413",
+        "Zombie 415",
+        "Zombie 417",
+        "Zombie 420",
+        "Zombie 422",
+        "Zombie 426",
+        "Zombie 437",
+        "Zombie 466",
+        "Zombie 468",
+        "Zombie 476",
+        "Zombie 483",
+        "Zombie 501|Zombie 105",
+        "Zombie 518",
+        "Zombie 521|Zombie 524",
+        "Zombie 522",
+        "Zombie 529",
+        "Zombie 563",
+        "Zombie 578",
+        "Zombie 584",
+        "Zombie 597",
+        "Zombie 606",
+        "Zombie 616",
+        "Zombie 620",
+        "Zombie 629",
+        "Zombie 638",
+        "Zombie 655",
+        "Zombie 660",
+        "Zombie 681",
+        "Zombie 687",
+        "Zombie 696",
+        "Zombie 730",
+        "Zombie 741",
+        "Zombie 767",
+        "Zombie 824|Zombie 829",
+        "Zombie 831",
+        "Zombie 847",
+        "Zombie 860",
+        "Zombie 876|Zombie 818",
+        "Tailor Zombie|Zombie Tailor",
+        "Pastor Zombie|Zombie Pastor|Priest Zombie",
+        "Zombie 29|Zombie 128",
+        "Spider Mouse S24|Zombie S24|S24",
+        "Spider Mouse S196|Zombie S196|S196"
+      ],
+      "luffillion": [
+        "Zombie 754"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec07-06",
+    "prompt": "Name a member of the Heart Pirates.",
+    "hint": "Named Heart Pirates, including members whose current status is unknown.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Trafalgar D. Water Law|Trafalgar Law|Law|Traffy|Torao"
+      ],
+      "uncommon": [
+        "Bepo"
+      ],
+      "rare": [
+        "Penguin",
+        "Shachi",
+        "Jean Bart"
+      ],
+      "epic": [
+        "Ikkaku",
+        "Uni",
+        "Hakugan"
+      ],
+      "luffillion": [
+        "Clione"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec07-07",
+    "prompt": "Name a member of the Kid Pirates.",
+    "hint": "Includes all individually named crew members.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid"
+      ],
+      "uncommon": [
+        "Killer|Kamazo|Kamazo the Manslayer"
+      ],
+      "rare": [
+        "Heat",
+        "Wire"
+      ],
+      "epic": [
+        "Gig",
+        "Dive",
+        "Bubblegum",
+        "Quincy",
+        "UK",
+        "Pomp",
+        "Reck",
+        "House",
+        "Boogie",
+        "Mosh",
+        "Hip",
+        "Hop",
+        "Papas",
+        "Jaguar",
+        "Moai",
+        "Compo",
+        "Emma"
+      ],
+      "luffillion": [
+        "Disc J"
+      ]
+    }
+  }
+]
