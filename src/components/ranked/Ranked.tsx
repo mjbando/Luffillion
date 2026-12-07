@@ -80,6 +80,7 @@ export default function Ranked() {
   // Feedback belongs to the round that produced it, not whichever round a poll happens to return.
   const lastFeedbackRef = useRef<ScopedRankedFeedback | null>(null);
   const dataRef = useRef<RankedLobbyResponse | null>(null);
+  const hadBanNoticeRef = useRef(false);
   const pollFailuresRef = useRef(0);
   const errorFromPollRef = useRef(false);
   const scope = useRef(0);
@@ -178,6 +179,17 @@ export default function Ranked() {
         setServerOffset(rankedClockOffset(d.serverNow, startedAt, receivedAt));
         syncDeadlineAnchor(d, receivedAt);
         const next = d;
+        const hasBanNow = Boolean(next.banNotice);
+        if (hasBanNow && !hadBanNoticeRef.current) {
+          window.dispatchEvent(
+            new CustomEvent("luffillion:ban-notice", { detail: { ban: next.banNotice, force: true } }),
+          );
+        } else if (!hasBanNow && hadBanNoticeRef.current) {
+          window.dispatchEvent(
+            new CustomEvent("luffillion:ban-notice", { detail: { ban: null, force: false } }),
+          );
+        }
+        hadBanNoticeRef.current = hasBanNow;
         setData((prev) => {
           const keepFeedback = feedbackForRankedRound(lastFeedbackRef.current, next.activeMatch);
           if (next.partial && prev) {

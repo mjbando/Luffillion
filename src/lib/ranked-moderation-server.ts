@@ -1,4 +1,5 @@
 import { and, eq, or, sql } from "drizzle-orm";
+import { DEFAULT_CHARACTER, isCharacterId, type CharacterId } from "@/data/playable-characters";
 import { db } from "@/db";
 import { accounts, rankedAnswerStreaks, rankedChallenges, rankedProfiles } from "@/db/schema";
 import { RequestProblem } from "./account-server";
@@ -12,10 +13,40 @@ export interface RankedBanInfo {
   bannedAt: Date | null;
 }
 
-export const DEFAULT_BAN_POPUP_MESSAGE = "You thought I wouldn't notice? 😂";
+export interface PublicBannedPlayer {
+  username: string;
+  characterId: CharacterId;
+  bannedAt: string | null;
+}
+
+export const BROWNBEARD_BAN_MESSAGE = "You thought I wouldn't notice? 😂";
+export const CHEATER_CAUGHT_MESSAGE = "Caught you cheating. Did you really think I wouldn't notice? :)";
+export const DEFAULT_BAN_POPUP_MESSAGE = CHEATER_CAUGHT_MESSAGE;
+
+interface SeededCheaterSpec {
+  displayUsername: string;
+  keys: readonly string[];
+  reason: string;
+}
+
+/** Canonical roster of caught cheaters permanently banned from Ranked. */
+export const SEEDED_CHEATER_BANS: readonly SeededCheaterSpec[] = [
+  { displayUsername: "Jhongaint_beatsgoku", keys: ["jhongaint_beatsgoku", "jhongiant_beatsgoku"], reason: CHEATER_CAUGHT_MESSAGE },
+  { displayUsername: "pocko", keys: ["pocko"], reason: CHEATER_CAUGHT_MESSAGE },
+  { displayUsername: "luffythemarine", keys: ["luffythemarine"], reason: CHEATER_CAUGHT_MESSAGE },
+  { displayUsername: "falcon", keys: ["falcon"], reason: CHEATER_CAUGHT_MESSAGE },
+  { displayUsername: "Brownbeard", keys: ["brownbeard"], reason: BROWNBEARD_BAN_MESSAGE },
+];
+
+const ALL_SEEDED_KEYS = SEEDED_CHEATER_BANS.flatMap((s) => s.keys);
+const SEED_REASON_BY_KEY = new Map<string, string>(
+  SEEDED_CHEATER_BANS.flatMap((s) => s.keys.map((k) => [k, s.reason] as const)),
+);
 
 const BAN_CACHE_TTL_MS = 1_500;
 const BROWNBEARD_BAN_MIGRATION_KEY = "ranked-ban-brownbeard-funny-v1";
+const WAVE2_CHEATERS_BAN_MIGRATION_KEY = "ranked-ban-cheaters-wave2-v1";
+const UNBAN_SEED_PREFIX = "unban-seed:";
 
 interface ModerationGlobalState {
   schemaReady: boolean;
@@ -56,6 +87,76 @@ export function notifyRankedModerationChanged(): void {
   }
 }
 
+async function wipeCaptainRankedState(run: Executor, accountId: string): Promise<void> {
+  await run
+    .update(rankedProfiles)
+    .set({
+      points: 0,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      winStreak: 0,
+      bestStreak: 0,
+      showdownStreak: 0,
+      bounty: 0,
+      queuedAt: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(rankedProfiles.accountId, accountId));
+  await run
+    .update(rankedAnswerStreaks)
+    .set({ currentStreak: 0 })
+    .where(eq(rankedAnswerStreaks.accountId, accountId));
+  await run
+    .update(rankedChallenges)
+    .set({ status: "cancelled" })
+    .where(
+      and(
+        eq(rankedChallenges.status, "pending"),
+        or(eq(rankedChallenges.fromAccountId, accountId), eq(rankedChallenges.toAccountId, accountId)),
+      ),
+    );
+  const colosseumWinsCheck = await run.execute<{ present: boolean }>(
+    sql`SELECT to_regclass('public.colosseum_wins') IS NOT NULL AS present`,
+  );
+  if (colosseumWinsCheck.rows[0]?.present) {
+    await run.execute(sql`DELETE FROM colosseum_wins WHERE account_id = ${accountId}::uuid`);
+  }
+}
+
+/** Ensures any DB account matching SEEDED_CHEATER_BANS (that hasn't been explicitly unbanned by creator) is banned & wiped. */
+async function syncSeededCheaterAccounts(run: Executor): Promise<void> {
+  const keySql = sql.join(ALL_SEEDED_KEYS.map((k) => sql`${k}`), sql`, `);
+  const unbanKeysSql = sql.join(ALL_SEEDED_KEYS.map((k) => sql`${`${UNBAN_SEED_PREFIX}${k}`}`), sql`, `);
+
+  const [candidatesRes, unbannedRes] = await Promise.all([
+    run.execute<{ id: string; username_key: string; already_banned: boolean }>(sql`
+      SELECT ca.id, ca.username_key,
+             EXISTS (SELECT 1 FROM ranked_bans rb WHERE rb.account_id = ca.id) AS already_banned
+      FROM captain_accounts ca
+      WHERE ca.username_key IN (${keySql})
+    `),
+    run.execute<{ migration_key: string }>(sql`
+      SELECT migration_key FROM coin_backfill_migrations
+      WHERE migration_key IN (${unbanKeysSql})
+    `),
+  ]);
+
+  if (candidatesRes.rows.length === 0) return;
+  const unbannedSet = new Set(unbannedRes.rows.map((r) => r.migration_key.slice(UNBAN_SEED_PREFIX.length)));
+
+  for (const row of candidatesRes.rows) {
+    if (row.already_banned || unbannedSet.has(row.username_key)) continue;
+    const reason = SEED_REASON_BY_KEY.get(row.username_key) ?? CHEATER_CAUGHT_MESSAGE;
+    await run.execute(sql`
+      INSERT INTO ranked_bans (account_id, reason, created_at)
+      VALUES (${row.id}::uuid, ${reason}, now())
+      ON CONFLICT (account_id) DO NOTHING
+    `);
+    await wipeCaptainRankedState(run, row.id);
+  }
+}
+
 async function runRankedModerationSchema(run: Executor): Promise<void> {
   const check = await run.execute<{ present: boolean }>(
     sql`SELECT to_regclass('public.ranked_bans') IS NOT NULL AS present`,
@@ -77,13 +178,15 @@ async function runRankedModerationSchema(run: Executor): Promise<void> {
       applied_at timestamptz NOT NULL DEFAULT now()
     )
   `);
-  const mig = await run.execute<{ migration_key: string }>(sql`
+
+  // Wave 1: Brownbeard
+  const mig1 = await run.execute<{ migration_key: string }>(sql`
     INSERT INTO coin_backfill_migrations (migration_key)
     VALUES (${BROWNBEARD_BAN_MIGRATION_KEY})
     ON CONFLICT (migration_key) DO NOTHING
     RETURNING migration_key
   `);
-  if (mig.rows.length > 0) {
+  if (mig1.rows.length > 0) {
     const targetRes = await run.execute<{ id: string }>(
       sql`SELECT id FROM captain_accounts WHERE username_key = 'brownbeard' LIMIT 1`,
     );
@@ -91,47 +194,43 @@ async function runRankedModerationSchema(run: Executor): Promise<void> {
     if (brownbeardId) {
       await run.execute(sql`
         INSERT INTO ranked_bans (account_id, reason, created_at)
-        VALUES (${brownbeardId}::uuid, ${DEFAULT_BAN_POPUP_MESSAGE}, now())
+        VALUES (${brownbeardId}::uuid, ${BROWNBEARD_BAN_MESSAGE}, now())
         ON CONFLICT (account_id) DO UPDATE
         SET reason = EXCLUDED.reason,
             created_at = now()
       `);
-      await run
-        .update(rankedProfiles)
-        .set({
-          points: 0,
-          wins: 0,
-          losses: 0,
-          draws: 0,
-          winStreak: 0,
-          bestStreak: 0,
-          showdownStreak: 0,
-          bounty: 0,
-          queuedAt: null,
-          updatedAt: new Date(),
-        })
-        .where(eq(rankedProfiles.accountId, brownbeardId));
-      await run
-        .update(rankedAnswerStreaks)
-        .set({ currentStreak: 0 })
-        .where(eq(rankedAnswerStreaks.accountId, brownbeardId));
-      await run
-        .update(rankedChallenges)
-        .set({ status: "cancelled" })
-        .where(
-          and(
-            eq(rankedChallenges.status, "pending"),
-            or(eq(rankedChallenges.fromAccountId, brownbeardId), eq(rankedChallenges.toAccountId, brownbeardId)),
-          ),
-        );
-      const colosseumWinsCheck = await run.execute<{ present: boolean }>(
-        sql`SELECT to_regclass('public.colosseum_wins') IS NOT NULL AS present`,
-      );
-      if (colosseumWinsCheck.rows[0]?.present) {
-        await run.execute(sql`DELETE FROM colosseum_wins WHERE account_id = ${brownbeardId}::uuid`);
-      }
+      await wipeCaptainRankedState(run, brownbeardId);
     }
   }
+
+  // Wave 2: falcon, luffythemarine, pocko, Jhongaint_beatsgoku
+  const mig2 = await run.execute<{ migration_key: string }>(sql`
+    INSERT INTO coin_backfill_migrations (migration_key)
+    VALUES (${WAVE2_CHEATERS_BAN_MIGRATION_KEY})
+    ON CONFLICT (migration_key) DO NOTHING
+    RETURNING migration_key
+  `);
+  if (mig2.rows.length > 0) {
+    const wave2Keys = ["falcon", "luffythemarine", "pocko", "jhongaint_beatsgoku", "jhongiant_beatsgoku"];
+    const wave2Sql = sql.join(wave2Keys.map((k) => sql`${k}`), sql`, `);
+    const targets = await run.execute<{ id: string }>(sql`
+      SELECT id FROM captain_accounts
+      WHERE username_key IN (${wave2Sql})
+         OR LOWER(TRIM(username)) IN (${wave2Sql})
+    `);
+    for (const target of targets.rows) {
+      await run.execute(sql`
+        INSERT INTO ranked_bans (account_id, reason, created_at)
+        VALUES (${target.id}::uuid, ${CHEATER_CAUGHT_MESSAGE}, now())
+        ON CONFLICT (account_id) DO UPDATE
+        SET reason = EXCLUDED.reason,
+            created_at = now()
+      `);
+      await wipeCaptainRankedState(run, target.id);
+    }
+  }
+
+  await syncSeededCheaterAccounts(run);
 }
 
 export async function ensureRankedModerationTables(run: Executor = db): Promise<void> {
@@ -165,6 +264,7 @@ async function loadBanMap(): Promise<Map<string, { reason: string; bannedAt: Dat
     return modState.cachedBans.map;
   }
   await ensureRankedModerationTables();
+  await syncSeededCheaterAccounts(db);
   const res = await db.execute<{ account_id: string; reason: string; created_at: Date | string }>(
     sql`SELECT account_id, reason, created_at FROM ranked_bans`,
   );
@@ -179,24 +279,71 @@ async function loadBanMap(): Promise<Map<string, { reason: string; bannedAt: Dat
   return map;
 }
 
-export async function peekRankedBanInfo(accountId: string): Promise<RankedBanInfo> {
-  const check = await db.execute<{ present: boolean }>(
-    sql`SELECT to_regclass('public.ranked_bans') IS NOT NULL AS present`,
-  );
-  if (!check.rows[0]?.present) {
-    return { banned: false, reason: null, bannedAt: null };
+/** Public roster of all players banned for cheating in Ranked (DB bans + canonical caught cheater roster). */
+export async function listRankedBans(): Promise<PublicBannedPlayer[]> {
+  await ensureRankedModerationTables();
+  await syncSeededCheaterAccounts(db);
+
+  const unbanKeysSql = sql.join(ALL_SEEDED_KEYS.map((k) => sql`${`${UNBAN_SEED_PREFIX}${k}`}`), sql`, `);
+  const [dbRows, unbannedRes] = await Promise.all([
+    db.execute<{
+      username: string;
+      username_key: string;
+      equipped_character: string | null;
+      created_at: Date | string;
+    }>(sql`
+      SELECT ca.username, ca.username_key, ca.equipped_character, rb.created_at
+      FROM ranked_bans rb
+      JOIN captain_accounts ca ON ca.id = rb.account_id
+      WHERE ca.username_key NOT LIKE '~%'
+      ORDER BY rb.created_at DESC, ca.username_key ASC
+    `),
+    db.execute<{ migration_key: string }>(sql`
+      SELECT migration_key FROM coin_backfill_migrations
+      WHERE migration_key IN (${unbanKeysSql})
+    `),
+  ]);
+
+  const unbannedSeedKeys = new Set(unbannedRes.rows.map((r) => r.migration_key.slice(UNBAN_SEED_PREFIX.length)));
+  const seenKeys = new Set<string>();
+  const list: PublicBannedPlayer[] = [];
+
+  for (const row of dbRows.rows) {
+    const key = row.username_key.toLowerCase();
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    const charId: CharacterId =
+      row.equipped_character && isCharacterId(row.equipped_character) ? row.equipped_character : DEFAULT_CHARACTER;
+    list.push({
+      username: row.username,
+      characterId: charId,
+      bannedAt: asDate(row.created_at).toISOString(),
+    });
   }
-  const res = await db.execute<{ reason: string; created_at: Date | string }>(
-    sql`SELECT reason, created_at FROM ranked_bans WHERE account_id = ${accountId}::uuid LIMIT 1`,
-  );
-  const row = res.rows[0];
-  if (!row) return { banned: false, reason: null, bannedAt: null };
-  return { banned: true, reason: row.reason || DEFAULT_BAN_POPUP_MESSAGE, bannedAt: asDate(row.created_at) };
+
+  for (const seed of SEEDED_CHEATER_BANS) {
+    const alreadyListed = seed.keys.some((k) => seenKeys.has(k));
+    const explicitlyUnbanned = seed.keys.some((k) => unbannedSeedKeys.has(k));
+    if (alreadyListed || explicitlyUnbanned) continue;
+    for (const k of seed.keys) seenKeys.add(k);
+    list.push({
+      username: seed.displayUsername,
+      characterId: DEFAULT_CHARACTER,
+      bannedAt: null,
+    });
+  }
+
+  return list;
 }
 
-export async function getRankedBanInfo(accountId: string, fresh = false): Promise<RankedBanInfo> {
+export async function peekRankedBanInfo(accountId: string): Promise<RankedBanInfo> {
+  return getRankedBanInfo(accountId, true);
+}
+
+export async function getRankedBanInfo(accountId: string, fresh = false, usernameHint?: string): Promise<RankedBanInfo> {
   if (fresh) {
     await ensureRankedModerationTables();
+    await syncSeededCheaterAccounts(db);
     const res = await db.execute<{ reason: string; created_at: Date | string }>(
       sql`SELECT reason, created_at FROM ranked_bans WHERE account_id = ${accountId}::uuid LIMIT 1`,
     );
@@ -204,8 +351,13 @@ export async function getRankedBanInfo(accountId: string, fresh = false): Promis
     if (!row) return { banned: false, reason: null, bannedAt: null };
     return { banned: true, reason: row.reason || DEFAULT_BAN_POPUP_MESSAGE, bannedAt: asDate(row.created_at) };
   }
-  const map = await loadBanMap();
-  const entry = map.get(accountId);
+  let map = await loadBanMap();
+  let entry = map.get(accountId);
+  if (!entry && usernameHint && SEED_REASON_BY_KEY.has(usernameHint.trim().toLowerCase())) {
+    modState.cachedBans = null;
+    map = await loadBanMap();
+    entry = map.get(accountId);
+  }
   if (!entry) return { banned: false, reason: null, bannedAt: null };
   return { banned: true, reason: entry.reason, bannedAt: entry.bannedAt };
 }
@@ -233,7 +385,7 @@ function validateTargetUuid(targetId: string, adminId?: string) {
   }
 }
 
-async function assertModeratableAccount(targetId: string) {
+async function assertModeratableAccount(targetId: string): Promise<{ id: string; usernameKey: string }> {
   const [target] = await db
     .select({ id: accounts.id, usernameKey: accounts.usernameKey })
     .from(accounts)
@@ -243,15 +395,20 @@ async function assertModeratableAccount(targetId: string) {
   if (target.usernameKey.startsWith("~")) {
     throw new RequestProblem(400, "System bot accounts cannot be moderated.");
   }
+  return target;
 }
 
 export async function banRankedCaptain(adminId: string, targetId: string, reason?: string): Promise<void> {
   validateTargetUuid(targetId, adminId);
-  await assertModeratableAccount(targetId);
+  const target = await assertModeratableAccount(targetId);
   await ensureRankedModerationTables();
   const cleanReason = (reason ?? "").trim().slice(0, 160) || DEFAULT_BAN_POPUP_MESSAGE;
 
   await db.transaction(async (tx) => {
+    await tx.execute(sql`
+      DELETE FROM coin_backfill_migrations
+      WHERE migration_key = ${`${UNBAN_SEED_PREFIX}${target.usernameKey}`}
+    `);
     await tx.execute(sql`
       INSERT INTO ranked_bans (account_id, reason, banned_by, created_at)
       VALUES (${targetId}::uuid, ${cleanReason}, ${adminId}::uuid, now())
@@ -280,8 +437,18 @@ export async function banRankedCaptain(adminId: string, targetId: string, reason
 
 export async function unbanRankedCaptain(adminId: string, targetId: string): Promise<void> {
   validateTargetUuid(targetId, adminId);
+  const target = await assertModeratableAccount(targetId);
   await ensureRankedModerationTables();
-  await db.execute(sql`DELETE FROM ranked_bans WHERE account_id = ${targetId}::uuid`);
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`DELETE FROM ranked_bans WHERE account_id = ${targetId}::uuid`);
+    if (SEED_REASON_BY_KEY.has(target.usernameKey)) {
+      await tx.execute(sql`
+        INSERT INTO coin_backfill_migrations (migration_key)
+        VALUES (${`${UNBAN_SEED_PREFIX}${target.usernameKey}`})
+        ON CONFLICT (migration_key) DO NOTHING
+      `);
+    }
+  });
   notifyRankedModerationChanged();
 }
 
@@ -291,31 +458,7 @@ export async function resetRankedCaptain(adminId: string, targetId: string): Pro
   await ensureRankedModerationTables();
 
   await db.transaction(async (tx) => {
-    await tx
-      .update(rankedProfiles)
-      .set({
-        points: 0,
-        wins: 0,
-        losses: 0,
-        draws: 0,
-        winStreak: 0,
-        bestStreak: 0,
-        showdownStreak: 0,
-        bounty: 0,
-        queuedAt: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(rankedProfiles.accountId, targetId));
-    await tx
-      .update(rankedAnswerStreaks)
-      .set({ currentStreak: 0 })
-      .where(eq(rankedAnswerStreaks.accountId, targetId));
-    const colosseumWinsCheck = await tx.execute<{ present: boolean }>(
-      sql`SELECT to_regclass('public.colosseum_wins') IS NOT NULL AS present`,
-    );
-    if (colosseumWinsCheck.rows[0]?.present) {
-      await tx.execute(sql`DELETE FROM colosseum_wins WHERE account_id = ${targetId}::uuid`);
-    }
+    await wipeCaptainRankedState(tx, targetId);
   });
 
   notifyRankedModerationChanged();

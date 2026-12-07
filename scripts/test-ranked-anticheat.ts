@@ -260,7 +260,17 @@ async function main() {
     assert.equal(forfeitedMatch.status, "finished");
     assert.equal(forfeitedMatch.winnerId, a);
 
-    // Verify Playwright browser shows the full-screen Banned Pop-Up modal to the banned cheater (and NOT to fair player A)!
+    // Verify GET /api/ranked/bans includes all 5 caught cheaters PLUS newly banned Cheat_<marker>!
+    const bansApiRes = await clientA.ctx.get("/api/ranked/bans");
+    assert.equal(bansApiRes.status(), 200);
+    const bansApiJson = (await bansApiRes.json()) as { bans: Array<{ username: string }> };
+    const banLowerNames = new Set(bansApiJson.bans.map((x) => x.username.toLowerCase()));
+    for (const expectedName of ["falcon", "luffythemarine", "pocko", "jhongaint_beatsgoku", "brownbeard", `cheat_${marker}`]) {
+      assert.equal(banLowerNames.has(expectedName), true, `Expected ${expectedName} in /api/ranked/bans`);
+    }
+
+    // Verify Playwright browser shows the full-screen Banned Pop-Up modal to the banned cheater,
+    // AND verify the Hammer button (`data-ranked-menu="bans"`) shows all banned players!
     const modalBrowser = await chromium.launch({
       headless: true,
       executablePath: process.env.CHROMIUM_PATH || "/tmp/chromium",
@@ -280,12 +290,73 @@ async function main() {
       assert.equal(await dialog.count(), 0, "Clicking GOT IT closes the ban modal");
       await cheatCtx.close();
 
+      // Verify seeded cheater account (`falcon`) automatically gets banned, wiped, and shown the caught-cheating popup on /ranked!
+      let createdFalconId: string | null = null;
+      const existingFalcon = await pool.query("SELECT id FROM captain_accounts WHERE username_key = 'falcon'");
+      const falconId: string = existingFalcon.rowCount ? existingFalcon.rows[0].id : randomUUID();
+      if (!existingFalcon.rowCount) {
+        createdFalconId = falconId;
+        await db.insert(accounts).values({
+          id: falconId,
+          username: "falcon",
+          usernameKey: "falcon",
+          passwordHash: "test",
+        });
+        await db.insert(rankedProfiles).values({
+          accountId: falconId,
+          points: 2500,
+          wins: 40,
+          bounty: 400000,
+        }).onConflictDoNothing();
+      }
+      try {
+        const clientFalcon = await makeClient(falconId);
+        const falconCtx = await modalBrowser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+        await falconCtx.addCookies([{ name: "luffillion_session", value: clientFalcon.token, url: base }]);
+        const falconPage = await falconCtx.newPage();
+        await falconPage.goto(`${base}/ranked`, { waitUntil: "domcontentloaded" });
+        const falconDialog = falconPage.getByRole("alertdialog");
+        await falconDialog.waitFor({ timeout: 5000 });
+        await falconPage.screenshot({ path: "/tmp/ranked-falcon-ban-popup.png" });
+        const falconText = await falconDialog.innerText();
+        assert.match(falconText, /YOU'RE BANNED FROM RANKED/);
+        assert.match(falconText, /Did you really think I wouldn't notice\? :\)/);
+        const [falconProf] = await db.select().from(rankedProfiles).where(eq(rankedProfiles.accountId, falconId));
+        if (falconProf) {
+          assert.equal(falconProf.points, 0, "Seeded cheater RP wiped to 0");
+          assert.equal(falconProf.bounty, 0, "Seeded cheater bounty wiped to 0");
+        }
+        await falconCtx.close();
+      } finally {
+        if (createdFalconId) {
+          await db.execute(sql`DELETE FROM captain_accounts WHERE id = ${createdFalconId}::uuid`);
+        }
+      }
+
       const fairCtx = await modalBrowser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
       await fairCtx.addCookies([{ name: "luffillion_session", value: clientA.token, url: base }]);
       const fairPage = await fairCtx.newPage();
       await fairPage.goto(`${base}/ranked`, { waitUntil: "domcontentloaded" });
       await fairPage.waitForTimeout(400);
       assert.equal(await fairPage.getByRole("alertdialog").count(), 0, "Unbanned player never sees ban modal");
+
+      // Click the new Hammer button (`data-ranked-menu="bans"`) in the Ranked menu bar!
+      const hammerBtn = fairPage.locator('[data-ranked-menu="bans"]');
+      await hammerBtn.waitFor({ timeout: 5000 });
+      await fairPage.screenshot({ path: "/tmp/ranked-menu-hammer.png" });
+      await hammerBtn.click();
+      const bannedPanel = fairPage.locator('[data-banned-panel="true"]');
+      await bannedPanel.waitFor({ timeout: 5000 });
+      await fairPage.waitForFunction(
+        () => document.querySelectorAll("[data-banned-username]").length >= 6,
+        undefined,
+        { timeout: 5000 },
+      );
+      await fairPage.screenshot({ path: "/tmp/ranked-banned-modal.png" });
+      const panelText = (await bannedPanel.innerText()).toLowerCase();
+      for (const expectedName of ["falcon", "luffythemarine", "pocko", "jhongaint_beatsgoku", "brownbeard", `cheat_${marker}`]) {
+        assert.ok(panelText.includes(expectedName), `Hammer modal must list ${expectedName}`);
+      }
       await fairCtx.close();
     } finally {
       await modalBrowser.close();

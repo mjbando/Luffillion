@@ -44,7 +44,7 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
   const [modBusy, setModBusy] = useState(false);
   const [error, setError] = useState("");
   const [modNotice, setModNotice] = useState("");
-  const [banReason, setBanReason] = useState("You thought I wouldn't notice? 😂");
+  const [banReason, setBanReason] = useState("Caught you cheating. Did you really think I wouldn't notice? :)");
   const [confirmMod, setConfirmMod] = useState<ModAction | null>(null);
   const [auditTab, setAuditTab] = useState<"recent" | "fastest">("recent");
   const [matchFilter, setMatchFilter] = useState<MatchFilter>("all");
@@ -142,6 +142,7 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
       });
       setPlayer(data.player);
       setConfirmMod(null);
+      window.dispatchEvent(new Event("luffillion:moderation-changed"));
       setModNotice(
         action === "banRanked"
           ? `${data.player.account.username} is now suspended from Ranked play and hidden from leaderboards.`

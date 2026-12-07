@@ -2,6 +2,7 @@ import { pool } from "@/db";
 import { reportSlowRanked } from "@/lib/route-diagnostics";
 import { after, NextRequest } from "next/server";
 import { currentCaptain, ensureGuest, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
+import { DEFAULT_BAN_POPUP_MESSAGE, getRankedBanInfo } from "@/lib/ranked-moderation-server";
 import { rankedAction, readRankedLobby, settleRankedDailyHonors, type RankedActionTimings } from "@/lib/ranked-server";
 
 import { RANKED_MAINTENANCE, OVERFLOW_MAINTENANCE_MESSAGE, UPDATE_LIVE } from "@/lib/release";
@@ -22,8 +23,19 @@ export async function GET(req: NextRequest) {
     if (!matchId && !queuePoll) {
       after(() => settleRankedDailyHonors().catch((err) => console.error("ranked honors", err)));
     }
-    const lobby = await readRankedLobby(captain?.id ?? null, q, matchId, queuePoll);
-    const res = privateJson({ captain, ...lobby });
+    const [lobby, banInfo] = await Promise.all([
+      readRankedLobby(captain?.id ?? null, q, matchId, queuePoll),
+      captain ? getRankedBanInfo(captain.id, false, captain.username) : Promise.resolve(null),
+    ]);
+    const banNotice =
+      captain && banInfo?.banned
+        ? {
+            username: captain.username,
+            message: banInfo.reason || DEFAULT_BAN_POPUP_MESSAGE,
+            bannedAt: banInfo.bannedAt?.toISOString() ?? null,
+          }
+        : null;
+    const res = privateJson({ captain, ...lobby, banNotice });
     ensureGuest(req, res);
     return res;
   } catch (err) {
