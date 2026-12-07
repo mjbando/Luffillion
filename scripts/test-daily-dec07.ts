@@ -38,7 +38,7 @@ for (const [i, roster] of rosters.entries()) for (const name of roster.split(';'
 const numberedZombies = `21 27 28 36 37 38 42 43 50 52 55 60 61 63 69 82 83 115 154 159 193 204 217 256 260 298 329 353 400 401 405 408 409 413 415 417 420 422 426 437 466 468 476 483 501 518 521 522 529 563 578 584 597 606 616 620 629 638 655 660 681 687 696 730 741 754 767 824 831 847 850 860 876 889 900`.split(' ');
 for (const number of numberedZombies) assert.ok(checkGuess(run[4], `Zombie ${number}`), `zombie gallery ${number}`);
 for (const [index, name] of [
-  [0, 'Nefertari Vivi'], [0, 'Karoo'], [0, 'Zeus'],
+  [0, 'Nefertari Vivi'], [0, 'Karoo'], [0, 'Zeus'], [0, 'Going Merry'], [0, 'Thousand Sunny'], [0, 'Tarara'],
   [1, 'Kozuki Momonosuke'], [1, 'Kozuki Hiyori'], [3, "Bent's father"],
   [4, 'Tailor Zombie'], [4, 'Pastor Zombie'], [4, 'Zombie 29'],
   [4, 'Spider Mouse S24'], [4, 'Spider Mouse S196'],
@@ -57,10 +57,20 @@ assert.notEqual(checkGuess(run[4], 'Zombie 28')?.name, checkGuess(run[4], 'Zombi
 assert.equal(checkGuess(run[4], 'Zombie S1'), null, 'do not infer unseen spider-mouse numbers');
 for (const [index, name, expected] of [
   [0, 'Zolo', 'Roronoa Zoro'], [0, 'Hakuba', 'Cavendish'], [0, 'Qing Jiao', 'Don Chinjao'],
-  [0, 'Miss Wednesday', 'Nefertari Vivi'], [1, 'Komurasaki', 'Kozuki Hiyori'], [1, 'Polo Marco', 'Marco'], [1, 'Blackbeard', 'Marshall D. Teach'], [1, 'Stephen', 'Stefan'],
-  [2, 'Aokiji', 'Kuzan'], [2, 'Shiliew', 'Shiryu'], [3, 'DDT', 'D. D. Tee'],
+  [0, 'Miss Wednesday', 'Nefertari Vivi'], [0, 'Carue', 'Karoo'], [0, 'Rodo', 'Road'],
+  [0, 'Merry', 'Going Merry'], [0, 'Sunny-kun', 'Thousand Sunny'], [0, 'Usoland', 'Usopp'],
+  [1, 'Komurasaki', 'Kozuki Hiyori'], [1, 'Polo Marco', 'Marco'], [1, 'Blackbeard', 'Marshall D. Teach'], [1, 'Stephen', 'Stefan'],
+  [1, 'Dogstorm', 'Inuarashi'], [1, 'Cat Viper', 'Nekomamushi'], [1, 'Amatsuki Toki', 'Kozuki Toki'],
+  [1, 'Namule', 'Namur'], [1, 'Speed Jil', 'Speed Jiru'], [1, 'Oars Junior', 'Little Oars Jr.'],
+  [2, 'Aokiji', 'Kuzan'], [2, 'Shiliew', 'Shiryu'], [2, 'Devon', 'Catarina Devon'],
+  [2, 'Pizarro', 'Avalo Pizarro'], [2, 'Wolf', 'Sanjuan Wolf'], [2, 'Shot', 'Vasco Shot'],
+  [2, 'Van Auger', 'Van Augur'], [2, 'Momohige', 'Peachbeard'],
+  [3, 'DDT', 'D. D. Tee'], [3, 'Broggy', 'Brogy'], [3, 'Rodo', 'Road'], [3, 'Gerth', 'Gerd'],
   [4, 'Zombie 900', 'Oars'], [4, 'Zombie 850', 'Jigoro'], [4, 'Zombie 889', 'Ganzui'],
-  [4, 'Zebra Kangaroo', 'Zombie 36'], [6, 'Kidd', 'Eustass Kid'], [6, 'Kamazo', 'Killer'],
+  [4, 'Zebra Kangaroo', 'Zombie 36'], [4, 'Gekko Moria', 'Gecko Moria'], [4, 'Doguppe', 'Inuppe'],
+  [4, 'Gil Bastar', 'Gill Bastar'], [4, 'Zombie No. 754', 'Zombie 754'],
+  [5, 'Sachi', 'Shachi'],
+  [6, 'Kidd', 'Eustass Kid'], [6, 'Kamazo', 'Killer'], [6, 'U.K.', 'UK'], [6, 'Disk J', 'Disc J'],
 ] as const) assert.equal(checkGuess(run[index], name)?.name, expected, `${name} identity`);
 for (const [index, a, b] of [[4, 'Oars', 'Little Oars Jr.'], [3, 'Jarul', 'Jorul'], [6, 'Hip', 'Hop'], [2, 'Maki', 'Tori']] as const) {
   assert.notEqual(checkGuess(run[index], a)?.name, checkGuess(run[index], b)?.name);
@@ -70,5 +80,5 @@ for (const [index, name] of [[0, 'Rebecca'], [1, 'Polo Gram'], [2, 'Gecko Moria'
 const dec06 = createHash('sha256').update(JSON.stringify(getDailyRun('2026-12-06'))).digest('hex');
 assert.equal(dec06, '900dda2bb98a072e2db62abc5871055399c429f505c9b471b2019dc63edbf724');
 const dec07 = createHash('sha256').update(JSON.stringify(run)).digest('hex');
-assert.equal(dec07, '15791ca4ee1a4f655e6f5b9bc907a043768492bebc53ad74a063e50af86c59f0');
+assert.equal(dec07, '0fe8ac0c46e2f38f6852475349ca63bc36c6926d2fc1a0cef56095049ff21aec');
 console.log('December 7 crew roster and isolation checks passed');
