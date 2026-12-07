@@ -1893,13 +1893,6 @@ function CountdownScreen({
           </Link>
           <RankedEntryLink />
         </div>
-        <Link
-          href="/ranked"
-          onClick={playClick}
-          className="mt-2.5 inline-flex w-full items-center justify-center gap-2 border border-amber-300/60 bg-gradient-to-r from-amber-950/70 to-[#13223b] px-4 py-2.5 text-base tracking-[0.14em] text-amber-200 hover:border-amber-200 hover:text-amber-100"
-        >
-          SEASON 1 BATTLE PASS ON RANKED · 30 LEVELS ▸
-        </Link>
         {saveMessage && <p role="status" className="mt-3 text-sm text-slate-300">{saveMessage}</p>}
         <button type="button" aria-haspopup="dialog" onClick={onAccount} className="mt-2 inline-flex items-center justify-center gap-2 py-1.5 text-base text-cyan-200 underline-offset-4 hover:underline">
           <LogIcon />{signedIn ? "Open my Captain's Log" : "Already have an account? Sign in"} ▸
