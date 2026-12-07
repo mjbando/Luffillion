@@ -1,3 +1,4 @@
+import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from "@/data/chest-characters";
 import { reportRouteFailure, reportSlowRoute } from "@/lib/route-diagnostics";
 import { and, desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
@@ -85,6 +86,7 @@ export async function POST(req: NextRequest) {
     // Direct purchase from today's rotating daily shop (e.g. Marco 1,500 / Hancock 750).
     if (body.buyCharacterId !== undefined) {
       if (typeof body.buyCharacterId !== "string") throw new RequestProblem(400, "Choose a daily recruit.");
+      if (TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(body.buyCharacterId)) throw new RequestProblem(403, "This character is exclusive to the Colosseum tournament.");
       const today = todayKey();
       const offer = getDailyShopOffers(today).find((o) => o.characterId === body.buyCharacterId);
       if (!offer) throw new RequestProblem(400, "That character isn't in today's daily shop rotation.");

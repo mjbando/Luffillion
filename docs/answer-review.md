@@ -1,6 +1,6 @@
 # Answer accuracy review
 
-When a player reports a rejected answer, reproduce it against the specific question and mode first. Check whether the answer is already listed under another spelling and preserve its canonical name, rarity and points. Review corrections across Daily/Archive, Ranked, Adventure and Uncharted; these use the shared `checkGuess` matcher, but their question lists and tiers differ.
+When a player reports a rejected answer, reproduce it against the specific question and mode first. Check whether the answer is already listed under another spelling and preserve its canonical name, rarity and points. Review corrections across Daily/Archive, Ranked and Adventure; these use the shared `checkGuess` matcher, but their question lists and tiers differ.
 
 For each proposed addition, verify the identity and the question's actual scope against a published primary source (chapter, official volume/SBS, or official reference). Record the source and publication date with lore changes. Treat fan translations or secondary reporting as leads, not confirmation; do not add future, leaked, unverified or ambiguous information as established fact. Prefer question-specific aliases. Shared aliases must be narrowly reviewed, anchored to an already-listed identity, and not bypass letter restrictions or turn a character into a weapon. Preserve frozen legacy question sets and avoid changing historical tiers or duplicating an existing answer.
 

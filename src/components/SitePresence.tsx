@@ -8,7 +8,7 @@ import { UPDATE_LIVE } from "@/lib/release";
 export default function SitePresence() {
   const pathname = usePathname();
   useEffect(() => {
-    if (!UPDATE_LIVE) return;
+    if (!UPDATE_LIVE || pathname === "/preview-colosseum") return;
     const ping = () => {
       if (document.visibilityState !== "visible") return;
       void fetch("/api/presence", {

@@ -1,4 +1,5 @@
 import type { CharacterId } from "@/data/playable-characters";
+import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from "@/data/chest-characters";
 import { TREASURE_POOLS } from "@/data/roster";
 
 export const TREASURE_CHESTS = ["common", "uncommon", "rare", "epic", "legendary", "mythic"] as const;
@@ -121,7 +122,7 @@ function priorDayKey(day: string): string {
 
 function rawDailyPick(day: string): readonly [CharacterId, CharacterId] {
   const pinned = PINNED_DAILY_SHOP[day];
-  if (pinned) return pinned;
+  if (pinned && pinned.every(id => !TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(id))) return pinned;
   const [a, b] = dailyShopSlots(day);
   const pick = (rarity: DailyShopRarity) => CHARACTER_POOLS[rarity][shopSeed(`shop:${rarity}:${day}`) % CHARACTER_POOLS[rarity].length];
   return [pick(a), pick(b)];
@@ -132,7 +133,7 @@ export function getDailyShopOffers(day: string): DailyShopOffer[] {
   const slots = dailyShopSlots(day);
   const offer = (characterId: CharacterId, rarity: DailyShopRarity): DailyShopOffer => ({ characterId, rarity, ...DAILY_SHOP_PRICES[rarity] });
   const pinned = PINNED_DAILY_SHOP[day];
-  if (pinned) return [offer(pinned[0], slots[0]), offer(pinned[1], slots[1])];
+  if (pinned && pinned.every(id => !TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(id))) return [offer(pinned[0], slots[0]), offer(pinned[1], slots[1])];
   // Never repeat yesterday's recruits back to back.
   const prev = priorDayKey(day);
   const yesterday = new Set<string>(prev ? rawDailyPick(prev) : []);

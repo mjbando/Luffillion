@@ -76,7 +76,14 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
     {player && <>
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-pixel-display text-xl text-white">{player.account.username}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-pixel-display text-xl text-white">{player.account.username}</h3>
+            {player.achievements.some((a) => a.id === "colosseum-champion") && (
+              <span className="inline-flex items-center gap-1 border border-amber-200/90 bg-gradient-to-r from-[#6d0d1d] via-[#be1b36] to-[#92400e] px-2 py-0.5 font-pixel-display text-xs tracking-wider text-amber-100">
+                ✦ COLOSSEUM TOURNAMENT WINNER
+              </span>
+            )}
+          </div>
           <button type="button" onClick={() => onViewGames(player.account.username)} className="border border-cyan-400/40 bg-cyan-900/30 px-3 py-1 text-sm text-cyan-100">VIEW GAME HISTORY ▸</button>
         </div>
         <p className="mt-1 text-sm text-slate-400">Joined {date(player.account.createdAt)} · Equipped {player.account.character}</p>

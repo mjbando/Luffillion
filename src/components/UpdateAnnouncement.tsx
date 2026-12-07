@@ -47,7 +47,7 @@ function SeasonOutNow() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (pathname?.startsWith("/ranked")) return;
+    if (pathname?.startsWith("/ranked") || pathname === "/preview-colosseum") return;
     if (Date.now() >= RANKED_SEASON.endsAt) return;
     let seen = false;
     try { seen = sessionStorage.getItem(LIVE_SEEN_KEY) === "1"; } catch { /* storage blocked: show it anyway */ }
@@ -55,7 +55,7 @@ function SeasonOutNow() {
     const show = window.setTimeout(() => { setNow(Date.now()); setOpen(true); }, 0);
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => { window.clearTimeout(show); window.clearInterval(id); };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     const el = dialog.current;
@@ -107,6 +107,7 @@ function SeasonOutNow() {
 }
 
 function PreLaunch() {
+  const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const [now, setNow] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -119,7 +120,7 @@ function PreLaunch() {
     const show = window.setTimeout(() => { setNow(Date.now()); setOpen(true); }, 0);
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => { window.clearTimeout(show); window.clearInterval(id); };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     const el = dialog.current;

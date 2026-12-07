@@ -1,5 +1,5 @@
 // Hand-drawn 16×16 pixel sprites. No fonts, emoji, or image downloads.
-export type EmblemKind = "seal" | "first-voyage" | "perfect" | "no-mistakes" | "dedicated" | "unstoppable" | "rookie" | "rising" | "yonko" | "pirate-king" | "encyclopedia" | "explorer" | "deep-lore" | "will" | "gold-hat" | "treasure" | "swords" | "wanted" | "crew";
+export type EmblemKind = "seal" | "first-voyage" | "perfect" | "no-mistakes" | "dedicated" | "unstoppable" | "rookie" | "rising" | "yonko" | "pirate-king" | "encyclopedia" | "explorer" | "deep-lore" | "will" | "gold-hat" | "treasure" | "swords" | "wanted" | "crew" | "colosseum-champion";
 interface EmblemSprite { rows: string[]; palette: Record<string, string> }
 function art(rows: string[], main: string, shade: string, accent = "#f5c84b"): EmblemSprite {
   return { rows, palette: { m: main, s: shade, a: accent, h: "#fff4d6", o: "#18243b", b: "#49637b" } };
@@ -111,4 +111,9 @@ export const EMBLEM_SPRITES: Record<EmblemKind, EmblemSprite> = {
     "..oaaaaaaaaaao..", "...oooooooooo...", "..omhmhmhmhmmo..", "..oooooooooooo..", "..ossssassssso..", "..osssaaaassso..",
     "..osssaoaassso..", "..ossssassssso..", "..oaaaaaaaaaao..", "...oooooooooo...",
   ], "#ffd34a", "#a96c35", "#e9bd52"),
+  "colosseum-champion": art([
+    ".......hh.......", "......hmms......", "..mm..oooo..mm..", ".mhmoaaaaaaomhm.", "mmhoaaahhhaaohmm", "mshoaaahmhaaohsm",
+    ".mmhoaaaaaaaohmm", ".mssoaaaaaaossm.", "..mmsoaaaaosmm..", "...mmsoooosmm...", "....mmssssmm....", ".....mmmmmm.....",
+    "....ssooooss....", "....sa....as....", "................", "................",
+  ], "#f8ca4d", "#b4741d", "#ef385a"),
 };

@@ -115,6 +115,8 @@ export interface PlayerDeltaBreakdown {
   rankProtected?: boolean;
   /** A Battle Pass Streak Protector saved your win streak on this loss. */
   streakProtected?: boolean;
+  /** True when this Ranked win counted +1 toward an active Dressrosa Colosseum tournament. */
+  colosseumWin?: boolean;
 }
 
 /** Beating the #1 captain on the ranked leaderboard multiplies the RP you win by this. */

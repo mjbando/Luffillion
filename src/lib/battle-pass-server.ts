@@ -1,3 +1,5 @@
+import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from "@/data/chest-characters";
+import { canEquipColosseumBoxing, COLOSSEUM_FINISHER, COLOSSEUM_WINNER_BADGE } from "./colosseum";
 import { randomInt } from "node:crypto";
 import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -465,20 +467,30 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
     else missing.push(id);
   }
   if (missing.length) {
-    const rows = await db
-      .select({
-        accountId: captainProgression.accountId,
-        xp: captainProgression.xp,
-        premiumS1: captainProgression.premiumS1,
-        nameColor: captainProgression.equippedNameColor,
-        frame: captainProgression.equippedFrame,
-        banner: captainProgression.equippedBanner,
-        victory: captainProgression.equippedVictory,
-        death: captainProgression.equippedDeath,
-      })
-      .from(captainProgression)
-      .where(inArray(captainProgression.accountId, missing));
+    const [rows, winnerRows] = await Promise.all([
+      db
+        .select({
+          accountId: captainProgression.accountId,
+          xp: captainProgression.xp,
+          premiumS1: captainProgression.premiumS1,
+          nameColor: captainProgression.equippedNameColor,
+          frame: captainProgression.equippedFrame,
+          banner: captainProgression.equippedBanner,
+          victory: captainProgression.equippedVictory,
+          death: captainProgression.equippedDeath,
+        })
+        .from(captainProgression)
+        .where(inArray(captainProgression.accountId, missing)),
+      db
+        .select({ accountId: achievementUnlocks.accountId })
+        .from(achievementUnlocks)
+        .where(and(
+          inArray(achievementUnlocks.accountId, missing),
+          eq(achievementUnlocks.achievementId, COLOSSEUM_WINNER_BADGE),
+        )),
+    ]);
     const byId = new Map(rows.map((r) => [r.accountId, r]));
+    const winnerIds = new Set(winnerRows.map((r) => r.accountId));
     const validVictory = new Set(VICTORY_ANIMATIONS.map((v) => v.id));
     const validDeath = new Set(DEATH_ANIMATIONS.map((d) => d.id));
     if (cosmeticCache.size > 4000) cosmeticCache.clear();
@@ -486,7 +498,8 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
       const r = byId.get(id);
       const premiumPass = Boolean(r && r.premiumS1 > 0);
       const captainLevel = r ? computeLevelProgress(r.xp, premiumPass).captainLevel : 1;
-      const victory = r?.victory && validVictory.has(r.victory) ? r.victory : "default";
+      const rawVictory = r?.victory && r.victory !== "default" ? r.victory : r?.death === COLOSSEUM_FINISHER ? COLOSSEUM_FINISHER : r?.victory;
+      const victory = rawVictory && validVictory.has(rawVictory) ? rawVictory : "default";
       const death = r?.death && validDeath.has(r.death) ? r.death : "default";
       const value: EquippedCosmetics = {
         captainLevel,
@@ -496,6 +509,7 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
         banner: "default",
         victory,
         death,
+        colosseumWinner: winnerIds.has(id),
       };
       cosmeticCache.set(id, { value, until: now + COSMETIC_CACHE_TTL_MS });
       out.set(id, value);
@@ -853,7 +867,7 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
   const validVictory = new Set(VICTORY_ANIMATIONS.map((v) => v.id));
   const validDeath = new Set(DEATH_ANIMATIONS.map((d) => d.id));
   for (const row of unlockedCosmetics) {
-    const k = row.kind as CosmeticKind;
+    const k: CosmeticKind = row.itemId === COLOSSEUM_FINISHER ? "victory" : (row.kind as CosmeticKind);
     if (k === "victory" && !validVictory.has(row.itemId)) continue;
     if (k === "death_anim" && !validDeath.has(row.itemId)) continue;
     if (ownedCosmetics[k] && !ownedCosmetics[k].includes(row.itemId)) {
@@ -866,7 +880,8 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
 
   const doubleXpUntil = prog?.doubleXpUntil ? prog.doubleXpUntil.toISOString() : null;
   const doubleXpActive = Boolean(prog?.doubleXpUntil && prog.doubleXpUntil.getTime() > Date.now());
-  const equippedVictory = prog?.equippedVictory && validVictory.has(prog.equippedVictory) ? prog.equippedVictory : "default";
+  const rawEqVictory = prog?.equippedVictory && prog.equippedVictory !== "default" ? prog.equippedVictory : prog?.equippedDeath === COLOSSEUM_FINISHER ? COLOSSEUM_FINISHER : prog?.equippedVictory;
+  const equippedVictory = rawEqVictory && validVictory.has(rawEqVictory) ? rawEqVictory : "default";
   const equippedDeath = prog?.equippedDeath && validDeath.has(prog.equippedDeath) ? prog.equippedDeath : "default";
 
   return {
@@ -965,6 +980,7 @@ async function applySingleReward(
     case "frame":
     case "banner":
     case "victory": {
+      if (reward.itemId === COLOSSEUM_FINISHER) throw new Error("Tournament-exclusive cosmetics cannot be pass rewards");
       if (reward.itemId) {
         await tx
           .insert(cosmeticUnlocks)
@@ -974,6 +990,7 @@ async function applySingleReward(
       return null;
     }
     case "character": {
+      if (reward.itemId && TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(reward.itemId)) throw new Error("Tournament-exclusive characters cannot be pass rewards");
       if (reward.itemId) {
         await tx
           .insert(characterUnlocks)
@@ -1102,6 +1119,24 @@ export async function equipBattlePassCosmetic(accountId: string, kind: CosmeticK
   }
   const catalog = ALL_COSMETICS.find((c) => c.kind === kind && c.id === itemId);
   if (!catalog) throw new RequestProblem(400, "Unknown cosmetic item.");
+
+  if (kind === "victory" && itemId === COLOSSEUM_FINISHER) {
+    // Serialize with character equip so the skin cannot change between validation and equip.
+    await db.transaction(async (tx) => {
+      const [account] = await tx.select({ character: accounts.equippedCharacter }).from(accounts)
+        .where(eq(accounts.id, accountId)).for("update");
+      if (!account) throw new RequestProblem(401, "Sign in again to equip your finisher.");
+      const [owned] = await tx.select({ itemId: cosmeticUnlocks.itemId }).from(cosmeticUnlocks)
+        .where(and(eq(cosmeticUnlocks.accountId, accountId), inArray(cosmeticUnlocks.kind, ["victory", "death_anim"]), eq(cosmeticUnlocks.itemId, itemId))).limit(1);
+      if (!owned) throw new RequestProblem(403, "K.O. is exclusive to the tournament top 3.");
+      if (!canEquipColosseumBoxing(itemId, account.character)) throw new RequestProblem(400, "Equip Afro Luffy before equipping K.O.");
+      await tx.insert(captainProgression).values({ accountId }).onConflictDoNothing();
+      await tx.update(captainProgression).set({ equippedVictory: itemId, updatedAt: new Date() })
+        .where(eq(captainProgression.accountId, accountId));
+    });
+    invalidateCosmeticCache(accountId);
+    return loadBattlePassState(accountId);
+  }
 
   if (itemId !== "default") {
     const [owned] = await db

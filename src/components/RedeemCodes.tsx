@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Ticket } from "lucide-react";
 import { TREASURE_ROSTER } from "@/data/roster";
+import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from "@/data/chest-characters";
 import { BATTLE_PASS_CODE_SENTINEL, CODE_MAX_BERRIES, CODE_MAX_CHESTS, CODE_MAX_DAYS, describeReward, type CodeSummary } from "@/lib/codes";
 import type { UnopenedChest } from "@/lib/ranked-achievements";
 import { TREASURE_CHESTS, type ChestRarity } from "@/lib/treasure";
@@ -136,7 +137,7 @@ function CodeMaker({ codes, onCodes }: { codes: CodeSummary[]; onCodes: (codes: 
           <select value={form.characterId} onChange={set("characterId")} className={field}>
             <option value="">None</option>
             <option value={BATTLE_PASS_CODE_SENTINEL}>PASS · Season 1 Battle Pass</option>
-            {TREASURE_ROSTER.map((c) => <option key={c.id} value={c.id}>{label(c.rarity)} · {c.name}</option>)}
+            {TREASURE_ROSTER.filter(c => !TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(c.id)).map((c) => <option key={c.id} value={c.id}>{label(c.rarity)} · {c.name}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1">Chests (0–{CODE_MAX_CHESTS})

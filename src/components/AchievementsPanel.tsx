@@ -12,7 +12,9 @@ import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playClick } from "@/lib/sound";
 import { UPDATE_LIVE } from "@/lib/release";
-import { STRAW_HAT_CREW, type MilestoneReport, type RankedAchievementStatus, type RankedBerryAchievementStatus, type UnopenedChest } from "@/lib/ranked-achievements";
+import { STRAW_HAT_CREW, type ColosseumHonorStatus, type MilestoneReport, type RankedAchievementStatus, type RankedBerryAchievementStatus, type UnopenedChest } from "@/lib/ranked-achievements";
+import { COLOSSEUM_WINNER_ACHIEVEMENT } from "@/lib/colosseum";
+import { ColosseumChampionMedallion } from "./ranked/ColosseumChampionBadge";
 
 const STRAW_HAT_IDS: ReadonlySet<string> = new Set(STRAW_HAT_CREW);
 import { berriesLabel } from "@/lib/coins";
@@ -48,6 +50,7 @@ export type AchievementCollection = AchievementReport & {
   rankedBerryAchievements?: RankedBerryAchievementStatus[];
   milestones?: MilestoneReport;
   unopenedChests?: UnopenedChest[];
+  colosseumHonor?: ColosseumHonorStatus;
 };
 
 /**
@@ -219,6 +222,53 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
     {!report && !error && <p role="status" className="py-6 text-center text-cyan-200">Reading your achievements and crew…</p>}
 
     {shown === "ranked" && UPDATE_LIVE ? <>
+      <h3 className="mb-1 font-pixel-display text-base text-amber-100">Tournament Honors</h3>
+      <p className="mb-3 text-base leading-tight text-slate-400">Exclusive Colosseum Champion emblem earned only by the Top 3 gladiators in a Dressrosa Colosseum tournament.</p>
+      {report && (() => {
+        const honor = report.colosseumHonor ?? {
+          id: COLOSSEUM_WINNER_ACHIEVEMENT.id,
+          title: COLOSSEUM_WINNER_ACHIEVEMENT.title,
+          description: COLOSSEUM_WINNER_ACHIEVEMENT.description,
+          detail: COLOSSEUM_WINNER_ACHIEVEMENT.detail,
+          unlocked: false,
+          unlockedAt: null,
+        };
+        return (
+          <div className="mb-5" aria-label="Tournament honors">
+            <article
+              data-ranked-achievement={honor.id}
+              data-earned={honor.unlocked}
+              className={`achievement-card flex gap-3 border p-3 ${
+                honor.unlocked
+                  ? "achievement-earned border-amber-300/80 bg-gradient-to-r from-[#2c0914] via-[#451020] to-[#261508] shadow-[0_0_20px_rgba(239,56,90,0.25)]"
+                  : "border-white/10"
+              }`}
+            >
+              <div className={`grid h-16 w-16 shrink-0 place-items-center border ${honor.unlocked ? "border-amber-300/60 bg-[#1c0710]" : "border-white/10 bg-[#081326]"}`}>
+                <ColosseumChampionMedallion size={52} dim={!honor.unlocked} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className={`font-pixel-display text-base leading-snug ${honor.unlocked ? "text-amber-100" : "text-slate-200"}`}>{honor.title}</h3>
+                  <span className={`shrink-0 text-xs tracking-wider ${honor.unlocked ? "text-amber-300" : "text-slate-500"}`}>
+                    {honor.unlocked ? "✓ TOP 3 WINNER" : "◇ TOP 3 ONLY"}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-base leading-tight text-slate-300">{honor.description}</p>
+                <p className="mt-1 text-base leading-tight">
+                  Honor: <span className={honor.unlocked ? "text-amber-200" : "text-slate-300"}>Exclusive Profile &amp; Nameplate Champion Badge</span>
+                </p>
+                {honor.unlocked ? (
+                  <p className="mt-1 text-sm text-emerald-300">Earned{honor.unlockedAt ? ` · ${dateLabel(honor.unlockedAt)}` : ""} · Displayed on your Player Card &amp; Nameplate</p>
+                ) : (
+                  <p className="mt-1 text-sm leading-tight text-rose-200/80">◇ Finish Top 3 in a Dressrosa Colosseum Tournament (3 winners total)</p>
+                )}
+                <p className="mt-1.5 text-xs leading-snug text-slate-400">{honor.detail}</p>
+              </div>
+            </article>
+          </div>
+        );
+      })()}
       <h3 className="mb-1 font-pixel-display text-base text-amber-100">Berry Bounties</h3>
       <p className="mb-3 text-base leading-tight text-slate-400">Ranked battles only (bot battles count, friendly battles don&apos;t). Claim the berries, then spend them in the Shop.</p>
       {report && <div className="mb-5 space-y-2" aria-label="Ranked berry achievements">
@@ -336,7 +386,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
 
       {UPDATE_LIVE && <section className="mt-6 border-t border-white/10 pt-4" aria-labelledby="chest-recruits-title">
         <h3 id="chest-recruits-title" className="mb-1 flex items-baseline justify-between font-pixel-display text-base text-amber-100">Treasure Recruits <small className="text-sm text-slate-400">{chestRecruits}/{treasureRoster.length}</small></h3>
-        <p className="mb-3 text-base leading-tight text-slate-400">The rest of the crew, found only in Treasure Chests.</p>
+        <p className="mb-3 text-base leading-tight text-slate-400">Treasure recruits and limited event rewards.</p>
         <div className="mb-3 flex flex-wrap gap-1.5" aria-label="Filter treasure recruits by rarity">
           {(["all", ...[...CHEST_RARITIES].reverse()] as const).map(tier => <button key={tier} type="button" aria-pressed={chestTier === tier}
             onClick={() => { playClick(); setChestTier(tier); }}
@@ -366,7 +416,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
                     {available ? <button type="button" disabled={selected || !!equipping} onClick={() => equip(character.id)} aria-label={selected ? `${character.shortName} equipped` : `Equip ${character.shortName}`}
                       className={`px-btn mt-1 h-6 w-full text-sm ${selected ? "bg-amber-300/15 text-amber-200" : "bg-[#25415a] text-cyan-100 hover:bg-[#31566e] disabled:opacity-50"}`}>
                       {selected ? "✓ Equipped" : equipping === character.id ? "…" : "Equip ▸"}
-                    </button> : <p className="mt-1 text-xs leading-tight" style={{ color }}>◇ Find in {/^[aeiou]/.test(tier) ? "an" : "a"} <span className="capitalize">{tier}</span> chest</p>}
+                    </button> : <p className="mt-1 text-xs leading-tight" style={{ color }}>{character.id === "afro-luffy" ? "◇ Limited Colosseum tournament top 3 reward" : <>◇ Find in {/^[aeiou]/.test(tier) ? "an" : "a"} <span className="capitalize">{tier}</span> chest</>}</p>}
                   </div>
                 </article>;
               })}

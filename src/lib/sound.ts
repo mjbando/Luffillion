@@ -389,24 +389,26 @@ export function playPull(tier: Tier): void {
       playTone(ctx, out, t, { freq: f, start: 0.04 + i * 0.045, dur: 0.16, type: "square", vol: 0.075, filterHz: 3200 });
     });
 
-    // Triumphant brass chord progression: F -> G -> C
-    const chords = [
-      { s: 0.28, d: 0.22, freqs: [349.23, 440.0, 523.25, 698.46] },
-      { s: 0.48, d: 0.22, freqs: [392.0, 493.88, 587.33, 783.99] },
-      { s: 0.68, d: 0.85, freqs: [523.25, 659.25, 783.99, 1046.5] },
-    ];
-    for (const ch of chords) {
-      playTone(ctx, out, t, { freq: ch.freqs[0] * 0.5, start: ch.s, dur: ch.d, type: "triangle", vol: 0.24 });
-      for (const f of ch.freqs) {
-        playTone(ctx, out, t, { freq: f, start: ch.s, dur: ch.d, type: "sawtooth", vol: 0.09, filterHz: 2600, detune: -6 });
-        playTone(ctx, out, t, { freq: f, start: ch.s, dur: ch.d, type: "sawtooth", vol: 0.09, filterHz: 2600, detune: 6 });
-        playTone(ctx, out, t, { freq: f, start: ch.s, dur: ch.d, type: "triangle", vol: 0.12 });
+    // Schedule later brass chords & crystal chimes off Frame 0 while keeping exact AudioContext t0 timing.
+    window.setTimeout(() => {
+      if (isMuted()) return;
+      const chords = [
+        { s: 0.28, d: 0.22, freqs: [349.23, 440.0, 523.25, 698.46] },
+        { s: 0.48, d: 0.22, freqs: [392.0, 493.88, 587.33, 783.99] },
+        { s: 0.68, d: 0.85, freqs: [523.25, 659.25, 783.99, 1046.5] },
+      ];
+      for (const ch of chords) {
+        playTone(ctx, out, t, { freq: ch.freqs[0] * 0.5, start: ch.s, dur: ch.d, type: "triangle", vol: 0.24 });
+        for (const f of ch.freqs) {
+          playTone(ctx, out, t, { freq: f, start: ch.s, dur: ch.d, type: "sawtooth", vol: 0.09, filterHz: 2600, detune: -6 });
+          playTone(ctx, out, t, { freq: f, start: ch.s, dur: ch.d, type: "sawtooth", vol: 0.09, filterHz: 2600, detune: 6 });
+          playTone(ctx, out, t, { freq: f, start: ch.s, dur: ch.d, type: "triangle", vol: 0.12 });
+        }
       }
-    }
-    // Cascading crystal chimes over the finale
-    [1318.51, 1567.98, 1975.53, 2093.0].forEach((f, i) => {
-      playTone(ctx, out, t, { freq: f, start: 0.78 + i * 0.09, dur: 0.45, type: "sine", vol: 0.12 });
-    });
+      [1318.51, 1567.98, 1975.53, 2093.0].forEach((f, i) => {
+        playTone(ctx, out, t, { freq: f, start: 0.78 + i * 0.09, dur: 0.45, type: "sine", vol: 0.12 });
+      });
+    }, 110);
     return;
   }
 
@@ -422,46 +424,48 @@ export function playPull(tier: Tier): void {
     playTone(ctx, out, t, { freq: f, start: 0.03 + i * 0.032, dur: 0.12, type: "square", vol: 0.06, filterHz: 4200 });
   });
 
-  // 3. Heroic triumphant pirate anthem melody (G4 -> C5 -> E5 -> G5 -> A5 -> G5 -> C6!)
-  const anthem = [
-    { f: 392.0, s: 0.34, d: 0.14 },
-    { f: 523.25, s: 0.46, d: 0.14 },
-    { f: 659.25, s: 0.58, d: 0.16 },
-    { f: 783.99, s: 0.72, d: 0.22 },
-    { f: 880.0, s: 0.92, d: 0.16 },
-    { f: 783.99, s: 1.06, d: 0.16 },
-    { f: 1046.5, s: 1.2, d: 1.35 },
-  ];
-  for (const n of anthem) {
-    playTone(ctx, out, t, { freq: n.f, start: n.s, dur: n.d, type: "sawtooth", vol: 0.13, filterHz: 3200, detune: -7 });
-    playTone(ctx, out, t, { freq: n.f, start: n.s, dur: n.d, type: "sawtooth", vol: 0.13, filterHz: 3200, detune: 7 });
-    playTone(ctx, out, t, { freq: n.f, start: n.s, dur: n.d, type: "triangle", vol: 0.18 });
-  }
-
-  // 4. Driving brass bass punches under the anthem
-  playTone(ctx, out, t, { freq: 130.81, start: 0.34, dur: 0.36, type: "sawtooth", vol: 0.2, filterHz: 600 });
-  playTone(ctx, out, t, { freq: 174.61, start: 0.72, dur: 0.42, type: "sawtooth", vol: 0.2, filterHz: 600 });
-  playTone(ctx, out, t, { freq: 196.0, start: 1.06, dur: 0.18, type: "sawtooth", vol: 0.22, filterHz: 700 });
-
-  // 5. Huge Cmaj9 victory finale chord + second sub-boom + cymbal crash
-  playTone(ctx, out, t, { freq: 130.81, slideTo: 65.41, start: 1.2, dur: 1.25, type: "sine", vol: 0.42 });
-  playNoise(ctx, out, t, 1.2, 0.85, 0.13, "highpass", 3200, 1200);
-  const finaleChord = [261.63, 392.0, 523.25, 659.25, 783.99, 987.77, 1174.66];
-  for (const f of finaleChord) {
-    playTone(ctx, out, t, { freq: f, start: 1.2, dur: 1.45, type: "sawtooth", vol: 0.065, filterHz: 2800, detune: -8 });
-    playTone(ctx, out, t, { freq: f, start: 1.2, dur: 1.45, type: "sawtooth", vol: 0.065, filterHz: 2800, detune: 8 });
-    playTone(ctx, out, t, { freq: f, start: 1.2, dur: 1.45, type: "triangle", vol: 0.08 });
-  }
-
-  // 6. Celebratory firework crackles & glittering golden star bells
-  const sparkles = [1567.98, 2093.0, 1975.53, 2349.32, 2637.02, 2093.0, 3135.96];
-  sparkles.forEach((f, i) => {
-    const st = 1.32 + i * 0.14;
-    playTone(ctx, out, t, { freq: f, start: st, dur: 0.42, type: "sine", vol: 0.11 });
-    if (i % 2 === 0) {
-      playNoise(ctx, out, t, st, 0.09, 0.07, "bandpass", 4500, 1800);
+  // 3 & 4. Schedule anthem + bass off Frame 0 (anchored to exact t) to avoid 85-node Frame-0 spike.
+  window.setTimeout(() => {
+    if (isMuted()) return;
+    const anthem = [
+      { f: 392.0, s: 0.34, d: 0.14 },
+      { f: 523.25, s: 0.46, d: 0.14 },
+      { f: 659.25, s: 0.58, d: 0.16 },
+      { f: 783.99, s: 0.72, d: 0.22 },
+      { f: 880.0, s: 0.92, d: 0.16 },
+      { f: 783.99, s: 1.06, d: 0.16 },
+      { f: 1046.5, s: 1.2, d: 1.35 },
+    ];
+    for (const n of anthem) {
+      playTone(ctx, out, t, { freq: n.f, start: n.s, dur: n.d, type: "sawtooth", vol: 0.13, filterHz: 3200, detune: -7 });
+      playTone(ctx, out, t, { freq: n.f, start: n.s, dur: n.d, type: "sawtooth", vol: 0.13, filterHz: 3200, detune: 7 });
+      playTone(ctx, out, t, { freq: n.f, start: n.s, dur: n.d, type: "triangle", vol: 0.18 });
     }
-  });
+    playTone(ctx, out, t, { freq: 130.81, start: 0.34, dur: 0.36, type: "sawtooth", vol: 0.2, filterHz: 600 });
+    playTone(ctx, out, t, { freq: 174.61, start: 0.72, dur: 0.42, type: "sawtooth", vol: 0.2, filterHz: 600 });
+    playTone(ctx, out, t, { freq: 196.0, start: 1.06, dur: 0.18, type: "sawtooth", vol: 0.22, filterHz: 700 });
+  }, 150);
+
+  // 5 & 6. Schedule 1.2s+ finale chord & firework sparkles well ahead of playback.
+  window.setTimeout(() => {
+    if (isMuted()) return;
+    playTone(ctx, out, t, { freq: 130.81, slideTo: 65.41, start: 1.2, dur: 1.25, type: "sine", vol: 0.42 });
+    playNoise(ctx, out, t, 1.2, 0.85, 0.13, "highpass", 3200, 1200);
+    const finaleChord = [261.63, 392.0, 523.25, 659.25, 783.99, 987.77, 1174.66];
+    for (const f of finaleChord) {
+      playTone(ctx, out, t, { freq: f, start: 1.2, dur: 1.45, type: "sawtooth", vol: 0.065, filterHz: 2800, detune: -8 });
+      playTone(ctx, out, t, { freq: f, start: 1.2, dur: 1.45, type: "sawtooth", vol: 0.065, filterHz: 2800, detune: 8 });
+      playTone(ctx, out, t, { freq: f, start: 1.2, dur: 1.45, type: "triangle", vol: 0.08 });
+    }
+    const sparkles = [1567.98, 2093.0, 1975.53, 2349.32, 2637.02, 2093.0, 3135.96];
+    sparkles.forEach((f, i) => {
+      const st = 1.32 + i * 0.14;
+      playTone(ctx, out, t, { freq: f, start: st, dur: 0.42, type: "sine", vol: 0.11 });
+      if (i % 2 === 0) {
+        playNoise(ctx, out, t, st, 0.09, 0.07, "bandpass", 4500, 1800);
+      }
+    });
+  }, 850);
 }
 
 /**
@@ -1665,6 +1669,42 @@ export function playPlankFinish(): void {
   }
 }
 
+/** Afro Luffy's boxing finisher: triple bell, stance change, flurry and knockout. */
+export function playBoxingFinish(): void {
+  const a = arena();
+  if (!a) return;
+  const { ctx, out, wet, t } = a;
+  // Stadium spotlight snap + ringside crowd swell as the boxing arena spawns.
+  playTone(ctx, out, t, { freq: 145, slideTo: 58, start: 0.005, dur: 0.14, type: "triangle", vol: 0.18, attack: 0.002 });
+  playNoise(ctx, wet, t, 0.01, 0.52, 0.055, "bandpass", 960, 620);
+  // Three distinct rings BEFORE any punch or wind-up.
+  for (const at of [0.03, 0.18, 0.33]) {
+    metal(ctx, out, t, 1047, at, 0.65, 0.115, [1, 2.01, 2.83, 4.18]);
+    metal(ctx, wet, t, 1047, at, 0.85, 0.06, [1, 2.01, 2.83]);
+    playNoise(ctx, out, t, at, 0.025, 0.05, "highpass", 4200, 2500);
+  }
+  whoosh(ctx, out, t, 0.55, 0.32, 0.18);
+  // Short foot plants ground the approach before the hands start firing.
+  playNoise(ctx, out, t, 0.64, 0.045, 0.045, "lowpass", 700, 250);
+  playNoise(ctx, out, t, 0.86, 0.055, 0.065, "lowpass", 700, 250);
+  // The cross hits harder than the jab; all impacts line up with the glove and recoil.
+  for (const [at, pitch, force] of [[1.14, 550, 0.42], [1.28, 620, 0.62], [1.42, 710, 0.52], [1.56, 780, 0.72], [1.70, 845, 0.52], [1.84, 915, 0.78]] as const) {
+    whoosh(ctx, out, t, at - 0.11, 0.13, 0.16);
+    impact(ctx, out, wet, t, force, at);
+    playTone(ctx, out, t, { freq: pitch, slideTo: 125, start: at, dur: 0.09, type: "square", vol: 0.08, filterHz: 2300 });
+  }
+  // Wind up with the whole body, then land the knockout uppercut.
+  riseTone(ctx, out, t, 2.00, 0.25, 130, 580, 0.085, "sawtooth", 1900);
+  whoosh(ctx, out, t, 2.21, 0.19, 0.25);
+  impact(ctx, out, wet, t, 1.5, 2.34);
+  crash(ctx, out, wet, t, 2.34, 0.13, 1.0);
+  playTone(ctx, out, t, { freq: 90, slideTo: 26, start: 2.34, dur: 0.8, type: "sine", vol: 0.38, attack: 0.002 });
+  // Roaring championship arena crowd cheer after the K.O. lands on the canvas.
+  playNoise(ctx, wet, t, 2.42, 1.45, 0.11, "bandpass", 1180, 720);
+  playNoise(ctx, out, t, 2.46, 1.10, 0.06, "bandpass", 1640, 960);
+  playNoise(ctx, wet, t, 3.15, 0.52, 0.12, "lowpass", 1000, 180);
+}
+
 /**
  * Level 24 (Legendary) Cannon Shot finisher: heavy iron cannon rolls out & stuffs foe into muzzle ->
  * crackling gunpowder fuse sizzle -> earth-shattering broadside BOOM -> Doppler sky whistle -> distant star TING!
@@ -1728,5 +1768,59 @@ export function playKrakenFinish(): void {
   playNoise(ctx, wet, t, 3.48, 1.65, 0.21, "lowpass", 1900, 140);
   for (const [at, f0, f1] of [[4.15, 190, 430], [4.35, 240, 520], [4.58, 210, 480], [4.82, 280, 610]] as const) {
     playTone(ctx, wet, t, { freq: f0, slideTo: f1, start: at, dur: 0.13, type: "sine", vol: 0.085 });
+  }
+}
+
+/** Colosseum tournament finale: brass horn, rapid drumroll, and thunderous placement reveal slam. */
+export function playColosseumPlacementReveal(isTop3: boolean): void {
+  const a = arena();
+  if (!a) return;
+  const { ctx, out, wet, t } = a;
+  // Opening Dressrosa brass swell
+  braam(ctx, out, wet, t, 0.02, isTop3 ? [130.81, 196.0, 261.63, 329.63] : [110, 164.81, 220], 0.85, 0.05, 1400);
+  // Accelerating snare/timpani roll leading into the final rank slam at ~0.92s
+  for (let i = 0; i < 12; i++) {
+    const at = 0.08 + i * 0.068;
+    const gain = 0.035 + i * 0.006;
+    playNoise(ctx, out, t, at, 0.04, gain, "bandpass", 900 + i * 90, 420);
+    playTone(ctx, out, t, { freq: 120 + i * 12, slideTo: 62, start: at, dur: 0.05, type: "triangle", vol: gain * 1.4, attack: 0.002 });
+  }
+  // Rank emblem slam + triumphant chord
+  impact(ctx, out, wet, t, isTop3 ? 1.35 : 0.95, 0.94);
+  if (isTop3) {
+    crash(ctx, out, wet, t, 0.94, 0.12, 1.3);
+    metal(ctx, wet, t, 1047, 0.96, 0.75, 0.085, [1, 2.01, 2.83]);
+  }
+  const chord = isTop3 ? [261.63, 329.63, 392.0, 523.25] : [220, 277.18, 329.63, 440];
+  chord.forEach((freq, idx) => {
+    playTone(ctx, wet, t, { freq, start: 0.96 + idx * 0.045, dur: 0.95, type: "triangle", vol: 0.085, attack: 0.01 });
+  });
+  playNoise(ctx, wet, t, 1.0, 1.1, isTop3 ? 0.09 : 0.055, "bandpass", 1240, 680);
+}
+
+/** Colosseum prize vault drop: chest/pedestal slam + rarity fanfare arpeggio + berry coin cascade. */
+export function playColosseumPrizeReveal(tier: "top3" | "top10" | "top25" | "contender"): void {
+  const a = arena();
+  if (!a) return;
+  const { ctx, out, wet, t } = a;
+  impact(ctx, out, wet, t, tier === "top3" ? 1.25 : 0.85, 0.04);
+  whoosh(ctx, out, t, 0.02, 0.28, 0.16);
+  const notes = tier === "top3"
+    ? [523.25, 659.25, 783.99, 1046.5, 1318.51]
+    : tier === "top10"
+      ? [440, 554.37, 659.25, 880]
+      : tier === "top25"
+        ? [392, 493.88, 587.33, 783.99]
+        : [329.63, 392, 523.25];
+  notes.forEach((freq, i) => {
+    const at = 0.08 + i * 0.09;
+    playTone(ctx, wet, t, { freq, start: at, dur: 0.55, type: "triangle", vol: 0.09, attack: 0.006 });
+    metal(ctx, wet, t, freq * 2, at, 0.45, 0.035, [1, 1.5, 2]);
+  });
+  // Shimmering berry coins
+  if (tier !== "contender") {
+    for (let i = 0; i < (tier === "top3" ? 6 : 4); i++) {
+      metal(ctx, wet, t, 1760 + i * 180, 0.42 + i * 0.065, 0.35, 0.045, [1, 1.34, 2]);
+    }
   }
 }

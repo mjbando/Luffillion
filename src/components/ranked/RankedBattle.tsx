@@ -1,8 +1,12 @@
 "use client";
 
-import { memo, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Anchor, Flag, Swords, Volume2, VolumeX, X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
+import ColosseumScene from "./ColosseumScene";
+import { ColosseumChampionMedallion } from "./ColosseumChampionBadge";
+import { effectiveDeathAnimation, effectiveVictoryAnimation } from "@/lib/colosseum";
+import { BoxingArenaBack, BoxingArenaFront, BoxingImpactFx } from "./BoxingFinisherFx";
 import RankedUsername from "./RankedUsername";
 import StreakFlame from "./StreakFlame";
 import PixelChest from "../PixelChest";
@@ -18,7 +22,7 @@ import {
 } from "@/lib/ranked";
 import type { RankedLobbyResponse, RankedMatchView, RankedPlayerCard, RankedRoundPick } from "@/lib/ranked-types";
 import {
-  duckBattleMusic, playBeam, playCannonFinish, playClash, playClick, playDefeat, playDrownFinish, playFight, playHit, playKO,
+  duckBattleMusic, playBeam, playBoxingFinish, playCannonFinish, playClash, playClick, playDefeat, playDrownFinish, playFight, playHit, playKO,
   playKrakenFinish, playLunge, playPlankFinish, playPull, playRankUp, playRoundCall,
   playShowdown, playSuggest, playTick, playVersus, playVictory, playWrong, setBattleMusicIntensity, startBattleMusic,
 } from "@/lib/sound";
@@ -38,7 +42,7 @@ const TIER_SHOUT: Record<Tier, string> = {
   luffillion: "LUFFILLION!!!",
 };
 
-type Pose = "enter" | "idle" | "charged" | "attack" | "hit" | "clash" | "ko" | "winner" | "drown" | "plank" | "plank-enforcer" | "cannon" | "devoured";
+type Pose = "enter" | "idle" | "charged" | "attack" | "hit" | "clash" | "ko" | "winner" | "drown" | "plank" | "plank-enforcer" | "boxing-attacker" | "cannon" | "colosseum-boxing" | "devoured";
 
 const SPARK_VECTORS: readonly [number, number][] = [
   [0, -92], [64, -68], [94, -8], [70, 62], [0, 88], [-70, 62], [-94, -8], [-64, -68],
@@ -703,7 +707,7 @@ const KrakenDevourFx = memo(function KrakenDevourFx({ side }: { side: "left" | "
 });
 
 const Fighter = memo(function Fighter({
-  player, side, pose, poseKey, aura, bubble, shout, damage, burning, deathFx, krakenPrey, matchWinner,
+  player, side, pose, poseKey, aura, bubble, shout, damage, burning, deathFx, krakenPrey, boxingPrey, matchWinner,
 }: {
   player: RankedPlayerCard;
   side: "left" | "right";
@@ -716,11 +720,12 @@ const Fighter = memo(function Fighter({
   burning?: boolean;
   deathFx?: "drown" | "plank" | "cannon" | null;
   krakenPrey?: boolean;
+  boxingPrey?: boolean;
   matchWinner?: boolean;
 }) {
   return (
     <div
-      className={`rk-fighter-slot is-${side} ${deathFx ? `has-death-${deathFx}` : ""} ${pose === "plank-enforcer" ? "is-plank-enforcer" : ""} ${krakenPrey ? "has-kraken-devour" : ""}`}
+      className={`rk-fighter-slot is-${side} ${deathFx ? `has-death-${deathFx}` : ""} ${pose === "plank-enforcer" ? "is-plank-enforcer" : ""} ${krakenPrey ? "has-kraken-devour" : ""} ${boxingPrey ? "has-boxing-prey" : ""}`}
       style={{ "--aura": aura ?? "#e2e8f0" } as CSSProperties}
     >
       {bubble && (
@@ -738,7 +743,8 @@ const Fighter = memo(function Fighter({
               <i /><i /><i />
             </span>
           )}
-          <CharacterPortrait characterId={player.characterId} size={150} frame={player.cosmetics?.frame} />
+          {pose === "boxing-attacker" && <span className="rk-afro-charge" aria-hidden="true"><i /><i /><i /><i /></span>}
+          <CharacterPortrait characterId={player.characterId} size={150} frame={player.cosmetics?.frame} boxing={pose === "boxing-attacker"} />
           {pose === "plank-enforcer" && <EnforcerCutlass />}
         </div>
         <div className="rk-shadow" />
@@ -819,8 +825,129 @@ const BattleFuseBar = memo(function BattleFuseBar({
   );
 });
 
+/** Isolated answer input box so typing at 120 WPM never re-renders the battle stage or HUD. */
+const BattleAnswerBox = memo(function BattleAnswerBox({
+  matchId,
+  roundNumber,
+  phase,
+  expired,
+  yourPick,
+  busy,
+  tokens,
+  feedback,
+  onConsumed,
+  onGuess,
+}: {
+  matchId: string;
+  roundNumber: number;
+  phase: "intro" | "reveal" | "answering" | "finished";
+  expired: boolean;
+  yourPick: boolean;
+  busy: boolean;
+  tokens: number;
+  feedback: RankedLobbyResponse["feedback"];
+  onConsumed: (remaining: number) => void;
+  onGuess: (guess: string) => Promise<boolean>;
+}) {
+  const [guess, setGuess] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const lastRoundRef = useRef(-1);
+
+  useEffect(() => {
+    if (phase !== "answering") return;
+    if (lastRoundRef.current !== roundNumber) {
+      lastRoundRef.current = roundNumber;
+      setGuess("");
+      inputRef.current?.focus();
+    }
+  }, [roundNumber, phase]);
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = guess.trim();
+    if (!trimmed || busy || phase !== "answering" || yourPick) return;
+    playClick();
+    void onGuess(trimmed).then((ok) => {
+      if (ok) {
+        setGuess((current) => current.trim() === trimmed ? "" : current);
+        requestAnimationFrame(() => inputRef.current?.focus());
+      }
+    });
+  }
+
+  return (
+    <div className="mt-4">
+      {/* 1 Hint Token per whole match — sits right above the attack input so suggested answers stay in view. */}
+      <div className="mb-3 flex justify-center">
+        <HintTokenButton
+          key={`${matchId}:${roundNumber}`}
+          mode="ranked"
+          questionIndex={roundNumber - 1}
+          tokens={tokens}
+          onConsumed={onConsumed}
+          onUseAnswer={(answer) => {
+            playClick();
+            if (busy || expired || phase !== "answering" || yourPick) return;
+            setGuess(answer);
+            void onGuess(answer).then((ok) => {
+              if (ok) setGuess((current) => current === answer ? "" : current);
+            });
+          }}
+          matchId={matchId}
+          disabled={busy || expired}
+          fillDisabled={busy || expired}
+        />
+      </div>
+      {!busy && feedback?.kind === "wrong" && (
+        <div className="rk-miss mb-3 text-center text-base text-rose-300">
+          {feedback.suggestion ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                playSuggest();
+                const suggestion = feedback.suggestion!;
+                void onGuess(suggestion).then((ok) => {
+                  if (ok) setGuess((current) => current === suggestion ? "" : current);
+                });
+              }}
+              className="border border-amber-300/70 bg-[#1a2540] px-3 py-1 text-amber-200 hover:bg-[#24335a]"
+            >
+              Did you mean <strong>{feedback.suggestion}</strong>? Use this ▸
+            </button>
+          ) : (
+            "Missed! Keep swinging!"
+          )}
+        </div>
+      )}
+      <form onSubmit={submit} className="flex gap-2">
+        <input
+          ref={inputRef}
+          autoFocus
+          value={guess}
+          onChange={(e) => setGuess(e.target.value)}
+          maxLength={80}
+          enterKeyHint="send"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          placeholder="Type an answer to attack…"
+          aria-label="Ranked answer"
+          className={`rk-answer-input h-12 flex-1 px-3 text-xl ${feedback?.kind === "wrong" ? "is-miss" : ""}`}
+        />
+        <button type="submit" disabled={busy || !guess.trim()} className="rk-btn-gold rk-attack-btn h-12 px-6">
+          {busy ? "CHECKING…" : "ATTACK ▸"}
+        </button>
+      </form>
+      {busy && <p role="status" className="mt-2 text-sm text-slate-300">Checking your answer…</p>}
+    </div>
+  );
+});
+
 export default function RankedBattle({
   match,
+  colosseum,
   feedback,
   serverOffset,
   busy,
@@ -833,6 +960,7 @@ export default function RankedBattle({
   onPlayAgain,
 }: {
   match: RankedMatchView;
+  colosseum: boolean;
   feedback?: RankedLobbyResponse["feedback"];
   serverOffset: number;
   busy: boolean;
@@ -844,25 +972,34 @@ export default function RankedBattle({
   onDone: () => void;
   onPlayAgain: () => void;
 }) {
-  const [guess, setGuess] = useState("");
   const [hintBalance, setHintBalance] = useState<number | null>(null);
+  const initialHintTokens = match.you.hintTokens;
   useEffect(() => {
     let alive = true;
     let version = 0;
     const refresh = () => {
       const current = ++version;
-      void voyageRequest<{ hintTokens: number }>("/api/battle-pass")
-        .then(state => { if (alive && current === version) setHintBalance(state.hintTokens); })
+      void voyageRequest<{ hintTokens?: number }>("/api/battle-pass")
+        .then((state) => {
+          if (alive && current === version && typeof state.hintTokens === "number") {
+            setHintBalance(state.hintTokens);
+          }
+        })
         .catch(() => undefined);
     };
-    refresh();
+    if (typeof initialHintTokens !== "number") refresh();
     window.addEventListener("luffillion:pass-updated", refresh);
     return () => { alive = false; window.removeEventListener("luffillion:pass-updated", refresh); };
-  }, [match.id]);
+  }, [match.id, initialHintTokens]);
+
+  const onGuessRef = useRef(onGuess);
+  useEffect(() => {
+    onGuessRef.current = onGuess;
+  }, [onGuess]);
+  const handleGuess = useCallback((value: string) => onGuessRef.current(value), []);
+
   const [clientNow, setClientNow] = useState(() => Date.now());
   const [fx, setFx] = useState<{ id: number; tier: Tier; round: number } | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const lastRoundRef = useRef(-1);
   const lastTickRef = useRef("");
   const lastRevealRef = useRef(-1);
   const finishedSoundRef = useRef("");
@@ -877,7 +1014,8 @@ export default function RankedBattle({
   const lastBucketRef = useRef("");
 
   // Only trigger a React state update when the displayed second or phase actually changes (~1x/sec),
-  // instead of re-rendering the entire battle tree 20x/sec while the player is typing.
+  // plus exact boundary timeouts at roundStartsAt and roundEndsAt so reveal->question and round-end
+  // transitions occur at the exact millisecond without up to 100ms interval jitter.
   useEffect(() => {
     if (isFinished) return;
     const check = (force = false) => {
@@ -893,7 +1031,18 @@ export default function RankedBattle({
     };
     check(true);
     const id = setInterval(() => check(), 100);
-    return () => clearInterval(id);
+    const srvNow = Date.now() + serverOffset;
+    const startTimer = roundStartsAt > srvNow
+      ? setTimeout(() => check(true), Math.max(0, roundStartsAt - srvNow + 2))
+      : undefined;
+    const endTimer = roundEndsAt > srvNow
+      ? setTimeout(() => check(true), Math.max(0, roundEndsAt - srvNow + 2))
+      : undefined;
+    return () => {
+      clearInterval(id);
+      if (startTimer) clearTimeout(startTimer);
+      if (endTimer) clearTimeout(endTimer);
+    };
   }, [isFinished, roundStartsAt, roundEndsAt, serverOffset]);
 
   const currentServerMs = clientNow + serverOffset;
@@ -914,16 +1063,6 @@ export default function RankedBattle({
   const remainingSec = Math.ceil(remainingMs / 1000);
   const prepSec = round && phase !== "answering" ? Math.max(1, Math.ceil((round.startsAt - currentServerMs) / 1000)) : 0;
   const danger = phase === "answering" && !round?.yourPick && remainingSec <= 3;
-
-  // New round goes live: focus the input.
-  useEffect(() => {
-    if (!round || phase !== "answering") return;
-    if (lastRoundRef.current !== round.roundNumber) {
-      lastRoundRef.current = round.roundNumber;
-      setGuess("");
-      inputRef.current?.focus();
-    }
-  }, [round, phase]);
 
   // Intro stingers, in time with the splash: "VS" slam, "ROUND 1" bell, "FIGHT!" boom.
   const introCue = phase === "intro" ? (prepSec >= 3 ? "vs" : prepSec === 2 ? "round" : "fight") : null;
@@ -967,10 +1106,10 @@ export default function RankedBattle({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feedback]);
 
-  const youDeathChoice = match.you.cosmetics?.death ?? match.you.equipped?.death ?? "default";
-  const oppDeathChoice = match.opponent.cosmetics?.death ?? match.opponent.equipped?.death ?? "default";
-  const youVictoryChoice = match.you.cosmetics?.victory ?? match.you.equipped?.victory ?? "default";
-  const oppVictoryChoice = match.opponent.cosmetics?.victory ?? match.opponent.equipped?.victory ?? "default";
+  const youDeathChoice = effectiveDeathAnimation(match.you.cosmetics?.death ?? match.you.equipped?.death, match.you.characterId);
+  const oppDeathChoice = effectiveDeathAnimation(match.opponent.cosmetics?.death ?? match.opponent.equipped?.death, match.opponent.characterId);
+  const youVictoryChoice = effectiveVictoryAnimation(match.you.cosmetics?.victory ?? match.you.equipped?.victory, match.you.characterId);
+  const oppVictoryChoice = effectiveVictoryAnimation(match.opponent.cosmetics?.victory ?? match.opponent.equipped?.victory, match.opponent.characterId);
 
   // Reveal: the punch lands a beat after the lunge starts, or custom stage finishers play their own audio.
   useEffect(() => {
@@ -988,6 +1127,15 @@ export default function RankedBattle({
     if (krakenEnding) {
       duckBattleMusic(5.2);
       playKrakenFinish();
+      return;
+    }
+    const boxingEnding =
+      matchEnding &&
+      ((oppDown && !youDown && youVictoryChoice === "colosseum-boxing") ||
+        (youDown && !oppDown && oppVictoryChoice === "colosseum-boxing"));
+    if (boxingEnding) {
+      duckBattleMusic(4.8);
+      playBoxingFinish();
       return;
     }
     const attackerDeath =
@@ -1032,7 +1180,7 @@ export default function RankedBattle({
   }, [announcingShowdown, round]);
 
   // "ROUND N" callout before every later round (Showdowns get their own announcement instead).
-  const roundCallout = phase === "reveal" && Boolean(match.lastReveal) && !announcingShowdown && prepSec <= 1 && round ? round.roundNumber : 0;
+  const roundCallout = round && match.lastReveal && !round.showdown && phase === "reveal" && prepSec <= 1 ? round.roundNumber : 0;
   useEffect(() => {
     if (!roundCallout) return;
     const key = `${match.id}:${roundCallout}`;
@@ -1080,6 +1228,14 @@ export default function RankedBattle({
           ? "left"
           : null
       : null;
+  const boxingSide: "left" | "right" | null =
+    match.status === "finished" && finishedReason && !isForfeit && finishedOutcome !== "draw"
+      ? finishedOutcome === "win" && youVictoryChoice === "colosseum-boxing"
+        ? "right"
+        : finishedOutcome === "loss" && oppVictoryChoice === "colosseum-boxing"
+          ? "left"
+          : null
+      : null;
 
   // ---------- Stage choreography ----------
   const reveal = match.lastReveal;
@@ -1094,11 +1250,12 @@ export default function RankedBattle({
   const showdownTie = revealIsShowdown && loser === null;
   const showdownLive = Boolean(round?.showdown) && (phase === "answering" || announcingShowdown);
   const overtime = Boolean(round && round.roundNumber > RANKED_MAX_ROUNDS);
-  const stormy = !krakenSide && (showdownLive || (phase === "reveal" && revealIsShowdown) || (phase === "finished" && revealIsShowdown));
+  const stormy = !krakenSide && !boxingSide && (showdownLive || (phase === "reveal" && revealIsShowdown) || (phase === "finished" && revealIsShowdown));
 
   // Level 4 (Drown · Common), Level 18 (Walk the Plank · Rare), & Level 24 (Cannon Shot · Legendary) round death animations.
   const oppRoundDeath: "drown" | "plank" | "cannon" | null =
     !krakenSide &&
+    !boxingSide &&
     showReveal &&
     loser === "opponent" &&
     (phase !== "finished" || finishedOutcome === "win") &&
@@ -1107,6 +1264,7 @@ export default function RankedBattle({
       : null;
   const youRoundDeath: "drown" | "plank" | "cannon" | null =
     !krakenSide &&
+    !boxingSide &&
     showReveal &&
     loser === "you" &&
     (phase !== "finished" || finishedOutcome === "loss") &&
@@ -1117,7 +1275,7 @@ export default function RankedBattle({
   const plankSide: "left" | "right" | null = oppRoundDeath === "plank" ? "right" : youRoundDeath === "plank" ? "left" : null;
   const cannonSide: "left" | "right" | null = oppRoundDeath === "cannon" ? "right" : youRoundDeath === "cannon" ? "left" : null;
   const hasCustomEndDeath = Boolean(oppRoundDeath || youRoundDeath);
-  const hasCustomFinisher = Boolean(krakenSide || hasCustomEndDeath);
+  const hasCustomFinisher = Boolean(krakenSide || boxingSide || hasCustomEndDeath);
 
   const oldRankIdx = match.result ? rankIndexFor(match.result.you.oldPoints) : 0;
   const newRankIdx = match.result ? rankIndexFor(match.result.you.newPoints) : 0;
@@ -1126,12 +1284,12 @@ export default function RankedBattle({
     if (!finishedOutcome || finishedSoundRef.current === match.id) return;
     finishedSoundRef.current = match.id;
     if (finishedOutcome !== "win" && finishedOutcome !== "loss") return;
-    const delay = krakenSide ? 3800 : hasCustomEndDeath ? 2650 : 900;
+    const delay = krakenSide ? 3800 : boxingSide ? 4450 : hasCustomEndDeath ? 2650 : 900;
     outcomeSoundTimer.current = setTimeout(() => {
       outcomeSoundTimer.current = null;
       if (finishedOutcome === "win") playVictory(); else playDefeat();
     }, delay);
-  }, [finishedOutcome, krakenSide, hasCustomEndDeath, match.id]);
+  }, [finishedOutcome, krakenSide, boxingSide, hasCustomEndDeath, match.id]);
 
   // Rank-up ceremony: launches automatically right after a live match promotes you to a higher tier.
   useEffect(() => {
@@ -1142,32 +1300,19 @@ export default function RankedBattle({
     if (!wasActiveRef.current || alreadySeen) return;
     rankUpShownRef.current = match.id;
     try { sessionStorage.setItem(seenKey, "1"); } catch { /* ignore */ }
-    const delay = krakenSide ? 5600 : hasCustomEndDeath ? 3300 : 1550;
+    const delay = krakenSide ? 5600 : boxingSide ? 5200 : hasCustomEndDeath ? 3300 : 1550;
     rankUpTimer.current = setTimeout(() => {
       rankUpTimer.current = null;
       setRankUpRun((n) => n + 1);
       setRankUpOpen(true);
       playRankUp(newRankIdx);
     }, delay);
-  }, [promoted, krakenSide, hasCustomEndDeath, match.id, newRankIdx]);
+  }, [promoted, krakenSide, boxingSide, hasCustomEndDeath, match.id, newRankIdx]);
 
   function replayRankUp() {
     setRankUpRun((n) => n + 1);
     setRankUpOpen(true);
     playRankUp(newRankIdx);
-  }
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    const trimmed = guess.trim();
-    if (!trimmed || busy || phase !== "answering" || round?.yourPick) return;
-    playClick();
-    void onGuess(trimmed).then((ok) => {
-      if (ok) {
-        setGuess((current) => current.trim() === trimmed ? "" : current);
-        requestAnimationFrame(() => inputRef.current?.focus());
-      }
-    });
   }
 
   const beamFrom =
@@ -1187,8 +1332,9 @@ export default function RankedBattle({
       if (result.outcome === "draw") return "idle";
       const won = (result.outcome === "win") === (who === "you");
       if (result.reason === "forfeit") return won ? "winner" : "idle";
-      if (won) return plankSide === otherSide ? "plank-enforcer" : "winner";
+      if (won) return boxingSide === otherSide ? "boxing-attacker" : plankSide === otherSide ? "plank-enforcer" : "winner";
       if (krakenSide === side) return "devoured";
+      if (boxingSide === side) return "colosseum-boxing";
       if (customRoundDeath) return customRoundDeath;
       return "ko";
     }
@@ -1212,7 +1358,7 @@ export default function RankedBattle({
 
   let callout: { text: string; kind: string } | null = null;
   if (result) {
-    callout = krakenSide
+    callout = krakenSide || boxingSide
       ? null
       : cannonSide
         ? { text: "FIRE IN THE HOLE!", kind: "cannon" }
@@ -1293,7 +1439,7 @@ export default function RankedBattle({
 
         {/* ---------- Stage ---------- */}
         <section
-          className={`rk-stage ${danger ? "is-danger" : ""} ${result ? "is-over" : ""} ${stormy ? "is-showdown" : ""} ${hasCustomFinisher ? "has-custom-finisher" : ""} ${krakenSide ? `is-kraken-storm is-kraken-${krakenSide}` : ""}`}
+          className={`rk-stage ${colosseum ? "is-colosseum" : ""} ${danger ? "is-danger" : ""} ${result ? "is-over" : ""} ${stormy ? "is-showdown" : ""} ${hasCustomFinisher ? "has-custom-finisher" : ""} ${boxingSide ? `has-boxing-finisher is-boxing-arena is-boxing-${boxingSide}` : ""} ${krakenSide ? `is-kraken-storm is-kraken-${krakenSide}` : ""}`}
           aria-hidden="true"
         >
           <div
@@ -1301,6 +1447,8 @@ export default function RankedBattle({
             className={`rk-stage-inner ${
               krakenSide
                 ? "is-kraken-quake"
+                : boxingSide
+                  ? `is-boxing-impact is-boxing-target-${boxingSide}`
                 : cannonSide
                   ? "is-cannon-blast"
                   : revealKey && loser
@@ -1313,12 +1461,15 @@ export default function RankedBattle({
             <div className="rk-sky" />
             <div className="rk-sun" />
             <div className="rk-cloud c1" /><div className="rk-cloud c2" /><div className="rk-cloud c3" />
+            {colosseum && <ColosseumScene variant="battle" />}
             <div className="rk-sea" />
             {/* Ocean background layer (z-index 1, strictly BEHIND .rk-deck so Kraken breaches out of .rk-sea!) */}
             {krakenSide && <KrakenBackFx key={`kraken-b:${match.id}`} side={krakenSide} />}
             <div className="rk-deck" />
+
             {stormy && <><div className="rk-bolt b1" /><div className="rk-bolt b2" /><div className="rk-flash" /></>}
             {/* Back layers (z-index 2, behind the fighters) */}
+            {boxingSide && <BoxingArenaBack key={`boxing-b:${match.id}`} />}
             {plankSide && <PlankBoardFx key={`plank-b:${revealKey ?? "end"}`} side={plankSide} />}
             {cannonSide && <CannonBackFx key={`cannon-b:${revealKey ?? "end"}`} side={cannonSide} />}
             {phase === "reveal" && loser === null && !announcingShowdown && <div key={`clash:${revealKey}`} className="rk-clash-spark" />}
@@ -1336,6 +1487,7 @@ export default function RankedBattle({
               burning={showdownLive && !round?.yourPick}
               deathFx={youRoundDeath}
               krakenPrey={krakenSide === "left"}
+              boxingPrey={boxingSide === "left"}
               matchWinner={Boolean(result && result.outcome === "win")}
             />
             <Fighter
@@ -1349,8 +1501,11 @@ export default function RankedBattle({
               burning={showdownLive}
               deathFx={oppRoundDeath}
               krakenPrey={krakenSide === "right"}
+              boxingPrey={boxingSide === "right"}
               matchWinner={Boolean(result && result.outcome === "loss")}
             />
+            {boxingSide && <BoxingArenaFront key={`boxing-f:${match.id}`} />}
+            {boxingSide && <BoxingImpactFx key={`boxing:${revealKey ?? "end"}`} side={boxingSide} />}
             {/* Sea & foreground finisher layers */}
             {drownSide && <DrownSeaFx key={`drown-s:${revealKey ?? "end"}`} side={drownSide} />}
             {plankSide && <PlankSeaSplashFx key={`plank-s:${revealKey ?? "end"}`} side={plankSide} />}
@@ -1421,6 +1576,19 @@ export default function RankedBattle({
                   <button type="button" onClick={replayRankUp} className="rk-btn-gold shrink-0 px-3 py-1.5 text-sm">
                     REPLAY ▸
                   </button>
+                </div>
+              )}
+
+              {match.mode !== "friendly" && result.you.colosseumWin && (
+                <div className="rk-colosseum-win-crest mx-auto mt-4 max-w-md" role="status">
+                  <span className="rk-colosseum-win-gleam" aria-hidden="true" />
+                  <ColosseumChampionMedallion size={40} className="shrink-0" />
+                  <div className="min-w-0 flex-1 text-left">
+                    <p className="rk-colosseum-win-eyebrow">⚔ DRESSROSA 24H TOURNAMENT ⚔</p>
+                    <p className="rk-colosseum-win-title">+1 COLOSSEUM WIN</p>
+                    <p className="rk-colosseum-win-sub">Counted toward Top 25 Colosseum prize standings</p>
+                  </div>
+                  <span className="rk-colosseum-win-pill">+1 WIN</span>
                 </div>
               )}
 
@@ -1618,72 +1786,18 @@ export default function RankedBattle({
                   </p>
                 </div>
               ) : (
-                <div className="mt-4">
-                  {/* 1 Hint Token per whole match — sits right above the attack input so suggested answers stay in view. */}
-                  <div className="mb-3 flex justify-center">
-                    <HintTokenButton
-                      key={`${match.id}:${match.round?.roundNumber}`}
-                      mode="ranked"
-                      questionIndex={(match.round?.roundNumber ?? 1) - 1}
-                      tokens={hintBalance ?? match.you.hintTokens ?? 0}
-                      onConsumed={setHintBalance}
-                      onUseAnswer={answer => {
-                        playClick();
-                        if (busy || remainingMs <= 0 || phase !== "answering" || round.yourPick) return;
-                        setGuess(answer);
-                        void onGuess(answer).then((ok) => {
-                          if (ok) setGuess((current) => current === answer ? "" : current);
-                        });
-                      }}
-                      matchId={match.id}
-                      disabled={busy || remainingMs <= 0}
-                      fillDisabled={busy || remainingMs <= 0}
-                    />
-                  </div>
-                  {!busy && feedback?.kind === "wrong" && (
-                    <div className="rk-miss mb-3 text-center text-base text-rose-300">
-                      {feedback.suggestion ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => {
-                            playSuggest();
-                            const suggestion = feedback.suggestion!;
-                            void onGuess(suggestion).then((ok) => {
-                              if (ok) setGuess((current) => current === suggestion ? "" : current);
-                            });
-                          }}
-                          className="border border-amber-300/70 bg-[#1a2540] px-3 py-1 text-amber-200 hover:bg-[#24335a]"
-                        >
-                          Did you mean <strong>{feedback.suggestion}</strong>? Use this ▸
-                        </button>
-                      ) : (
-                        "Missed! Keep swinging!"
-                      )}
-                    </div>
-                  )}
-                  <form onSubmit={submit} className="flex gap-2">
-                    <input
-                      ref={inputRef}
-                      autoFocus
-                      value={guess}
-                      onChange={(e) => setGuess(e.target.value)}
-                      maxLength={80}
-                      enterKeyHint="send"
-                      autoComplete="off"
-                      autoCorrect="off"
-                      autoCapitalize="off"
-                      spellCheck={false}
-                      placeholder="Type an answer to attack…"
-                      aria-label="Ranked answer"
-                      className={`rk-answer-input h-12 flex-1 px-3 text-xl ${feedback?.kind === "wrong" ? "is-miss" : ""}`}
-                    />
-                    <button type="submit" disabled={busy || !guess.trim()} className="rk-btn-gold rk-attack-btn h-12 px-6">
-                      {busy ? "CHECKING…" : "ATTACK ▸"}
-                    </button>
-                  </form>
-                  {busy && <p role="status" className="mt-2 text-sm text-slate-300">Checking your answer…</p>}
-                </div>
+                <BattleAnswerBox
+                  matchId={match.id}
+                  roundNumber={round.roundNumber}
+                  phase={phase}
+                  expired={remainingMs <= 0}
+                  yourPick={Boolean(round.yourPick)}
+                  busy={busy}
+                  tokens={hintBalance ?? match.you.hintTokens ?? 0}
+                  feedback={feedback}
+                  onConsumed={setHintBalance}
+                  onGuess={handleGuess}
+                />
               )}
             </div>
           ) : null}

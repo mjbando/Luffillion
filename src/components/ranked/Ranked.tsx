@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import RankedLobby from "./RankedLobby";
+import type { ColosseumView } from "@/lib/colosseum";
 import { LadderProvider } from "./RankedUsername";
 import RankedBattle from "./RankedBattle";
 import CaptainLog from "../CaptainLog";
@@ -16,7 +17,58 @@ import { isMuted, playClick, setMuted } from "@/lib/sound";
 
 export default function Ranked() {
   const [data, setData] = useState<RankedLobbyResponse | null>(null);
+  const [colosseum, setColosseum] = useState<ColosseumView | null>(null);
+  const refreshColosseumRef = useRef<(() => void) | null>(null);
+  const inLiveBattle = data?.activeMatch?.status === "active";
+  useEffect(() => {
+    let live = true;
+    const refresh = () => {
+      if (document.visibilityState === "visible") {
+        void voyageRequest<ColosseumView>("/api/ranked/colosseum")
+          .then((v) => { if (live) setColosseum(v); })
+          .catch(() => undefined);
+      }
+    };
+    refreshColosseumRef.current = refresh;
+    // Avoid polling the tournament leaderboard during active round combat; refresh in the lobby.
+    if (inLiveBattle) return () => { live = false; refreshColosseumRef.current = null; };
+    refresh();
+    const timer = setInterval(refresh, 12_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      live = false;
+      refreshColosseumRef.current = null;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [data?.captain?.id, inLiveBattle]);
   const [serverOffset, setServerOffset] = useState(0);
+  const [eventNow, setEventNow] = useState(() => Date.now());
+  // Flip into the live Dressrosa Colosseum immediately when the Dec 7 6:00 PM EST scheduled start arrives.
+  useEffect(() => {
+    if (colosseum?.status !== "waiting" || !colosseum.startsAt) return;
+    const remaining = Math.max(0, Date.parse(colosseum.startsAt) - Date.now() - serverOffset);
+    let followup: ReturnType<typeof setTimeout> | undefined;
+    const timer = setTimeout(() => {
+      refreshColosseumRef.current?.();
+      followup = setTimeout(() => refreshColosseumRef.current?.(), 450);
+    }, remaining + 30);
+    return () => {
+      clearTimeout(timer);
+      if (followup) clearTimeout(followup);
+    };
+  }, [colosseum?.status, colosseum?.startsAt, serverOffset]);
+  useEffect(() => {
+    if (colosseum?.status !== "active" || !colosseum.endsAt) return;
+    const frame = requestAnimationFrame(() => setEventNow(Date.now()));
+    const remaining = Math.max(0, Date.parse(colosseum.endsAt) - Date.now() - serverOffset);
+    const timer = setTimeout(() => {
+      setEventNow(Date.now());
+      refreshColosseumRef.current?.();
+    }, remaining + 20);
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  }, [colosseum?.status, colosseum?.endsAt, serverOffset]);
+  const eventActive = colosseum?.status === "active" && !!colosseum.endsAt && eventNow + serverOffset < Date.parse(colosseum.endsAt);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingAction, setPendingAction] = useState("");
@@ -29,14 +81,35 @@ export default function Ranked() {
   const lastFeedbackRef = useRef<ScopedRankedFeedback | null>(null);
   const dataRef = useRef<RankedLobbyResponse | null>(null);
   const pollFailuresRef = useRef(0);
+  const errorFromPollRef = useRef(false);
   const scope = useRef(0);
   const actionSeq = useRef(0);
   const pollBusyRef = useRef(false);
   const actBusyRef = useRef(false);
+  const immediatePollRef = useRef(false);
+  const triggerDeadlinePollRef = useRef<(() => void) | null>(null);
+  const [deadlineAnchor, setDeadlineAnchor] = useState<{ key: string; clientTargetAt: number } | null>(null);
 
   useEffect(() => {
     dataRef.current = data;
   }, [data]);
+
+  const syncDeadlineAnchor = useCallback((res: RankedLobbyResponse, receivedAt: number) => {
+    const m = res.activeMatch;
+    if (m?.status !== "active" || !m.round?.endsAt) {
+      setDeadlineAnchor((prev) => (prev ? null : prev));
+      return;
+    }
+    const key = `${m.id}:${m.round.roundNumber}:${m.round.endsAt}`;
+    const serverRemainingMs = Math.max(0, m.round.endsAt - res.serverNow);
+    const clientTargetAt = receivedAt + serverRemainingMs + 20;
+    setDeadlineAnchor((prev) => {
+      if (prev && prev.key === key && Math.abs(prev.clientTargetAt - clientTargetAt) < 25 && Date.now() < prev.clientTargetAt) {
+        return prev;
+      }
+      return { key, clientTargetAt };
+    });
+  }, []);
 
   const poll = useCallback(
     async (query: string, matchId: string | null, force = false, queueMode = false) => {
@@ -83,6 +156,7 @@ export default function Ranked() {
         if (version !== scope.current || startActionSeq !== actionSeq.current) return;
         pollFailuresRef.current = 0;
         setServerOffset(rankedClockOffset(d.serverNow, startedAt, receivedAt));
+        syncDeadlineAnchor(d, receivedAt);
         const next = d;
         setData((prev) => {
           const keepFeedback = feedbackForRankedRound(lastFeedbackRef.current, next.activeMatch);
@@ -105,18 +179,22 @@ export default function Ranked() {
         if (next.activeMatch?.status === "active") {
           setInspectingMatchId(next.activeMatch.id);
         }
-        setError("");
+        if (errorFromPollRef.current) {
+          errorFromPollRef.current = false;
+          setError("");
+        }
       } catch (e) {
         if (version !== scope.current) return;
         pollFailuresRef.current++;
         if (!dataRef.current || force || pollFailuresRef.current >= 3) {
+          errorFromPollRef.current = true;
           setError(e instanceof Error ? e.message : "Could not connect to Ranked.");
         }
       } finally {
         pollBusyRef.current = false;
       }
     },
-    [],
+    [syncDeadlineAnchor],
   );
 
   useEffect(() => {
@@ -127,7 +205,8 @@ export default function Ranked() {
   // Poll faster during an active match or queue search, gently in idle lobby, and pause idle tabs in the background.
   const isQueued = Boolean(data?.inQueue && data?.activeMatch?.status !== "active");
   const inAction = data?.activeMatch?.status === "active" || isQueued;
-  const pollMs = data?.activeMatch?.status === "active" ? 500 : isQueued ? 1200 : 20_000;
+  const yourPickLocked = Boolean(data?.activeMatch?.status === "active" && data.activeMatch.round?.yourPick);
+  const pollMs = data?.activeMatch?.status === "active" ? (yourPickLocked ? 350 : 500) : isQueued ? 1200 : 20_000;
   useEffect(() => {
     let live = true;
     let running = false;
@@ -135,12 +214,28 @@ export default function Ranked() {
     const run = async () => {
       if (!live || running) return;
       running = true;
+      immediatePollRef.current = false;
       const startedAt = Date.now();
       if (inAction || document.visibilityState !== "hidden") {
         await poll(search, inspectingMatchId, false, isQueued);
       }
       running = false;
-      if (live) timer = setTimeout(run, Math.max(50, pollMs - (Date.now() - startedAt)));
+      if (!live) return;
+      if (immediatePollRef.current) {
+        immediatePollRef.current = false;
+        timer = setTimeout(run, 0);
+      } else {
+        timer = setTimeout(run, Math.max(50, pollMs - (Date.now() - startedAt)));
+      }
+    };
+    triggerDeadlinePollRef.current = () => {
+      if (!live) return;
+      if (!running) {
+        clearTimeout(timer);
+        void run();
+      } else {
+        immediatePollRef.current = true;
+      }
     };
     const onVisible = () => {
       if (document.visibilityState === "visible" && !running) {
@@ -152,10 +247,21 @@ export default function Ranked() {
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       live = false;
+      triggerDeadlinePollRef.current = null;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [poll, search, inspectingMatchId, pollMs, inAction, isQueued]);
+
+  // Synchronize an immediate poll right at the round's deadline so round-end resolution never waits for a 500ms tick.
+  useEffect(() => {
+    if (!deadlineAnchor) return;
+    const delay = Math.max(0, deadlineAnchor.clientTargetAt - Date.now());
+    const id = setTimeout(() => {
+      triggerDeadlinePollRef.current?.();
+    }, delay);
+    return () => clearTimeout(id);
+  }, [deadlineAnchor]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -168,6 +274,7 @@ export default function Ranked() {
     };
     window.addEventListener("storage", onStorage);
     const onPassOrCrew = () => {
+      if (dataRef.current?.activeMatch?.status === "active") return;
       void poll(search, inspectingMatchId, true);
     };
     window.addEventListener("luffillion:pass-updated", onPassOrCrew);
@@ -225,20 +332,24 @@ export default function Ranked() {
     actBusyRef.current = true;
     setBusy(true);
     setPendingAction(typeof body.action === "string" ? body.action : "");
+    errorFromPollRef.current = false;
     setError("");
     const version = scope.current;
     const feedbackMatchId = data.activeMatch?.id;
     const feedbackRound = data.activeMatch?.round?.roundNumber;
     try {
       const startedAt = Date.now();
+      const actionName = typeof body.action === "string" ? body.action : "";
+      const needsLobbyQuery = !["guess", "forfeit", "queue", "unqueue", "playBot"].includes(actionName);
       const res = await voyageRequest<RankedLobbyResponse>("/api/ranked", "POST", {
         accountId: data.captain.id,
-        q: search,
+        ...(needsLobbyQuery && search ? { q: search } : {}),
         ...body,
       });
       const receivedAt = Date.now();
       if (version !== scope.current) return false;
       setServerOffset(rankedClockOffset(res.serverNow, startedAt, receivedAt));
+      syncDeadlineAnchor(res, receivedAt);
       actionSeq.current++;
       lastFeedbackRef.current = body.action === "guess" && res.feedback && feedbackMatchId && feedbackRound != null
         ? { matchId: feedbackMatchId, roundNumber: feedbackRound, feedback: res.feedback }
@@ -308,6 +419,7 @@ export default function Ranked() {
         <RankedBattle
           key={currentMatch.id}
           match={currentMatch}
+          colosseum={eventActive && currentMatch.mode !== "friendly"}
           feedback={data.feedback}
           serverOffset={serverOffset}
           busy={busy}
@@ -341,6 +453,10 @@ export default function Ranked() {
       ) : (
         <RankedLobby
           data={data}
+          colosseum={colosseum}
+          colosseumActive={eventActive}
+          colosseumClockOffset={serverOffset}
+          onColosseumStart={setColosseum}
           search={search}
           onSearch={setSearch}
           busy={busy}

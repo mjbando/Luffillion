@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, characterUnlocks, codeRedemptions, redeemCodes, rewardChests } from "@/db/schema";
 import { rosterEntry } from "@/data/roster";
+import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from "@/data/chest-characters";
 import { RequestProblem } from "./account-server";
 import { creditCoins } from "./currency-server";
 import { listUnopenedChests } from "./treasure-server";
@@ -39,6 +40,7 @@ export async function redeemCode(accountId: string, raw: unknown) {
     if (!row || row.disabledAt || (row.expiresAt && row.expiresAt.getTime() <= Date.now())) {
       throw new RequestProblem(404, "That code doesn't exist or has expired.");
     }
+    if (row.characterId && TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(row.characterId)) throw new RequestProblem(403, "That character is exclusive to the Colosseum tournament.");
     const [already] = await tx.select({ code: codeRedemptions.code }).from(codeRedemptions)
       .where(and(eq(codeRedemptions.accountId, accountId), eq(codeRedemptions.code, code))).limit(1);
     if (already) throw new RequestProblem(409, "You already redeemed this code.");
@@ -102,7 +104,7 @@ export async function createCode(creatorId: string, body: Record<string, unknown
   const chestRarity = chestCount > 0 ? body.chestRarity : null;
   if (chestCount > 0 && !isChestRarity(chestRarity)) throw new RequestProblem(400, "Pick a chest rarity.");
   const characterId = typeof body.characterId === "string" && body.characterId ? body.characterId : null;
-  if (characterId && characterId !== BATTLE_PASS_CODE_SENTINEL && !rosterEntry(characterId)) {
+  if (characterId && characterId !== BATTLE_PASS_CODE_SENTINEL && (!rosterEntry(characterId) || TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(characterId))) {
     throw new RequestProblem(400, "That character can't be given out by a code.");
   }
   const maxUses = bounded(body.maxUses, 1, 1_000_000, "Max uses");

@@ -79,9 +79,22 @@ export function rewardChestLabel(source: string, ref: string): string {
     const [, track, lvl] = ref.split(":");
     return lvl ? `Season Pass · ${track === "paid" ? "Premium " : "Free "}Lv. ${lvl}` : "Season Pass";
   }
+  if (source === "colosseum") {
+    const [, place] = ref.split(":");
+    return place ? `Colosseum Tournament · #${place}` : "Colosseum Tournament";
+  }
   if (source === "code") return `Code · ${ref.split(":")[0]}`;
   if (source === "compensation") return "Gift · Sorry for the Downtime!";
   return "Reward";
+}
+
+export interface ColosseumHonorStatus {
+  id: string;
+  title: string;
+  description: string;
+  detail: string;
+  unlocked: boolean;
+  unlockedAt: string | null;
 }
 
 /**

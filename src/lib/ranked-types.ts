@@ -203,6 +203,8 @@ export interface RankedPublicProfile {
   characterId: CharacterId;
   achievements: RankedPublicAchievement[];
   cosmetics?: EquippedCosmetics;
+  /** True when this captain finished Top 3 in a Dressrosa Colosseum tournament. */
+  colosseumWinner?: boolean;
 }
 
 /** The highest-bounty captain, shown on the lobby's WANTED poster. */

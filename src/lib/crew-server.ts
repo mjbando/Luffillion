@@ -368,7 +368,7 @@ export async function equipCharacter(accountId: string, id: unknown) {
     if (isChestCharacter(character)) {
       const [chestUnlock] = await tx.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
         .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, character.id))).limit(1);
-      if (!chestUnlock && !(await ownsReplacedRecruit(tx, accountId, character.id))) throw new RequestProblem(403, `Find ${character.name} in ${/^[AEIOU]/i.test(character.grade) ? "an" : "a"} ${character.grade} treasure chest first.`);
+      if (!chestUnlock && !(await ownsReplacedRecruit(tx, accountId, character.id))) throw new RequestProblem(403, character.id === "afro-luffy" ? "Afro Luffy is exclusive to the Colosseum tournament top 3." : `Find ${character.name} in ${/^[AEIOU]/i.test(character.grade) ? "an" : "a"} ${character.grade} treasure chest first.`);
     } else if (character.achievementId && UPDATE_LIVE) {
       // Achievements no longer recruit anyone: earlier recruits are kept, the rest come from chests.
       if (!(await ownsFormerRecruit(tx, accountId, character.id, character.achievementId))) {
