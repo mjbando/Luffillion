@@ -229,6 +229,11 @@ export interface RankedLobbyResponse {
   serverNow: number;
   /** True when returning a fast active-battle update without re-querying static lobby lists. */
   partial?: boolean;
+  banNotice?: {
+    username: string;
+    message: string;
+    bannedAt: string | null;
+  } | null;
   feedback?: {
     kind: "correct" | "wrong";
     suggestion?: string | null;

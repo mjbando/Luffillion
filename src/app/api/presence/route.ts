@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
       const priorGuest = guestId(req);
       const [, ban] = await Promise.all([
         touchPresence(db, `a:${captain.id}`, priorGuest ? `g:${priorGuest}` : null),
-        getRankedBanInfo(captain.id),
+        getRankedBanInfo(captain.id, false, captain.username),
       ]);
       return privateJson({
         ok: true,

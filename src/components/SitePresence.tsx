@@ -49,15 +49,23 @@ export default function SitePresence() {
     const onStorage = (e: StorageEvent) => {
       if (e.key === "luffillion:session-changed") void ping(true);
     };
+    const onBanNotice = (e: Event) => {
+      const detail = (e as CustomEvent<{ ban: BanNotice | null; force?: boolean }>).detail;
+      if (!detail) return;
+      setBan(detail.ban ?? null);
+      if (detail.force) setDismissedKey("");
+    };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("luffillion:session-changed", onSession);
     window.addEventListener("storage", onStorage);
+    window.addEventListener("luffillion:ban-notice", onBanNotice);
     return () => {
       window.clearTimeout(initial);
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("luffillion:session-changed", onSession);
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("luffillion:ban-notice", onBanNotice);
     };
   }, [pathname, ping]);
 
@@ -73,9 +81,9 @@ export default function SitePresence() {
       aria-describedby="ranked-ban-modal-desc"
       className="fixed inset-0 z-[9999] grid place-items-center bg-black/85 px-4 py-6 backdrop-blur-sm"
     >
-      <div className="w-full max-w-md border-2 border-rose-400/90 bg-gradient-to-b from-[#220710] via-[#130812] to-[#090c18] p-5 text-center shadow-[0_0_50px_rgba(244,63,94,0.45)]">
+      <div className="w-full max-w-lg border-2 border-rose-400/90 bg-gradient-to-b from-[#220710] via-[#130812] to-[#090c18] p-5 text-center shadow-[0_0_50px_rgba(244,63,94,0.45)]">
         <p className="inline-block border border-rose-400/60 bg-rose-950/80 px-3 py-1 font-pixel-display text-xs tracking-widest text-rose-200">
-          ⛔ MARINE HQ · IMPEL DOWN LEVEL 6
+          ✦ MARINE HQ · IMPEL DOWN LEVEL 6 ✦
         </p>
 
         <h2
@@ -93,7 +101,7 @@ export default function SitePresence() {
           id="ranked-ban-modal-desc"
           className="mt-4 border border-amber-300/60 bg-[#0b0f1e]/95 px-4 py-4 shadow-inner"
         >
-          <p className="font-pixel-display text-xl leading-snug text-amber-200 sm:text-2xl">
+          <p className="text-balance font-pixel-display text-xl leading-snug text-amber-200 sm:text-2xl">
             &ldquo;{ban.message}&rdquo;
           </p>
         </div>
