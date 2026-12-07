@@ -189,7 +189,6 @@ const MYTHIC = [
   ["mihawk-strongest", "Mihawk", "Mihawk", "Greatest Swordsman", "#ffd24a", "One swing of Yoru splits glaciers. No one stands above him."],
   ["sengoku", "Sengoku", "Sengoku", "The Buddha", "#ffd84a", "The golden Buddha: a giant of light with a blazing halo and a shockwave palm."],
   ["loki", "Loki", "Loki", "Prince of Elbaph", "#b98cff", "The cursed giant prince of Elbaph: braided pink hair, a horned helm, a purple fur cape and the hammer Ragnir."],
-  ["chinjao-drill", "Don Chinjao · Drill", "Drill Chinjao", "The Drill Dragon", "#ff2e55", "12th Leader of the Happo Navy in his awakened prime: towering Drill Dragon skull, flaring dragon-mane beard, Hasshoken shockwaves, and Conqueror's Haki that splits the Ice Continent."],
 ] as const satisfies readonly Row[];
 
 export const TOURNAMENT_EXCLUSIVE_CHARACTER_IDS: ReadonlySet<string> = new Set(["afro-luffy"]);

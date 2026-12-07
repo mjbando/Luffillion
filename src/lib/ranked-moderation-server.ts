@@ -1,8 +1,10 @@
 import { and, eq, or, sql } from "drizzle-orm";
 import { DEFAULT_CHARACTER, isCharacterId, type CharacterId } from "@/data/playable-characters";
+import { currentCharacterId } from "@/data/roster";
 import { db } from "@/db";
 import { accounts, rankedAnswerStreaks, rankedChallenges, rankedProfiles } from "@/db/schema";
 import { RequestProblem } from "./account-server";
+import { UPDATE_LIVE } from "./release";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = Tx | typeof db;
@@ -14,7 +16,6 @@ export interface RankedBanInfo {
 }
 
 export interface PublicBannedPlayer {
-  username: string;
   characterId: CharacterId;
   bannedAt: string | null;
 }
@@ -279,7 +280,7 @@ async function loadBanMap(): Promise<Map<string, { reason: string; bannedAt: Dat
   return map;
 }
 
-/** Public roster of all players banned for cheating in Ranked (DB bans + canonical caught cheater roster). */
+/** Public Impel Down Level 6 prisoner roster: each banned cheater's equipped character (names erased). */
 export async function listRankedBans(): Promise<PublicBannedPlayer[]> {
   await ensureRankedModerationTables();
   await syncSeededCheaterAccounts(db);
@@ -287,12 +288,11 @@ export async function listRankedBans(): Promise<PublicBannedPlayer[]> {
   const unbanKeysSql = sql.join(ALL_SEEDED_KEYS.map((k) => sql`${`${UNBAN_SEED_PREFIX}${k}`}`), sql`, `);
   const [dbRows, unbannedRes] = await Promise.all([
     db.execute<{
-      username: string;
       username_key: string;
       equipped_character: string | null;
       created_at: Date | string;
     }>(sql`
-      SELECT ca.username, ca.username_key, ca.equipped_character, rb.created_at
+      SELECT ca.username_key, ca.equipped_character, rb.created_at
       FROM ranked_bans rb
       JOIN captain_accounts ca ON ca.id = rb.account_id
       WHERE ca.username_key NOT LIKE '~%'
@@ -312,10 +312,10 @@ export async function listRankedBans(): Promise<PublicBannedPlayer[]> {
     const key = row.username_key.toLowerCase();
     if (seenKeys.has(key)) continue;
     seenKeys.add(key);
-    const charId: CharacterId =
+    const rawChar: CharacterId =
       row.equipped_character && isCharacterId(row.equipped_character) ? row.equipped_character : DEFAULT_CHARACTER;
+    const charId: CharacterId = UPDATE_LIVE ? currentCharacterId(rawChar) : rawChar;
     list.push({
-      username: row.username,
       characterId: charId,
       bannedAt: asDate(row.created_at).toISOString(),
     });
@@ -327,7 +327,6 @@ export async function listRankedBans(): Promise<PublicBannedPlayer[]> {
     if (alreadyListed || explicitlyUnbanned) continue;
     for (const k of seed.keys) seenKeys.add(k);
     list.push({
-      username: seed.displayUsername,
       characterId: DEFAULT_CHARACTER,
       bannedAt: null,
     });

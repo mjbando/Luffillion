@@ -23,7 +23,7 @@ const TABS: readonly { id: RankedMenuTab; label: string; title: string }[] = [
   { id: "achievements", label: "ACHIEVEMENTS", title: "Ranked Achievements" },
   { id: "characters", label: "CHARACTERS", title: "Characters" },
   { id: "locker", label: "BOOSTS & FX", title: "Boosts & FX" },
-  { id: "bans", label: "BANNED", title: "Banned for Cheating" },
+  { id: "bans", label: "BANNED", title: "Impel Down · Level 6" },
 ];
 
 function LockerIcon() {
@@ -198,7 +198,7 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
     </nav>
 
     {open && current && <div className="rk-menu-backdrop" onClick={e => { if (e.target === e.currentTarget) { playClick(); close(); } }}>
-      <div ref={dialog} role="dialog" aria-modal="true" aria-label={current.title} className="rk-menu-dialog px-box px-scan">
+      <div ref={dialog} role="dialog" aria-modal="true" aria-label={current.title} className={`rk-menu-dialog px-box px-scan${open === "bans" ? " is-bans" : ""}`}>
         <div className="flex shrink-0 items-stretch border-b border-white/10">
           <div role="tablist" aria-label="Ranked menu sections" className="grid min-w-0 flex-1 grid-cols-6">
             {TABS.map((t, i) => <button key={t.id} type="button" role="tab" aria-selected={open === t.id} onKeyDown={e => navigate(e, i)}
