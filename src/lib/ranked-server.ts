@@ -1,5 +1,6 @@
 import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner } from "./colosseum";
 import { lockColosseum, recordColosseumWin } from "./colosseum-server";
+import { assertNotRankedBanned, ensureRankedModerationTables, isRankedBanned, onRankedModerationChange } from "./ranked-moderation-server";
 import { questionHintWithoutAnswers } from "@/lib/question-hint";
 import { and, asc, desc, eq, gt, gte, ilike, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -77,9 +78,15 @@ type MatchRow = typeof rankedMatches.$inferSelect;
 const ONLINE_MS = 45_000;
 const CHALLENGE_TTL_MS = 60_000;
 const MATCH_STALE_ABORT_MS = 3 * 60_000;
+/** Minimum human visual + typing floor after round start on live HTTP answer submissions. */
+export const MIN_RANKED_HUMAN_ANSWER_MS = 450;
 
 let cachedBattleLeaderboard: { rows: RankedLeaderboardEntry[]; expiresAt: number } | null = null;
 const lastSeenTouchAt = new Map<string, number>();
+
+onRankedModerationChange(() => {
+  cachedBattleLeaderboard = null;
+});
 
 // ---------- Practice bot (offered when matchmaking takes a while) ----------
 const BOT_USERNAME_KEY = "~marine-bot";
@@ -1027,10 +1034,11 @@ function serializeMatch(match: MatchRow, viewerId: string, now: number): RankedM
       const yourPick = youRole === "p1" ? r.p1 ?? null : r.p2 ?? null;
       const oppPick = youRole === "p1" ? r.p2 ?? null : r.p1 ?? null;
       const phase: "intro" | "answering" | "reveal" = now < r.startedAt ? (state.roundIndex === 0 ? "intro" : "reveal") : "answering";
+      const questionVisible = phase === "answering";
       roundView = {
         roundNumber: state.roundIndex + 1,
-        prompt: q?.prompt ?? "Name a One Piece answer.",
-        hint: q ? questionHintWithoutAnswers(q) : "A correct answer adds time to your next question.",
+        prompt: questionVisible ? (q?.prompt ?? "Name a One Piece answer.") : "",
+        hint: questionVisible ? (q ? questionHintWithoutAnswers(q) : "A correct answer adds time to your next question.") : "",
         phase,
         startsAt: r.startedAt,
         endsAt: youRole === "p1" ? (r.p1EndsAt ?? r.endsAt) : (r.p2EndsAt ?? r.endsAt),
@@ -1072,6 +1080,7 @@ function serializeMatch(match: MatchRow, viewerId: string, now: number): RankedM
 }
 
 async function fetchLeaderboard(tx: Tx, viewerId: string | null): Promise<RankedLeaderboardEntry[]> {
+  await ensureRankedModerationTables(tx);
   const rows = await tx
     .select({
       accountId: accounts.id,
@@ -1194,14 +1203,15 @@ export async function readRankedPublicProfile(accountId: string): Promise<Ranked
   };
 }
 
-/** Only captains who've played a ranked battle (bots count) appear on the leaderboard. */
-const ladderEligible = () => sql`(${rankedProfiles.wins} + ${rankedProfiles.losses} + ${rankedProfiles.draws}) > 0 AND ${accounts.usernameKey} NOT LIKE '~%'`;
+/** Only captains who've played a ranked battle (bots count) and are not banned appear on the leaderboard. */
+const ladderEligible = () => sql`(${rankedProfiles.wins} + ${rankedProfiles.losses} + ${rankedProfiles.draws}) > 0 AND ${accounts.usernameKey} NOT LIKE '~%' AND NOT EXISTS (SELECT 1 FROM ranked_bans rb WHERE rb.account_id = ${accounts.id})`;
 
 /**
  * The Most Wanted captain is #1 on the ranked leaderboard (rank points, then wins), as long as
  * they've won at least one battle. They get the WANTED poster and the "Pirate King" tag.
  */
 export async function readMostWanted(): Promise<RankedMostWanted | null> {
+  await ensureRankedModerationTables(db);
   const [top] = await db
     .select({ accountId: accounts.id, wins: rankedProfiles.wins })
     .from(rankedProfiles)
@@ -1235,6 +1245,7 @@ function dayEndsAt(day: string): Date {
  * Season 1 battles count: everyone was reset to 0 RP at launch, so older results don't apply.
  */
 async function topThreeAt(tx: Tx, cutoff: Date): Promise<string[]> {
+  await ensureRankedModerationTables(tx);
   const seasonStart = new Date(RANKED_SEASON.startsAt);
   const result = await tx.execute(sql`
     WITH m AS (
@@ -1252,7 +1263,9 @@ async function topThreeAt(tx: Tx, cutoff: Date): Promise<string[]> {
     )
     SELECT last.acc AS acc
       FROM last JOIN w ON w.acc = last.acc JOIN ${accounts} a ON a.id = last.acc
-     WHERE a.username_key NOT LIKE '~%' AND w.wins > 0
+     WHERE a.username_key NOT LIKE '~%'
+       AND w.wins > 0
+       AND NOT EXISTS (SELECT 1 FROM ranked_bans rb WHERE rb.account_id = last.acc)
      ORDER BY last.pts DESC, w.wins DESC, a.username
      LIMIT 3`);
   return (result.rows as { acc: string }[]).map((row) => row.acc);
@@ -1593,10 +1606,17 @@ async function getCachedBattleLeaderboard(viewerId: string | null): Promise<Rank
     const rows = await fetchLeaderboard(db as unknown as Tx, null);
     cachedBattleLeaderboard = { rows, expiresAt: now + 15_000 };
   }
-  return cachedBattleLeaderboard.rows.map((entry) => ({
-    ...entry,
-    isYou: entry.accountId === viewerId,
-  }));
+  const filtered: RankedLeaderboardEntry[] = [];
+  for (const entry of cachedBattleLeaderboard.rows) {
+    if (!(await isRankedBanned(entry.accountId))) {
+      filtered.push({
+        ...entry,
+        rank: filtered.length + 1,
+        isYou: entry.accountId === viewerId,
+      });
+    }
+  }
+  return filtered;
 }
 
 function maybeTouchBattlePresence(accountId: string): void {
@@ -1622,6 +1642,10 @@ function maybeTouchBattlePresence(accountId: string): void {
  */
 async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
   if (rankedSeasonOver()) return null;
+  if (await isRankedBanned(accountId)) {
+    await db.update(rankedProfiles).set({ queuedAt: null, updatedAt: new Date() }).where(eq(rankedProfiles.accountId, accountId));
+    return null;
+  }
   const cutoff = new Date(Date.now() - ONLINE_MS);
   const [self] = await db
     .select({ points: rankedProfiles.points, queuedAt: rankedProfiles.queuedAt })
@@ -1658,7 +1682,15 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
 
   if (!candidates.length) return null;
 
-  const eligible = candidates.filter((c) => canMatchRanks(c.points, selfPoints));
+  const unbannedCandidates: typeof candidates = [];
+  for (const c of candidates) {
+    if (!(await isRankedBanned(c.accountId))) {
+      unbannedCandidates.push(c);
+    }
+  }
+  if (!unbannedCandidates.length) return null;
+
+  const eligible = unbannedCandidates.filter((c) => canMatchRanks(c.points, selfPoints));
   eligible.sort((a, b) => {
     const ta = Math.abs(matchmakingRankIndex(a.points) - selfTier);
     const tb = Math.abs(matchmakingRankIndex(b.points) - selfTier);
@@ -1998,15 +2030,50 @@ export interface RankedActionTimings {
   resolveMs?: number;
 }
 
+export interface RankedActionOptions {
+  enforceHumanReactionFloor?: boolean;
+}
+
+/** Forfeit any live Ranked matches involving `accountId` (used when moderating/banning a cheater). */
+export async function forfeitActiveMatchesForAccount(accountId: string): Promise<void> {
+  const active = await db
+    .select({ id: rankedMatches.id })
+    .from(rankedMatches)
+    .where(
+      and(
+        eq(rankedMatches.status, "active"),
+        or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
+      ),
+    );
+  for (const row of active) {
+    await db.transaction(async (tx) => {
+      const [raw] = await tx
+        .select()
+        .from(rankedMatches)
+        .where(eq(rankedMatches.id, row.id))
+        .for("update")
+        .limit(1);
+      if (!raw || raw.status !== "active") return;
+      const settled = await advanceMatch(tx, raw);
+      if (settled.status !== "active") return;
+      await finalizeMatch(tx, settled, settled.player1Id === accountId ? "p2" : "p1", "forfeit");
+    });
+  }
+}
+
 export async function rankedAction(
   accountId: string,
   body: Record<string, unknown>,
   timings?: RankedActionTimings,
+  options?: RankedActionOptions,
 ): Promise<Omit<RankedLobbyResponse, "captain">> {
   const setupStart = performance.now();
   await ensureBattlePassTables();
-  if (timings) timings.setupMs = performance.now() - setupStart;
   const action = typeof body.action === "string" ? body.action : "";
+  if (["guess", "queue", "playBot", "friendlyInvite", "acceptInvite"].includes(action)) {
+    await assertNotRankedBanned(accountId);
+  }
+  if (timings) timings.setupMs = performance.now() - setupStart;
   const searchQuery = typeof body.q === "string" ? body.q : "";
 
   // Ultra-fast dedicated path for live answer submissions: lock ONLY ranked_matches by PK,
@@ -2046,8 +2113,11 @@ export async function rankedAction(
       const role: "p1" | "p2" = match.player1Id === accountId ? "p1" : "p2";
       const state: RankedMatchState = structuredClone(match.state);
       const r = state.rounds[state.roundIndex];
-      if (!r || now + 250 < r.startedAt) {
+      if (!r || now < r.startedAt) {
         throw new RequestProblem(409, "Wait for the round timer to start.");
+      }
+      if (options?.enforceHumanReactionFloor && now - r.startedAt < MIN_RANKED_HUMAN_ANSWER_MS) {
+        throw new RequestProblem(409, "Too fast — wait for the question to appear.");
       }
       const personalEndsAt = role === "p1" ? (r.p1EndsAt ?? r.endsAt) : (r.p2EndsAt ?? r.endsAt);
       if (now >= personalEndsAt) {
@@ -2079,7 +2149,7 @@ export async function rankedAction(
       const pick: RankedRoundPick = {
         answer: hit.name,
         tier: hit.tier,
-        answeredAt: Math.max(now, r.startedAt),
+        answeredAt: now,
       };
       if (role === "p1") r.p1 = pick;
       else r.p2 = pick;
@@ -2269,6 +2339,7 @@ export async function rankedAction(
       }
       if (!targetId) throw new RequestProblem(400, "Choose an online captain to invite.");
       if (targetId === accountId) throw new RequestProblem(400, "You cannot invite yourself.");
+      if (await isRankedBanned(targetId)) throw new RequestProblem(403, "That captain is suspended from Ranked play.");
       const [friendship] = await tx
         .select({ id: rankedFriends.friendId })
         .from(rankedFriends)
@@ -2357,89 +2428,6 @@ export async function rankedAction(
         .set({ status: "cancelled" })
         .where(and(eq(rankedChallenges.id, challengeId), eq(rankedChallenges.fromAccountId, accountId), eq(rankedChallenges.status, "pending")));
       return { ...(await buildLobbyData(tx, accountId, searchQuery, null)) };
-    }
-
-    if (action === "guess") {
-      const matchId = body.matchId;
-      if (!isUuid(matchId)) throw new RequestProblem(400, "Invalid match.");
-      const guess = typeof body.guess === "string" ? body.guess.trim().slice(0, 80) : "";
-      if (!guess) throw new RequestProblem(400, "Type an answer.");
-
-      const [rawMatch] = await tx
-        .select()
-        .from(rankedMatches)
-        .where(
-          and(
-            eq(rankedMatches.id, matchId),
-            or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
-          ),
-        )
-        .for("update")
-        .limit(1);
-      if (!rawMatch) throw new RequestProblem(404, "Match not found.");
-
-      let match = await advanceMatch(tx, rawMatch);
-      if (match.status !== "active") {
-        return { ...(await buildLobbyData(tx, accountId, searchQuery, match)) };
-      }
-
-      const role: "p1" | "p2" = match.player1Id === accountId ? "p1" : "p2";
-      const state: RankedMatchState = structuredClone(match.state);
-      const r = state.rounds[state.roundIndex];
-      if (!r || now < r.startedAt) {
-        throw new RequestProblem(409, "Wait for the round timer to start.");
-      }
-      const personalEndsAt = role === "p1" ? (r.p1EndsAt ?? r.endsAt) : (r.p2EndsAt ?? r.endsAt);
-      if (now >= personalEndsAt) {
-        match = await advanceMatch(tx, match);
-        return { ...(await buildLobbyData(tx, accountId, searchQuery, match)) };
-      }
-
-      const alreadyPicked = role === "p1" ? r.p1 : r.p2;
-      if (alreadyPicked) {
-        return { ...(await buildLobbyData(tx, accountId, searchQuery, match)) };
-      }
-
-      const question = rankedQuestion(r.questionId);
-      if (!question) throw new RequestProblem(500, "Question missing.");
-
-      if (role === "p1") r.p1Attempts++;
-      else r.p2Attempts++;
-
-      const hit = checkGuess(question, guess);
-      if (state.mode !== "friendly") await recordRankedAnswer(tx, accountId, Boolean(hit));
-      if (!hit) {
-        const [saved] = await tx
-          .update(rankedMatches)
-          .set({ state, updatedAt: nowDate })
-          .where(eq(rankedMatches.id, match.id))
-          .returning();
-        return {
-          ...(await buildLobbyData(tx, accountId, searchQuery, saved ?? match)),
-          feedback: { kind: "wrong", suggestion: suggestGuess(question, guess) },
-        };
-      }
-
-      const pick = {
-        answer: hit.name,
-        tier: hit.tier,
-        answeredAt: now,
-      };
-      if (role === "p1") r.p1 = pick;
-      else r.p2 = pick;
-
-      const [saved] = await tx
-        .update(rankedMatches)
-        .set({ state, updatedAt: nowDate })
-        .where(eq(rankedMatches.id, match.id))
-        .returning();
-
-      // If both players have now answered, resolve the round immediately!
-      const finalMatch = await advanceMatch(tx, saved ?? match);
-      return {
-        ...(await buildLobbyData(tx, accountId, searchQuery, finalMatch)),
-        feedback: { kind: "correct", pick },
-      };
     }
 
     throw new RequestProblem(400, "Unknown ranked action.");

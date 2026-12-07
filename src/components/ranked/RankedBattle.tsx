@@ -1049,7 +1049,7 @@ export default function RankedBattle({
   const round = match.round;
   const phase = !round
     ? "finished"
-    : currentServerMs < round.startsAt
+    : currentServerMs < round.startsAt || !round.prompt
       ? round.roundNumber === 1
         ? "intro"
         : "reveal"
