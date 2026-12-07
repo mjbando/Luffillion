@@ -6,7 +6,7 @@ These are isolated day-specific pools; the December 6 snapshot is not changed. B
 
 ## Scope and membership decisions
 
-1. **Grand Fleet** — seven constituent crews plus the Straw Hats, including former Straw Hat Vivi and the crew companions Karoo and Zeus, retired Chinjao as requested, and named New Giant Warrior/Beautiful Pirates companions. Baby 5 belongs to the Happo Navy; Alvero is noncanon. Nash is a living shield homie, not a pirate. Sources: [Straw Hats roster](https://onepiece.fandom.com/wiki/Straw_Hat_Pirates), [Barto Club](https://onepiece.fandom.com/wiki/Barto_Club), [Ideo Pirates](https://onepiece.fandom.com/wiki/Ideo_Pirates), [Yonta Maria](https://onepiece.fandom.com/wiki/Yonta_Maria_Grand_Fleet), [Grand Fleet](https://onepiece.fandom.com/wiki/Straw_Hat_Grand_Fleet), [Tontatta Pirates](https://onepiece.fandom.com/wiki/Tontatta_Pirates), [Happo Navy](https://onepiece.fandom.com/wiki/Category:Happo_Navy), [New Giant Warrior Pirates](https://onepiece.fandom.com/wiki/New_Giant_Warrior_Pirates), [Beautiful Pirates](https://onepiece.fandom.com/wiki/Beautiful_Pirates).
+1. **Grand Fleet** — seven constituent crews plus the Straw Hats, including former Straw Hat Vivi, crew/ship companions Karoo, Zeus, Going Merry, and Thousand Sunny (including Film: Red Sunny-kun), Tontatta scout Tarara, retired Chinjao as requested, and named New Giant Warrior/Beautiful Pirates companions. Baby 5 belongs to the Happo Navy; Alvero is noncanon. Nash is a living shield homie, not a pirate. Sources: [Straw Hats roster](https://onepiece.fandom.com/wiki/Straw_Hat_Pirates), [Barto Club](https://onepiece.fandom.com/wiki/Barto_Club), [Ideo Pirates](https://onepiece.fandom.com/wiki/Ideo_Pirates), [Yonta Maria](https://onepiece.fandom.com/wiki/Yonta_Maria_Grand_Fleet), [Grand Fleet](https://onepiece.fandom.com/wiki/Straw_Hat_Grand_Fleet), [Tontatta Pirates](https://onepiece.fandom.com/wiki/Tontatta_Pirates), [Happo Navy](https://onepiece.fandom.com/wiki/Category:Happo_Navy), [New Giant Warrior Pirates](https://onepiece.fandom.com/wiki/New_Giant_Warrior_Pirates), [Beautiful Pirates](https://onepiece.fandom.com/wiki/Beautiful_Pirates).
 2. **Whitebeard** — named direct, former, and deceased members, absorbed Spade Pirates, named subordinate captains, Stefan the dog, and former shipboard companions Momonosuke and Hiyori (not classified as pirate members). Decalvan Brothers are a known pair whose individual names have not been revealed, counted once. Allies such as Polo Gram are not established as direct members or subordinate captains and are excluded. Hakuto and Chameleone are noncanon. Sources: [Whitebeard Pirates](https://onepiece.fandom.com/wiki/Whitebeard_Pirates), [subordinate captains](https://onepiece.fandom.com/wiki/Category:Whitebeard_Pirates%27_Subordinates), [Decalvan Brothers](https://onepiece.fandom.com/wiki/Decalvan_Brothers), [Polo Gram](https://onepiece.fandom.com/wiki/Polo_Gram).
 3. **Blackbeard** — named core crew, former pet Camel and Stronger, plus Peachbeard and the three named BIG Pirates, the latter noncanon subordinate crew. General allies such as Moria are not automatically members. Sources: [Blackbeard Pirates](https://onepiece.fandom.com/wiki/Blackbeard_Pirates), [BIG Pirates](https://onepiece.fandom.com/wiki/BIG_Pirates).
 4. **Giants** — explicitly includes the original crew and the distinct New Giant Warrior Pirates, plus New crew companions Piper and Nash. Former and noncanon members are included; D. D. Tee and Rhodes are named but their exact identities remain unclear and could overlap another character. Bent’s father is an identifiable but unnamed member; his identity may also overlap a named member, so this remains a provisional descriptive entry. [Original crew](https://onepiece.fandom.com/wiki/Giant_Warrior_Pirates), [successor crew](https://onepiece.fandom.com/wiki/New_Giant_Warrior_Pirates).
@@ -22,59 +22,59 @@ Compared every current scoring entry against the relevant source roster or zombi
 
 ### 1. Name a member of the Straw Hat Grand Fleet.
 
-- **Common (10):** `Monkey D. Luffy|Luffy|Straw Hat Luffy`; `Roronoa Zoro|Zoro|Roronoa Zolo|Zolo`; `Nami`; `Usopp|Sogeking|Soge King`; `Sanji|Vinsmoke Sanji`; `Tony Tony Chopper|Chopper|Tony Chopper`; `Nico Robin|Robin`; `Franky|Cutty Flam`; `Brook|Soul King`; `Jinbe|Jinbei|Jimbei`
-- **Uncommon (8):** `Cavendish|Hakuba`; `Bartolomeo|Barto`; `Sai|Don Sai`; `Leo`; `Hajrudin|Hajrudin the New Giant`; `Nefertari Vivi|Vivi|Nefertari D. Vivi|Miss Wednesday`; `Karoo|Karou`; `Zeus`
-- **Rare (11):** `Ideo`; `Orlumbus`; `Don Chinjao|Chinjao|Chin Jao|Qing Jiao`; `Baby 5|Baby Five`; `Suleiman`; `Blue Gilly`; `Boo`; `Gerd`; `Stansen`; `Road`; `Goldberg`
-- **Epic (24):** `Abdullah`; `Jeet`; `Gambia`; `Bomba`; `Rampo`; `Bian|Bee Anne`; `Kabu`; `Farul|Faruru`; `Columbus|Colonbus`; `Inhel`; `Cotton`; `Wicca`; `Baxcon`; `Daikon`; `Flapper`; `Bobomba`; `Maujii`; `Nubon`; `Pellini`; `Chao`; `Eikon`; `Chicory`; `Piper`; `Nash`
-- **Luffillion (1):** `Alvero`
+- **Common (10):** `Monkey D. Luffy|Luffy|Straw Hat Luffy|Straw Hat|Mugiwara|Luffytaro|Lucy|Luffyland`; `Roronoa Zoro|Zoro|Roronoa Zolo|Zolo|Pirate Hunter Zoro|Zorojuro|Zoroland`; `Nami|Cat Burglar Nami|Onami`; `Usopp|Sogeking|Soge King|Sniper King|God Usopp|Usohachi|Usoland`; `Sanji|Vinsmoke Sanji|Black Leg Sanji|Sangoro|O-Soba Mask|Soba Mask|Stealth Black|Mr. Prince`; `Tony Tony Chopper|Chopper|Tony Chopper|Choppemon|Cotton Candy Lover Chopper`; `Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child|Devil Child Robin|Robiland`; `Franky|Cutty Flam|Franosuke|Iron Man Franky|Cyborg Franky|Fraland`; `Brook|Soul King|Soul King Brook|Bonekichi|Dead Bones Brook|Humming Brook`; `Jinbe|Jinbei|Jimbei|Jimbe|Knight of the Sea|First Son of the Sea`
+- **Uncommon (8):** `Cavendish|Hakuba|Cavendish of the White Horse|White Horse Cavendish`; `Bartolomeo|Barto|Bartolomeo the Cannibal`; `Sai|Don Sai`; `Leo`; `Hajrudin|Hajrudin the New Giant|Mercenary Hajrudin`; `Nefertari Vivi|Vivi|Nefertari D. Vivi|Miss Wednesday|Ms. Wednesday|Princess Vivi`; `Karoo|Karou|Carue`; `Zeus`
+- **Rare (13):** `Ideo|Destruction Cannon Ideo`; `Orlumbus|Admiral Orlumbus|Massacre Ruler Orlumbus`; `Don Chinjao|Chinjao|Chin Jao|Qing Jiao`; `Baby 5|Baby Five`; `Suleiman|Suleiman the Beheader`; `Blue Gilly|Gilly`; `Boo`; `Gerd|Gerth`; `Stansen`; `Road|Rodo|Sun God Road`; `Goldberg`; `Going Merry|Merry|Merry Go|Going Merry Go`; `Thousand Sunny|Sunny|Sunny-kun|Sunny Go|Thousand Sunny Go`
+- **Epic (25):** `Abdullah`; `Jeet`; `Gambia|Missionary Gambia|Gambia the Missionary`; `Bomba|Bonba`; `Rampo|Ranpo`; `Bian|Bee Anne`; `Kabu`; `Farul|Faruru`; `Columbus|Colonbus`; `Inhel`; `Cotton`; `Wicca|Wicka`; `Baxcon`; `Daikon`; `Flapper`; `Bobomba|Bobonba`; `Maujii|Mauji`; `Nubon`; `Pellini`; `Chao`; `Eikon`; `Chicory`; `Piper`; `Nash`; `Tarara`
+- **Luffillion (1):** `Alvero|Albero`
 
 ### 2. Name a Whitebeard Pirate or subordinate captain.
 
-- **Common (4):** `Edward Newgate|Whitebeard|Newgate`; `Portgas D. Ace|Ace|Gol D. Ace|Fire Fist Ace`; `Marco|Polo Marco|Marco the Phoenix`; `Marshall D. Teach|Blackbeard|Teach`
-- **Uncommon (7):** `Kozuki Oden|Kouzuki Oden|Oden`; `Jozu|Diamond Jozu`; `Vista|Flower Sword Vista`; `Thatch`; `Izou|Izo`; `Inuarashi|Inu`; `Nekomamushi|Neko`
-- **Rare (9):** `Whitey Bay`; `Squard|Squardo`; `Little Oars Jr.|Little Oars Junior|Oars Jr`; `Blamenco`; `Rakuyo`; `Namur`; `Curiel`; `Kozuki Toki|Kouzuki Toki|Toki`; `Masked Deuce|Deuce`
-- **Epic (69):** `Blenheim`; `Kingdew`; `Haruta`; `Atmos`; `Speed Jiru`; `Fossa`; `Epoida`; `Tate`; `Doma`; `McGuy`; `Elmy`; `A O|AO`; `Karma`; `Stefan|Stephen`; `Skull`; `Mihar`; `Kotatsu`; `Saber`; `Aggie 68|Aggie`; `Finamore`; `Ganryu`; `Ducky Bree`; `Ossamondo`; `Barry`; `Wallace`; `Banshee`; `Kukai`; `Dogya`; `Kimel`; `Cornelia`; `Leonero`; `Hublot`; `Hakuto`; `Chameleone`; `Andre`; `Kinga`; `Islewan`; `Decalvan Brothers`; `Ramba`; `Delacuaji`; `Palms`; `Bizarre`; `Pavlik`; `Choi`; `Arthur`; `Blondie`; `Hangan`; `Zodia`; `Amadob`; `Brew`; `Agsilly`; `Julius`; `Wallem`; `Brocca`; `Kechatch`; `Baggaley`; `Zucca`; `Rush`; `Ninth`; `Nosgarl`; `Cands`; `Vitan`; `Colscon`; `Reforte`; `Great Michael`; `Happygun`; `Sleepy`; `Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo`; `Kozuki Hiyori|Kouzuki Hiyori|Hiyori|Komurasaki`
-- **Luffillion (1):** `Forliewbs`
+- **Common (4):** `Edward Newgate|Whitebeard|Newgate|Shirohige`; `Portgas D. Ace|Ace|Gol D. Ace|Fire Fist Ace`; `Marco|Polo Marco|Marco the Phoenix|Phoenix Marco`; `Marshall D. Teach|Blackbeard|Teach|Kurohige`
+- **Uncommon (7):** `Kozuki Oden|Kouzuki Oden|Oden`; `Jozu|Diamond Jozu`; `Vista|Flower Sword Vista|Vista of the Flower Swords`; `Thatch`; `Izou|Izo`; `Inuarashi|Inu|Duke Dogstorm|Dogstorm|Duke Inuarashi`; `Nekomamushi|Neko|Master Cat Viper|Cat Viper|Master Nekomamushi`
+- **Rare (9):** `Whitey Bay|Ice Witch Whitey Bay`; `Squard|Squardo|Maelstrom Spider Squard`; `Little Oars Jr.|Little Oars Junior|Oars Jr|Oars Junior`; `Blamenco`; `Rakuyo`; `Namur|Namule`; `Curiel`; `Kozuki Toki|Kouzuki Toki|Toki|Amatsuki Toki|Lady Toki`; `Masked Deuce|Deuce`
+- **Epic (69):** `Blenheim`; `Kingdew`; `Haruta|Halta`; `Atmos|Water Buffalo Atmos`; `Speed Jiru|Speed Jil|Jiru|Jil`; `Fossa`; `Epoida`; `Tate`; `Doma|Bohemian Knight Doma`; `McGuy|Thunder Lord McGuy`; `Elmy|Bewitching Elmy`; `A O|AO|A.O|A.O.`; `Karma`; `Stefan|Stephen`; `Skull`; `Mihar|Miharu`; `Kotatsu`; `Saber`; `Aggie 68|Aggie`; `Finamore`; `Ganryu`; `Ducky Bree|Ducky`; `Ossamondo`; `Barry`; `Wallace`; `Banshee`; `Kukai|Kuukai`; `Dogya`; `Kimel|Kimmel`; `Cornelia`; `Leonero`; `Hublot`; `Hakuto`; `Chameleone|Chameleon`; `Andre`; `Kinga`; `Islewan|Iswan`; `Decalvan Brothers|Decalvan`; `Ramba|Lamba`; `Delacuaji`; `Palms`; `Bizarre`; `Pavlik`; `Choi`; `Arthur`; `Blondie`; `Hangan`; `Zodia`; `Amadob`; `Brew`; `Agsilly`; `Julius`; `Wallem|Walem`; `Brocca`; `Kechatch`; `Baggaley`; `Zucca`; `Rush`; `Ninth`; `Nosgarl`; `Cands`; `Vitan`; `Colscon`; `Reforte`; `Great Michael`; `Happygun`; `Sleepy`; `Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo`; `Kozuki Hiyori|Kouzuki Hiyori|Hiyori|Komurasaki`
+- **Luffillion (1):** `Forliewbs|Foryubus`
 
 ### 3. Name a Blackbeard Pirate or member of a subordinate crew.
 
-- **Common (2):** `Marshall D. Teach|Blackbeard|Teach`; `Kuzan|Aokiji`
-- **Uncommon (4):** `Jesus Burgess|Burgess`; `Shiryu|Shiliew|Shiryu of the Rain`; `Van Augur|Augur`; `Catarina Devon`
-- **Rare (6):** `Laffitte|Lafitte`; `Doc Q|Doctor Q`; `Avalo Pizarro`; `Sanjuan Wolf|San Juan Wolf`; `Vasco Shot`; `Stronger`
-- **Epic (7):** `Peachbeard|Pinkbeard`; `Kikipatsu`; `Maki`; `Tori`; `Camel`; `Bad One Gracie|Gracie`; `Neiro`
+- **Common (2):** `Marshall D. Teach|Blackbeard|Teach|Kurohige|Admiral Teach|Emperor Blackbeard`; `Kuzan|Aokiji|Blue Pheasant`
+- **Uncommon (4):** `Jesus Burgess|Burgess|Champion Burgess|Mr. Store|Helmsman Burgess`; `Shiryu|Shiliew|Shiryu of the Rain|Shiliew of the Rain|Rain Shiryu`; `Van Augur|Augur|Van Auger|Auger|Van Ogre|Supersonic Van Augur`; `Catarina Devon|Devon|Katarina Devon|Crescent Moon Hunter`
+- **Rare (6):** `Laffitte|Lafitte|Demon Sheriff Laffitte`; `Doc Q|Doctor Q|Death God Doc Q`; `Avalo Pizarro|Pizarro|Abaro Pizarro|Corrupt King Avalo Pizarro`; `Sanjuan Wolf|San Juan Wolf|Wolf|Colossal Battleship`; `Vasco Shot|Shot|Heavy Drinker Vasco Shot`; `Stronger`
+- **Epic (7):** `Peachbeard|Pinkbeard|Momohige`; `Kikipatsu`; `Maki`; `Tori`; `Camel`; `Bad One Gracie|Gracie`; `Neiro`
 - **Luffillion (1):** `Noir`
 
 ### 4. Name a Giant Warrior Pirate or New Giant Warrior Pirate.
 
-- **Common (2):** `Dorry|Blue Ogre Dorry`; `Brogy|Red Ogre Brogy`
-- **Uncommon (3):** `Hajrudin`; `Oimo`; `Kashii|Kashi`
-- **Rare (6):** `Jarul|Jarl`; `Jorul|Jorl`; `Gerd`; `Stansen`; `Road`; `Goldberg`
-- **Epic (15):** `Bjorn|Bjorn the Giant Pirate`; `Sig`; `Raideen`; `Kiba`; `Thormann`; `Gantonio`; `D. D. Tee|DD Tee|DDT`; `Rhodes`; `Jericho`; `Hogan`; `Killkhan`; `Achao`; `Piper`; `Nash`; `Bent's Father|Bents Father|Father of Bent`
-- **Luffillion (1):** `Blyue`
+- **Common (2):** `Dorry|Blue Ogre Dorry`; `Brogy|Red Ogre Brogy|Broggy|Red Ogre Broggy`
+- **Uncommon (3):** `Hajrudin|Hajrudin the New Giant|Mercenary Hajrudin`; `Oimo`; `Kashii|Kashi`
+- **Rare (6):** `Jarul|Jarl|Mountain Beard Jarul`; `Jorul|Jorl|Waterfall Beard Jorul`; `Gerd|Gerth`; `Stansen`; `Road|Rodo|Sun God Road`; `Goldberg`
+- **Epic (15):** `Bjorn|Bjorn the Giant Pirate`; `Sig`; `Raideen`; `Kiba`; `Thormann|Thorman`; `Gantonio`; `D. D. Tee|DD Tee|DDT`; `Rhodes`; `Jericho`; `Hogan`; `Killkhan|Kill Khan`; `Achao`; `Piper`; `Nash`; `Bent's Father|Bents Father|Father of Bent`
+- **Luffillion (1):** `Blyue|Buryu`
 
 ### 5. Name a Thriller Bark Pirate or identifiable zombie.
 
-- **Common (4):** `Gecko Moria|Moria|Moriah`; `Perona`; `Absalom`; `Oars|Oars Zombie|Zombie 900`
-- **Uncommon (5):** `Dr. Hogback|Hogback|Doctor Hogback`; `Ryuma|Shimotsuki Ryuma|Zombie Ryuma`; `Victoria Cindry|Cindry|Zombie Cindry|Zombie 400`; `Kumashi|Kumacy`; `Captain John|John|Zombie John`
-- **Rare (8):** `Hildon|Zombie 21`; `Jigoro|Jigoro of the Wind|Zombie 850`; `Tararan|Taralan`; `Inuppe`; `Lola|Zombie Lola`; `Cerberus|Zombie 82`; `Ganzui|Zombie 889`; `Gill Bastar|Zombie Gill Bastar`
-- **Epic (82):** `Buhichuck|Zombie 298`; `Hippo Gentleman|Gentleman Hippo|Zombie 28`; `Gyoro`; `Nin`; `Bao`; `Unigaro|Zombie 42`; `MocDonald|Zombie 115`; `Rug Bear`; `Wall Zombie`; `Jack-in-the-Box|Zombie 256`; `Risky Brothers|Risky Brothers Zombies`; `Penguin Zombie Duo|Penguin Zombies`; `Pre`; `Tea`; `Zombie 27`; `Zombie 36|Zebra Kangaroo|Zombie 31|Zombie 96`; `Zombie 37|Lion Cow Zombie`; `Zombie 38`; `Zombie 43`; `Zombie 50`; `Zombie 52`; `Zombie 55`; `Zombie 60`; `Zombie 61`; `Zombie 63`; `Zombie 69|Manticore Zombie`; `Zombie 83`; `Zombie 159|Giant Earthworm Zombie|Zombie 151|Zombie 153`; `Zombie 154`; `Zombie 193|Cheshire Cat Zombie`; `Zombie 204`; `Zombie 217|Zombie 207`; `Zombie 260`; `Zombie 329`; `Zombie 353`; `Zombie 401`; `Zombie 405`; `Zombie 408`; `Zombie 409`; `Zombie 413`; `Zombie 415`; `Zombie 417`; `Zombie 420`; `Zombie 422`; `Zombie 426`; `Zombie 437`; `Zombie 466`; `Zombie 468`; `Zombie 476`; `Zombie 483`; `Zombie 501|Zombie 105`; `Zombie 518`; `Zombie 521|Zombie 524`; `Zombie 522`; `Zombie 529`; `Zombie 563`; `Zombie 578`; `Zombie 584`; `Zombie 597`; `Zombie 606`; `Zombie 616`; `Zombie 620`; `Zombie 629`; `Zombie 638`; `Zombie 655`; `Zombie 660`; `Zombie 681`; `Zombie 687`; `Zombie 696`; `Zombie 730`; `Zombie 741`; `Zombie 767`; `Zombie 824|Zombie 829`; `Zombie 831`; `Zombie 847`; `Zombie 860`; `Zombie 876|Zombie 818`; `Tailor Zombie|Zombie Tailor`; `Pastor Zombie|Zombie Pastor|Priest Zombie`; `Zombie 29|Zombie 128`; `Spider Mouse S24|Zombie S24|S24`; `Spider Mouse S196|Zombie S196|S196`
-- **Luffillion (1):** `Zombie 754`
+- **Common (4):** `Gecko Moria|Moria|Moriah|Gekko Moria|Gekko Moriah|Gecko Moriah`; `Perona|Pellona|Ghost Princess Perona|Ghost Princess`; `Absalom|Absalom of the Graveyard|Absa`; `Oars|Oars Zombie|Zombie 900|Oz|Oz Zombie|Zombie No. 900`
+- **Uncommon (5):** `Dr. Hogback|Hogback|Doctor Hogback`; `Ryuma|Shimotsuki Ryuma|Zombie Ryuma`; `Victoria Cindry|Cindry|Zombie Cindry|Zombie 400|Zombie No. 400`; `Kumashi|Kumacy|Zombie Kumashi|Zombie Kumacy`; `Captain John|John|Zombie John|Zombie Captain John`
+- **Rare (8):** `Hildon|Zombie 21|Hildon the Bat|Zombie No. 21`; `Jigoro|Jigoro of the Wind|Zombie 850|Zombie No. 850`; `Tararan|Taralan|Zombie Tararan`; `Inuppe|Doguppe|Zombie Inuppe|Zombie Doguppe`; `Lola|Zombie Lola|Warthog Lola`; `Cerberus|Zombie 82|Cerberus the Zombie Dog|Zombie No. 82`; `Ganzui|Zombie 889|Zombie Ganzui|Zombie No. 889`; `Gill Bastar|Zombie Gill Bastar|Gil Bastar|Zombie Gil Bastar`
+- **Epic (82):** `Buhichuck|Zombie 298|Buhichuk|Zombie No. 298`; `Hippo Gentleman|Gentleman Hippo|Zombie 28|Kabagentleman|Kaba Gentleman|Zombie No. 28`; `Gyoro`; `Nin`; `Bao`; `Unigaro|Zombie 42|Zombie No. 42`; `MocDonald|Zombie 115|Moc Donald|Zombie No. 115`; `Rug Bear|Bear Rug|Bear Rug Zombie|Rug Bear Zombie`; `Wall Zombie|Painting Zombie|Picture Zombie`; `Jack-in-the-Box|Zombie 256|Jack in the Box Zombie|Zombie No. 256`; `Risky Brothers|Risky Brothers Zombies|Risky Brother`; `Penguin Zombie Duo|Penguin Zombies`; `Pre`; `Tea`; `Zombie 27|Zombie No. 27`; `Zombie 36|Zebra Kangaroo|Zombie 31|Zombie 96|Zombie No. 36|Zombie No. 31|Zombie No. 96`; `Zombie 37|Lion Cow Zombie|Zombie No. 37`; `Zombie 38|Zombie No. 38`; `Zombie 43|Zombie No. 43`; `Zombie 50|Zombie No. 50`; `Zombie 52|Zombie No. 52`; `Zombie 55|Zombie No. 55`; `Zombie 60|Zombie No. 60`; `Zombie 61|Zombie No. 61`; `Zombie 63|Zombie No. 63`; `Zombie 69|Manticore Zombie|Zombie No. 69`; `Zombie 83|Zombie No. 83`; `Zombie 159|Giant Earthworm Zombie|Zombie 151|Zombie 153|Zombie No. 159|Zombie No. 151|Zombie No. 153`; `Zombie 154|Zombie No. 154`; `Zombie 193|Cheshire Cat Zombie|Zombie No. 193`; `Zombie 204|Zombie No. 204`; `Zombie 217|Zombie 207|Zombie No. 217|Zombie No. 207`; `Zombie 260|Zombie No. 260`; `Zombie 329|Zombie No. 329`; `Zombie 353|Zombie No. 353`; `Zombie 401|Zombie No. 401`; `Zombie 405|Zombie No. 405`; `Zombie 408|Zombie No. 408`; `Zombie 409|Zombie No. 409`; `Zombie 413|Zombie No. 413`; `Zombie 415|Zombie No. 415`; `Zombie 417|Zombie No. 417`; `Zombie 420|Zombie No. 420`; `Zombie 422|Zombie No. 422`; `Zombie 426|Zombie No. 426`; `Zombie 437|Zombie No. 437`; `Zombie 466|Zombie No. 466`; `Zombie 468|Zombie No. 468`; `Zombie 476|Zombie No. 476`; `Zombie 483|Zombie No. 483`; `Zombie 501|Zombie 105|Zombie No. 501|Zombie No. 105`; `Zombie 518|Zombie No. 518`; `Zombie 521|Zombie 524|Zombie No. 521|Zombie No. 524`; `Zombie 522|Zombie No. 522`; `Zombie 529|Zombie No. 529`; `Zombie 563|Zombie No. 563`; `Zombie 578|Zombie No. 578`; `Zombie 584|Zombie No. 584`; `Zombie 597|Zombie No. 597`; `Zombie 606|Zombie No. 606`; `Zombie 616|Zombie No. 616`; `Zombie 620|Zombie No. 620`; `Zombie 629|Zombie No. 629`; `Zombie 638|Zombie No. 638`; `Zombie 655|Zombie No. 655`; `Zombie 660|Zombie No. 660`; `Zombie 681|Zombie No. 681`; `Zombie 687|Zombie No. 687`; `Zombie 696|Zombie No. 696`; `Zombie 730|Zombie No. 730`; `Zombie 741|Zombie No. 741`; `Zombie 767|Zombie No. 767`; `Zombie 824|Zombie 829|Zombie No. 824|Zombie No. 829`; `Zombie 831|Zombie No. 831`; `Zombie 847|Zombie No. 847`; `Zombie 860|Zombie No. 860`; `Zombie 876|Zombie 818|Zombie No. 876|Zombie No. 818`; `Tailor Zombie|Zombie Tailor`; `Pastor Zombie|Zombie Pastor|Priest Zombie`; `Zombie 29|Zombie 128|Zombie No. 29|Zombie No. 128`; `Spider Mouse S24|Zombie S24|S24|Zombie No. S24`; `Spider Mouse S196|Zombie S196|S196|Zombie No. S196`
+- **Luffillion (1):** `Zombie 754|Zombie No. 754`
 
 ### 6. Name a member of the Heart Pirates.
 
-- **Common (1):** `Trafalgar D. Water Law|Trafalgar Law|Law|Traffy|Torao`
+- **Common (1):** `Trafalgar D. Water Law|Trafalgar Law|Law|Traffy|Torao|Surgeon of Death`
 - **Uncommon (1):** `Bepo`
-- **Rare (3):** `Penguin`; `Shachi`; `Jean Bart`
+- **Rare (3):** `Penguin`; `Shachi|Sachi`; `Jean Bart`
 - **Epic (3):** `Ikkaku`; `Uni`; `Hakugan`
-- **Luffillion (1):** `Clione`
+- **Luffillion (1):** `Clione|Kurione`
 
 ### 7. Name a member of the Kid Pirates.
 
-- **Common (1):** `Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid`
-- **Uncommon (1):** `Killer|Kamazo|Kamazo the Manslayer`
+- **Common (1):** `Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid|Jagi`
+- **Uncommon (1):** `Killer|Kamazo|Kamazo the Manslayer|Massacre Soldier Killer`
 - **Rare (2):** `Heat`; `Wire`
-- **Epic (17):** `Gig`; `Dive`; `Bubblegum`; `Quincy`; `UK`; `Pomp`; `Reck`; `House`; `Boogie`; `Mosh`; `Hip`; `Hop`; `Papas`; `Jaguar`; `Moai`; `Compo`; `Emma`
-- **Luffillion (1):** `Disc J`
+- **Epic (17):** `Gig`; `Dive`; `Bubblegum|Bubble Gum`; `Quincy`; `UK|U.K.`; `Pomp`; `Reck`; `House`; `Boogie`; `Mosh`; `Hip`; `Hop`; `Papas`; `Jaguar`; `Moai`; `Compo|Konpo`; `Emma|Ema`
+- **Luffillion (1):** `Disc J|Disk J`
 
 ## Single-answer top tier: selection rationale
 

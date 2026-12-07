@@ -6,68 +6,71 @@
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Monkey D. Luffy|Luffy|Straw Hat Luffy",
-        "Roronoa Zoro|Zoro|Roronoa Zolo|Zolo",
-        "Nami",
-        "Usopp|Sogeking|Soge King",
-        "Sanji|Vinsmoke Sanji",
-        "Tony Tony Chopper|Chopper|Tony Chopper",
-        "Nico Robin|Robin",
-        "Franky|Cutty Flam",
-        "Brook|Soul King",
-        "Jinbe|Jinbei|Jimbei"
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Straw Hat|Mugiwara|Luffytaro|Lucy|Luffyland",
+        "Roronoa Zoro|Zoro|Roronoa Zolo|Zolo|Pirate Hunter Zoro|Zorojuro|Zoroland",
+        "Nami|Cat Burglar Nami|Onami",
+        "Usopp|Sogeking|Soge King|Sniper King|God Usopp|Usohachi|Usoland",
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji|Sangoro|O-Soba Mask|Soba Mask|Stealth Black|Mr. Prince",
+        "Tony Tony Chopper|Chopper|Tony Chopper|Choppemon|Cotton Candy Lover Chopper",
+        "Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child|Devil Child Robin|Robiland",
+        "Franky|Cutty Flam|Franosuke|Iron Man Franky|Cyborg Franky|Fraland",
+        "Brook|Soul King|Soul King Brook|Bonekichi|Dead Bones Brook|Humming Brook",
+        "Jinbe|Jinbei|Jimbei|Jimbe|Knight of the Sea|First Son of the Sea"
       ],
       "uncommon": [
-        "Cavendish|Hakuba",
-        "Bartolomeo|Barto",
+        "Cavendish|Hakuba|Cavendish of the White Horse|White Horse Cavendish",
+        "Bartolomeo|Barto|Bartolomeo the Cannibal",
         "Sai|Don Sai",
         "Leo",
-        "Hajrudin|Hajrudin the New Giant",
-        "Nefertari Vivi|Vivi|Nefertari D. Vivi|Miss Wednesday",
-        "Karoo|Karou",
+        "Hajrudin|Hajrudin the New Giant|Mercenary Hajrudin",
+        "Nefertari Vivi|Vivi|Nefertari D. Vivi|Miss Wednesday|Ms. Wednesday|Princess Vivi",
+        "Karoo|Karou|Carue",
         "Zeus"
       ],
       "rare": [
-        "Ideo",
-        "Orlumbus",
+        "Ideo|Destruction Cannon Ideo",
+        "Orlumbus|Admiral Orlumbus|Massacre Ruler Orlumbus",
         "Don Chinjao|Chinjao|Chin Jao|Qing Jiao",
         "Baby 5|Baby Five",
-        "Suleiman",
-        "Blue Gilly",
+        "Suleiman|Suleiman the Beheader",
+        "Blue Gilly|Gilly",
         "Boo",
-        "Gerd",
+        "Gerd|Gerth",
         "Stansen",
-        "Road",
-        "Goldberg"
+        "Road|Rodo|Sun God Road",
+        "Goldberg",
+        "Going Merry|Merry|Merry Go|Going Merry Go",
+        "Thousand Sunny|Sunny|Sunny-kun|Sunny Go|Thousand Sunny Go"
       ],
       "epic": [
         "Abdullah",
         "Jeet",
-        "Gambia",
-        "Bomba",
-        "Rampo",
+        "Gambia|Missionary Gambia|Gambia the Missionary",
+        "Bomba|Bonba",
+        "Rampo|Ranpo",
         "Bian|Bee Anne",
         "Kabu",
         "Farul|Faruru",
         "Columbus|Colonbus",
         "Inhel",
         "Cotton",
-        "Wicca",
+        "Wicca|Wicka",
         "Baxcon",
         "Daikon",
         "Flapper",
-        "Bobomba",
-        "Maujii",
+        "Bobomba|Bobonba",
+        "Maujii|Mauji",
         "Nubon",
         "Pellini",
         "Chao",
         "Eikon",
         "Chicory",
         "Piper",
-        "Nash"
+        "Nash",
+        "Tarara"
       ],
       "luffillion": [
-        "Alvero"
+        "Alvero|Albero"
       ]
     }
   },
@@ -78,71 +81,71 @@
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Edward Newgate|Whitebeard|Newgate",
+        "Edward Newgate|Whitebeard|Newgate|Shirohige",
         "Portgas D. Ace|Ace|Gol D. Ace|Fire Fist Ace",
-        "Marco|Polo Marco|Marco the Phoenix",
-        "Marshall D. Teach|Blackbeard|Teach"
+        "Marco|Polo Marco|Marco the Phoenix|Phoenix Marco",
+        "Marshall D. Teach|Blackbeard|Teach|Kurohige"
       ],
       "uncommon": [
         "Kozuki Oden|Kouzuki Oden|Oden",
         "Jozu|Diamond Jozu",
-        "Vista|Flower Sword Vista",
+        "Vista|Flower Sword Vista|Vista of the Flower Swords",
         "Thatch",
         "Izou|Izo",
-        "Inuarashi|Inu",
-        "Nekomamushi|Neko"
+        "Inuarashi|Inu|Duke Dogstorm|Dogstorm|Duke Inuarashi",
+        "Nekomamushi|Neko|Master Cat Viper|Cat Viper|Master Nekomamushi"
       ],
       "rare": [
-        "Whitey Bay",
-        "Squard|Squardo",
-        "Little Oars Jr.|Little Oars Junior|Oars Jr",
+        "Whitey Bay|Ice Witch Whitey Bay",
+        "Squard|Squardo|Maelstrom Spider Squard",
+        "Little Oars Jr.|Little Oars Junior|Oars Jr|Oars Junior",
         "Blamenco",
         "Rakuyo",
-        "Namur",
+        "Namur|Namule",
         "Curiel",
-        "Kozuki Toki|Kouzuki Toki|Toki",
+        "Kozuki Toki|Kouzuki Toki|Toki|Amatsuki Toki|Lady Toki",
         "Masked Deuce|Deuce"
       ],
       "epic": [
         "Blenheim",
         "Kingdew",
-        "Haruta",
-        "Atmos",
-        "Speed Jiru",
+        "Haruta|Halta",
+        "Atmos|Water Buffalo Atmos",
+        "Speed Jiru|Speed Jil|Jiru|Jil",
         "Fossa",
         "Epoida",
         "Tate",
-        "Doma",
-        "McGuy",
-        "Elmy",
-        "A O|AO",
+        "Doma|Bohemian Knight Doma",
+        "McGuy|Thunder Lord McGuy",
+        "Elmy|Bewitching Elmy",
+        "A O|AO|A.O|A.O.",
         "Karma",
         "Stefan|Stephen",
         "Skull",
-        "Mihar",
+        "Mihar|Miharu",
         "Kotatsu",
         "Saber",
         "Aggie 68|Aggie",
         "Finamore",
         "Ganryu",
-        "Ducky Bree",
+        "Ducky Bree|Ducky",
         "Ossamondo",
         "Barry",
         "Wallace",
         "Banshee",
-        "Kukai",
+        "Kukai|Kuukai",
         "Dogya",
-        "Kimel",
+        "Kimel|Kimmel",
         "Cornelia",
         "Leonero",
         "Hublot",
         "Hakuto",
-        "Chameleone",
+        "Chameleone|Chameleon",
         "Andre",
         "Kinga",
-        "Islewan",
-        "Decalvan Brothers",
-        "Ramba",
+        "Islewan|Iswan",
+        "Decalvan Brothers|Decalvan",
+        "Ramba|Lamba",
         "Delacuaji",
         "Palms",
         "Bizarre",
@@ -156,7 +159,7 @@
         "Brew",
         "Agsilly",
         "Julius",
-        "Wallem",
+        "Wallem|Walem",
         "Brocca",
         "Kechatch",
         "Baggaley",
@@ -175,7 +178,7 @@
         "Kozuki Hiyori|Kouzuki Hiyori|Hiyori|Komurasaki"
       ],
       "luffillion": [
-        "Forliewbs"
+        "Forliewbs|Foryubus"
       ]
     }
   },
@@ -186,25 +189,25 @@
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Marshall D. Teach|Blackbeard|Teach",
-        "Kuzan|Aokiji"
+        "Marshall D. Teach|Blackbeard|Teach|Kurohige|Admiral Teach|Emperor Blackbeard",
+        "Kuzan|Aokiji|Blue Pheasant"
       ],
       "uncommon": [
-        "Jesus Burgess|Burgess",
-        "Shiryu|Shiliew|Shiryu of the Rain",
-        "Van Augur|Augur",
-        "Catarina Devon"
+        "Jesus Burgess|Burgess|Champion Burgess|Mr. Store|Helmsman Burgess",
+        "Shiryu|Shiliew|Shiryu of the Rain|Shiliew of the Rain|Rain Shiryu",
+        "Van Augur|Augur|Van Auger|Auger|Van Ogre|Supersonic Van Augur",
+        "Catarina Devon|Devon|Katarina Devon|Crescent Moon Hunter"
       ],
       "rare": [
-        "Laffitte|Lafitte",
-        "Doc Q|Doctor Q",
-        "Avalo Pizarro",
-        "Sanjuan Wolf|San Juan Wolf",
-        "Vasco Shot",
+        "Laffitte|Lafitte|Demon Sheriff Laffitte",
+        "Doc Q|Doctor Q|Death God Doc Q",
+        "Avalo Pizarro|Pizarro|Abaro Pizarro|Corrupt King Avalo Pizarro",
+        "Sanjuan Wolf|San Juan Wolf|Wolf|Colossal Battleship",
+        "Vasco Shot|Shot|Heavy Drinker Vasco Shot",
         "Stronger"
       ],
       "epic": [
-        "Peachbeard|Pinkbeard",
+        "Peachbeard|Pinkbeard|Momohige",
         "Kikipatsu",
         "Maki",
         "Tori",
@@ -225,19 +228,19 @@
     "tiers": {
       "common": [
         "Dorry|Blue Ogre Dorry",
-        "Brogy|Red Ogre Brogy"
+        "Brogy|Red Ogre Brogy|Broggy|Red Ogre Broggy"
       ],
       "uncommon": [
-        "Hajrudin",
+        "Hajrudin|Hajrudin the New Giant|Mercenary Hajrudin",
         "Oimo",
         "Kashii|Kashi"
       ],
       "rare": [
-        "Jarul|Jarl",
-        "Jorul|Jorl",
-        "Gerd",
+        "Jarul|Jarl|Mountain Beard Jarul",
+        "Jorul|Jorl|Waterfall Beard Jorul",
+        "Gerd|Gerth",
         "Stansen",
-        "Road",
+        "Road|Rodo|Sun God Road",
         "Goldberg"
       ],
       "epic": [
@@ -245,20 +248,20 @@
         "Sig",
         "Raideen",
         "Kiba",
-        "Thormann",
+        "Thormann|Thorman",
         "Gantonio",
         "D. D. Tee|DD Tee|DDT",
         "Rhodes",
         "Jericho",
         "Hogan",
-        "Killkhan",
+        "Killkhan|Kill Khan",
         "Achao",
         "Piper",
         "Nash",
         "Bent's Father|Bents Father|Father of Bent"
       ],
       "luffillion": [
-        "Blyue"
+        "Blyue|Buryu"
       ]
     }
   },
@@ -269,114 +272,114 @@
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Gecko Moria|Moria|Moriah",
-        "Perona",
-        "Absalom",
-        "Oars|Oars Zombie|Zombie 900"
+        "Gecko Moria|Moria|Moriah|Gekko Moria|Gekko Moriah|Gecko Moriah",
+        "Perona|Pellona|Ghost Princess Perona|Ghost Princess",
+        "Absalom|Absalom of the Graveyard|Absa",
+        "Oars|Oars Zombie|Zombie 900|Oz|Oz Zombie|Zombie No. 900"
       ],
       "uncommon": [
         "Dr. Hogback|Hogback|Doctor Hogback",
         "Ryuma|Shimotsuki Ryuma|Zombie Ryuma",
-        "Victoria Cindry|Cindry|Zombie Cindry|Zombie 400",
-        "Kumashi|Kumacy",
-        "Captain John|John|Zombie John"
+        "Victoria Cindry|Cindry|Zombie Cindry|Zombie 400|Zombie No. 400",
+        "Kumashi|Kumacy|Zombie Kumashi|Zombie Kumacy",
+        "Captain John|John|Zombie John|Zombie Captain John"
       ],
       "rare": [
-        "Hildon|Zombie 21",
-        "Jigoro|Jigoro of the Wind|Zombie 850",
-        "Tararan|Taralan",
-        "Inuppe",
-        "Lola|Zombie Lola",
-        "Cerberus|Zombie 82",
-        "Ganzui|Zombie 889",
-        "Gill Bastar|Zombie Gill Bastar"
+        "Hildon|Zombie 21|Hildon the Bat|Zombie No. 21",
+        "Jigoro|Jigoro of the Wind|Zombie 850|Zombie No. 850",
+        "Tararan|Taralan|Zombie Tararan",
+        "Inuppe|Doguppe|Zombie Inuppe|Zombie Doguppe",
+        "Lola|Zombie Lola|Warthog Lola",
+        "Cerberus|Zombie 82|Cerberus the Zombie Dog|Zombie No. 82",
+        "Ganzui|Zombie 889|Zombie Ganzui|Zombie No. 889",
+        "Gill Bastar|Zombie Gill Bastar|Gil Bastar|Zombie Gil Bastar"
       ],
       "epic": [
-        "Buhichuck|Zombie 298",
-        "Hippo Gentleman|Gentleman Hippo|Zombie 28",
+        "Buhichuck|Zombie 298|Buhichuk|Zombie No. 298",
+        "Hippo Gentleman|Gentleman Hippo|Zombie 28|Kabagentleman|Kaba Gentleman|Zombie No. 28",
         "Gyoro",
         "Nin",
         "Bao",
-        "Unigaro|Zombie 42",
-        "MocDonald|Zombie 115",
-        "Rug Bear",
-        "Wall Zombie",
-        "Jack-in-the-Box|Zombie 256",
-        "Risky Brothers|Risky Brothers Zombies",
+        "Unigaro|Zombie 42|Zombie No. 42",
+        "MocDonald|Zombie 115|Moc Donald|Zombie No. 115",
+        "Rug Bear|Bear Rug|Bear Rug Zombie|Rug Bear Zombie",
+        "Wall Zombie|Painting Zombie|Picture Zombie",
+        "Jack-in-the-Box|Zombie 256|Jack in the Box Zombie|Zombie No. 256",
+        "Risky Brothers|Risky Brothers Zombies|Risky Brother",
         "Penguin Zombie Duo|Penguin Zombies",
         "Pre",
         "Tea",
-        "Zombie 27",
-        "Zombie 36|Zebra Kangaroo|Zombie 31|Zombie 96",
-        "Zombie 37|Lion Cow Zombie",
-        "Zombie 38",
-        "Zombie 43",
-        "Zombie 50",
-        "Zombie 52",
-        "Zombie 55",
-        "Zombie 60",
-        "Zombie 61",
-        "Zombie 63",
-        "Zombie 69|Manticore Zombie",
-        "Zombie 83",
-        "Zombie 159|Giant Earthworm Zombie|Zombie 151|Zombie 153",
-        "Zombie 154",
-        "Zombie 193|Cheshire Cat Zombie",
-        "Zombie 204",
-        "Zombie 217|Zombie 207",
-        "Zombie 260",
-        "Zombie 329",
-        "Zombie 353",
-        "Zombie 401",
-        "Zombie 405",
-        "Zombie 408",
-        "Zombie 409",
-        "Zombie 413",
-        "Zombie 415",
-        "Zombie 417",
-        "Zombie 420",
-        "Zombie 422",
-        "Zombie 426",
-        "Zombie 437",
-        "Zombie 466",
-        "Zombie 468",
-        "Zombie 476",
-        "Zombie 483",
-        "Zombie 501|Zombie 105",
-        "Zombie 518",
-        "Zombie 521|Zombie 524",
-        "Zombie 522",
-        "Zombie 529",
-        "Zombie 563",
-        "Zombie 578",
-        "Zombie 584",
-        "Zombie 597",
-        "Zombie 606",
-        "Zombie 616",
-        "Zombie 620",
-        "Zombie 629",
-        "Zombie 638",
-        "Zombie 655",
-        "Zombie 660",
-        "Zombie 681",
-        "Zombie 687",
-        "Zombie 696",
-        "Zombie 730",
-        "Zombie 741",
-        "Zombie 767",
-        "Zombie 824|Zombie 829",
-        "Zombie 831",
-        "Zombie 847",
-        "Zombie 860",
-        "Zombie 876|Zombie 818",
+        "Zombie 27|Zombie No. 27",
+        "Zombie 36|Zebra Kangaroo|Zombie 31|Zombie 96|Zombie No. 36|Zombie No. 31|Zombie No. 96",
+        "Zombie 37|Lion Cow Zombie|Zombie No. 37",
+        "Zombie 38|Zombie No. 38",
+        "Zombie 43|Zombie No. 43",
+        "Zombie 50|Zombie No. 50",
+        "Zombie 52|Zombie No. 52",
+        "Zombie 55|Zombie No. 55",
+        "Zombie 60|Zombie No. 60",
+        "Zombie 61|Zombie No. 61",
+        "Zombie 63|Zombie No. 63",
+        "Zombie 69|Manticore Zombie|Zombie No. 69",
+        "Zombie 83|Zombie No. 83",
+        "Zombie 159|Giant Earthworm Zombie|Zombie 151|Zombie 153|Zombie No. 159|Zombie No. 151|Zombie No. 153",
+        "Zombie 154|Zombie No. 154",
+        "Zombie 193|Cheshire Cat Zombie|Zombie No. 193",
+        "Zombie 204|Zombie No. 204",
+        "Zombie 217|Zombie 207|Zombie No. 217|Zombie No. 207",
+        "Zombie 260|Zombie No. 260",
+        "Zombie 329|Zombie No. 329",
+        "Zombie 353|Zombie No. 353",
+        "Zombie 401|Zombie No. 401",
+        "Zombie 405|Zombie No. 405",
+        "Zombie 408|Zombie No. 408",
+        "Zombie 409|Zombie No. 409",
+        "Zombie 413|Zombie No. 413",
+        "Zombie 415|Zombie No. 415",
+        "Zombie 417|Zombie No. 417",
+        "Zombie 420|Zombie No. 420",
+        "Zombie 422|Zombie No. 422",
+        "Zombie 426|Zombie No. 426",
+        "Zombie 437|Zombie No. 437",
+        "Zombie 466|Zombie No. 466",
+        "Zombie 468|Zombie No. 468",
+        "Zombie 476|Zombie No. 476",
+        "Zombie 483|Zombie No. 483",
+        "Zombie 501|Zombie 105|Zombie No. 501|Zombie No. 105",
+        "Zombie 518|Zombie No. 518",
+        "Zombie 521|Zombie 524|Zombie No. 521|Zombie No. 524",
+        "Zombie 522|Zombie No. 522",
+        "Zombie 529|Zombie No. 529",
+        "Zombie 563|Zombie No. 563",
+        "Zombie 578|Zombie No. 578",
+        "Zombie 584|Zombie No. 584",
+        "Zombie 597|Zombie No. 597",
+        "Zombie 606|Zombie No. 606",
+        "Zombie 616|Zombie No. 616",
+        "Zombie 620|Zombie No. 620",
+        "Zombie 629|Zombie No. 629",
+        "Zombie 638|Zombie No. 638",
+        "Zombie 655|Zombie No. 655",
+        "Zombie 660|Zombie No. 660",
+        "Zombie 681|Zombie No. 681",
+        "Zombie 687|Zombie No. 687",
+        "Zombie 696|Zombie No. 696",
+        "Zombie 730|Zombie No. 730",
+        "Zombie 741|Zombie No. 741",
+        "Zombie 767|Zombie No. 767",
+        "Zombie 824|Zombie 829|Zombie No. 824|Zombie No. 829",
+        "Zombie 831|Zombie No. 831",
+        "Zombie 847|Zombie No. 847",
+        "Zombie 860|Zombie No. 860",
+        "Zombie 876|Zombie 818|Zombie No. 876|Zombie No. 818",
         "Tailor Zombie|Zombie Tailor",
         "Pastor Zombie|Zombie Pastor|Priest Zombie",
-        "Zombie 29|Zombie 128",
-        "Spider Mouse S24|Zombie S24|S24",
-        "Spider Mouse S196|Zombie S196|S196"
+        "Zombie 29|Zombie 128|Zombie No. 29|Zombie No. 128",
+        "Spider Mouse S24|Zombie S24|S24|Zombie No. S24",
+        "Spider Mouse S196|Zombie S196|S196|Zombie No. S196"
       ],
       "luffillion": [
-        "Zombie 754"
+        "Zombie 754|Zombie No. 754"
       ]
     }
   },
@@ -387,14 +390,14 @@
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Trafalgar D. Water Law|Trafalgar Law|Law|Traffy|Torao"
+        "Trafalgar D. Water Law|Trafalgar Law|Law|Traffy|Torao|Surgeon of Death"
       ],
       "uncommon": [
         "Bepo"
       ],
       "rare": [
         "Penguin",
-        "Shachi",
+        "Shachi|Sachi",
         "Jean Bart"
       ],
       "epic": [
@@ -403,7 +406,7 @@
         "Hakugan"
       ],
       "luffillion": [
-        "Clione"
+        "Clione|Kurione"
       ]
     }
   },
@@ -414,10 +417,10 @@
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid"
+        "Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid|Jagi"
       ],
       "uncommon": [
-        "Killer|Kamazo|Kamazo the Manslayer"
+        "Killer|Kamazo|Kamazo the Manslayer|Massacre Soldier Killer"
       ],
       "rare": [
         "Heat",
@@ -426,9 +429,9 @@
       "epic": [
         "Gig",
         "Dive",
-        "Bubblegum",
+        "Bubblegum|Bubble Gum",
         "Quincy",
-        "UK",
+        "UK|U.K.",
         "Pomp",
         "Reck",
         "House",
@@ -439,11 +442,11 @@
         "Papas",
         "Jaguar",
         "Moai",
-        "Compo",
-        "Emma"
+        "Compo|Konpo",
+        "Emma|Ema"
       ],
       "luffillion": [
-        "Disc J"
+        "Disc J|Disk J"
       ]
     }
   }
