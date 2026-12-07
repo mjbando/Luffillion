@@ -24,9 +24,8 @@ const HAKI = "#2b2140";
 const SILHOUETTE = "#0b0910";
 
 export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
-  // Fallback descriptions; custom portraits and runners live in luffy-forms.ts.
+  // Fallback description; custom portrait and runner live in luffy-forms.ts.
   "afro-luffy": { h: "#171319", hs: "afro", t: "#d9a274", l: "#70243c", sh: "#d9a274", hand: "#b90934" },
-  "mini-luffy": { b: "small", h: "#1c1920", hs: "short", t: "#b73231", l: "#242934", sh: "#d9a274", hat: "straw", hc: "#efc363" },
   // ---------------- Common ----------------
   buggy: { h: "#4d7fe0", hs: "long", t: "#d8423b", l: "#e8dcc0", hat: "pirate", hc: "#e2b04a", x: ["nose:#e8302c", "^stripe:#f2d27a"], w: "knife" },
   alvida: { h: "#232a3a", hs: "curly", t: "#f2f2f2", l: "#d06aa0", sk: PALE, hat: "wide", hc: "#d9a0c8", w: "club", wc: "#5d6677", x: ["lips:#e04b7a"] },

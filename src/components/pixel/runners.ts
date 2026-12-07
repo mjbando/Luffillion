@@ -233,7 +233,7 @@ const cached = Object.fromEntries(PLAYABLE_CHARACTERS.filter(c => c.id !== "luff
 }])) as Record<Exclude<AchievementCharacterId, "luffy">, { idle: RunnerSprite; left: RunnerSprite; right: RunnerSprite }>;
 
 export function runnerSprite(characterId: CharacterId, running = false, time = 0): RunnerSprite {
-  if (characterId === "afro-luffy" || characterId === "mini-luffy") return luffyFormRunner(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
+  if (characterId === "afro-luffy") return luffyFormRunner(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "koleniko") return kolenikoRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "davy-jones") return davyJonesRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "maccus") return maccusRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
@@ -245,7 +245,7 @@ export function runnerSprite(characterId: CharacterId, running = false, time = 0
 
 /** Sprite for SVG portraits: mythic and legendary recruits use their high-detail (2×) art. */
 export function portraitSprite(characterId: CharacterId, running = false, time = 0): RunnerSprite {
-  if (characterId === "afro-luffy" || characterId === "mini-luffy") return luffyFormPortrait(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
+  if (characterId === "afro-luffy") return luffyFormPortrait(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "koleniko") return kolenikoHd(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "davy-jones") return davyJonesHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "maccus") return maccusHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
@@ -270,7 +270,7 @@ const portraitAuraCache = new Map<CharacterId, RunnerSprite[]>();
  * the glow can flicker on its own: none for Epics, one for Legendaries, three for Mythics.
  */
 export function portraitAuraFrames(characterId: CharacterId): RunnerSprite[] {
-  if (characterId === "afro-luffy" || characterId === "mini-luffy") return (characterId === "afro-luffy" ? [1, 2, 3] : [1]).map(frame => luffyFormPortrait(characterId, -1, frame));
+  if (characterId === "afro-luffy") return [1, 2, 3].map(frame => luffyFormPortrait(characterId, -1, frame));
   if (characterId === "davy-jones") return [1, 2, 3].map((f) => davyJonesHd(f));
   if (characterId === "maccus") return [maccusHd(1)];
   if (!UPDATE_LIVE && !isChestCharacterId(characterId)) return [];
