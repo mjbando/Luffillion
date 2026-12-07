@@ -96,11 +96,31 @@ export default function Ranked() {
 
   const syncDeadlineAnchor = useCallback((res: RankedLobbyResponse, receivedAt: number) => {
     const m = res.activeMatch;
-    if (m?.status !== "active" || !m.round?.endsAt) {
+    if (m?.status !== "active" || !m.round) {
       setDeadlineAnchor((prev) => (prev ? null : prev));
       return;
     }
-    const key = `${m.id}:${m.round.roundNumber}:${m.round.endsAt}`;
+    if (!m.round.prompt) {
+      const serverRemainingStartMs = Math.max(0, m.round.startsAt - res.serverNow);
+      const delayMs = serverRemainingStartMs > 0 ? serverRemainingStartMs + 15 : 40;
+      const key =
+        serverRemainingStartMs > 0
+          ? `${m.id}:${m.round.roundNumber}:start:${m.round.startsAt}`
+          : `${m.id}:${m.round.roundNumber}:start-retry:${receivedAt}`;
+      const clientTargetAt = receivedAt + delayMs;
+      setDeadlineAnchor((prev) => {
+        if (prev && prev.key === key && Math.abs(prev.clientTargetAt - clientTargetAt) < 25 && Date.now() < prev.clientTargetAt) {
+          return prev;
+        }
+        return { key, clientTargetAt };
+      });
+      return;
+    }
+    if (!m.round.endsAt) {
+      setDeadlineAnchor((prev) => (prev ? null : prev));
+      return;
+    }
+    const key = `${m.id}:${m.round.roundNumber}:end:${m.round.endsAt}`;
     const serverRemainingMs = Math.max(0, m.round.endsAt - res.serverNow);
     const clientTargetAt = receivedAt + serverRemainingMs + 20;
     setDeadlineAnchor((prev) => {

@@ -5,6 +5,7 @@ import { RequestProblem } from "./account-server";
 import { creditCoins } from "./currency-server";
 import { invalidateCosmeticCache } from "./battle-pass-server";
 import { rankedSeasonOver, RANKED_SEASON } from "./ranked";
+import { ensureRankedModerationTables, onRankedModerationChange } from "./ranked-moderation-server";
 import { UPDATE_LIVE } from "./release";
 import {
   COLOSSEUM_DURATION_MS,
@@ -31,6 +32,7 @@ let schemaReady = false;
 let schemaInFlight: Promise<void> | null = null;
 
 async function runColosseumSchema(run: Executor): Promise<void> {
+  await ensureRankedModerationTables(run);
   const check = await run.execute<{ present: boolean }>(
     sql`SELECT to_regclass('public.colosseum_tournament') IS NOT NULL AS present`,
   );
@@ -114,6 +116,8 @@ export function invalidateColosseumCache(): void {
   liveViewerCache.clear();
 }
 
+onRankedModerationChange(invalidateColosseumCache);
+
 function asDate(v: unknown): Date | null {
   if (!v) return null;
   if (v instanceof Date) return v;
@@ -159,10 +163,12 @@ export async function recordColosseumWin(tx: Tx, row: EventRow | null, matchId: 
   return inserted.rows.length > 0;
 }
 async function standings(run: Executor): Promise<Standing[]> {
+  await ensureRankedModerationTables(run);
   const result = await run.execute(sql`
     SELECT w.account_id, a.username, count(*)::int AS wins, max(w.won_at) AS last_win_at
     FROM colosseum_wins w JOIN captain_accounts a ON a.id = w.account_id
     WHERE a.username_key NOT LIKE '~%'
+      AND NOT EXISTS (SELECT 1 FROM ranked_bans rb WHERE rb.account_id = w.account_id)
     GROUP BY w.account_id, a.username
     ORDER BY wins DESC, last_win_at ASC, w.account_id ASC LIMIT 25`);
   return result.rows as Standing[];
@@ -204,12 +210,15 @@ async function settleIfDue(tx: Tx, event: EventRow) {
 }
 
 async function queryViewerRank(viewerId: string): Promise<ColosseumViewerResult | null> {
+  await ensureRankedModerationTables(db);
   const res = await db.execute(sql`
     WITH mine AS (
       SELECT w.account_id, a.username, count(*)::int AS wins, max(w.won_at) AS last_win_at
       FROM colosseum_wins w
       JOIN captain_accounts a ON a.id = w.account_id
-      WHERE w.account_id = ${viewerId} AND a.username_key NOT LIKE '~%'
+      WHERE w.account_id = ${viewerId}
+        AND a.username_key NOT LIKE '~%'
+        AND NOT EXISTS (SELECT 1 FROM ranked_bans rb WHERE rb.account_id = w.account_id)
       GROUP BY w.account_id, a.username
     )
     SELECT m.username, m.wins,
@@ -219,6 +228,7 @@ async function queryViewerRank(viewerId: string): Promise<ColosseumViewerResult 
           FROM colosseum_wins w2
           JOIN captain_accounts a2 ON a2.id = w2.account_id
           WHERE a2.username_key NOT LIKE '~%'
+            AND NOT EXISTS (SELECT 1 FROM ranked_bans rb WHERE rb.account_id = w2.account_id)
           GROUP BY w2.account_id
         ) r
         WHERE r.wins > m.wins

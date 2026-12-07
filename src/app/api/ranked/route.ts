@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     if (body.accountId && body.accountId !== captain.id) {
       throw new RequestProblem(409, "Your account changed. Reload before continuing.");
     }
-    const result = await rankedAction(captain.id, body, timings);
+    const result = await rankedAction(captain.id, body, timings, { enforceHumanReactionFloor: true });
     const response = privateJson({ captain, ...result });
     // Allows the player to distinguish network time from server-side work in
     // browser DevTools without exposing account IDs, answers, or match data.
