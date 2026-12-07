@@ -9,6 +9,7 @@ import { chestSprite } from "./generated";
 import { luffyFormPortrait, luffyFormRunner } from "./luffy-forms";
 import { mythicHdAuraFrame, mythicHdSprite } from "./mythic-hd";
 import { davyJonesHd, davyJonesRunner } from "./davy-jones-hd";
+import { chinjaoDrillHd, chinjaoDrillRunner } from "./chinjao-drill-hd";
 import { maccusHd, maccusRunner } from "./maccus-hd";
 import { kolenikoHd, kolenikoRunner } from "./koleniko-hd";
 import { isLegendaryArt, legendaryHdAuraFrame, legendaryHdSprite } from "./legendary-hd";
@@ -234,6 +235,7 @@ const cached = Object.fromEntries(PLAYABLE_CHARACTERS.filter(c => c.id !== "luff
 
 export function runnerSprite(characterId: CharacterId, running = false, time = 0): RunnerSprite {
   if (characterId === "afro-luffy") return luffyFormRunner(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
+  if (characterId === "chinjao-drill") return chinjaoDrillRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "koleniko") return kolenikoRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "davy-jones") return davyJonesRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "maccus") return maccusRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
@@ -246,6 +248,7 @@ export function runnerSprite(characterId: CharacterId, running = false, time = 0
 /** Sprite for SVG portraits: mythic and legendary recruits use their high-detail (2×) art. */
 export function portraitSprite(characterId: CharacterId, running = false, time = 0): RunnerSprite {
   if (characterId === "afro-luffy") return luffyFormPortrait(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
+  if (characterId === "chinjao-drill") return chinjaoDrillHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "koleniko") return kolenikoHd(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "davy-jones") return davyJonesHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "maccus") return maccusHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
@@ -271,6 +274,7 @@ const portraitAuraCache = new Map<CharacterId, RunnerSprite[]>();
  */
 export function portraitAuraFrames(characterId: CharacterId): RunnerSprite[] {
   if (characterId === "afro-luffy") return [1, 2, 3].map(frame => luffyFormPortrait(characterId, -1, frame));
+  if (characterId === "chinjao-drill") return [1, 2, 3].map((f) => chinjaoDrillHd(f));
   if (characterId === "davy-jones") return [1, 2, 3].map((f) => davyJonesHd(f));
   if (characterId === "maccus") return [maccusHd(1)];
   if (!UPDATE_LIVE && !isChestCharacterId(characterId)) return [];

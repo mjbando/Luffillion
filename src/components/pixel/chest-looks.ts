@@ -201,4 +201,5 @@ export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
   "mihawk-strongest": { h: "#1e1e28", hs: "short", t: "#1a1a24", sl: "#7a1a2a", l: "#c8b8e0", sh: "#1a1a20", hat: "plume", hc: "#1a1a24", coat: "#6a1424", fx: "#ffd24a", x: ["goatee:#1e1e28", "spark:#ffd24a"], w: "greatsword", wc: "#0e0e18", ow: true },
   sengoku: { b: "giant", sk: "#d9a43a", h: "#ffd23a", hs: "afro", t: "#ffd84a", l: "#e8b83a", sh: "#b8862a", hand: "#ffe070", coat: "#f0b830", fx: "#ffd84a", x: ["braid:#7a5414", "halo:#fff6c0", "spark:#fff6c0"] },
   loki: { b: "giant", sk: "#e8a878", h: "#f08ac0", hs: "long", t: "#e8a878", l: "#1e1a30", sh: "#1e1a30", hand: "#1a1a22", hat: "helmet", hc: "#1e1e26", coat: "#a87ad8", fx: "#b98cff", x: [], ow: true },
+  "chinjao-drill": { b: "giant", sk: "#df9d70", h: "#df9d70", hs: "bald", t: "#1d643f", l: "#eab308", sh: "#422b1c", fx: "#ff2e55", x: ["beard:#ffffff", "sash:#4f3624", "spark:#67e8f9"] },
 };
