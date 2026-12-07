@@ -6,9 +6,24 @@ const MUTE_KEY = "luffillion:muted";
 
 let audioCtx: AudioContext | null = null;
 let masterOut: GainNode | null = null;
+let masterAnalyser: AnalyserNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let mutedState = false;
 let muteLoaded = false;
+let unlockBound = false;
+
+function bindGestureUnlock() {
+  if (unlockBound || typeof window === "undefined") return;
+  unlockBound = true;
+  const wake = () => {
+    if (audioCtx && audioCtx.state === "suspended") {
+      void audioCtx.resume().catch(() => undefined);
+    }
+  };
+  window.addEventListener("pointerdown", wake, { passive: true });
+  window.addEventListener("keydown", wake, { passive: true });
+  window.addEventListener("touchstart", wake, { passive: true });
+}
 
 function loadMute(): boolean {
   if (muteLoaded) return mutedState;
@@ -44,6 +59,7 @@ export function setMuted(muted: boolean): void {
 
 function getAudio(): { ctx: AudioContext; out: GainNode } | null {
   if (typeof window === "undefined" || loadMute()) return null;
+  bindGestureUnlock();
   if (!audioCtx) {
     const Ctor =
       window.AudioContext ||
@@ -58,10 +74,15 @@ function getAudio(): { ctx: AudioContext; out: GainNode } | null {
       compressor.attack.value = 0.005;
       compressor.release.value = 0.15;
 
+      masterAnalyser = audioCtx.createAnalyser();
+      masterAnalyser.fftSize = 128;
+      masterAnalyser.smoothingTimeConstant = 0.72;
+
       masterOut = audioCtx.createGain();
       masterOut.gain.value = 0.48;
       masterOut.connect(compressor);
-      compressor.connect(audioCtx.destination);
+      compressor.connect(masterAnalyser);
+      masterAnalyser.connect(audioCtx.destination);
     } catch {
       return null;
     }
@@ -71,6 +92,12 @@ function getAudio(): { ctx: AudioContext; out: GainNode } | null {
   }
   if (!masterOut) return null;
   return { ctx: audioCtx, out: masterOut };
+}
+
+/** Exposes the post-compressor master AnalyserNode for real-time SFX spectrum visualizers. */
+export function getSoundAnalyser(): AnalyserNode | null {
+  getAudio();
+  return masterAnalyser;
 }
 
 function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
@@ -1705,6 +1732,354 @@ export function playBoxingFinish(): void {
   playNoise(ctx, wet, t, 3.15, 0.52, 0.12, "lowpass", 1000, 180);
 }
 
+let hakiDriveCurve: Float32Array<ArrayBuffer> | null = null;
+function getHakiDriveCurve(): Float32Array<ArrayBuffer> {
+  if (hakiDriveCurve) return hakiDriveCurve;
+  const n = 1024;
+  const curve = new Float32Array(new ArrayBuffer(n * 4));
+  const k = 14;
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / (n - 1) - 1;
+    curve[i] = Math.tanh(x * k) / Math.tanh(k);
+  }
+  hakiDriveCurve = curve;
+  return curve;
+}
+
+/**
+ * Iconic One Piece Busoshoku Koka ("BWOOOOM-VWING-SHING!!") FM liquid-obsidian hardening synth:
+ * inharmonic FM bell-warp + sweeping high-Q resonant filter + forged-anvil metallic lock!
+ */
+function busoshokuKokaWarp(ctx: AudioContext, out: AudioNode, wet: AudioNode, t0: number, at: number) {
+  const start = t0 + at;
+  const dur = 0.56;
+  const end = start + dur;
+
+  const carrier = ctx.createOscillator();
+  const mod = ctx.createOscillator();
+  const modGain = ctx.createGain();
+  const res = ctx.createBiquadFilter();
+  const drive = ctx.createWaveShaper();
+  const gain = ctx.createGain();
+
+  carrier.type = "triangle";
+  carrier.frequency.setValueAtTime(165, start);
+  carrier.frequency.exponentialRampToValueAtTime(460, start + 0.11);
+  carrier.frequency.exponentialRampToValueAtTime(235, end);
+
+  mod.type = "sine";
+  mod.frequency.setValueAtTime(462, start);
+  mod.frequency.exponentialRampToValueAtTime(1180, start + 0.11);
+  mod.frequency.exponentialRampToValueAtTime(520, end);
+
+  modGain.gain.setValueAtTime(420, start);
+  modGain.gain.exponentialRampToValueAtTime(34, end);
+
+  res.type = "bandpass";
+  res.Q.setValueAtTime(6.2, start);
+  res.frequency.setValueAtTime(360, start);
+  res.frequency.exponentialRampToValueAtTime(2650, start + 0.12);
+  res.frequency.exponentialRampToValueAtTime(740, end);
+
+  drive.curve = getHakiDriveCurve();
+  drive.oversample = "2x";
+
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.linearRampToValueAtTime(0.24, start + 0.025);
+  gain.gain.setValueAtTime(0.22, start + 0.16);
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+  mod.connect(modGain);
+  modGain.connect(carrier.frequency);
+  carrier.connect(res);
+  res.connect(drive);
+  drive.connect(gain);
+  gain.connect(out);
+  gain.connect(wet);
+
+  mod.start(start);
+  carrier.start(start);
+  mod.stop(end + 0.03);
+  carrier.stop(end + 0.03);
+}
+
+/**
+ * Screaming 3,500-RPM spinning Black Drill Meteor turbine (`2.02s -> 2.66s`):
+ * LFO-chopped dual detuned rotor oscillators + sweeping StereoPanner + re-entry Doppler whistle!
+ */
+function drillTurbineDive(
+  ctx: AudioContext,
+  out: AudioNode,
+  wet: AudioNode,
+  t0: number,
+  at: number,
+  dur: number,
+  fromPan: number,
+  toPan: number,
+) {
+  const start = t0 + at;
+  const end = start + dur;
+
+  // Dynamic stereo panner sweeping diagonally from sky apex straight into the opponent!
+  let dest: AudioNode = out;
+  if (typeof ctx.createStereoPanner === "function") {
+    const sp = ctx.createStereoPanner();
+    sp.pan.setValueAtTime(fromPan, start);
+    sp.pan.linearRampToValueAtTime(toPan, end);
+    sp.connect(out);
+    dest = sp;
+  }
+
+  // Rotor filter + LFO-modulated chopper VCA ("VRRRR-ZRRRR-WRRRRRRRRR!!")
+  const bp = ctx.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.Q.setValueAtTime(4.2, start);
+  bp.frequency.setValueAtTime(720, start);
+  bp.frequency.exponentialRampToValueAtTime(3600, end);
+
+  const chop = ctx.createGain();
+  chop.gain.setValueAtTime(0.18, start);
+  const lfo = ctx.createOscillator();
+  const lfoDepth = ctx.createGain();
+  lfo.type = "sawtooth";
+  lfo.frequency.setValueAtTime(28, start);
+  lfo.frequency.exponentialRampToValueAtTime(64, end);
+  lfoDepth.gain.setValueAtTime(0.14, start);
+  lfo.connect(lfoDepth);
+  lfoDepth.connect(chop.gain);
+
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, start);
+  env.gain.linearRampToValueAtTime(0.85, start + 0.08);
+  env.gain.exponentialRampToValueAtTime(1.15, end - 0.02);
+  env.gain.linearRampToValueAtTime(0.0001, end + 0.03);
+
+  for (const [oscType, det, f0, f1] of [
+    ["sawtooth", -14, 210, 940],
+    ["sawtooth", 14, 214, 960],
+    ["square", 0, 420, 1880],
+  ] as const) {
+    const o = ctx.createOscillator();
+    o.type = oscType;
+    o.detune.setValueAtTime(det, start);
+    o.frequency.setValueAtTime(f0, start);
+    o.frequency.exponentialRampToValueAtTime(f1, end);
+    o.connect(bp);
+    o.start(start);
+    o.stop(end + 0.04);
+  }
+
+  bp.connect(chop);
+  chop.connect(env);
+  env.connect(dest);
+  env.connect(wet);
+  lfo.start(start);
+  lfo.stop(end + 0.04);
+
+  // High-altitude atmospheric re-entry Doppler meteor scream!
+  playTone(ctx, dest, t0, { freq: 2780, slideTo: 310, start: at, dur, type: "sine", vol: 0.14, attack: 0.015 });
+  playTone(ctx, wet, t0, { freq: 1390, slideTo: 195, start: at + 0.02, dur: dur - 0.02, type: "triangle", vol: 0.1, attack: 0.02 });
+  whoosh(ctx, dest, t0, at, dur, 0.34, false);
+  playNoise(ctx, dest, t0, at + 0.08, dur - 0.06, 0.18, "highpass", 4200, 1800);
+}
+
+/**
+ * Waveshaper-saturated anime bass drop (`120Hz -> 21Hz`): generates warm 2nd/3rd harmonics so
+ * the seismic impact shakes big subwoofers AND punches fiercely on small laptop/phone speakers!
+ */
+function seismicKokusenDrop(ctx: AudioContext, out: AudioNode, t0: number, at: number, dur: number, vol: number) {
+  const start = t0 + at;
+  const end = start + dur;
+  const sub = ctx.createOscillator();
+  const harm = ctx.createOscillator();
+  const drive = ctx.createWaveShaper();
+  const lp = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  sub.type = "sine";
+  sub.frequency.setValueAtTime(124, start);
+  sub.frequency.exponentialRampToValueAtTime(21, end);
+
+  harm.type = "triangle";
+  harm.frequency.setValueAtTime(248, start);
+  harm.frequency.exponentialRampToValueAtTime(42, end);
+  const harmGain = ctx.createGain();
+  harmGain.gain.setValueAtTime(0.42, start);
+  harmGain.gain.exponentialRampToValueAtTime(0.08, end);
+
+  drive.curve = getHakiDriveCurve();
+  drive.oversample = "2x";
+  lp.type = "lowpass";
+  lp.frequency.setValueAtTime(460, start);
+  lp.frequency.exponentialRampToValueAtTime(95, end);
+
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.linearRampToValueAtTime(vol, start + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+  sub.connect(drive);
+  harm.connect(harmGain);
+  harmGain.connect(drive);
+  drive.connect(lp);
+  lp.connect(gain);
+  gain.connect(out);
+
+  sub.start(start);
+  harm.start(start);
+  sub.stop(end + 0.03);
+  harm.stop(end + 0.03);
+}
+
+/**
+ * Mythic Don Chinjao ("Black Drill Meteor" / Kiri Kugi) 5-Act Cinematic Finisher SFX:
+ * Stereo-imaged across the stage (`targetSide = "right"` sweeps Left -> Sky -> Right;
+ * `targetSide = "left"` mirrors Right -> Sky -> Left!).
+ *
+ * - Act I  (0.01s–1.05s): Conqueror's Haki pressure growl + FM liquid-metal Busoshoku Koka black hardening!
+ * - Act II (1.12s–1.94s): Ice-cracking Hasshoken sky-rocket launch + storm-cloud thunder & reticle lock!
+ * - Act III(2.02s–2.66s): Screaming 3,500-RPM LFO-chopped drill turbine & Doppler meteor dive!
+ * - Act IV (2.66s–3.03s): Direct drill-pierce slam + 7 accelerating armor-piercing sparks + 50ms vacuum drop!
+ * - Act V  (3.04s–4.60s): Continent-splitting Kokusen detonation, Jewel Ice shatter, treasure chimes & roar!
+ */
+export function playChinjaoDrillFinish(targetSide: "left" | "right" = "right"): void {
+  const a = getAudio();
+  if (!a) return;
+
+  const schedule = () => {
+    const env = arena();
+    if (!env) return;
+    const { ctx, out, wet, t } = env;
+    const dir = targetSide === "right" ? 1 : -1;
+    const originNode = pan(ctx, out, -0.62 * dir);
+    const apexNode = pan(ctx, out, -0.08 * dir);
+    const targetNode = pan(ctx, out, 0.68 * dir);
+
+    // =====================================================================
+    // ACT I (0.01s–1.05s): CONQUEROR'S AWAKENING & BUSOSHOKU KOKA HARDENING
+    // =====================================================================
+    braam(ctx, originNode, wet, t, 0.01, [41.2, 61.74, 82.41, 123.47], 1.04, 0.052, 1080);
+    growl(ctx, originNode, t, 0.02, 0.96, 41.2, 0.16);
+    // Kung-fu horse-stance cloth whip & heavy boot plant
+    whoosh(ctx, originNode, t, 0.06, 0.22, 0.16, false);
+    taiko(ctx, originNode, t, 0.12, 0.42, 0.88);
+    // Rising internal Haki coil leading into Koka hardening at 0.48s
+    swell(ctx, originNode, t, 0.18, 0.30, 0.18, 320, 3400);
+
+    // 0.46s–0.96s: Iconic One Piece FM Liquid-Metal Busoshoku Koka ("BWOOOOM-VWING-SHING!!")
+    busoshokuKokaWarp(ctx, originNode, wet, t, 0.46);
+    metal(ctx, originNode, t, 392, 0.49, 0.78, 0.15, [1, 1.48, 2.19, 3.41]);
+    metal(ctx, wet, t, 784, 0.50, 0.92, 0.09, [1, 1.73, 2.62]);
+    // Crisp specular drill-tip star glint ("TING!") synced to .rk-chinjao-koka-glint at 0.48s
+    metal(ctx, wet, t, 2637.02, 0.49, 0.55, 0.075, [1, 1.5, 2.02]);
+    playTone(ctx, originNode, t, { freq: 340, slideTo: 58, start: 0.49, dur: 0.26, type: "sawtooth", vol: 0.24, attack: 0.002, filterHz: 1950 });
+    // Crackling crimson-black Haki static lightning arcs around the blackened drill!
+    for (const [at, p] of [[0.51, 1.25], [0.62, 0.95], [0.74, 1.38], [0.88, 1.12]] as const) {
+      zap(ctx, originNode, t, at, 0.15, p);
+    }
+
+    // =====================================================================
+    // ACT II (1.12s–1.96s): SUPERSONIC SKY-ROCKET LAUNCH & APEX TARGET LOCK
+    // =====================================================================
+    impact(ctx, originNode, wet, t, 1.45, 1.12);
+    taiko(ctx, originNode, t, 1.12, 0.52, 0.78);
+    shatter(ctx, originNode, wet, t, 1.12, 0.09); // Hairline ice-floor fracture under launch stomp!
+    seismicKokusenDrop(ctx, originNode, t, 1.12, 0.46, 0.34);
+    whoosh(ctx, originNode, t, 1.12, 0.60, 0.34, true);
+    riseTone(ctx, apexNode, t, 1.13, 0.60, 155, 1920, 0.14, "sawtooth", 3800);
+    shepard(ctx, wet, t, 1.13, 0.60, 146.83, 0.055);
+    // 3 rapid Mach shock-ring sonic pops climbing the launch pillar!
+    for (const [at, f] of [[1.18, 520], [1.31, 780], [1.45, 1140]] as const) {
+      playNoise(ctx, apexNode, t, at, 0.07, 0.18, "bandpass", f * 2.2, f * 0.8);
+      playTone(ctx, apexNode, t, { freq: f, slideTo: f * 0.42, start: at, dur: 0.065, type: "triangle", vol: 0.12, attack: 0.002 });
+    }
+
+    // 1.70s: Punching into the black storm clouds — thunderclap + Conqueror's Star ping + reticle lock!
+    thunder(ctx, apexNode, wet, t, 1.70, 0.24);
+    metal(ctx, apexNode, t, 1760, 1.72, 0.65, 0.11, [1, 1.5, 2.02, 3.01]);
+    playTone(ctx, wet, t, { freq: 3520, slideTo: 5274, start: 1.72, dur: 0.28, type: "sine", vol: 0.075, attack: 0.003 });
+    // Tactical crimson target-reticle double lock-on pulse beneath the opponent's feet!
+    playTone(ctx, targetNode, t, { freq: 1318.51, start: 1.80, dur: 0.075, type: "square", vol: 0.055, attack: 0.002, filterHz: 3600 });
+    playTone(ctx, targetNode, t, { freq: 1760.0, start: 1.90, dur: 0.095, type: "square", vol: 0.07, attack: 0.002, filterHz: 4200 });
+
+    // =====================================================================
+    // ACT III (2.02s–2.66s): SCREAMING 3,500-RPM BLACK DRILL METEOR DIVE
+    // =====================================================================
+    drillTurbineDive(ctx, out, wet, t, 2.02, 0.64, -0.08 * dir, 0.68 * dir);
+
+    // =====================================================================
+    // ACT IV (2.66s–3.035s): ARMOR-PIERCING DRILL IMPACT, 7-HIT GRIND & VACUUM
+    // =====================================================================
+    impact(ctx, targetNode, wet, t, 1.85, 2.66);
+    crash(ctx, targetNode, wet, t, 2.66, 0.19, 1.85);
+    seismicKokusenDrop(ctx, targetNode, t, 2.66, 0.68, 0.44);
+    zap(ctx, targetNode, t, 2.665, 0.24, 0.85);
+
+    // 7 accelerating high-RPM armor-piercing drill-bore bites ("KIRI-KIRI-KIRI-KIRI-KIRI!!")
+    const grindHits = [
+      [2.705, 680, 1120],
+      [2.750, 770, 1260],
+      [2.795, 870, 1420],
+      [2.838, 980, 1580],
+      [2.880, 1110, 1760],
+      [2.920, 1260, 1960],
+      [2.958, 1440, 2220],
+    ] as const;
+    for (const [at, sawHz, sparkHz] of grindHits) {
+      impact(ctx, targetNode, wet, t, 0.62, at);
+      playTone(ctx, targetNode, t, { freq: sawHz, slideTo: 175, start: at, dur: 0.052, type: "sawtooth", vol: 0.14, attack: 0.001, filterHz: 3800 });
+      metal(ctx, targetNode, t, sparkHz, at, 0.14, 0.075, [1, 1.62, 2.43]);
+      playNoise(ctx, targetNode, t, at, 0.042, 0.19, "highpass", 4400, 2100);
+    }
+    zap(ctx, pan(ctx, out, 0.4 * dir), t, 2.78, 0.18, 1.15);
+    zap(ctx, pan(ctx, out, 0.85 * dir), t, 2.90, 0.20, 1.35);
+
+    // 2.985s–3.035s: Classic One Piece / Fire Force 50ms reverse-suction vacuum gasp before detonation!
+    playNoise(ctx, targetNode, t, 2.985, 0.048, 0.22, "bandpass", 3600, 160);
+    playTone(ctx, targetNode, t, { freq: 580, slideTo: 72, start: 2.985, dur: 0.048, type: "sine", vol: 0.22, attack: 0.002 });
+
+    // =====================================================================
+    // ACT V (3.04s–4.60s): "KIRI KUGI!!" CONTINENT-SPLITTING KOKUSEN & ICE RIFT
+    // =====================================================================
+    impact(ctx, targetNode, wet, t, 2.0, 3.04);
+    impact(ctx, out, wet, t, 1.5, 3.07);
+    seismicKokusenDrop(ctx, out, t, 3.04, 1.35, 0.52);
+    thunder(ctx, out, wet, t, 3.04, 0.28);
+    crash(ctx, out, wet, t, 3.04, 0.20, 2.35);
+    braam(ctx, out, wet, t, 3.04, [36.71, 55, 73.42, 110, 146.83], 1.45, 0.058, 1650);
+
+    // Stereo-whipping black-crimson Kokusen Haki lightning bolts ripping across both speakers!
+    for (const [at, p, pitch] of [
+      [3.045, -0.78, 0.92],
+      [3.095, 0.82, 1.18],
+      [3.160, -0.45, 1.35],
+      [3.230, 0.62, 1.05],
+    ] as const) {
+      zap(ctx, pan(ctx, out, p * dir), t, at, 0.22, pitch);
+    }
+
+    // Jewel Ice Continent splitting open: tectonic glacier groan + shattering ice boulders + golden treasure chimes!
+    growl(ctx, targetNode, t, 3.08, 0.92, 46.25, 0.17);
+    shatter(ctx, targetNode, wet, t, 3.06, 0.22);
+    shatter(ctx, pan(ctx, out, 0.35 * dir), wet, t, 3.18, 0.14);
+    coins(ctx, wet, t, 3.16, 18, 0.85, 0.042, 12); // Happo Navy's buried golden treasure vault glinting!
+    for (const [at, f] of [[3.10, 2093], [3.18, 2637.02], [3.27, 3135.96], [3.38, 3951.07]] as const) {
+      metal(ctx, wet, t, f, at, 0.72, 0.068, [1, 1.34, 2.04]);
+    }
+
+    // 3.70s: Grandmaster vault landing back on origin + Happo Navy heroic fifth roar stinger!
+    taiko(ctx, originNode, t, 3.70, 0.44, 0.92);
+    playNoise(ctx, originNode, t, 3.70, 0.08, 0.10, "lowpass", 950, 260);
+    brass(ctx, out, t, [146.83, 220, 293.66, 440], 3.70, 0.72, 0.042, 2600, 0.015);
+    choir(ctx, out, wet, t, [146.83, 293.66, 369.99, 440], 3.70, 0.78, 0.032, 0.08);
+  };
+
+  if (a.ctx.state === "running") {
+    schedule();
+  } else {
+    void a.ctx.resume().then(schedule).catch(() => undefined);
+  }
+}
+
 /**
  * Level 24 (Legendary) Cannon Shot finisher: heavy iron cannon rolls out & stuffs foe into muzzle ->
  * crackling gunpowder fuse sizzle -> earth-shattering broadside BOOM -> Doppler sky whistle -> distant star TING!
@@ -1824,3 +2199,168 @@ export function playColosseumPrizeReveal(tier: "top3" | "top10" | "top25" | "con
     }
   }
 }
+
+/**
+ * 5-Act Stereo Procedural WebAudio Synthesizer for all 5 Corrida Colosseum Diamond & Champion
+ * Tournament Boss Finishers (4.80s master clock matching Chinjao's "Black Drill Meteor").
+ */
+export function playColosseumBossFinish(
+  finisher:
+    | "colosseum-thor-elephant"
+    | "colosseum-king-punch"
+    | "colosseum-barrier-crash"
+    | "colosseum-hakuba-blitz"
+    | "colosseum-hadou-elbow",
+  targetSide: "left" | "right" = "right",
+): void {
+  const a = arena();
+  if (!a) return;
+
+  const schedule = () => {
+    const { ctx, out, wet } = a;
+    const t = ctx.currentTime + 0.01;
+    const dir = targetSide === "right" ? 1 : -1;
+    const originNode = pan(ctx, out, -0.58 * dir);
+    const midNode = pan(ctx, out, 0.08 * dir);
+    const targetNode = pan(ctx, out, 0.68 * dir);
+
+    if (finisher === "colosseum-thor-elephant") {
+      // ACT I: Gear 3 Bone Balloon rubber inflation + steam hiss + Busoshoku Koka clang!
+      playTone(ctx, originNode, t, { freq: 115, slideTo: 245, start: 0.08, dur: 0.45, type: "sine", vol: 0.22, attack: 0.02 });
+      playNoise(ctx, originNode, t, 0.16, 0.52, 0.14, "bandpass", 3400, 1400);
+      metal(ctx, originNode, t, 587.33, 0.52, 0.48, 0.11, [1, 1.52, 2.38]);
+      zap(ctx, originNode, t, 0.56, 0.18, 0.95);
+      // ACT II: Elastic sky launch into boiling storm clouds + overhead Thor thunder!
+      impact(ctx, originNode, wet, t, 1.35, 1.12);
+      whoosh(ctx, midNode, t, 1.14, 0.55, 0.28);
+      thunder(ctx, midNode, wet, t, 1.62, 0.26);
+      for (let i = 0; i < 4; i++) zap(ctx, pan(ctx, out, (i % 2 ? 0.55 : -0.55) * dir), t, 1.66 + i * 0.08, 0.14, 1.0 + i * 0.15);
+      // ACT III: Giant Haki-Thunder Elephant Fist hurtling down from the clouds!
+      riseTone(ctx, midNode, t, 2.02, 0.62, 620, 140, 0.18, "sawtooth", 1800);
+      swell(ctx, targetNode, t, 2.04, 0.60, 0.24, 400, 6800);
+      // ACT IV/V: Sky-splitting THOR ELEPHANT GUN detonation!
+      impact(ctx, targetNode, wet, t, 2.0, 2.66);
+      seismicKokusenDrop(ctx, out, t, 2.66, 1.35, 0.52);
+      thunder(ctx, out, wet, t, 2.66, 0.32);
+      crash(ctx, out, wet, t, 2.66, 0.20, 2.3);
+      braam(ctx, out, wet, t, 2.68, [36.71, 73.42, 110, 146.83], 1.4, 0.056, 1800);
+      for (let i = 0; i < 6; i++) zap(ctx, pan(ctx, out, (i % 2 ? 0.82 : -0.78) * dir), t, 2.68 + i * 0.075, 0.22, 0.9 + (i % 3) * 0.25);
+      shatter(ctx, targetNode, wet, t, 2.82, 0.20);
+      taiko(ctx, originNode, t, 3.70, 0.45, 0.95);
+      brass(ctx, out, t, [146.83, 220, 293.66, 440, 587.33], 3.70, 0.78, 0.045, 2800, 0.015);
+      return;
+    }
+
+    if (finisher === "colosseum-king-punch") {
+      // ACT I: Prodence royal horn + accelerating warm-up heartbeat & steam!
+      braam(ctx, originNode, wet, t, 0.04, [55, 110, 164.81], 0.95, 0.048, 1200);
+      for (let i = 0; i < 5; i++) heartbeat(ctx, originNode, t, 0.14 + i * 0.17, 0.36 + i * 0.04);
+      // ACT II: 1-Hour Warm-Up Singularity implosion!
+      shepard(ctx, originNode, t, 1.08, 0.90, 82.41, 0.055);
+      swell(ctx, originNode, t, 1.18, 0.80, 0.24, 240, 8400);
+      // ACT III: Corkscrew shockwave cannon breach sweeping across the stadium!
+      impact(ctx, originNode, wet, t, 1.65, 2.02);
+      playNoise(ctx, midNode, t, 2.02, 0.64, 0.30, "lowpass", 2800, 220);
+      whoosh(ctx, targetNode, t, 2.12, 0.54, 0.32);
+      // ACT IV/V: Emperor-Felling KING PUNCH double shockwave cataclysm!
+      impact(ctx, targetNode, wet, t, 2.1, 2.66);
+      impact(ctx, out, wet, t, 1.6, 2.78);
+      seismicKokusenDrop(ctx, out, t, 2.66, 1.45, 0.55);
+      crash(ctx, out, wet, t, 2.66, 0.22, 2.5);
+      braam(ctx, out, wet, t, 2.66, [36.71, 73.42, 146.83, 220, 293.66], 1.65, 0.062, 2400);
+      growl(ctx, targetNode, t, 2.82, 0.95, 43.65, 0.18);
+      shatter(ctx, targetNode, wet, t, 2.76, 0.22);
+      brass(ctx, out, t, [146.83, 220, 293.66, 369.99, 587.33], 3.68, 0.85, 0.048, 3000, 0.02);
+      return;
+    }
+
+    if (finisher === "colosseum-barrier-crash") {
+      // ACT I: Crisp finger-cross snap + shimmering emerald Bari-Bari harmonic chimes!
+      playNoise(ctx, originNode, t, 0.18, 0.045, 0.22, "highpass", 3200, 1800);
+      for (const [at, f] of [[0.22, 1046.5], [0.30, 1318.51], [0.38, 1567.98], [0.48, 2093.0]] as const) {
+        metal(ctx, originNode, t, f, at, 0.65, 0.085, [1, 1.41, 2.02]);
+      }
+      // ACT II: Towering crystalline hexagonal Barrier Wall materializes!
+      choir(ctx, originNode, wet, t, [261.63, 329.63, 392.0, 523.25], 1.10, 0.88, 0.04, 0.12);
+      swell(ctx, midNode, t, 1.24, 0.74, 0.20, 600, 9200);
+      // ACT III: Bari Bari no Pistol punch + supersonic glass bulldozer rush!
+      impact(ctx, originNode, wet, t, 1.35, 2.02);
+      whoosh(ctx, midNode, t, 2.04, 0.58, 0.28);
+      riseTone(ctx, targetNode, t, 2.04, 0.60, 440, 1760, 0.085, "triangle", 4200);
+      // ACT IV/V: Monumental BARRIER CRASH prism-anvil smash!
+      impact(ctx, targetNode, wet, t, 1.95, 2.66);
+      seismicKokusenDrop(ctx, targetNode, t, 2.66, 1.15, 0.46);
+      shatter(ctx, targetNode, wet, t, 2.66, 0.28);
+      shatter(ctx, pan(ctx, out, -0.45 * dir), wet, t, 2.78, 0.20);
+      for (const [at, f] of [[2.68, 1567.98], [2.76, 2093], [2.86, 2637.02], [2.98, 3135.96]] as const) {
+        metal(ctx, wet, t, f, at, 0.85, 0.09, [1, 1.5, 2.04]);
+      }
+      brass(ctx, out, t, [130.81, 196.0, 261.63, 392.0, 523.25], 3.68, 0.80, 0.046, 2800, 0.015);
+      return;
+    }
+
+    if (finisher === "colosseum-hakuba-blitz") {
+      // ACT I: Delicate music-box lullaby fading into dark Rommel sleep drone!
+      for (const [at, f] of [[0.10, 1318.51], [0.26, 1174.66], [0.44, 987.77], [0.64, 783.99]] as const) {
+        playTone(ctx, originNode, t, { freq: f, start: at, dur: 0.32, type: "sine", vol: 0.065, attack: 0.005 });
+      }
+      drone(ctx, out, t, 0.55, 1.45, [46.25, 69.3], 0.065, 340, 0.35);
+      // ACT II: Demonic Hakuba awakens — Meito Durandal unsheathe shriek!
+      metal(ctx, originNode, t, 2349.32, 1.14, 0.72, 0.11, [1, 1.35, 2.08, 2.92]);
+      riseTone(ctx, originNode, t, 1.16, 0.78, 880, 3520, 0.055, "sawtooth", 5400);
+      // ACT III: 12 Hyper-speed stereo-whipping Kamaitachi vacuum wind slashes!
+      for (let i = 0; i < 12; i++) {
+        const at = 2.00 + i * 0.054;
+        const p = (i % 2 === 0 ? 0.82 : -0.78) * dir;
+        const node = pan(ctx, out, p);
+        whoosh(ctx, node, t, at, 0.09, 0.22);
+        playTone(ctx, node, t, { freq: 1900 + (i % 4) * 320, slideTo: 420, start: at, dur: 0.065, type: "sawtooth", vol: 0.095, attack: 0.001, filterHz: 6200 });
+        metal(ctx, node, t, 2400 + i * 110, at, 0.14, 0.055, [1, 1.42]);
+      }
+      // ACT IV/V: All 12 vacuum slashes detonate at once + calm Durandal sheathe click!
+      impact(ctx, targetNode, wet, t, 1.9, 2.68);
+      thunder(ctx, out, wet, t, 2.68, 0.25);
+      shatter(ctx, targetNode, wet, t, 2.68, 0.24);
+      seismicKokusenDrop(ctx, targetNode, t, 2.68, 1.05, 0.44);
+      // 3.62s: Crisp rapier click into scabbard + sparkling Pirate Prince harp flourish!
+      metal(ctx, originNode, t, 3135.96, 3.62, 0.42, 0.11, [1, 1.5, 2.02]);
+      [587.33, 739.99, 880, 1174.66, 1479.98, 1760].forEach((f, idx) => {
+        playTone(ctx, pan(ctx, wet, (idx - 2.5) * 0.25), t, { freq: f, start: 3.68 + idx * 0.055, dur: 0.55, type: "sine", vol: 0.055 });
+      });
+      return;
+    }
+
+    // "colosseum-hadou-elbow" — Champion Jesus Burgess!
+    // ACT I: Heavy iron elbow-guard lock + WIIIIHAHAHA sub-bass roar + Haki surge!
+    metal(ctx, originNode, t, 329.63, 0.12, 0.45, 0.11, [1, 1.58, 2.41]);
+    growl(ctx, originNode, t, 0.16, 0.88, 55, 0.16);
+    zap(ctx, originNode, t, 0.54, 0.20, 0.85);
+    // ACT II: Accelerating Champion taiko war-drums + swirling Hadou vortex!
+    for (let i = 0; i < 6; i++) taiko(ctx, originNode, t, 1.10 + i * 0.13, 0.34 + i * 0.04, 0.82 + i * 0.04);
+    shepard(ctx, originNode, t, 1.12, 0.86, 73.42, 0.052);
+    // ACT III: Spiraling purple-black Hadou Elbow shockwave vortex roaring into target!
+    impact(ctx, originNode, wet, t, 1.5, 2.02);
+    for (let i = 0; i < 6; i++) {
+      const at = 2.04 + i * 0.095;
+      const node = pan(ctx, out, (-0.45 + i * 0.22) * dir);
+      whoosh(ctx, node, t, at, 0.14, 0.24);
+      playTone(ctx, node, t, { freq: 320 + i * 65, slideTo: 95, start: at, dur: 0.11, type: "sawtooth", vol: 0.13, attack: 0.002, filterHz: 2200 });
+    }
+    // ACT IV/V: Arena-piercing HADOU ELBOW shockwave cannon blowing out the Colosseum stands!
+    impact(ctx, targetNode, wet, t, 2.0, 2.66);
+    seismicKokusenDrop(ctx, out, t, 2.66, 1.38, 0.52);
+    crash(ctx, out, wet, t, 2.66, 0.20, 2.3);
+    braam(ctx, out, wet, t, 2.66, [32.7, 65.41, 98.0, 130.81, 196.0], 1.55, 0.06, 1900);
+    for (let i = 0; i < 4; i++) zap(ctx, pan(ctx, out, (i % 2 ? 0.78 : -0.75) * dir), t, 2.70 + i * 0.08, 0.20, 0.95 + i * 0.12);
+    shatter(ctx, targetNode, wet, t, 2.80, 0.22);
+    taiko(ctx, originNode, t, 3.68, 0.52, 0.95);
+    brass(ctx, out, t, [130.81, 196.0, 261.63, 311.13, 392.0], 3.68, 0.82, 0.048, 2600, 0.015);
+  };
+
+  if (a.ctx.state === "running") {
+    schedule();
+  } else {
+    void a.ctx.resume().then(schedule).catch(() => undefined);
+  }
+}
+

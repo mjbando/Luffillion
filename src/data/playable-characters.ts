@@ -1,4 +1,5 @@
 import { CHEST_CHARACTERS, chestCharacterById, type ChestCharacter, type ChestCharacterId } from "./chest-characters";
+import { colosseumGladiatorById, isColosseumGladiatorId, type ColosseumGladiatorId } from "./colosseum-gladiators";
 
 // One unique, permanent cosmetic recruit per achievement. Luffy is always free.
 export const PLAYABLE_CHARACTERS = [
@@ -25,8 +26,10 @@ export const PLAYABLE_CHARACTERS = [
 ] as const;
 
 export type AchievementCharacterId = (typeof PLAYABLE_CHARACTERS)[number]["id"];
-/** Every equippable character: achievement recruits plus the chest-only roster. */
+/** Every player-equippable character: achievement recruits plus the chest-only roster. */
 export type CharacterId = AchievementCharacterId | ChestCharacterId;
+/** Every battle/portrait character, including NPC Corrida Colosseum gladiators. */
+export type BattleCharacterId = CharacterId | ColosseumGladiatorId;
 export type AchievementCharacter = (typeof PLAYABLE_CHARACTERS)[number];
 export type PlayableCharacter = AchievementCharacter | ChestCharacter;
 export const DEFAULT_CHARACTER: CharacterId = "luffy";
@@ -37,11 +40,29 @@ export function isAchievementCharacterId(id: unknown): id is AchievementCharacte
 export function isCharacterId(id: unknown): id is CharacterId {
   return isAchievementCharacterId(id) || Boolean(chestCharacterById(id));
 }
+export function isBattleCharacterId(id: unknown): id is BattleCharacterId {
+  return isCharacterId(id) || isColosseumGladiatorId(id);
+}
 export function isChestCharacter(character: PlayableCharacter): character is ChestCharacter {
   return "chestOnly" in character;
 }
 export function characterById(id: string | null | undefined): PlayableCharacter {
-  return ALL_CHARACTERS.find(character => character.id === id) ?? PLAYABLE_CHARACTERS[0];
+  const found = ALL_CHARACTERS.find(character => character.id === id);
+  if (found) return found;
+  const gladiator = colosseumGladiatorById(id);
+  if (gladiator) {
+    return {
+      id: gladiator.id as unknown as AchievementCharacterId,
+      name: gladiator.name,
+      shortName: gladiator.shortName,
+      epithet: gladiator.epithet,
+      achievementId: null,
+      grade: gladiator.rarity === "mythic" ? "Mythic" : "Elite",
+      color: gladiator.color,
+      detail: gladiator.detail,
+    } as unknown as PlayableCharacter;
+  }
+  return PLAYABLE_CHARACTERS[0];
 }
 export function characterReward(achievementId: string): AchievementCharacter | undefined {
   return PLAYABLE_CHARACTERS.find(character => character.achievementId === achievementId);

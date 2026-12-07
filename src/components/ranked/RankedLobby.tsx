@@ -4,7 +4,7 @@ import SeasonChampionPrize from "./SeasonChampionPrize";
 import Colosseum, { ColosseumCountdown } from "./Colosseum";
 import ColosseumScene from "./ColosseumScene";
 import ColosseumChampionBadge, { ColosseumChampionMedallion } from "./ColosseumChampionBadge";
-import { COLOSSEUM_WINNER_BADGE, type ColosseumView } from "@/lib/colosseum";
+import { COLOSSEUM_WINNER_BADGE, isColosseumTournamentDay, type ColosseumView } from "@/lib/colosseum";
 
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
@@ -217,6 +217,7 @@ export default function RankedLobby({
   const [elapsed, setElapsed] = useState(0);
   const [botOfferDismissed, setBotOfferDismissed] = useState(false);
   const { captain, profile, inQueue, onlineCount, friends, searchResult, friendlyInvites, leaderboard, recentMatches, serverNow } = data;
+  const colosseumTournamentDay = isColosseumTournamentDay(serverNow, colosseumActive);
   const friendsOnline = friends.filter((f) => f.online).length;
   const tier = rankTierFor(profile?.rankPoints ?? 0);
   const pctToNext = tier.nextMin && profile
@@ -402,7 +403,7 @@ export default function RankedLobby({
                   </button>
                   {botOfferDismissed && elapsed >= BOT_OFFER_SECONDS && (
                     <button type="button" disabled={busy} onClick={onPlayBot} className="rk-bot-link">
-                      Play a bot instead (half RP) ▸
+                      {colosseumTournamentDay ? "Battle a Colosseum Gladiator instead (half RP) ▸" : "Play a bot instead (half RP) ▸"}
                     </button>
                   )}
                 </div>
@@ -431,6 +432,10 @@ export default function RankedLobby({
             <p className="rk-port-note" id="rk-port-note">
               {seasonOver
                 ? `Ranked battles are closed until Season ${RANKED_SEASON.number + 1}. Friendly battles with friends are still open.`
+                : colosseumTournamentDay
+                ? inQueue
+                  ? "⚔ Colosseum Tournament Day: ALL ranks collide today · Searching across every tier!"
+                  : "⚔ Colosseum Tournament Day: ALL ranks collide today · Corrida Colosseum Gladiators (Bronze → Champion) await in Bot Battles!"
                 : inQueue
                 ? `Looking for the closest-ranked captain.`
                 : `Matchmaking pairs you with the closest-ranked captain.`}
@@ -593,18 +598,24 @@ export default function RankedLobby({
             </div>
 
             <div className="rk-card px-scan">
-              <p className="rk-eyebrow">{isLegendTier(profile?.rankPoints ?? 0) ? "LEGEND LADDER" : "RANK LADDER"}</p>
+              <p className="rk-eyebrow">
+                {colosseumTournamentDay
+                  ? "⚔ COLOSSEUM DAY · ALL RANKS COLLIDE ⚔"
+                  : isLegendTier(profile?.rankPoints ?? 0)
+                    ? "LEGEND LADDER"
+                    : "RANK LADDER"}
+              </p>
               <ol className="rk-ladder">
                 {(isLegendTier(profile?.rankPoints ?? 0) ? [...legendLadderTiers()].reverse() : RANK_TIERS.filter((t) => t.min <= 5000).reverse()).map((t) => {
                   const idx = RANK_TIERS.findIndex((x) => x.id === t.id);
                   const state = !profile ? "" : idx === tierIndex ? "is-you" : idx < tierIndex ? "is-cleared" : "is-locked";
-                  const reachable = Boolean(profile) && idx !== tierIndex && canMatchRanks(profile!.rankPoints, t.min);
+                  const reachable = Boolean(profile) && idx !== tierIndex && canMatchRanks(profile!.rankPoints, t.min, colosseumTournamentDay);
                   return (
                     <li key={t.id} className={`rk-rung ${state}`} style={{ "--tier": t.color } as CSSProperties}>
                       <RankEmblem points={t.min} size={22} label={t.id === "legend" && !isLegendTier(profile?.rankPoints ?? 0) ? "Legend" : t.name} />
                       <span className="rk-rung-name">{t.id === "legend" && !isLegendTier(profile?.rankPoints ?? 0) ? "Legend" : t.name}</span>
                       {state === "is-you" && <span className="rk-rung-you">YOU ▸</span>}
-                      {reachable && <span className="rk-rung-reach" title="You can be matched with this rank">⚔</span>}
+                      {reachable && <span className="rk-rung-reach" title={colosseumTournamentDay ? "Colosseum Tournament Day: all ranks collide!" : "You can be matched with this rank"}>⚔</span>}
                       <span className="rk-rung-rp">{t.min}+</span>
                     </li>
                   );
@@ -871,19 +882,23 @@ export default function RankedLobby({
       {captain && inQueue && !seasonOver && elapsed >= BOT_OFFER_SECONDS && !botOfferDismissed && (
         <div className="rk-bot-offer-backdrop" role="presentation">
           <div className="rk-bot-offer" role="dialog" aria-modal="true" aria-labelledby="rk-bot-offer-title">
-            <p className="rk-eyebrow">STRUGGLING TO FIND A MATCH?</p>
-            <h2 id="rk-bot-offer-title" className="font-pixel-display text-2xl text-white">No captains in range yet</h2>
+            <p className="rk-eyebrow">{colosseumTournamentDay ? "⚔ CORRIDA COLOSSEUM CHALLENGER ⚔" : "STRUGGLING TO FIND A MATCH?"}</p>
+            <h2 id="rk-bot-offer-title" className="font-pixel-display text-2xl text-white">
+              {colosseumTournamentDay ? "Enter the Colosseum Ring?" : "No captains in range yet"}
+            </h2>
             <p className="mt-2 text-base leading-snug text-slate-300">
-              We&apos;ve been searching for {elapsed}s for an eligible captain. Want to battle a bot instead?
+              {colosseumTournamentDay
+                ? `No online captain matched in ${elapsed}s — step into the Corrida Colosseum against a randomized Dressrosa Gladiator (Bronze → Champion, weighted to your rank)!`
+                : `We've been searching for ${elapsed}s for an eligible captain. Want to battle a bot instead?`}
             </p>
             <ul className="rk-bot-offer-rules">
-              <li><b>½</b><span>Half RP: win <strong className="text-emerald-300">+{BOT_WIN_RP}</strong> · loss <strong className="text-rose-300">{BOT_LOSS_RP}</strong> · draw <strong>+{BOT_DRAW_RP}</strong></span></li>
-              <li><b>🔥</b><span>Counts for your record, win streak, berries and bounty (+฿10,000 a win).</span></li>
-              <li><b>⚔</b><span>Bots get <strong>increasingly more difficult</strong> according to your win streak{profile && profile.winStreak > 0 ? ` (current streak: ${profile.winStreak})` : ""}.</span></li>
+              <li><b>½</b><span>Half RP (scaled by opponent rank): even win <strong className="text-emerald-300">+{BOT_WIN_RP}</strong> · upsets vs higher-rank Gladiators pay up to <strong className="text-emerald-300">+50 RP</strong>!</span></li>
+              <li><b>🔥</b><span>Counts for your record, win streak, Colosseum wins, berries and bounty.</span></li>
+              <li><b>⚔</b><span>{colosseumTournamentDay ? <>Diamond (<strong>Elizabello II, Bartolomeo, Cavendish, Burgess</strong>) &amp; Champion (<strong>Don Chinjao, Lucy</strong>) bosses unleash custom finishers!</> : <>Bots get <strong>increasingly more difficult</strong> according to your win streak{profile && profile.winStreak > 0 ? ` (current streak: ${profile.winStreak})` : ""}.</>}</span></li>
             </ul>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <button type="button" autoFocus disabled={busy} onClick={onPlayBot} className="rk-btn-gold h-11 px-5">
-                🤖 PLAY A BOT ▸
+                {colosseumTournamentDay ? "⚔ FIGHT COLOSSEUM GLADIATOR ▸" : "🤖 PLAY A BOT ▸"}
               </button>
               <button
                 type="button"

@@ -1,5 +1,5 @@
 import type { Tier } from "@/data/tiers";
-import type { CharacterId } from "@/data/playable-characters";
+import type { BattleCharacterId, CharacterId } from "@/data/playable-characters";
 import type { EquippedCosmetics } from "@/data/battle-pass";
 import type { Captain } from "./voyage";
 import type { PlayerDeltaBreakdown, RankTierInfo } from "./ranked";
@@ -16,7 +16,7 @@ export interface RankedPlayerCard {
   wins: number;
   losses: number;
   draws: number;
-  characterId: CharacterId;
+  characterId: BattleCharacterId;
   lives: number;
   /** Season 1 Battle Pass cosmetics (name color / death / victory + level). */
   cosmetics?: EquippedCosmetics;

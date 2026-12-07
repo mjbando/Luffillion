@@ -1,5 +1,7 @@
-import { PLAYABLE_CHARACTERS, type AchievementCharacterId, type CharacterId } from "@/data/playable-characters";
+import { PLAYABLE_CHARACTERS, type AchievementCharacterId, type BattleCharacterId, type CharacterId } from "@/data/playable-characters";
 import { chestCharacterById, isChestCharacterId } from "@/data/chest-characters";
+import { isColosseumGladiatorId } from "@/data/colosseum-gladiators";
+import { colosseumGladiatorPortrait, colosseumGladiatorRunner, gladiatorFinisherForCharacter } from "./colosseum-gladiators-hd";
 import { LUFFY_PAL, luffyFrame } from "./art";
 
 export type { RunnerSprite } from "./kit";
@@ -232,7 +234,10 @@ const cached = Object.fromEntries(PLAYABLE_CHARACTERS.filter(c => c.id !== "luff
   right: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy">, 1),
 }])) as Record<Exclude<AchievementCharacterId, "luffy">, { idle: RunnerSprite; left: RunnerSprite; right: RunnerSprite }>;
 
-export function runnerSprite(characterId: CharacterId, running = false, time = 0): RunnerSprite {
+export function runnerSprite(characterId: BattleCharacterId, running = false, time = 0): RunnerSprite {
+  if (isColosseumGladiatorId(characterId)) {
+    return colosseumGladiatorRunner(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
+  }
   if (characterId === "afro-luffy") return luffyFormRunner(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "koleniko") return kolenikoRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "davy-jones") return davyJonesRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
@@ -244,7 +249,10 @@ export function runnerSprite(characterId: CharacterId, running = false, time = 0
 }
 
 /** Sprite for SVG portraits: mythic and legendary recruits use their high-detail (2×) art. */
-export function portraitSprite(characterId: CharacterId, running = false, time = 0): RunnerSprite {
+export function portraitSprite(characterId: BattleCharacterId, running = false, time = 0): RunnerSprite {
+  if (isColosseumGladiatorId(characterId)) {
+    return colosseumGladiatorPortrait(characterId, 0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
+  }
   if (characterId === "afro-luffy") return luffyFormPortrait(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "koleniko") return kolenikoHd(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "davy-jones") return davyJonesHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
@@ -264,12 +272,17 @@ export function portraitSprite(characterId: CharacterId, running = false, time =
   return runnerSprite(characterId, running, time);
 }
 
-const portraitAuraCache = new Map<CharacterId, RunnerSprite[]>();
+const portraitAuraCache = new Map<BattleCharacterId, RunnerSprite[]>();
 /**
  * Extra glow frames for a standing portrait (same pose as portraitSprite, later aura frames), so
  * the glow can flicker on its own: none for Epics, one for Legendaries, three for Mythics.
  */
-export function portraitAuraFrames(characterId: CharacterId): RunnerSprite[] {
+export function portraitAuraFrames(characterId: BattleCharacterId): RunnerSprite[] {
+  if (isColosseumGladiatorId(characterId)) {
+    return (gladiatorFinisherForCharacter(characterId) || characterId === "chinjao-drill")
+      ? [1, 2, 3].map((f) => colosseumGladiatorPortrait(characterId, f))
+      : [];
+  }
   if (characterId === "afro-luffy") return [1, 2, 3].map(frame => luffyFormPortrait(characterId, -1, frame));
   if (characterId === "davy-jones") return [1, 2, 3].map((f) => davyJonesHd(f));
   if (characterId === "maccus") return [maccusHd(1)];

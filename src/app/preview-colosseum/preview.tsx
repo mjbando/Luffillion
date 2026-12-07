@@ -8,16 +8,26 @@ import { computeLevelProgress, DEFAULT_EQUIPPED_COSMETICS, type BattlePassStateR
 import type { RankedLeaderboardEntry, RankedLobbyResponse, RankedMatchView, RankedPlayerCard, RankedPublicProfile, RankedRoundReveal } from "@/lib/ranked-types";
 import {
   canEquipColosseumBoxing,
+  CHINJAO_DRILL_FINISHER,
+  CHINJAO_DRILL_SKIN,
+  COLOSSEUM_BARRIER_FINISHER,
   COLOSSEUM_FINISHER,
+  COLOSSEUM_HADOU_FINISHER,
+  COLOSSEUM_HAKUBA_FINISHER,
+  COLOSSEUM_KING_PUNCH_FINISHER,
   colosseumRewardForPlace,
   COLOSSEUM_SCHEDULED_END_ISO,
   COLOSSEUM_SCHEDULED_START_ISO,
   COLOSSEUM_SKIN,
+  COLOSSEUM_THOR_FINISHER,
   COLOSSEUM_WINNER_ACHIEVEMENT,
   effectiveVictoryAnimation,
   type ColosseumView,
 } from "@/lib/colosseum";
+import { isNewColosseumBossFinisher, type NewColosseumBossFinisherId } from "@/data/colosseum-gladiators";
+import type { BattleCharacterId } from "@/data/playable-characters";
 import { rewardChestLabel } from "@/lib/ranked-achievements";
+import { getSoundAnalyser, playChinjaoDrillFinish, playColosseumBossFinish, setMuted } from "@/lib/sound";
 
 const captain = { id: "00000000-0000-4000-8000-000000000001", username: "luffy" };
 const yourCosmetics = { ...DEFAULT_EQUIPPED_COSMETICS, captainLevel: 16, victory: "colosseum-boxing", colosseumWinner: true };
@@ -34,9 +44,18 @@ const pass: BattlePassStateResponse = {
   premiumUnlockedAt: null, progress: computeLevelProgress(2200, false), hintTokens: 2, doubleXpTokens: 0,
   doubleXpUntil: null, doubleXpActive: false, doubleRpTokens: 0, doubleRpUntil: null, doubleRpActive: false,
   streakProtectors: 0, claimedFree: [], claimedPaid: [], claimableCount: 0,
-  ownedCosmetics: { name_color: ["default"], frame: ["default"], banner: ["default"], victory: ["default", "colosseum-boxing"], death_anim: ["default"] },
+  ownedCosmetics: { name_color: ["default"], frame: ["default"], banner: ["default"], victory: ["default", "colosseum-boxing", CHINJAO_DRILL_FINISHER], death_anim: ["default"] },
   equipped: { nameColor: "default", frame: "default", banner: "default", victory: "colosseum-boxing", death: "default", character: "afro-luffy" },
   ownsDavyJones: false, ownsMaccus: false, xpBreakdown: {}, paypalConfigured: false, creator: false,
+};
+
+const PREVIEW_BOSS_MAP: Record<string, { name: string; title: string; characterId: BattleCharacterId; finisher: string; rp: number; tier: "diamond" | "champion" }> = {
+  lucy: { name: "Lucy", title: "Gladiator #0556 · Champion", characterId: "colosseum-lucy", finisher: COLOSSEUM_THOR_FINISHER, rp: 3680, tier: "champion" },
+  chinjao: { name: "Don Chinjao", title: "The Drill · Block C Finalist", characterId: CHINJAO_DRILL_SKIN, finisher: CHINJAO_DRILL_FINISHER, rp: 3350, tier: "champion" },
+  elizabello: { name: "Elizabello II", title: "The Fighting King · Block B", characterId: "colosseum-elizabello", finisher: COLOSSEUM_KING_PUNCH_FINISHER, rp: 2220, tier: "diamond" },
+  bartolomeo: { name: "Bartolomeo", title: "Block B Winner · The Cannibal", characterId: "colosseum-bartolomeo", finisher: COLOSSEUM_BARRIER_FINISHER, rp: 2680, tier: "diamond" },
+  cavendish: { name: "Cavendish", title: "Pirate Prince · Hakuba", characterId: "colosseum-cavendish", finisher: COLOSSEUM_HAKUBA_FINISHER, rp: 2460, tier: "diamond" },
+  burgess: { name: "Jesus Burgess", title: "Block A Winner · Champion", characterId: "colosseum-burgess", finisher: COLOSSEUM_HADOU_FINISHER, rp: 2890, tier: "diamond" },
 };
 
 /** In-memory stand-in for all API requests. No real account, database, event, or rewards are touched. */
@@ -46,17 +65,35 @@ function installDemoApi(): () => void {
   let wins = 18;
   let matchNumber = 0;
   const params = new URL(window.location.href).searchParams;
+  const bossKey = params.get("boss") ?? (params.get("finisher") === "chinjao" || params.get("chinjao") ? "chinjao" : null);
+  const bossPreset = bossKey ? PREVIEW_BOSS_MAP[bossKey] ?? null : null;
+  const bossOnOpponent = params.get("side") === "opponent" || params.get("chinjao") === "opponent";
+  const chinjaoMode = bossKey === "chinjao";
+  const opponentChinjao = params.get("chinjao") === "opponent";
   const opponentBoxes = params.get("boxing") === "opponent";
-  const playerLoses = params.get("boxing") === "loss";
-  const withoutAfro = params.get("boxing") === "noskin";
+  const playerLoses = Boolean(bossPreset && bossOnOpponent) || params.get("boxing") === "loss" || params.get("chinjao") === "loss";
+  const withoutAfro = params.get("boxing") === "noskin" || params.get("chinjao") === "noskin";
   const nonfinalRound = params.get("boxing") === "round" || params.get("boxing") === "showdown";
   const nextShowdown = params.get("boxing") === "showdown";
   // Demo equipment is deliberately in memory, never a real account unlock.
-  let equippedCharacter: "luffy" | typeof COLOSSEUM_SKIN = withoutAfro ? "luffy" : COLOSSEUM_SKIN;
-  let equippedVictory = params.get("boxing") === "standard" || opponentBoxes ? "default" : COLOSSEUM_FINISHER;
-  const demoPass = (): BattlePassStateResponse => ({ ...pass, equipped: { ...pass.equipped, character: equippedCharacter, victory: equippedVictory } });
+  let equippedCharacter: BattleCharacterId = withoutAfro
+    ? "luffy"
+    : bossPreset && !bossOnOpponent
+      ? bossPreset.characterId
+      : COLOSSEUM_SKIN;
+  let equippedVictory = params.get("boxing") === "standard" || opponentBoxes || (bossPreset && bossOnOpponent)
+    ? "default"
+    : bossPreset
+      ? bossPreset.finisher
+      : COLOSSEUM_FINISHER;
+  const demoPass = (): BattlePassStateResponse => ({ ...pass, equipped: { ...pass.equipped, character: equippedCharacter as "luffy", victory: equippedVictory } });
   const demoPlayer = (): RankedPlayerCard => ({
     ...you,
+    username: bossPreset && !bossOnOpponent ? bossPreset.name : you.username,
+    title: bossPreset && !bossOnOpponent ? bossPreset.title : you.title,
+    rankPoints: bossPreset && !bossOnOpponent ? bossPreset.rp : you.rankPoints,
+    rankTier: bossPreset && !bossOnOpponent ? bossPreset.tier : you.rankTier,
+    rankName: bossPreset && !bossOnOpponent ? (bossPreset.tier === "champion" ? "Champion" : "Diamond") : you.rankName,
     lives: playerLoses ? 1 : 3,
     characterId: equippedCharacter,
     cosmetics: { ...yourCosmetics, victory: effectiveVictoryAnimation(equippedVictory, equippedCharacter) },
@@ -207,12 +244,32 @@ function installDemoApi(): () => void {
   }
   function startBattle() {
     const now = Date.now();
+    const oppBoss = bossPreset && bossOnOpponent ? bossPreset : null;
     game = { id: `demo-${++matchNumber}`, status: "active", mode: "bot", youRole: "p1", you: demoPlayer(),
       opponent: {
         ...opponent,
+        username: oppBoss ? oppBoss.name : bossPreset ? (bossKey === "lucy" ? "Don Chinjao" : "Rebecca") : chinjaoMode && !opponentChinjao ? "Lucy (Gladiator)" : opponent.username,
+        title: oppBoss ? oppBoss.title : bossPreset ? "Colosseum Finalist" : opponent.title,
+        rankPoints: oppBoss ? oppBoss.rp : opponent.rankPoints,
+        rankTier: oppBoss ? oppBoss.tier : opponent.rankTier,
+        rankName: oppBoss ? (oppBoss.tier === "champion" ? "Champion" : "Diamond") : opponent.rankName,
         lives: nonfinalRound ? 3 : 1,
-        characterId: opponentBoxes ? "afro-luffy" : opponent.characterId,
-        cosmetics: opponentBoxes ? yourCosmetics : opponent.cosmetics,
+        characterId: oppBoss
+          ? oppBoss.characterId
+          : bossPreset
+            ? (bossKey === "lucy" ? CHINJAO_DRILL_SKIN : "rebecca")
+            : opponentChinjao
+              ? CHINJAO_DRILL_SKIN
+              : opponentBoxes
+                ? "afro-luffy"
+                : opponent.characterId,
+        cosmetics: oppBoss
+          ? { ...yourCosmetics, victory: oppBoss.finisher }
+          : opponentChinjao
+            ? { ...yourCosmetics, victory: CHINJAO_DRILL_FINISHER }
+            : opponentBoxes
+              ? yourCosmetics
+              : opponent.cosmetics,
       },
       round: { roundNumber: 1, prompt: "Name a Straw Hat Pirate.", hint: "Preview practice: try Luffy, Zoro, Nami, Usopp, Sanji, Chopper, Robin, Franky, Brook or Jinbe.", phase: "answering", startsAt: now - 1000, endsAt: now + 60000, bonusSeconds: 0, yourPick: null, opponentLocked: false, showdown: false },
       lastReveal: null, history: [], showdownMeter: 0, result: null };
@@ -220,7 +277,7 @@ function installDemoApi(): () => void {
   function finish(guess: string) {
     if (!game || game.status !== "active" || !game.round) return;
     const now = Date.now();
-    const youLost = opponentBoxes || playerLoses;
+    const youLost = opponentBoxes || opponentChinjao || Boolean(bossPreset && bossOnOpponent) || playerLoses;
     const reveal: RankedRoundReveal = {
       roundNumber: 1,
       prompt: game.round.prompt,
@@ -237,10 +294,10 @@ function installDemoApi(): () => void {
         round: { roundNumber: 2, prompt: "Name a Straw Hat Pirate.", hint: "Try Luffy.", phase: "reveal", startsAt: nextStart, endsAt: nextStart + 60000, bonusSeconds: 0, yourPick: null, opponentLocked: false, showdown: nextShowdown } };
       return;
     }
-    const youDelta = computeBotDelta(you.rankPoints, you.winStreak, youLost ? "loss" : "win");
+    const youDelta = computeBotDelta(game.you.rankPoints, game.you.winStreak, youLost ? "loss" : "win", game.opponent.rankPoints);
     if (!youLost && Date.now() < Date.parse(end)) youDelta.colosseumWin = true;
     game = { ...game, status: "finished", round: null, you: { ...game.you, lives: youLost ? 0 : game.you.lives }, opponent: { ...game.opponent, lives: youLost ? game.opponent.lives : 0 }, lastReveal: reveal, history: [reveal],
-      result: { outcome: youLost ? "loss" : "win", reason: "knockout", you: youDelta, opponent: computeBotDelta(opponent.rankPoints, opponent.winStreak, youLost ? "win" : "loss"), rewards: [], xpEarned: 30 } };
+      result: { outcome: youLost ? "loss" : "win", reason: "knockout", you: youDelta, opponent: computeBotDelta(game.opponent.rankPoints, game.opponent.winStreak, youLost ? "win" : "loss", game.you.rankPoints), rewards: [], xpEarned: 30 } };
     if (!youLost) wins++;
   }
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -253,10 +310,10 @@ function installDemoApi(): () => void {
       if (method === "POST") {
         const body = typeof init?.body === "string" ? JSON.parse(init.body) as { action?: string; kind?: string; itemId?: string } : {};
         if (body.action !== "equip") return Response.json({ error: "This feature is not available in the isolated preview." }, { status: 400 });
-        if (body.kind === "victory" && (body.itemId === "default" || body.itemId === COLOSSEUM_FINISHER)) {
-          if (!canEquipColosseumBoxing(body.itemId, equippedCharacter)) return Response.json({ error: "Equip Afro Luffy first." }, { status: 400 });
+        if (body.kind === "victory" && (body.itemId === "default" || body.itemId === COLOSSEUM_FINISHER || body.itemId === CHINJAO_DRILL_FINISHER)) {
+          if (!canEquipColosseumBoxing(body.itemId, equippedCharacter)) return Response.json({ error: "Equip the required Mythic skin first." }, { status: 400 });
           equippedVictory = body.itemId;
-        } else if (body.kind === "character" && (body.itemId === "luffy" || body.itemId === COLOSSEUM_SKIN)) {
+        } else if (body.kind === "character" && (body.itemId === "luffy" || body.itemId === COLOSSEUM_SKIN || body.itemId === CHINJAO_DRILL_SKIN)) {
           equippedCharacter = body.itemId;
         } else return Response.json({ error: "This item is not owned in the preview." }, { status: 403 });
         return Response.json({ state: demoPass() });
@@ -357,10 +414,12 @@ function installDemoApi(): () => void {
 
 export default function ColosseumPreview() {
   const [ready, setReady] = useState(false);
+  const [embed, setEmbed] = useState(false);
   const [dailyVoyagePhase, setDailyVoyagePhase] = useState<"upcoming" | "live" | null>(null);
   useEffect(() => {
     const restore = installDemoApi();
     const search = new URLSearchParams(window.location.search);
+    const isEmbed = search.get("embed") === "1";
     const dv = search.get("dailyVoyage");
     const initialPhase: "upcoming" | "live" | null =
       dv === "upcoming"
@@ -368,37 +427,61 @@ export default function ColosseumPreview() {
         : dv === "live" || search.get("homeBanner") === "1"
           ? "live"
           : null;
-    if (initialPhase) {
+    if (initialPhase || isEmbed || search.get("instantWin") === "1") {
       try {
         sessionStorage.setItem("luffillion-ranked-season-1-out-now", "1");
       } catch { /* ignore */ }
     }
+    const onMsg = (ev: MessageEvent) => {
+      const data = ev.data as { type?: string; finisher?: string; side?: "left" | "right" } | null;
+      if (data?.type === "luffillion:chinjao-sfx") {
+        setMuted(false);
+        playChinjaoDrillFinish(data.side === "left" ? "left" : "right");
+      } else if (data?.type === "luffillion:boss-sfx") {
+        setMuted(false);
+        const s = data.side === "left" ? "left" : "right";
+        if (data.finisher === CHINJAO_DRILL_FINISHER) playChinjaoDrillFinish(s);
+        else if (isNewColosseumBossFinisher(data.finisher)) playColosseumBossFinish(data.finisher as NewColosseumBossFinisherId, s);
+      }
+    };
+    window.addEventListener("message", onMsg);
+    (window as unknown as Record<string, unknown>).__chinjaoAudio = {
+      play: playChinjaoDrillFinish,
+      playBoss: playColosseumBossFinish,
+      analyser: getSoundAnalyser,
+      unmute: () => setMuted(false),
+    };
     const frame = requestAnimationFrame(() => {
+      setEmbed(isEmbed);
       setDailyVoyagePhase(initialPhase);
       setReady(true);
     });
-    return () => { cancelAnimationFrame(frame); restore(); };
+    return () => {
+      window.removeEventListener("message", onMsg);
+      cancelAnimationFrame(frame);
+      restore();
+    };
   }, []);
   return <>
-    <aside className="demo-notice" role="note">
-      <div><b>TOURNAMENT PREVIEW</b> · Signed in as <strong>luffy</strong> (demo account) · <strong data-boxing-preview-version="boxing-victory-arena-13">COLOSSEUM REWARDS + TOP 3 CHAMPION BADGE + BOXING ARENA</strong></div>
+    {!embed && <aside className="demo-notice" role="note">
+      <div><b>CORRIDA COLOSSEUM TOURNAMENT PREVIEW</b> · <strong>ALL RANKS COLLIDE + 22 GLADIATOR BOTS + 6 BOSS FINISHERS</strong></div>
       <div className="demo-links">
-        <b>DAILY VOYAGE &amp; NEW ADDITIONS:</b>
-        <a href="/preview-colosseum?dailyVoyage=upcoming">#1 Daily Voyage (Before Dec 7 6PM EST)</a>
-        <a href="/preview-colosseum?dailyVoyage=live">#1 Daily Voyage (LIVE NOW · K.O.)</a>
-        <a href="/preview-colosseum?standing=32">#2 Standing HUD (#32 Chasing)</a>
-        <a href="/preview-colosseum?standing=14">#2 Standing HUD (#14 Top 25)</a>
-        <a href="/preview-colosseum?instantWin=1">#3 +1 Colosseum Win Screen</a>
+        <b>CHAMPION &amp; DIAMOND FINISHERS:</b>
+        <a href="/preview-colosseum?boss=lucy&amp;instantWin=1">★ Champion Lucy · Thor Elephant Gun</a>
+        <a href="/preview-colosseum?boss=chinjao&amp;instantWin=1">★ Champion Chinjao · Black Drill Meteor</a>
+        <a href="/preview-colosseum?boss=elizabello&amp;instantWin=1">◆ Elizabello II · King Punch</a>
+        <a href="/preview-colosseum?boss=bartolomeo&amp;instantWin=1">◆ Bartolomeo · Barrier Crash</a>
+        <a href="/preview-colosseum?boss=cavendish&amp;instantWin=1">◆ Cavendish · Hakuba Kamaitachi</a>
+        <a href="/preview-colosseum?boss=burgess&amp;instantWin=1">◆ Jesus Burgess · Hadou Elbow</a>
       </div>
       <div className="demo-links">
-        <b>STATES &amp; CEREMONY:</b>
-        <a href="/preview-colosseum?upcoming=1">⏱ Dec 7 6PM EST Countdown</a>
-        <a href="/preview-colosseum">⚔ Live Event (#3)</a>
-        <a href="/preview-colosseum?ceremony=1">★ #1 Top 3 Boxing + Prizes</a>
-        <a href="/preview-colosseum?ceremony=5">✦ #5 Legendary Chest</a>
-        <a href="/preview-colosseum?ceremony=14">◆ #14 Epic Chest</a>
+        <b>BOT WINS (RIGHT→LEFT) &amp; LOBBY:</b>
+        <a href="/preview-colosseum?boss=lucy&amp;side=opponent&amp;instantWin=1">⇄ Lucy Bot Wins</a>
+        <a href="/preview-colosseum?boss=bartolomeo&amp;side=opponent&amp;instantWin=1">⇄ Bartolomeo Bot Wins</a>
+        <a href="/preview-colosseum?boss=cavendish&amp;side=opponent&amp;instantWin=1">⇄ Hakuba Bot Wins</a>
+        <a href="/preview-colosseum">⚔ All-Ranks-Collide Colosseum Lobby</a>
       </div>
-    </aside>
+    </aside>}
     {ready && (dailyVoyagePhase ? (
       <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#1e293b_0%,_#0b1020_55%,_#05070f_100%)] text-slate-100">
         <Game colosseumPreviewPhase={dailyVoyagePhase} />

@@ -281,7 +281,8 @@ export const RANKED_MAX_TIER_GAP = 2;
 export function matchmakingRankIndex(points: number): number {
   return Math.min(rankIndexFor(points), rankIndexFor(LEGEND_MIN));
 }
-export function canMatchRanks(a: number, b: number): boolean {
+export function canMatchRanks(a: number, b: number, allRanksCollide = false): boolean {
+  if (allRanksCollide) return true;
   const x = matchmakingRankIndex(a), y = matchmakingRankIndex(b);
   const platinum = rankIndexFor(1000), legend = rankIndexFor(LEGEND_MIN);
   return Math.abs(x - y) <= RANKED_MAX_TIER_GAP ||
@@ -376,9 +377,14 @@ export const BOT_RP_FACTOR = 0.5;
  * Bot battles do count for the win streak (wins extend it, losses reset it); the bot gets
  * harder with every win in the streak, so it can't be farmed.
  */
-export function computeBotDelta(playerPoints: number, streak: number, outcome: "win" | "loss" | "draw"): PlayerDeltaBreakdown {
+export function computeBotDelta(
+  playerPoints: number,
+  streak: number,
+  outcome: "win" | "loss" | "draw",
+  opponentPoints: number = playerPoints,
+): PlayerDeltaBreakdown {
   const oldRp = Math.max(0, playerPoints);
-  const baseDelta = Math.round(baseRankDelta(oldRp, oldRp, outcome) * BOT_RP_FACTOR);
+  const baseDelta = Math.round(baseRankDelta(oldRp, Math.max(0, opponentPoints), outcome) * BOT_RP_FACTOR);
   const newPoints = Math.max(rankFloorFor(oldRp), oldRp + baseDelta); // Never below your rank's lowest RP
   return {
     ...(oldRp + baseDelta < newPoints ? { rankProtected: true } : {}),
