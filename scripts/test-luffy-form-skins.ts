@@ -6,20 +6,20 @@ import { portraitAuraFrames, portraitSprite, runnerSprite } from "../src/compone
 import { spriteDataUrl } from "../src/components/pixel/sprite-image";
 import { afroBoxingFrames } from "../src/components/pixel/luffy-forms";
 
-for (const [id, rarity] of [["afro-luffy", "mythic"], ["mini-luffy", "legendary"]] as const) {
+for (const [id, rarity] of [["afro-luffy", "mythic"]] as const) {
   assert.equal(chestCharacterById(id)?.rarity, rarity);
   assert.equal(rosterEntry(id)?.rarity, rarity);
   assert.ok(isCharacterId(id));
   assert.equal(CHEST_CHARACTERS.filter(c => c.id === id).length, 1);
-  assert.equal(CHEST_POOLS[rarity].includes(id), id !== "afro-luffy");
-  assert.equal(TREASURE_POOLS[rarity].includes(id), id !== "afro-luffy");
+  assert.equal(CHEST_POOLS[rarity].includes(id), false);
+  assert.equal(TREASURE_POOLS[rarity].includes(id), false);
   for (const sprite of [portraitSprite(id), portraitSprite(id, true, 0), portraitSprite(id, true, 110), runnerSprite(id), runnerSprite(id, true, 0), runnerSprite(id, true, 110), ...portraitAuraFrames(id)]) {
     assert.equal(sprite.rows.length, sprite.height);
     assert.ok(sprite.rows.every(row => row.length === sprite.width));
     for (const row of sprite.rows) for (const pixel of row) assert.ok(pixel === "." || sprite.palette[pixel]);
     assert.ok(spriteDataUrl(sprite).startsWith("data:image/png;base64,"));
     if (sprite.layers) {
-      assert.equal(sprite.scale, id === "mini-luffy" ? 5 : 2);
+      assert.equal(sprite.scale, 2);
       assert.ok(sprite.layers.aura.some(row => /[^.]/.test(row)));
       for (let y = 0; y < sprite.height; y++) for (let x = 0; x < sprite.width; x++) {
         const body: string = sprite.layers.body[y][x], aura: string = sprite.layers.aura[y][x];
@@ -33,8 +33,8 @@ for (const [id, rarity] of [["afro-luffy", "mythic"], ["mini-luffy", "legendary"
   assert.equal(portraitSprite(id), portraitSprite(id), "portrait frames are cached");
   assert.equal(runnerSprite(id), runnerSprite(id), "runner frames are cached");
 }
-assert.ok(runnerSprite("mini-luffy").height < runnerSprite("luffy").height, "Mini Luffy must be smaller even than starter Luffy in the world");
-assert.ok(portraitSprite("mini-luffy").height / 5 < portraitSprite("afro-luffy").height / 2 / 2, "Mini Luffy must stay tiny in portraits");
+assert.equal(isCharacterId("mini-luffy"), false, "Mini/Chibi Luffy is completely removed");
+assert.equal(isCharacterId("lucy-luffy"), false, "Lucy Luffy is completely removed");
 // The red boxing glove silhouettes use equal mirrored regions, in every pose.
 for (const sprite of [portraitSprite("afro-luffy"), portraitSprite("afro-luffy", true, 0), portraitSprite("afro-luffy", true, 110)]) {
   const gloveColors = new Set(["#b70f35", "#df2e50", "#ff7385"]);
@@ -99,5 +99,4 @@ for (const strike of ["jab", "body-shot", "cross", "hook", "uppercut", "upper-fo
   }
 }
 assert.equal(portraitAuraFrames("afro-luffy").length, 3);
-assert.equal(portraitAuraFrames("mini-luffy").length, 1);
-console.log("Luffy form rarity pools, pixel layers, poses and tiny proportions pass.");
+console.log("Afro Luffy rarity pool exclusion, pixel layers, and 15 boxing poses pass.");

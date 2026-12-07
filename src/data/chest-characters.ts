@@ -135,7 +135,6 @@ const EPIC = [
 ] as const satisfies readonly Row[];
 
 const LEGENDARY = [
-  ["mini-luffy", "Luffy · Mini", "Mini Luffy", "Tiny Straw Hat", "#f5c65c", "A tiny, wide-eyed Luffy with his straw hat, red vest, and cuffed shorts."],
   ["kozuki-oden", "Kozuki Oden", "Oden", "Lord of Kuri", "#ef6d4a", "Enma and Ame no Habakiri. He'd boil for a full hour for his friends."],
   ["yamato", "Yamato", "Yamato", "Oden's Successor", "#d9e8ff", "White hair, horns, a kanabo, and a mythical wolf form."],
   ["marco", "Marco", "Marco", "The Phoenix", "#4ad0ff", "Blue phoenix flames that heal. Yoi!"],

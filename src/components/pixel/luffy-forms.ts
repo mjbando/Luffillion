@@ -1,10 +1,9 @@
 import { Pixels, type Pose, type RunnerSprite } from "./kit";
 import { shapeAura } from "./mythic-hd";
 
-// Original, hand-drawn HD silhouettes, with the same layered rarity aura used by
-// the rest of the chest roster. Mini is drawn at high resolution but displayed
-// at a smaller world scale, so its portrait retains detail without growing it.
-export type LuffyForm = "afro-luffy" | "mini-luffy";
+// Original, hand-drawn HD silhouette for Afro Luffy, with the same layered rarity
+// aura used by the rest of the chest roster.
+export type LuffyForm = "afro-luffy";
 const C = {
   ink: "#241a27", deep: "#12121a", hair: "#211e29", hairLight: "#39343f", hairGlint: "#504953",
   skin: "#e5a276", skinLight: "#f8bf92", skinHi: "#ffdbb0", skinDark: "#bc7351", skinShade: "#d18a65",
@@ -250,53 +249,18 @@ export function afroBoxingAuraFrames(): Record<AfroFightPose, RunnerSprite> {
   return fightAuraFrames!;
 }
 
-function drawMini(pose: Pose) {
-  const p = new Pixels(52, 56), step = pose === -1 ? 0 : pose === 0 ? -2 : 2;
-  // Stubby legs and little sandals, placed behind the oversized head and vest.
-  for (const x of [19+step, 28-step]) {
-    p.r(x,47,6,6,C.ink).r(x+1,48,4,4,C.skin).r(x-1,52,8,3,C.ink).r(x,52,7,2,C.skinLight)
-      .r(x,54,7,1,C.sole).r(x+2,52,3,1,C.redDark);
-  }
-  // Short black trousers and soft white turned-up hems.
-  p.r(18,43,16,7,C.ink).r(19,44,14,5,C.shorts).r(20,44,12,1,C.shortsLight)
-    .r(25,46,2,4,C.ink).r(19,48,6,2,C.white).r(27,48,6,2,C.white).r(20,49,4,1,C.whiteShade).r(28,49,4,1,C.whiteShade);
-  // Sleeveless red buttoned vest and small hands.
-  p.r(18,33,16,11,C.ink).r(19,34,14,9,C.vest).r(20,35,3,7,C.vestLight).r(25,34,1,9,C.vestDark)
-    .r(26,36,1,1,C.goldHi).r(26,39,1,1,C.goldHi).r(26,42,1,1,C.goldHi);
-  p.r(15,35,4,8,C.ink).r(16,35,3,7,C.skin).r(16,40,4,3,C.skinLight)
-    .r(33,35,4,8,C.ink).r(33,35,3,7,C.skin).r(32,40,4,3,C.skinLight);
-  // A huge round little face, wide eyes and a worried mouth like the reference.
-  ellipse(p,13,15,26,21,C.ink); ellipse(p,14,15,24,19,C.skin); ellipse(p,15,16,22,17,C.skinLight);
-  p.r(15,16,22,3,C.hair).r(14,18,3,5,C.hair).r(35,18,3,5,C.hair)
-    .r(18,19,3,3,C.hair).r(31,19,3,3,C.hair)
-    .r(17,22,7,5,C.ink).r(18,22,6,4,C.white).r(21,23,2,2,C.ink)
-    .r(28,22,7,5,C.ink).r(28,22,6,4,C.white).r(30,23,2,2,C.ink)
-    .r(18,21,6,1,C.hair).r(28,21,6,1,C.hair)
-    .r(25,26,2,2,C.skinDark).r(29,28,4,1,C.skinDark).r(30,27,1,3,C.skinDark)
-    .r(22,30,8,2,C.ink).r(23,29,6,1,C.ink).r(23,31,6,1,C.skinLight).r(24,32,4,1,C.skinDark);
-  // Straw hat: tall rounded crown, red band, broad curved brim, woven accents.
-  ellipse(p,15,0,22,19,C.ink); ellipse(p,16,1,20,17,C.goldShade); ellipse(p,17,2,18,15,C.gold);
-  p.r(20,3,3,1,C.goldHi).r(19,4,1,6,C.goldShade).r(32,5,1,5,C.goldShade)
-    .r(17,11,18,3,C.redDark).r(18,11,16,2,C.red).r(19,11,14,1,C.redLight);
-  polygon(p, [[6,17],[15,13],[37,13],[46,17],[43,20],[9,20]], C.ink);
-  polygon(p, [[8,17],[16,14],[36,14],[44,17],[42,19],[10,19]], C.goldShade);
-  polygon(p, [[9,17],[16,14],[36,14],[43,17],[40,18],[12,18]], C.gold);
-  p.r(14,16,24,1,C.goldHi).r(17,14,18,1,C.redDark);
-  return p;
-}
-
 const portraits = new Map<string, RunnerSprite>();
 export function luffyFormPortrait(id: LuffyForm, pose: Pose = -1, auraFrame = 0): RunnerSprite {
   const key = `${id}:${pose}:${auraFrame}`;
   let sprite = portraits.get(key);
   if (!sprite) {
-    const isAfro = id === "afro-luffy", p = isAfro ? drawAfro(pose) : drawMini(pose);
+    const p = drawAfro(pose);
     const body = p.cells.map(row => row.map(c => c !== "."));
     const before = p.cells.map(row => row.slice());
-    const pad = shapeAura(p, body, isAfro ? "#ef385a" : "#edba51", auraFrame, isAfro ? 5 : 4, !isAfro);
+    const pad = shapeAura(p, body, "#ef385a", auraFrame, 5, false);
     const bodyRows = p.cells.map((row,y) => row.map((c,x) => (before[y-pad]?.[x-pad] ?? ".") === "." ? "." : c).join(""));
     const auraRows = p.cells.map((row,y) => row.map((c,x) => (before[y-pad]?.[x-pad] ?? ".") === "." ? c : ".").join(""));
-    sprite = { ...p.finish(isAfro ? 29 : 18, pad), scale: isAfro ? 2 : 5, layers: { body: bodyRows, aura: auraRows } };
+    sprite = { ...p.finish(29, pad), scale: 2, layers: { body: bodyRows, aura: auraRows } };
     portraits.set(key, sprite);
   }
   return sprite;
@@ -309,7 +273,7 @@ export function luffyFormRunner(id: LuffyForm, pose: Pose): RunnerSprite {
   if (!sprite) {
     // The richer boxer portrait is larger than the usual HD canvas; reduce it to
     // the same world height as other Mythics rather than making him a giant.
-    const hd = luffyFormPortrait(id, pose), body = hd.layers!.body, scale = id === "afro-luffy" ? 3 : 5;
+    const hd = luffyFormPortrait(id, pose), body = hd.layers!.body, scale = 3;
     const rows: string[] = [];
     for (let y = 0; y < hd.height; y += scale) {
       let row = "";
@@ -324,25 +288,14 @@ export function luffyFormRunner(id: LuffyForm, pose: Pose): RunnerSprite {
       rows.push(row);
     }
     // Preserve the tiny eye pupils and compact clenched mouth in the world sprite.
-    if (id === "afro-luffy") {
-      const ink = Object.keys(hd.palette).find(k => hd.palette[k] === C.ink)!;
-      const white = Object.keys(hd.palette).find(k => hd.palette[k] === C.white)!;
-      const eyes = rows[9].split("");
-      eyes[11] = white; eyes[12] = ink; eyes[14] = ink; eyes[15] = white;
-      rows[9] = eyes.join("");
-      const mouth = rows[11].split("");
-      mouth[13] = white; mouth[14] = white;
-      rows[11] = mouth.join("");
-    }
-    // Keep both pupils visible at the tiny world resolution; majority sampling
-    // alone otherwise loses them inside the large white eyes.
-    if (id === "mini-luffy") {
-      const dark = Object.keys(hd.palette).find(k => hd.palette[k] === C.ink)!;
-      const light = Object.keys(hd.palette).find(k => hd.palette[k] === C.white)!;
-      const eyeRow = rows[5].split("");
-      eyeRow[4] = light; eyeRow[5] = dark; eyeRow[6] = light; eyeRow[7] = dark;
-      rows[5] = eyeRow.join("");
-    }
+    const ink = Object.keys(hd.palette).find(k => hd.palette[k] === C.ink)!;
+    const white = Object.keys(hd.palette).find(k => hd.palette[k] === C.white)!;
+    const eyes = rows[9].split("");
+    eyes[11] = white; eyes[12] = ink; eyes[14] = ink; eyes[15] = white;
+    rows[9] = eyes.join("");
+    const mouth = rows[11].split("");
+    mouth[13] = white; mouth[14] = white;
+    rows[11] = mouth.join("");
     sprite = { width: rows[0].length, height: rows.length, rows, palette: hd.palette,
       goldHat: { x: Math.floor(hd.goldHat.x / scale), y: Math.floor(hd.goldHat.y / scale) } };
     runners.set(key, sprite);
