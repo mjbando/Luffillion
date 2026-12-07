@@ -3399,3 +3399,764 @@ button.rk-wanted:hover, button.rk-wanted:focus-visible { transform: translate(-2
   box-shadow: 0 2px 10px rgba(245, 184, 78, 0.38);
 }
 
+/* =========================================================================
+   Mythic Don Chinjao Finisher — "Black Drill Meteor" (Kiri Kugi · 4.80s)
+   Act I  (0.00s–1.12s): Busoshoku Koka pitch-black drill hardening & coil
+   Act II (1.12s–2.02s): Supersonic vertical rocket launch + cloud Apex Star
+   Act III(2.02s–2.66s): High-RPM spinning Black Drill Meteor diagonal dive
+   Act IV (2.66s–4.80s): Direct drill pierce, Kokusen lightning & glacier split
+   ========================================================================= */
+.rk-stage.has-chinjao-finisher .rk-callout { display: none; }
+.rk-stage.has-chinjao-finisher .rk-result-banner { animation-delay: 4.45s !important; }
+.rk-stage.is-chinjao-arena .rk-sea,
+.rk-stage.is-chinjao-arena .rk-deck,
+.rk-stage.is-chinjao-arena .rk-sun,
+.rk-stage.is-chinjao-arena .rk-cloud,
+.rk-stage.is-chinjao-arena .cr-scene { opacity: 0; transition: opacity 0.28s ease; }
+
+.rk-chinjao-arena { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; animation: rk-chinjao-arena-in 0.32s ease-out both; }
+@keyframes rk-chinjao-arena-in { from { opacity: 0; } to { opacity: 1; } }
+
+.rk-chinjao-mirror { position: absolute; inset: 0; }
+.rk-chinjao-arena.is-target-left .rk-chinjao-mirror,
+.rk-chinjao-fx.is-target-left .rk-chinjao-mirror { transform: scaleX(-1); }
+.rk-chinjao-arena-svg,
+.rk-chinjao-svg { display: block; width: 100%; height: 100%; }
+
+/* Act I background elements + Koka drill-tip glint */
+.rk-chinjao-haki-charge { transform-box: fill-box; transform-origin: 50% 72%; opacity: 0; animation: rk-chinjao-koka-aura 1.04s ease-out 0.12s both; }
+@keyframes rk-chinjao-koka-aura {
+  0% { opacity: 0; transform: scale(0.48); }
+  26%, 78% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.26); }
+}
+.rk-chinjao-koka-glint {
+  transform-box: fill-box; transform-origin: 50% 50%; opacity: 0;
+  animation: rk-chinjao-koka-star 0.62s cubic-bezier(0.2, 1.3, 0.35, 1) 0.48s both;
+}
+@keyframes rk-chinjao-koka-star {
+  0% { opacity: 0; transform: scale(0.15) rotate(-35deg); }
+  30%, 72% { opacity: 1; transform: scale(1.15) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1.6) rotate(25deg); }
+}
+.rk-chinjao-haki-sparks { opacity: 0; animation: rk-chinjao-koka-aura 0.92s steps(2) 0.22s both; }
+
+.rk-chinjao-charge-callout {
+  position: absolute; z-index: 8; top: 7%; left: 50%; transform: translateX(-50%) rotate(-2deg);
+  text-align: center; white-space: nowrap; opacity: 0; pointer-events: none;
+  animation: rk-chinjao-awaken-pop 0.96s cubic-bezier(0.2, 1.3, 0.35, 1) 0.16s both;
+}
+.rk-chinjao-charge-sub {
+  display: block; color: #fda4af; font: 700 clamp(9px, 1.45cqw, 13px)/1 "Pixelify Sans", monospace;
+  letter-spacing: 0.18em; text-shadow: 2px 2px 0 #05030b, 0 0 12px #e11d48;
+}
+.rk-chinjao-charge-main {
+  display: block; margin-top: 4px; color: #ffffff; font: 700 clamp(20px, 4.2cqw, 36px)/1 "Pixelify Sans", monospace;
+  letter-spacing: 0.08em; -webkit-text-stroke: 1.5px #881337; paint-order: stroke fill;
+  text-shadow: 3px 3px 0 #05030b, 0 0 18px #ff1e4d;
+}
+@keyframes rk-chinjao-awaken-pop {
+  0% { opacity: 0; transform: translateX(-50%) scale(1.65) rotate(-5deg); }
+  18%, 78% { opacity: 1; transform: translateX(-50%) scale(1) rotate(-2deg); }
+  100% { opacity: 0; transform: translateX(-50%) scale(0.92) rotate(0deg); }
+}
+
+/* Act II launch pillar + cloud Conqueror's Star + target lock */
+.rk-chinjao-launch-column {
+  transform-box: fill-box; transform-origin: 50% 100%; opacity: 0;
+  animation: rk-chinjao-launch-col 0.68s cubic-bezier(0.16, 0.85, 0.3, 1) 1.10s both;
+}
+@keyframes rk-chinjao-launch-col {
+  0% { opacity: 0; transform: scaleX(0.35) scaleY(0.15); }
+  18% { opacity: 1; transform: scaleX(1.12) scaleY(1); }
+  55% { opacity: 0.85; transform: scaleX(0.75) scaleY(1); }
+  100% { opacity: 0; transform: scaleX(0.2) scaleY(1); }
+}
+.rk-chinjao-sky-star {
+  transform-box: fill-box; transform-origin: 412px 24px; opacity: 0;
+  animation: rk-chinjao-apex-flash 0.56s ease-out 1.64s both;
+}
+@keyframes rk-chinjao-apex-flash {
+  0% { opacity: 0; transform: scale(0.25) rotate(-18deg); }
+  28% { opacity: 1; transform: scale(1.08) rotate(0deg); }
+  72% { opacity: 0.95; transform: scale(1) rotate(4deg); }
+  100% { opacity: 0; transform: scale(1.28) rotate(10deg); }
+}
+
+/* Attacker Busoshoku Haki Pulse Ring */
+.rk-chinjao-haki-pulse {
+  position: absolute; z-index: -1; inset: -20%; border: 3px solid #ff1e4d; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #05030bcc 0%, #88133788 42%, transparent 72%);
+  box-shadow: 0 0 28px #ff1e4d, inset 0 0 20px #fda4af;
+  animation: rk-chinjao-pulse 0.62s ease-out 0.48s both; pointer-events: none;
+}
+.rk-chinjao-haki-pulse i {
+  position: absolute; width: 12%; height: 34%; left: 44%; top: -24%; background: #fda4af;
+  clip-path: polygon(50% 0, 100% 52%, 62% 56%, 44% 100%, 0 38%, 38% 42%);
+  transform-origin: 50% 230%; filter: drop-shadow(0 0 6px #ff1e4d);
+}
+.rk-chinjao-haki-pulse i:nth-child(2) { transform: rotate(90deg); }
+.rk-chinjao-haki-pulse i:nth-child(3) { transform: rotate(180deg); }
+.rk-chinjao-haki-pulse i:nth-child(4) { transform: rotate(270deg); }
+@keyframes rk-chinjao-pulse {
+  0% { opacity: 0; transform: scale(0.35) rotate(-30deg); }
+  38% { opacity: 1; transform: scale(1.05) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1.55) rotate(28deg); }
+}
+
+/* Attacker Flight & Meteor Dive Trajectory (4.80s master clock) */
+.rk-fighter-slot:has(.pose-chinjao-attacker) {
+  z-index: 5;
+  --chinjao-shadow-step: calc(72cqw - 1.68 * clamp(96px, 16vw, 156px));
+}
+.pose-chinjao-attacker {
+  --chinjao-strike: calc(72cqw - 1.68 * clamp(96px, 16vw, 156px));
+  transform-origin: 50% 82%;
+  animation: rk-chinjao-meteor-flight 4.8s linear both;
+}
+.pose-chinjao-attacker.is-match-winner {
+  animation: rk-chinjao-meteor-flight 4.8s linear both, rk-win 0.7s steps(3) 4.82s infinite;
+}
+@media (max-width: 700px) {
+  .pose-chinjao-attacker { --chinjao-strike: clamp(12cqw, calc(88cqw - 1.68 * clamp(96px, 16vw, 156px)), 74cqw); }
+  .rk-fighter-slot:has(.pose-chinjao-attacker) { --chinjao-shadow-step: clamp(12cqw, calc(88cqw - 1.68 * clamp(96px, 16vw, 156px)), 74cqw); }
+}
+@keyframes rk-chinjao-meteor-flight {
+  0%, 10% { transform: translate(0, 0) scale(1, 1); }
+  /* Deep Busoshoku Koka spring crouch before launch */
+  19%, 23% { transform: translate(0, 8px) scale(1.05, 0.93); }
+  /* 23.3% (1.12s): SUPERSONIC VERTICAL ROCKET LAUNCH INTO THE CLOUDS! */
+  25.5% { transform: translate(2cqw, -96px) scale(0.94, 1.08); }
+  32.5% { transform: translate(6cqw, -340px) scale(0.92, 1.1); }
+  /* Reposition in stratosphere clouds at apex */
+  41.8% { transform: translate(18cqw, -315px) scale(1, 1); }
+  /* 42.1% -> 55.4% (2.02s -> 2.66s): SCREAMING BLACK DRILL METEOR DIVE STRAIGHT INTO OPPONENT! */
+  47% { transform: translate(calc(var(--chinjao-strike) * 0.48), -175px) scale(1.04, 1.04); }
+  55.4% { transform: translate(var(--chinjao-strike), -10px) scale(1.08, 1.08); }
+  /* 55.4% -> 63.3% (2.66s -> 3.04s): HIGH-RPM ARMOR-PIERCING BLACK DRILL GRIND! */
+  56.8% { transform: translate(calc(var(--chinjao-strike) + 1.2cqw), -6px) scale(1.08, 1.08); }
+  58.2% { transform: translate(calc(var(--chinjao-strike) + 0.4cqw), -11px) scale(1.09, 1.07); }
+  59.6% { transform: translate(calc(var(--chinjao-strike) + 2.2cqw), -5px) scale(1.08, 1.08); }
+  61.0% { transform: translate(calc(var(--chinjao-strike) + 1.4cqw), -10px) scale(1.09, 1.07); }
+  63.3% { transform: translate(calc(var(--chinjao-strike) + 4.2cqw), -4px) scale(1.12, 1.06); }
+  /* 65.8% -> 77% (3.16s -> 3.70s): Grandmaster vault back to origin & triumphant landing! */
+  66% { transform: translate(calc(var(--chinjao-strike) + 3.2cqw), -8px) scale(1, 1); }
+  71.5% { transform: translate(calc(var(--chinjao-strike) * 0.46), -66px) scale(1, 1); }
+  77% { transform: translate(0, 5px) scale(1.04, 0.95); }
+  80%, 100% { transform: translate(0, 0) scale(1, 1); }
+}
+
+.rk-fighter-slot:has(.pose-chinjao-attacker) .rk-shadow {
+  animation: rk-chinjao-shadow 4.8s linear both;
+}
+@keyframes rk-chinjao-shadow {
+  0%, 23% { transform: translateX(0) scale(1); opacity: 1; }
+  28%, 43% { transform: translateX(10cqw) scale(0.25); opacity: 0.18; }
+  55.4%, 65.8% { transform: translateX(var(--chinjao-shadow-step)) scale(1.15); opacity: 0.85; }
+  71.5% { transform: translateX(calc(var(--chinjao-shadow-step) * 0.46)) scale(0.55); opacity: 0.4; }
+  77%, 100% { transform: translateX(0) scale(1); opacity: 1; }
+}
+
+/* 7-Pose 2× HD Pixel-Art Frame Switching (4.80s steps(1)) */
+.rk-chinjao-rig-aura,
+.rk-chinjao-fight-front { animation: rk-cj-front 4.8s steps(1) both; }
+.rk-chinjao-fight-frame,
+.rk-chinjao-fight-aura { opacity: 0; }
+.rk-chinjao-fight-frame.is-haki-spark,
+.rk-chinjao-fight-aura.is-haki-spark { animation: rk-cj-spark 4.8s steps(1) both; }
+.rk-chinjao-fight-frame.is-haki-clad,
+.rk-chinjao-fight-aura.is-haki-clad { animation: rk-cj-clad 4.8s steps(1) both; }
+.rk-chinjao-fight-frame.is-sky-launch,
+.rk-chinjao-fight-aura.is-sky-launch { animation: rk-cj-launch 4.8s steps(1) both; }
+.rk-chinjao-fight-frame.is-meteor-dive-a,
+.rk-chinjao-fight-aura.is-meteor-dive-a { animation: rk-cj-dive-a 4.8s steps(1) both; }
+.rk-chinjao-fight-frame.is-meteor-dive-b,
+.rk-chinjao-fight-aura.is-meteor-dive-b { animation: rk-cj-dive-b 4.8s steps(1) both; }
+.rk-chinjao-fight-frame.is-drill-pierce,
+.rk-chinjao-fight-aura.is-drill-pierce { animation: rk-cj-pierce 4.8s steps(1) both; }
+.rk-chinjao-fight-frame.is-victor-roar,
+.rk-chinjao-fight-aura.is-victor-roar { animation: rk-cj-roar 4.8s steps(1) both; }
+
+@keyframes rk-cj-front { 0% { opacity: 1; } 2.2% { opacity: 0; } 93% { opacity: 1; } }
+@keyframes rk-cj-spark { 0% { opacity: 0; } 2.2% { opacity: 1; } 10.4% { opacity: 0; } }
+@keyframes rk-cj-clad { 0% { opacity: 0; } 10.4% { opacity: 1; } 23.3% { opacity: 0; } }
+@keyframes rk-cj-launch { 0% { opacity: 0; } 23.3% { opacity: 1; } 41.8% { opacity: 0; } }
+/* Rapid 55ms A/B alternation spins the black Haki drill threads at supersonic RPM! */
+@keyframes rk-cj-dive-a {
+  0%, 41.8% { opacity: 0; }
+  41.8% { opacity: 1; } 43.2% { opacity: 0; }
+  44.6% { opacity: 1; } 46.0% { opacity: 0; }
+  47.4% { opacity: 1; } 48.8% { opacity: 0; }
+  50.2% { opacity: 1; } 51.6% { opacity: 0; }
+  53.0% { opacity: 1; } 54.3% { opacity: 0; }
+  55.4%, 100% { opacity: 0; }
+}
+@keyframes rk-cj-dive-b {
+  0%, 43.2% { opacity: 0; }
+  43.2% { opacity: 1; } 44.6% { opacity: 0; }
+  46.0% { opacity: 1; } 47.4% { opacity: 0; }
+  48.8% { opacity: 1; } 50.2% { opacity: 0; }
+  51.6% { opacity: 1; } 53.0% { opacity: 0; }
+  54.3% { opacity: 1; } 55.4% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes rk-cj-pierce { 0% { opacity: 0; } 55.4% { opacity: 1; } 65.8% { opacity: 0; } }
+@keyframes rk-cj-roar { 0% { opacity: 0; } 65.8% { opacity: 1; } 93% { opacity: 0; } }
+
+/* Defeated Victim Reaction: Braces for Meteor -> Pinned on Grinding Black Drill -> Blasted! */
+.rk-body.pose-chinjao-drill-victim {
+  transform-origin: 50% 82%;
+  animation: rk-chinjao-victim 4.8s linear both;
+}
+@keyframes rk-chinjao-victim {
+  0%, 33% { transform: none; filter: none; }
+  /* Trembling backward as the crimson target reticle locks beneath their feet */
+  36%, 40%, 44%, 48%, 52% { transform: translateX(-3px) rotate(-3deg); }
+  38%, 42%, 46%, 50%, 54% { transform: translateX(2px) rotate(1deg); }
+  /* 55.4% -> 63.3% (2.66s -> 3.04s): Pinned on Chinjao's spinning black Haki drill! */
+  55.4% { transform: translateX(-12px) translateY(-6px) rotate(-14deg); filter: brightness(2.6) contrast(1.3); }
+  57.0% { transform: translateX(-16px) translateY(-10px) rotate(-18deg); filter: drop-shadow(0 0 12px #ff1e4d); }
+  58.5% { transform: translateX(-13px) translateY(-7px) rotate(-15deg); filter: brightness(2.4); }
+  60.0% { transform: translateX(-18px) translateY(-11px) rotate(-20deg); filter: drop-shadow(0 0 14px #ff1e4d); }
+  61.8% { transform: translateX(-15px) translateY(-8px) rotate(-17deg); filter: brightness(2.5); }
+  /* 63.3% (3.04s): Continent-splitting Kokusen blasts them spinning across the glacier! */
+  64.5% { transform: translateX(-34px) translateY(-38px) rotate(-42deg); filter: brightness(2.1); }
+  70% { transform: translateX(-52px) translateY(-54px) rotate(-68deg); filter: none; }
+  78%, 100% { transform: translateX(-38px) translateY(14px) rotate(-88deg); filter: none; }
+}
+
+/* Stage Camera Quake synced to Sky Launch (23.3%), Drill Contact (55.4%), and Continent Split (63.3%) */
+.rk-stage-inner.is-chinjao-impact {
+  transform-origin: 50% 65%;
+  animation: rk-chinjao-stage-quake 4.8s linear both;
+}
+@keyframes rk-chinjao-stage-quake {
+  0%, 22.8%, 27%, 54.8%, 69%, 100% { transform: translate(0, 0) scale(1); }
+  23.5% { transform: translate(0, 7px) scale(1.018); }
+  24.8% { transform: translate(0, -4px) scale(1.01); }
+  55.5% { transform: translate(-11px, 6px) scale(1.038); }
+  56.8% { transform: translate(9px, -5px) scale(1.028); }
+  58.2% { transform: translate(-7px, 4px) scale(1.024); }
+  59.6% { transform: translate(6px, -3px) scale(1.022); }
+  61.2% { transform: translate(-5px, 3px) scale(1.02); }
+  63.4% { transform: translate(-13px, 8px) scale(1.045); }
+  65.0% { transform: translate(10px, -6px) scale(1.028); }
+  66.8% { transform: translate(-5px, 3px) scale(1.012); }
+}
+
+/* Foreground Meteor & Impact Layer */
+.rk-chinjao-fx { position: absolute; inset: 0; z-index: 7; overflow: hidden; pointer-events: none; }
+
+.rk-chinjao-flash {
+  position: absolute; inset: 0; opacity: 0;
+  background: linear-gradient(135deg, #ffffff 0 38%, #ff1e4d 38% 66%, #05030b 66% 100%);
+  mix-blend-mode: screen;
+  animation: rk-chinjao-flash 4.8s steps(1) both;
+}
+@keyframes rk-chinjao-flash {
+  0%, 55.2% { opacity: 0; }
+  55.4% { opacity: 0.86; }
+  57.2% { opacity: 0.16; }
+  63.3% { opacity: 0.70; }
+  65.2%, 100% { opacity: 0; }
+}
+
+.rk-chinjao-speedlines {
+  position: absolute; inset: 0; opacity: 0;
+  background: repeating-conic-gradient(
+    from -8deg at 50% 50%,
+    #ffffffcc 0 1.1deg,
+    transparent 1.1deg 9deg,
+    #ff1e4daa 9deg 10.4deg,
+    transparent 10.4deg 18deg
+  );
+  mask: radial-gradient(ellipse at center, transparent 0 22%, #000 74%);
+  animation: rk-chinjao-lines 4.8s ease-out both;
+}
+@keyframes rk-chinjao-lines {
+  0%, 41% { opacity: 0; transform: scale(0.92); }
+  43%, 54% { opacity: 0.38; transform: scale(1.04); }
+  55.5%, 65% { opacity: 0.80; transform: scale(1.12); }
+  74%, 100% { opacity: 0; transform: scale(1.22); }
+}
+
+/* Comet wake behind Chinjao: draws progressively along his flight so it NEVER leads his drill! */
+.rk-chinjao-comet-wake { opacity: 0; animation: rk-chinjao-comet-vis 0.86s ease-out 2.02s both; }
+.rk-chinjao-comet-beam {
+  stroke-dasharray: 440;
+  stroke-dashoffset: 440;
+  animation: rk-chinjao-comet-draw 0.64s linear 2.02s forwards;
+}
+@keyframes rk-chinjao-comet-vis {
+  0% { opacity: 0; }
+  12%, 78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes rk-chinjao-comet-draw {
+  from { stroke-dashoffset: 440; }
+  to { stroke-dashoffset: 0; }
+}
+
+.rk-chinjao-pierce-burst {
+  transform-box: fill-box; transform-origin: 768px 196px; opacity: 0;
+  animation: rk-chinjao-cones 0.86s cubic-bezier(0.14, 0.82, 0.25, 1) 2.66s both;
+}
+@keyframes rk-chinjao-cones {
+  0% { opacity: 0; transform: scale(0.28); }
+  16%, 58% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.16); }
+}
+
+.rk-chinjao-kokusen { opacity: 0; animation: rk-chinjao-bolts 0.96s steps(2) 2.66s both; }
+@keyframes rk-chinjao-bolts {
+  0% { opacity: 0; }
+  10%, 48% { opacity: 1; }
+  62% { opacity: 0.45; }
+  76% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+/* Perspective Jewel Ice Canyon stays cracked open through the Victory pose! */
+.rk-chinjao-ice-chasm {
+  transform-box: fill-box; transform-origin: 50% 0%; opacity: 0;
+  animation: rk-chinjao-chasm 1.80s cubic-bezier(0.16, 0.85, 0.28, 1) 2.98s forwards;
+}
+@keyframes rk-chinjao-chasm {
+  0% { opacity: 0; transform: scaleX(0.08) scaleY(0.35); }
+  14%, 100% { opacity: 1; transform: scaleX(1) scaleY(1); }
+}
+
+.rk-cj-shard {
+  transform-box: fill-box; transform-origin: 50% 50%; opacity: 0;
+  animation: rk-cj-shard-pop 1.05s cubic-bezier(0.16, 0.78, 0.3, 1) 2.98s both;
+}
+.rk-cj-shard.s1 { --sx: -64px; --sy: -82px; --sr: -125deg; }
+.rk-cj-shard.s2 { --sx: 68px; --sy: -86px; --sr: 135deg; }
+.rk-cj-shard.s3 { --sx: -32px; --sy: -116px; --sr: -80deg; }
+.rk-cj-shard.s4 { --sx: 38px; --sy: -112px; --sr: 96deg; }
+.rk-cj-shard.s5 { --sx: -96px; --sy: -42px; --sr: -155deg; }
+.rk-cj-shard.s6 { --sx: 92px; --sy: -46px; --sr: 148deg; }
+@keyframes rk-cj-shard-pop {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4) rotate(0deg); }
+  16% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(1.1) rotate(var(--sr)); }
+}
+
+/* Monumental "錐龍錐釘 KIRI KUGI!!" Finisher Slam Callout */
+.rk-chinjao-callout {
+  position: absolute; z-index: 8; top: 10%; left: 50%; transform: translateX(-50%) rotate(-5deg);
+  text-align: center; opacity: 0; white-space: nowrap;
+  animation: rk-chinjao-ko-slam 1.24s cubic-bezier(0.2, 1.45, 0.38, 1) 2.98s both;
+}
+.rk-chinjao-callout-kanji {
+  display: block; color: #fde047;
+  font: 700 clamp(10px, 1.8cqw, 16px)/1 "Pixelify Sans", monospace;
+  letter-spacing: 0.22em;
+  text-shadow: 2px 2px 0 #05030b, 0 0 14px #ff1e4d;
+  margin-bottom: 5px;
+}
+.rk-chinjao-callout-main {
+  display: block; color: #090514;
+  font: 700 clamp(42px, 10.2cqw, 98px)/0.88 "Pixelify Sans", monospace;
+  letter-spacing: 0.04em;
+  -webkit-text-stroke: 3px #ff1e4d; paint-order: stroke fill;
+  text-shadow: 0 0 24px #ff1e4d, 4px 5px 0 #fde047, 7px 8px 0 #05030b;
+}
+.rk-chinjao-callout-sub {
+  display: block; margin-top: 8px; color: #fff1f2;
+  font: 700 clamp(9px, 1.7cqw, 14px)/1 "Pixelify Sans", monospace;
+  letter-spacing: 0.16em; text-shadow: 2px 2px 0 #05030b, 0 0 12px #e11d48;
+}
+@keyframes rk-chinjao-ko-slam {
+  0% { opacity: 0; scale: 2.35; }
+  18%, 76% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 0.92; }
+}
+
+/* =========================================================================
+   Corrida Colosseum Diamond & Champion Boss Tournament Finishers (4.80s)
+   - Lucy ("colosseum-thor-elephant") · Thor Elephant Gun
+   - Elizabello II ("colosseum-king-punch") · King Punch
+   - Bartolomeo ("colosseum-barrier-crash") · Barrier Crash
+   - Cavendish / Hakuba ("colosseum-hakuba-blitz") · Kamaitachi Whirlwind
+   - Jesus Burgess ("colosseum-hadou-elbow") · Hadou Elbow
+   ========================================================================= */
+.rk-stage.has-colboss-finisher .rk-callout { display: none; }
+.rk-stage.has-colboss-finisher .rk-result-banner { animation-delay: 4.45s !important; }
+.rk-stage.is-colboss-arena .rk-sea,
+.rk-stage.is-colboss-arena .rk-deck,
+.rk-stage.is-colboss-arena .rk-sun,
+.rk-stage.is-colboss-arena .rk-cloud,
+.rk-stage.is-colboss-arena .cr-scene { opacity: 0; transition: opacity 0.28s ease; }
+
+.rk-colboss-arena { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; animation: rk-chinjao-arena-in 0.32s ease-out both; }
+.rk-colboss-mirror { position: absolute; inset: 0; }
+.rk-colboss-arena.is-target-left .rk-colboss-mirror,
+.rk-colboss-fx.is-target-left .rk-colboss-mirror { transform: scaleX(-1); }
+.rk-colboss-arena-svg,
+.rk-colboss-svg { display: block; width: 100%; height: 100%; }
+
+.rk-colboss-charge-ring { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: rk-chinjao-koka-aura 1.08s ease-out 0.12s both; }
+.rk-cb-pebbles { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: rk-cb-pebbles-float 1.75s ease-out 0.16s both; }
+@keyframes rk-cb-pebbles-float {
+  0% { opacity: 0; transform: translateY(6px); }
+  20% { opacity: 1; transform: translateY(-8px); }
+  55% { opacity: 1; transform: translateY(-22px); }
+  85% { opacity: 0.9; transform: translateY(-30px); }
+  100% { opacity: 0; transform: translateY(-36px); }
+}
+
+.rk-colboss-sparks { opacity: 0; animation: rk-chinjao-koka-aura 1.05s steps(2) 0.16s both; }
+.rk-colboss-launch-pillar { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: rk-chinjao-launch-col 0.88s cubic-bezier(0.16, 0.85, 0.3, 1) 1.10s both; }
+
+/* Boss-Specific Act II/III Signature Phenomena */
+.rk-cb-storm-canopy { opacity: 0; animation: rk-cb-storm-in 4.6s ease-out 0.08s both; }
+@keyframes rk-cb-storm-in {
+  0% { opacity: 0; transform: translateY(-24px); }
+  12%, 88% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0.4; transform: translateY(-8px); }
+}
+
+.rk-cb-sky-fist {
+  transform-box: fill-box; transform-origin: 85% 85%; opacity: 0;
+  animation: rk-cb-sky-fist-slam 0.96s cubic-bezier(0.18, 0.88, 0.24, 1) 2.02s both;
+}
+@keyframes rk-cb-sky-fist-slam {
+  0% { opacity: 0; transform: translate(-270px, -210px) scale(0.52); }
+  18% { opacity: 1; }
+  66% { opacity: 1; transform: translate(0, 0) scale(1.08); }
+  82% { opacity: 1; transform: translate(6px, 4px) scale(1.12, 0.96); }
+  100% { opacity: 0; transform: translate(0, -14px) scale(0.92); }
+}
+
+.rk-cb-implode-ring {
+  transform-box: fill-box; transform-origin: 196px 188px; opacity: 0;
+  animation: rk-cb-implode 0.94s cubic-bezier(0.45, 0, 0.85, 0.35) 1.08s both;
+}
+@keyframes rk-cb-implode {
+  0% { opacity: 0; transform: scale(1.75) rotate(0deg); }
+  22% { opacity: 1; }
+  88% { opacity: 1; transform: scale(0.22) rotate(140deg); }
+  100% { opacity: 0; transform: scale(0.06) rotate(180deg); }
+}
+
+.rk-cb-bulldoze-wall {
+  transform-box: fill-box; transform-origin: 50% 50%; opacity: 0;
+  animation: rk-cb-wall-rush 1.18s cubic-bezier(0.18, 0.86, 0.22, 1) 1.72s both;
+}
+@keyframes rk-cb-wall-rush {
+  0% { opacity: 0; transform: translateX(-28px) scaleY(0.4); }
+  20% { opacity: 1; transform: translateX(0) scaleY(1); }
+  28% { opacity: 1; transform: translateX(0) scaleY(1.03); }
+  79% { opacity: 1; transform: translateX(496px) scale(1.08, 1.04); }
+  90% { opacity: 1; transform: translateX(508px) scale(1.14, 1.08); }
+  100% { opacity: 0; transform: translateX(526px) scale(1.24, 0.85); }
+}
+
+.rk-cb-turbine {
+  transform-box: fill-box; transform-origin: 198px 190px; opacity: 0;
+  animation: rk-cb-turbine-spin 0.98s cubic-bezier(0.25, 0.8, 0.3, 1) 1.08s both;
+}
+@keyframes rk-cb-turbine-spin {
+  0% { opacity: 0; transform: scale(0.45) rotate(0deg); }
+  25% { opacity: 1; transform: scale(1.05) rotate(160deg); }
+  85% { opacity: 1; transform: scale(1) rotate(520deg); }
+  100% { opacity: 0; transform: scale(1.35) rotate(640deg); }
+}
+
+/* Hakuba 8-Slash Staggered Full-Stadium Vacuum Web + Hilt Sheathe Star! */
+.rk-cb-hslash {
+  stroke-dasharray: 1100; stroke-dashoffset: 1100; opacity: 0;
+  animation: rk-cb-hslash-carve 0.86s cubic-bezier(0.14, 0.86, 0.26, 1) both;
+}
+.rk-cb-hslash.h1 { animation-delay: 1.92s; }
+.rk-cb-hslash.h2 { animation-delay: 1.99s; }
+.rk-cb-hslash.h3 { animation-delay: 2.06s; }
+.rk-cb-hslash.h4 { animation-delay: 2.13s; }
+.rk-cb-hslash.h5 { animation-delay: 2.20s; }
+.rk-cb-hslash.h6 { animation-delay: 2.27s; }
+.rk-cb-hslash.h7 { animation-delay: 2.34s; }
+.rk-cb-hslash.h8 { animation-delay: 2.41s; }
+@keyframes rk-cb-hslash-carve {
+  0% { opacity: 1; stroke-dashoffset: 1100; }
+  36%, 76% { opacity: 1; stroke-dashoffset: 0; }
+  100% { opacity: 0; stroke-dashoffset: 0; }
+}
+
+.rk-cb-sheathe-star {
+  transform-box: fill-box; transform-origin: 216px 196px; opacity: 0;
+  animation: rk-cb-sheathe-glint 0.48s cubic-bezier(0.16, 1.25, 0.3, 1) 2.54s both;
+}
+@keyframes rk-cb-sheathe-glint {
+  0% { opacity: 0; transform: scale(0.2) rotate(-35deg); }
+  35% { opacity: 1; transform: scale(1.35) rotate(0deg); }
+  100% { opacity: 0; transform: scale(0.4) rotate(25deg); }
+}
+
+/* Progressive supersonic beam / wake corridor (2.00s -> 3.20s) */
+.rk-colboss-wake { opacity: 0; animation: rk-chinjao-comet-vis 0.96s ease-out 1.98s both; }
+.rk-colboss-wake-line { stroke-dasharray: 560; stroke-dashoffset: 560; animation: rk-colboss-wake-draw 0.58s linear 1.98s forwards; }
+@keyframes rk-colboss-wake-draw { from { stroke-dashoffset: 560; } to { stroke-dashoffset: 0; } }
+
+.rk-colboss-beam-corridor {
+  transform-box: fill-box; transform-origin: 0% 50%; opacity: 0;
+  animation: rk-colboss-beam-fire 1.22s cubic-bezier(0.12, 0.92, 0.22, 1) 2.00s both;
+}
+@keyframes rk-colboss-beam-fire {
+  0% { opacity: 0; transform: scaleX(0.04) scaleY(0.4); }
+  18% { opacity: 1; transform: scaleX(1) scaleY(1.08); }
+  45% { opacity: 1; transform: scaleX(1.02) scaleY(0.94); }
+  72% { opacity: 1; transform: scaleX(1.03) scaleY(1.06); }
+  100% { opacity: 0; transform: scaleX(1.06) scaleY(0.25); }
+}
+
+.rk-colboss-aftermath {
+  transform-box: fill-box; transform-origin: 50% 50%; opacity: 0;
+  animation: rk-chinjao-chasm 1.95s cubic-bezier(0.16, 0.85, 0.28, 1) 2.68s forwards;
+}
+
+/* 8-Pose 2× HD Pixel-Art Frame Switching (4.80s steps(1)) */
+.rk-colboss-rig-aura,
+.rk-colboss-fight-front { animation: rk-cb-front 4.8s steps(1) both; }
+.rk-colboss-fight-frame,
+.rk-colboss-fight-aura { opacity: 0; }
+.rk-colboss-fight-frame.is-stance,
+.rk-colboss-fight-aura.is-stance { animation: rk-cb-stance 4.8s steps(1) both; }
+.rk-colboss-fight-frame.is-windup,
+.rk-colboss-fight-aura.is-windup { animation: rk-cb-windup 4.8s steps(1) both; }
+.rk-colboss-fight-frame.is-charge,
+.rk-colboss-fight-aura.is-charge { animation: rk-cb-charge 4.8s steps(1) both; }
+.rk-colboss-fight-frame.is-unleash1,
+.rk-colboss-fight-aura.is-unleash1 { animation: rk-cb-unleash1 4.8s steps(1) both; }
+.rk-colboss-fight-frame.is-unleash2,
+.rk-colboss-fight-aura.is-unleash2 { animation: rk-cb-unleash2 4.8s steps(1) both; }
+.rk-colboss-fight-frame.is-impact1,
+.rk-colboss-fight-aura.is-impact1 { animation: rk-cb-impact1 4.8s steps(1) both; }
+.rk-colboss-fight-frame.is-impact2,
+.rk-colboss-fight-aura.is-impact2 { animation: rk-cb-impact2 4.8s steps(1) both; }
+.rk-colboss-fight-frame.is-triumph,
+.rk-colboss-fight-aura.is-triumph { animation: rk-cb-triumph 4.8s steps(1) both; }
+
+@keyframes rk-cb-front { 0% { opacity: 1; } 2.5% { opacity: 0; } 93% { opacity: 1; } }
+@keyframes rk-cb-stance { 0% { opacity: 0; } 2.5% { opacity: 1; } 12.0% { opacity: 0; } }
+@keyframes rk-cb-windup { 0% { opacity: 0; } 12.0% { opacity: 1; } 24.5% { opacity: 0; } }
+@keyframes rk-cb-charge { 0% { opacity: 0; } 24.5% { opacity: 1; } 42.0% { opacity: 0; } }
+@keyframes rk-cb-unleash1 {
+  0%, 42.0% { opacity: 0; }
+  42.0% { opacity: 1; }
+  48.5%, 100% { opacity: 0; }
+}
+@keyframes rk-cb-unleash2 {
+  0%, 48.5% { opacity: 0; }
+  48.5% { opacity: 1; }
+  55.5%, 100% { opacity: 0; }
+}
+@keyframes rk-cb-impact1 {
+  0%, 55.5% { opacity: 0; }
+  55.5% { opacity: 1; } 59.5% { opacity: 0; }
+  63.5% { opacity: 1; } 68.0% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes rk-cb-impact2 {
+  0%, 59.5% { opacity: 0; }
+  59.5% { opacity: 1; } 63.5% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes rk-cb-triumph { 0% { opacity: 0; } 68.0% { opacity: 1; } 93% { opacity: 0; } }
+
+/* Boss-Specific Attacker Trajectories — Pure translate3d + Smooth Bezier Easing (Zero Pixel Distortion!) */
+.rk-fighter-slot:has(.pose-colboss-attacker) {
+  z-index: 5;
+  --cb-strike: calc(70cqw - 1.68 * clamp(96px, 16vw, 156px));
+}
+.pose-colboss-attacker {
+  transform-origin: 50% 82%;
+  will-change: transform;
+}
+.pose-colboss-attacker[data-finisher="colosseum-thor-elephant"] {
+  animation: rk-cb-flight-thor 4.8s linear both;
+}
+.pose-colboss-attacker[data-finisher="colosseum-thor-elephant"].is-match-winner {
+  animation: rk-cb-flight-thor 4.8s linear both, rk-win 0.7s steps(3) 4.82s infinite;
+}
+.pose-colboss-attacker[data-finisher="colosseum-king-punch"] {
+  animation: rk-cb-flight-king 4.8s linear both;
+}
+.pose-colboss-attacker[data-finisher="colosseum-king-punch"].is-match-winner {
+  animation: rk-cb-flight-king 4.8s linear both, rk-win 0.7s steps(3) 4.82s infinite;
+}
+.pose-colboss-attacker[data-finisher="colosseum-barrier-crash"] {
+  animation: rk-cb-flight-barrier 4.8s linear both;
+}
+.pose-colboss-attacker[data-finisher="colosseum-barrier-crash"].is-match-winner {
+  animation: rk-cb-flight-barrier 4.8s linear both, rk-win 0.7s steps(3) 4.82s infinite;
+}
+.pose-colboss-attacker[data-finisher="colosseum-hakuba-blitz"] {
+  animation: rk-cb-flight-hakuba 4.8s linear both;
+}
+.pose-colboss-attacker[data-finisher="colosseum-hakuba-blitz"].is-match-winner {
+  animation: rk-cb-flight-hakuba 4.8s linear both, rk-win 0.7s steps(3) 4.82s infinite;
+}
+.pose-colboss-attacker[data-finisher="colosseum-hadou-elbow"] {
+  animation: rk-cb-flight-hadou 4.8s linear both;
+}
+.pose-colboss-attacker[data-finisher="colosseum-hadou-elbow"].is-match-winner {
+  animation: rk-cb-flight-hadou 4.8s linear both, rk-win 0.7s steps(3) 4.82s infinite;
+}
+
+/* 1. Lucy: Smooth Sky Leap Into Storm Clouds -> Single-Arm Thor Elephant Slam -> Smooth Return */
+@keyframes rk-cb-flight-thor {
+  0%, 14% { transform: translate3d(0, 0, 0); animation-timing-function: ease-out; }
+  23% { transform: translate3d(0, 4px, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  36%, 43% { transform: translate3d(14cqw, -92px, 0); animation-timing-function: cubic-bezier(0.55, 0, 0.25, 1); }
+  55.5%, 67.5% { transform: translate3d(calc(var(--cb-strike) * 0.76), 0, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  82%, 100% { transform: translate3d(0, 0, 0); }
+}
+
+/* 2. Elizabello II: Royal Coil -> Sovereign Step-Through King Punch -> Smooth Return */
+@keyframes rk-cb-flight-king {
+  0%, 12% { transform: translate3d(0, 0, 0); animation-timing-function: ease-out; }
+  24%, 40% { transform: translate3d(-2cqw, 0, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  46%, 67.5% { transform: translate3d(14cqw, 0, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  82%, 100% { transform: translate3d(0, 0, 0); }
+}
+
+/* 3. Bartolomeo: Finger-Cross -> Bari Bari no Pistol Step Into Barrier Wall -> Smooth Return */
+@keyframes rk-cb-flight-barrier {
+  0%, 22% { transform: translate3d(0, 0, 0); animation-timing-function: ease-out; }
+  34%, 41% { transform: translate3d(-1.5cqw, 0, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  47%, 67.5% { transform: translate3d(14cqw, 0, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  82%, 100% { transform: translate3d(0, 0, 0); }
+}
+
+/* 4. Cavendish / Hakuba: Sleep -> Fluid High-Speed Rommel Zigzag -> Instant Composed Sheathe */
+@keyframes rk-cb-flight-hakuba {
+  0%, 24% { transform: translate3d(0, 0, 0); }
+  40% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  43.5% { transform: translate3d(calc(var(--cb-strike) * 0.92), -36px, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  47.0% { transform: translate3d(calc(var(--cb-strike) * 0.28), 0, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  50.5% { transform: translate3d(calc(var(--cb-strike) * 0.98), -18px, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  54.5%, 100% { transform: translate3d(0, 0, 0); }
+}
+
+/* 5. Jesus Burgess: Champion Coil -> Explosive Hadou Elbow Rush -> Smooth Return */
+@keyframes rk-cb-flight-hadou {
+  0%, 15% { transform: translate3d(0, 0, 0); animation-timing-function: ease-out; }
+  26%, 40% { transform: translate3d(-2cqw, 0, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  46%, 67.5% { transform: translate3d(calc(var(--cb-strike) * 0.56), 0, 0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  82%, 100% { transform: translate3d(0, 0, 0); }
+}
+
+/* Defeated Victim Reaction for Colosseum Boss Finishers */
+.rk-body.pose-colboss-victim {
+  transform-origin: 50% 82%;
+  animation: rk-chinjao-victim 4.8s linear both;
+}
+
+/* Stage Camera Impact Quake (Smooth, Crisp, No Blur!) */
+.rk-stage-inner.is-colboss-impact {
+  transform-origin: 50% 65%;
+  animation: rk-cb-stage-cataclysm 4.8s linear both;
+}
+@keyframes rk-cb-stage-cataclysm {
+  0%, 55.0% { transform: translate3d(0, 0, 0); }
+  55.8% { transform: translate3d(-10px, 6px, 0); }
+  57.0% { transform: translate3d(9px, -6px, 0); }
+  58.2% { transform: translate3d(-7px, -4px, 0); }
+  59.6% { transform: translate3d(6px, 5px, 0); }
+  61.2% { transform: translate3d(-4px, 3px, 0); }
+  63.0% { transform: translate3d(3px, -2px, 0); }
+  66.0%, 100% { transform: translate3d(0, 0, 0); }
+}
+
+/* Foreground Radial Impact Burst, Flash, Speedlines & Shards (No Color Inversion Glitch!) */
+.rk-colboss-fx { position: absolute; inset: 0; z-index: 7; overflow: hidden; pointer-events: none; }
+.rk-colboss-impact-frame {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(circle at 76% 62%, #ffffff 0%, transparent 58%);
+  mix-blend-mode: screen;
+  animation: rk-cb-manga-impact 4.8s ease-out both;
+}
+.rk-colboss-fx.is-target-left .rk-colboss-impact-frame {
+  background: radial-gradient(circle at 24% 62%, #ffffff 0%, transparent 58%);
+}
+@keyframes rk-cb-manga-impact {
+  0%, 55.2% { opacity: 0; }
+  55.8% { opacity: 0.72; }
+  60.0%, 100% { opacity: 0; }
+}
+
+.rk-colboss-flash {
+  position: absolute; inset: 0; opacity: 0;
+  background: linear-gradient(135deg, #ffffff 0 42%, #facc15 42% 70%, #090514 70% 100%);
+  mix-blend-mode: screen;
+  animation: rk-chinjao-flash 4.8s steps(1) both;
+}
+.rk-colboss-fx.is-thor .rk-colboss-flash { background: linear-gradient(135deg, #ffffff 0 38%, #38bdf8 38% 68%, #f43f5e 68% 100%); }
+.rk-colboss-fx.is-barrier .rk-colboss-flash { background: linear-gradient(135deg, #ffffff 0 40%, #34d399 40% 72%, #06b6d4 72% 100%); }
+.rk-colboss-fx.is-hakuba .rk-colboss-flash { background: linear-gradient(135deg, #ffffff 0 38%, #7dd3fc 38% 68%, #c084fc 68% 100%); }
+.rk-colboss-fx.is-hadou .rk-colboss-flash { background: linear-gradient(135deg, #ffffff 0 38%, #e879f9 38% 68%, #9333ea 68% 100%); }
+
+.rk-colboss-speedlines {
+  position: absolute; inset: 0; opacity: 0;
+  background: repeating-conic-gradient(from -8deg at 50% 50%, #ffffffdd 0 1.3deg, transparent 1.3deg 7.5deg, #fef08abb 7.5deg 9.0deg, transparent 9.0deg 15deg);
+  mask: radial-gradient(ellipse at center, transparent 0 18%, #000 68%);
+  animation: rk-chinjao-lines 4.8s ease-out both;
+}
+
+.rk-colboss-impact-burst {
+  transform-box: fill-box; transform-origin: 772px 192px; opacity: 0;
+  animation: rk-chinjao-cones 1.05s cubic-bezier(0.12, 0.88, 0.24, 1) 2.65s both;
+}
+.rk-cb-shard {
+  transform-box: fill-box; transform-origin: 50% 50%; opacity: 0;
+  animation: rk-cj-shard-pop 1.12s cubic-bezier(0.16, 0.78, 0.3, 1) 2.70s both;
+}
+.rk-cb-shard.s1 { --sx: -84px; --sy: -96px; --sr: -145deg; }
+.rk-cb-shard.s2 { --sx: 92px; --sy: -102px; --sr: 155deg; }
+.rk-cb-shard.s3 { --sx: -44px; --sy: -132px; --sr: -95deg; }
+.rk-cb-shard.s4 { --sx: 52px; --sy: -128px; --sr: 112deg; }
+.rk-cb-shard.s5 { --sx: -118px; --sy: -48px; --sr: -170deg; }
+.rk-cb-shard.s6 { --sx: 114px; --sy: -54px; --sr: 165deg; }
+
+.rk-colboss-charge-callout {
+  position: absolute; z-index: 8; top: 13%; left: 50%; transform: translateX(-50%) rotate(-2deg);
+  text-align: center; white-space: nowrap; opacity: 0; pointer-events: none;
+  animation: rk-chinjao-awaken-pop 0.98s cubic-bezier(0.2, 1.3, 0.35, 1) 0.16s both;
+}
+.rk-colboss-charge-sub {
+  display: block; color: #fde68a; font: 700 clamp(9px, 1.4cqw, 13px)/1 "Pixelify Sans", monospace;
+  letter-spacing: 0.16em; text-shadow: 2px 2px 0 #05030b, 0 0 12px #000;
+}
+.rk-colboss-charge-main {
+  display: block; margin-top: 4px; color: #ffffff; font: 700 clamp(18px, 3.8cqw, 32px)/1 "Pixelify Sans", monospace;
+  letter-spacing: 0.07em; -webkit-text-stroke: 1.5px #090514; paint-order: stroke fill;
+  text-shadow: 3px 3px 0 #05030b, 0 0 18px currentColor;
+}
+
+.rk-colboss-callout {
+  position: absolute; z-index: 8; top: 14%; left: 50%; transform: translateX(-50%) rotate(-4deg);
+  text-align: center; opacity: 0; white-space: nowrap;
+  animation: rk-chinjao-ko-slam 1.30s cubic-bezier(0.2, 1.45, 0.38, 1) 2.74s both;
+}
+.rk-colboss-callout-top {
+  display: block; color: #fde047; font: 700 clamp(10px, 1.7cqw, 15px)/1 "Pixelify Sans", monospace;
+  letter-spacing: 0.2em; text-shadow: 2px 2px 0 #05030b; margin-bottom: 5px;
+}
+.rk-colboss-callout-main {
+  display: block; color: #090514; font: 700 clamp(34px, 8.2cqw, 82px)/0.9 "Pixelify Sans", monospace;
+  letter-spacing: 0.04em; -webkit-text-stroke: 3px #facc15; paint-order: stroke fill;
+  text-shadow: 0 0 24px #facc15, 4px 5px 0 #ffffff, 7px 8px 0 #05030b;
+}
+.rk-colboss-callout.is-thor .rk-colboss-callout-main { -webkit-text-stroke-color: #38bdf8; text-shadow: 0 0 24px #38bdf8, 4px 5px 0 #f43f5e, 7px 8px 0 #05030b; }
+.rk-colboss-callout.is-king .rk-colboss-callout-main { -webkit-text-stroke-color: #facc15; text-shadow: 0 0 26px #ef4444, 4px 5px 0 #fef08a, 7px 8px 0 #05030b; }
+.rk-colboss-callout.is-barrier .rk-colboss-callout-main { -webkit-text-stroke-color: #34d399; text-shadow: 0 0 24px #34d399, 4px 5px 0 #ecfeff, 7px 8px 0 #05030b; }
+.rk-colboss-callout.is-hakuba .rk-colboss-callout-main { -webkit-text-stroke-color: #7dd3fc; text-shadow: 0 0 24px #c084fc, 4px 5px 0 #f43f5e, 7px 8px 0 #05030b; }
+.rk-colboss-callout.is-hadou .rk-colboss-callout-main { -webkit-text-stroke-color: #e879f9; text-shadow: 0 0 24px #9333ea, 4px 5px 0 #fb7185, 7px 8px 0 #05030b; }
+.rk-colboss-callout-sub {
+  display: block; margin-top: 8px; color: #f8fafc; font: 700 clamp(9px, 1.6cqw, 14px)/1 "Pixelify Sans", monospace;
+  letter-spacing: 0.15em; text-shadow: 2px 2px 0 #05030b;
+}
+
+
+

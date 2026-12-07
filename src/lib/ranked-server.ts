@@ -1,12 +1,13 @@
-import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner } from "./colosseum";
-import { lockColosseum, recordColosseumWin } from "./colosseum-server";
+import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, isColosseumTournamentDay } from "./colosseum";
+import { lockColosseum, readColosseum, recordColosseumWin } from "./colosseum-server";
+import { pickColosseumTournamentBot } from "@/data/colosseum-gladiators";
 import { assertNotRankedBanned, ensureRankedModerationTables, isRankedBanned, onRankedModerationChange } from "./ranked-moderation-server";
 import { questionHintWithoutAnswers } from "@/lib/question-hint";
 import { and, asc, desc, eq, gt, gte, ilike, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, achievementUnlocks, adventureProgress, captainProgression, rankedChallenges, rankedDailyHonors, rankedFriends, rankedMatches, rankedProfiles } from "@/db/schema";
 import { UPDATE_LIVE } from "./release";
-import { isCharacterId, DEFAULT_CHARACTER, type CharacterId } from "@/data/playable-characters";
+import { isBattleCharacterId, isCharacterId, DEFAULT_CHARACTER, type CharacterId } from "@/data/playable-characters";
 import type { Tier } from "@/data/tiers";
 import type { Question } from "@/data/questions";
 import { RANKED_QUESTIONS, getRankedQuestion } from "./ranked-questions";
@@ -20,7 +21,7 @@ const rankedQuestion = (id: string): Question | undefined => getRankedQuestion(i
 import { RequestProblem } from "./account-server";
 import { COINS_PER_RANKED_WIN } from "./coins";
 import { cosmeticsForAccount, cosmeticsForAccounts, ensureBattlePassTables, hintTokensForAccounts, invalidateCosmeticCache, type XpAward } from "./battle-pass-server";
-import { rankedXpFactor, XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
+import { DEFAULT_EQUIPPED_COSMETICS, rankedXpFactor, XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
 import { equippedCharacterFor } from "./crew-server";
 import { RANKED_ACHIEVEMENTS, RANKED_BERRY_ACHIEVEMENTS, RANK_CHEST_SOURCE } from "./ranked-achievements";
 import { recordRankedAnswer, recordShowdownResult, resetRankedAnswerStreaks, unlockRankedBerryAchievement, unlockRankedBerryAchievements } from "./berries-server";
@@ -154,6 +155,12 @@ export function planBotPick(
   return { answer: pick.name, tier: pick.tier, answeredAt };
 }
 
+async function isColosseumModeLive(nowMs = Date.now()): Promise<boolean> {
+  if (isColosseumTournamentDay(nowMs)) return true;
+  const view = await readColosseum(null, false).catch(() => null);
+  return view?.status === "active";
+}
+
 async function createBotMatch(tx: Tx, humanId: string): Promise<MatchRow> {
   await lockAccounts(tx, [humanId]);
   const [existing] = await tx
@@ -164,26 +171,62 @@ async function createBotMatch(tx: Tx, humanId: string): Promise<MatchRow> {
   if (existing) throw new RequestProblem(409, "You're already in an active match.");
   const botId = await ensureBotAccount(tx);
   const human = await buildPlayerCard(tx, humanId, RANKED_STARTING_LIVES);
-  const botLevel = botDifficulty(human.rankPoints, human.winStreak, human.wins);
-  const botShowdownChance = botShowdownChanceFor(human.rankPoints, human.winStreak, human.wins) ?? undefined;
-  const [name, characterId] = BOT_CREWMATES[Math.floor(Math.random() * BOT_CREWMATES.length)];
-  const bot: RankedPlayerCard = {
-    accountId: botId,
-    username: `Bot · ${name}`,
-    title: "Marine Training Bot",
-    bounty: 0,
-    rankPoints: human.rankPoints,
-    rankTier: human.rankTier,
-    rankName: human.rankName,
-    winStreak: 0,
-    wins: 0,
-    losses: 0,
-    draws: 0,
-    characterId: isCharacterId(characterId) ? characterId : DEFAULT_CHARACTER,
-    lives: RANKED_STARTING_LIVES,
-  };
-
   const now = Date.now();
+  const colosseumActive = await isColosseumModeLive(now);
+
+  let bot: RankedPlayerCard;
+  let botLevel: number;
+  let botShowdownChance: number | undefined;
+
+  if (colosseumActive) {
+    const gladiator = pickColosseumTournamentBot(human.rankPoints);
+    const effectiveWins = gladiator.rankIndex === 0 && human.wins <= 0 ? 0 : Math.max(1, human.wins);
+    botLevel = botDifficulty(gladiator.rankPoints, human.winStreak, effectiveWins);
+    botShowdownChance = botShowdownChanceFor(gladiator.rankPoints, human.winStreak, effectiveWins) ?? undefined;
+    const bossCosmetics = gladiator.victoryAnimation
+      ? {
+          ...DEFAULT_EQUIPPED_COSMETICS,
+          captainLevel: 30,
+          victory: gladiator.victoryAnimation,
+        }
+      : undefined;
+    bot = {
+      accountId: botId,
+      username: gladiator.name,
+      title: gladiator.title,
+      bounty: gladiator.bounty,
+      rankPoints: gladiator.rankPoints,
+      rankTier: gladiator.rankTier,
+      rankName: gladiator.rankName,
+      winStreak: gladiator.rankIndex >= 4 ? gladiator.rankIndex - 2 : 0,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      characterId: isBattleCharacterId(gladiator.characterId) ? gladiator.characterId : DEFAULT_CHARACTER,
+      lives: RANKED_STARTING_LIVES,
+      ...(bossCosmetics ? { cosmetics: bossCosmetics, equipped: bossCosmetics } : {}),
+    };
+  } else {
+    botLevel = botDifficulty(human.rankPoints, human.winStreak, human.wins);
+    botShowdownChance = botShowdownChanceFor(human.rankPoints, human.winStreak, human.wins) ?? undefined;
+    const [name, characterId] = BOT_CREWMATES[Math.floor(Math.random() * BOT_CREWMATES.length)];
+    bot = {
+      accountId: botId,
+      username: `Bot · ${name}`,
+      title: "Marine Training Bot",
+      bounty: 0,
+      rankPoints: human.rankPoints,
+      rankTier: human.rankTier,
+      rankName: human.rankName,
+      winStreak: 0,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      characterId: isCharacterId(characterId) ? characterId : DEFAULT_CHARACTER,
+      lives: RANKED_STARTING_LIVES,
+    };
+  }
+
   const roundStartAt = now + RANKED_INTRO_MS;
   const roundEndAt = roundStartAt + RANKED_SECONDS * 1000;
   const questions = pickMatchQuestions();
@@ -549,11 +592,11 @@ async function finalizeMatch(
     const rowMap = new Map(settlementRes.rows.map((r) => [r.account_id, r]));
     const s1 = rowMap.get(fresh.player1Id)!;
     const s2 = rowMap.get(fresh.player2Id);
-    const rp2Points = s2?.points ?? s1.points;
+    const rp2Points = s2?.points ?? fresh.state.p2?.rankPoints ?? s1.points;
     const topRankedId = s1.top_ranked_id ?? null;
 
     p1Delta = vsBot
-      ? computeBotDelta(s1.points, s1.win_streak, p1Outcome)
+      ? computeBotDelta(s1.points, s1.win_streak, p1Outcome, rp2Points)
       : computeSingleDelta(s1.points, rp2Points, s1.win_streak, p1Outcome, topRankedId === fresh.player2Id);
     p2Delta = vsBot || !s2
       ? noRankChange(rp2Points, 0)
@@ -1656,6 +1699,7 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
 
   const selfPoints = self.points ?? 0;
   const selfTier = matchmakingRankIndex(selfPoints);
+  const colosseumCollide = await isColosseumModeLive();
   const lowTier = RANK_TIERS[selfTier === matchmakingRankIndex(Infinity) ? rankIndexFor(1000) : Math.max(0, selfTier - RANKED_MAX_TIER_GAP)];
   const highTierIndex = selfTier === rankIndexFor(1000) ? matchmakingRankIndex(Infinity) : Math.min(matchmakingRankIndex(Infinity), selfTier + RANKED_MAX_TIER_GAP);
   const highTier = RANK_TIERS[highTierIndex];
@@ -1673,8 +1717,8 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
         isNotNull(rankedProfiles.queuedAt),
         gt(rankedProfiles.queuedAt, cutoff),
         gt(rankedProfiles.lastSeenAt, cutoff),
-        gte(rankedProfiles.points, lowTier.min),
-        highTierIndex === matchmakingRankIndex(Infinity) ? undefined : lt(rankedProfiles.points, highTier.nextMin!),
+        colosseumCollide ? undefined : gte(rankedProfiles.points, lowTier.min),
+        colosseumCollide || highTierIndex === matchmakingRankIndex(Infinity) ? undefined : lt(rankedProfiles.points, highTier.nextMin!),
       ),
     )
     .orderBy(sql`abs(${rankedProfiles.points} - ${selfPoints})`)
@@ -1690,7 +1734,7 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
   }
   if (!unbannedCandidates.length) return null;
 
-  const eligible = unbannedCandidates.filter((c) => canMatchRanks(c.points, selfPoints));
+  const eligible = unbannedCandidates.filter((c) => canMatchRanks(c.points, selfPoints, colosseumCollide));
   eligible.sort((a, b) => {
     const ta = Math.abs(matchmakingRankIndex(a.points) - selfTier);
     const tb = Math.abs(matchmakingRankIndex(b.points) - selfTier);

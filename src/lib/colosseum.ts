@@ -1,11 +1,41 @@
+import {
+  COLOSSEUM_BARRIER_FINISHER,
+  COLOSSEUM_HADOU_FINISHER,
+  COLOSSEUM_HAKUBA_FINISHER,
+  COLOSSEUM_KING_PUNCH_FINISHER,
+  COLOSSEUM_THOR_FINISHER,
+} from "@/data/colosseum-gladiators";
+
 /** This is a wins leaderboard within Ranked, not a separate elimination mode. */
 export const COLOSSEUM_DURATION_MS = 24 * 60 * 60 * 1000;
+/** Monday, December 7, 2026 at 00:00 EST (UTC-5) through tournament close on Tuesday, December 8, 2026 at 6:00 PM EST. */
+export const COLOSSEUM_TOURNAMENT_DAY_START_ISO = "2026-12-07T05:00:00.000Z";
 /** Monday, December 7, 2026 at 6:00 PM EST (UTC-5) -> Tuesday, December 8, 2026 at 6:00 PM EST. */
 export const COLOSSEUM_SCHEDULED_START_ISO = "2026-12-07T23:00:00.000Z";
 export const COLOSSEUM_SCHEDULED_END_ISO = "2026-12-08T23:00:00.000Z";
+
+/**
+ * True throughout today's Dressrosa Colosseum Tournament Day (Dec 7 EST -> Dec 8 6:00 PM EST)
+ * as well as whenever a live Colosseum event is active on the server.
+ */
+export function isColosseumTournamentDay(nowMs: number = Date.now(), liveEventActive = false): boolean {
+  if (liveEventActive) return true;
+  const startMs = Date.parse(COLOSSEUM_TOURNAMENT_DAY_START_ISO);
+  const endMs = Date.parse(COLOSSEUM_SCHEDULED_END_ISO);
+  return nowMs >= startMs && nowMs < endMs;
+}
 export const COLOSSEUM_SKIN = "afro-luffy";
 export const COLOSSEUM_FINISHER = "colosseum-boxing";
 export const COLOSSEUM_WINNER_BADGE = "colosseum-champion";
+export const CHINJAO_DRILL_SKIN = "chinjao-drill";
+export const CHINJAO_DRILL_FINISHER = "chinjao-drill-meteor";
+export {
+  COLOSSEUM_THOR_FINISHER,
+  COLOSSEUM_KING_PUNCH_FINISHER,
+  COLOSSEUM_BARRIER_FINISHER,
+  COLOSSEUM_HAKUBA_FINISHER,
+  COLOSSEUM_HADOU_FINISHER,
+};
 
 export const COLOSSEUM_WINNER_ACHIEVEMENT = {
   id: COLOSSEUM_WINNER_BADGE,
@@ -55,15 +85,24 @@ export function colosseumRewardForPlace(place: number): ColosseumPlaceReward | n
     winnerBadge: null,
   };
 }
-/** Keep the unlock when skins change, but never play boxing without Afro Luffy. */
+/** Keep the unlock when skins change, but never play character-bound finishers without their Mythic skin. */
 export function effectiveVictoryAnimation(victory: string | null | undefined, character: string | null | undefined): string {
-  return victory === COLOSSEUM_FINISHER && character !== COLOSSEUM_SKIN ? "default" : victory ?? "default";
+  if (victory === COLOSSEUM_FINISHER && character !== COLOSSEUM_SKIN) return "default";
+  if (victory === CHINJAO_DRILL_FINISHER && character !== CHINJAO_DRILL_SKIN) return "default";
+  if (victory === COLOSSEUM_THOR_FINISHER && character !== "colosseum-lucy") return "default";
+  if (victory === COLOSSEUM_KING_PUNCH_FINISHER && character !== "colosseum-elizabello") return "default";
+  if (victory === COLOSSEUM_BARRIER_FINISHER && character !== "colosseum-bartolomeo") return "default";
+  if (victory === COLOSSEUM_HAKUBA_FINISHER && character !== "colosseum-cavendish") return "default";
+  if (victory === COLOSSEUM_HADOU_FINISHER && character !== "colosseum-burgess") return "default";
+  return victory ?? "default";
 }
 export function effectiveDeathAnimation(death: string | null | undefined, _character?: string | null | undefined): string {
   return death === COLOSSEUM_FINISHER ? "default" : death ?? "default";
 }
 export function canEquipColosseumBoxing(itemId: string, character: string | null | undefined): boolean {
-  return itemId !== COLOSSEUM_FINISHER || character === COLOSSEUM_SKIN;
+  if (itemId === COLOSSEUM_FINISHER) return character === COLOSSEUM_SKIN;
+  if (itemId === CHINJAO_DRILL_FINISHER) return character === CHINJAO_DRILL_SKIN;
+  return true;
 }
 export interface ColosseumEntry { place: number; username: string; wins: number; isYou: boolean }
 export interface ColosseumViewerResult {
