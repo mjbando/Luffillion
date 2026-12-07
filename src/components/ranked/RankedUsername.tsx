@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { RankedLeaderboardEntry } from "@/lib/ranked-types";
 import { cosmeticById, type EquippedCosmetics } from "@/data/battle-pass";
+import { ColosseumChampionTag } from "./ColosseumChampionBadge";
 
 /** Leaderboard positions (top 50) by lowercase username, shared by every name on the Ranked screens. */
 const LadderContext = createContext<ReadonlyMap<string, { rank: number; pirateKing: boolean }>>(new Map());
@@ -29,7 +30,8 @@ export default function RankedUsername({ username, className = "", plain = false
   const isDeveloper = username.trim().toLowerCase() === "luffy";
   const ladder = useContext(LadderContext).get(username.trim().toLowerCase());
   const tag = plain || !ladder || (kingOnly && !ladder.pirateKing) ? null : ladder.pirateKing ? "Pirate King · #1 Ranked" : `#${ladder.rank} Ranked`;
-  const label = [username, isDeveloper && "developer", tag].filter(Boolean).join(", ");
+  const colosseumWinner = !plain && Boolean(cosmetics?.colosseumWinner);
+  const label = [username, isDeveloper && "developer", colosseumWinner && "Colosseum Tournament Winner", tag].filter(Boolean).join(", ");
   const nameColor = cosmetics ? cosmeticById("name_color", cosmetics.nameColor).cssClass : "";
   const nameNode = <span className={nameColor}>{username}</span>;
 
@@ -41,6 +43,7 @@ export default function RankedUsername({ username, className = "", plain = false
           DEV
         </span>
       )}
+      {colosseumWinner && <ColosseumChampionTag />}
       {tag && (
         <span aria-hidden="true" className={`rk-ladder-tag ${ladder!.pirateKing ? "is-king" : ""}`} title={ladder!.pirateKing ? "Most Wanted captain: #1 on the ranked ladder" : `#${ladder!.rank} on the ranked ladder`}>
           {ladder!.pirateKing && <span className="rk-ladder-crown">♛</span>}{tag}

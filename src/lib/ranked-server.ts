@@ -1,3 +1,5 @@
+import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner } from "./colosseum";
+import { lockColosseum, recordColosseumWin } from "./colosseum-server";
 import { questionHintWithoutAnswers } from "@/lib/question-hint";
 import { and, asc, desc, eq, gt, gte, ilike, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -10,18 +12,17 @@ import { RANKED_QUESTIONS, getRankedQuestion } from "./ranked-questions";
 import { ACHIEVEMENTS } from "./achievements";
 import { grantRankChests } from "./treasure-server";
 import { onlineCaptains, touchPresence } from "./presence-server";
-import { checkGuess, getQuestionById, parseEntries, suggestGuess, todayKey } from "./daily";
+import { checkGuess, getQuestionById, parseEntries, suggestGuess, todayKey, warmQuestion } from "./daily";
 
 /** A Ranked question by id (falls back to the main bank for matches started before the Ranked pool). */
 const rankedQuestion = (id: string): Question | undefined => getRankedQuestion(id) ?? getQuestionById(id);
 import { RequestProblem } from "./account-server";
 import { COINS_PER_RANKED_WIN } from "./coins";
-import { creditCoins } from "./currency-server";
-import { cosmeticsForAccount, cosmeticsForAccounts, creditXp, ensureBattlePassTables, hintTokensForAccounts, type XpAward } from "./battle-pass-server";
-import { XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
+import { cosmeticsForAccount, cosmeticsForAccounts, ensureBattlePassTables, hintTokensForAccounts, invalidateCosmeticCache, type XpAward } from "./battle-pass-server";
+import { rankedXpFactor, XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
 import { equippedCharacterFor } from "./crew-server";
-import { RANKED_BERRY_ACHIEVEMENTS } from "./ranked-achievements";
-import { rankedBerryUnlocksSince, recordRankedAnswer, recordShowdownResult, unlockRankedBerryAchievement } from "./berries-server";
+import { RANKED_ACHIEVEMENTS, RANKED_BERRY_ACHIEVEMENTS, RANK_CHEST_SOURCE } from "./ranked-achievements";
+import { recordRankedAnswer, recordShowdownResult, resetRankedAnswerStreaks, unlockRankedBerryAchievement, unlockRankedBerryAchievements } from "./berries-server";
 import {
   RANKED_INTRO_MS,
   RANKED_MAX_ROUNDS,
@@ -226,7 +227,11 @@ function pickMatchQuestions(): Question[] {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, RANKED_MAX_ROUNDS);
+  const picked = pool.slice(0, RANKED_MAX_ROUNDS);
+  queueMicrotask(() => {
+    for (const q of picked) warmQuestion(q);
+  });
+  return picked;
 }
 
 /** Overtime needs more questions than the regulation set: pick an unused one. */
@@ -234,7 +239,9 @@ function extraQuestionId(used: string[]): string {
   const seen = new Set(used);
   const pool = RANKED_QUESTIONS.filter((q) => !seen.has(q.id));
   const list = pool.length ? pool : RANKED_QUESTIONS;
-  return list[Math.floor(Math.random() * list.length)].id;
+  const q = list[Math.floor(Math.random() * list.length)];
+  queueMicrotask(() => warmQuestion(q));
+  return q.id;
 }
 
 async function lockAccounts(tx: Tx, ids: string[]) {
@@ -280,6 +287,7 @@ async function buildPlayerCard(tx: Tx, accountId: string, lives = RANKED_STARTIN
     hintTokensForAccounts([row.accountId]),
   ]);
   const hintTokens = hintMap.get(row.accountId) ?? 0;
+  const matchCosmetics = { ...cosmetics, death: effectiveDeathAnimation(cosmetics.death, row.equippedCharacter), victory: effectiveVictoryAnimation(cosmetics.victory, row.equippedCharacter) };
   return {
     accountId: row.accountId,
     username: row.username,
@@ -294,8 +302,8 @@ async function buildPlayerCard(tx: Tx, accountId: string, lives = RANKED_STARTIN
     draws: row.draws,
     characterId: isCharacterId(row.equippedCharacter) ? row.equippedCharacter : DEFAULT_CHARACTER,
     lives,
-    cosmetics,
-    equipped: cosmetics,
+    cosmetics: matchCosmetics,
+    equipped: matchCosmetics,
     hintTokens,
   };
 }
@@ -384,6 +392,12 @@ async function createMatch(tx: Tx, p1Id: string, p2Id: string, mode: "ranked" | 
   return created;
 }
 
+const MATCH_BERRY_ACHIEVEMENT_IDS = RANKED_BERRY_ACHIEVEMENTS
+  .filter((a) => !["crew", "straw-hats", "day-most-wanted", "day-top3"].includes(a.goal))
+  .map((a) => a.id);
+
+const rankChestTierMin = (tier: string) => RANK_TIERS.find((t) => t.id === tier)?.min ?? Infinity;
+
 async function finalizeMatch(
   tx: Tx,
   match: MatchRow,
@@ -391,28 +405,17 @@ async function finalizeMatch(
   reason: "knockout" | "rounds" | "forfeit",
 ): Promise<MatchRow> {
   if (match.status !== "active") return match;
-  // Every caller holds the match row lock until this transaction commits. The
-  // supplied state includes any just-resolved final round, so re-reading or
-  // writing the match before settlement would only add network round trips.
+  const seasonEnded = rankedSeasonOver();
+  const friendly = match.state.mode === "friendly" || seasonEnded;
+  const vsBot = match.state.mode === "bot";
+  // Only lock the Colosseum event row when this outcome can actually record a tournament win.
+  const canEarnColosseumWin = eligibleWinner(match.state.mode, outcome, seasonEnded);
+  const event = canEarnColosseumWin ? await lockColosseum(tx, true) : null;
   await lockAccounts(tx, [match.player1Id, match.player2Id]);
   const fresh = match;
 
   const p1Outcome = outcome === "draw" ? "draw" : outcome === "p1" ? "win" : "loss";
   const p2Outcome = outcome === "draw" ? "draw" : outcome === "p2" ? "win" : "loss";
-  // Once the season is over the leaderboard is frozen: a battle that was still running at the
-  // deadline finishes like a friendly one (no RP, record, bounty, berries or achievements).
-  const friendly = fresh.state.mode === "friendly" || rankedSeasonOver();
-  const vsBot = fresh.state.mode === "bot";
-
-  const profileIds = vsBot ? [fresh.player1Id] : [fresh.player1Id, fresh.player2Id];
-  const createdProfiles = await tx.insert(rankedProfiles).values(profileIds.map(accountId => ({ accountId })))
-    .onConflictDoNothing().returning({ id: rankedProfiles.accountId });
-  for (const created of createdProfiles) await grantRankChests(tx, created.id, 0);
-  const profiles = await tx.select().from(rankedProfiles).where(inArray(rankedProfiles.accountId, profileIds));
-  const rp1 = profiles.find(profile => profile.accountId === fresh.player1Id)!;
-  const rp2Row = profiles.find(profile => profile.accountId === fresh.player2Id);
-  // The bot has no ranked profile; it mirrors the human's RP for the match.
-  const rp2 = rp2Row ?? { ...rp1, accountId: fresh.player2Id, winStreak: 0, bestStreak: 0 };
   const noRankChange = (points: number, streak: number): PlayerDeltaBreakdown => {
     const tier = rankTierFor(points);
     return {
@@ -428,123 +431,287 @@ async function finalizeMatch(
     };
   };
 
-  // Beating the captain who is #1 on the leaderboard right now (same order as the ladder, and
-  // they need at least one win, like the Most Wanted poster) doubles the winner's RP.
-  let topRankedId: string | null = null;
-  if (!friendly && !vsBot && outcome !== "draw") {
-    const [top] = await tx
-      .select({ accountId: accounts.id, wins: rankedProfiles.wins })
-      .from(rankedProfiles)
-      .innerJoin(accounts, eq(accounts.id, rankedProfiles.accountId))
-      .where(ladderEligible())
-      .orderBy(desc(rankedProfiles.points), desc(rankedProfiles.wins), accounts.username)
-      .limit(1);
-    if (top && top.wins > 0) topRankedId = top.accountId;
-  }
-
-  const p1Delta: PlayerDeltaBreakdown = friendly
-    ? noRankChange(rp1.points, rp1.winStreak)
-    : vsBot
-      ? computeBotDelta(rp1.points, rp1.winStreak, p1Outcome)
-      : computeSingleDelta(rp1.points, rp2.points, rp1.winStreak, p1Outcome, topRankedId === fresh.player2Id);
-  const p2Delta: PlayerDeltaBreakdown = friendly || vsBot
-    ? noRankChange(rp2.points, rp2.winStreak)
-    : computeSingleDelta(rp2.points, rp1.points, rp2.winStreak, p2Outcome, topRankedId === fresh.player1Id);
-
+  const profileIds = vsBot ? [fresh.player1Id] : [fresh.player1Id, fresh.player2Id];
+  const sortedProfileIds = [...new Set(profileIds)].sort();
   const nowDate = new Date();
+  const nowMs = nowDate.getTime();
+  const nowIso = nowDate.toISOString();
+
+  let p1Delta: PlayerDeltaBreakdown;
+  let p2Delta: PlayerDeltaBreakdown;
   let p1Rewards: string[] = [];
   let p2Rewards: string[] = [];
   let p1XpEarned = 0;
   let p2XpEarned = 0;
-  if (!friendly) {
+
+  if (friendly) {
+    const createdProfiles = await tx.insert(rankedProfiles).values(sortedProfileIds.map((accountId) => ({ accountId })))
+      .onConflictDoNothing().returning({ id: rankedProfiles.accountId });
+    for (const created of createdProfiles) await grantRankChests(tx, created.id, 0);
+    const profiles = await tx.select().from(rankedProfiles).where(inArray(rankedProfiles.accountId, sortedProfileIds));
+    const rp1 = profiles.find((profile) => profile.accountId === fresh.player1Id)!;
+    const rp2 = profiles.find((profile) => profile.accountId === fresh.player2Id) ?? { ...rp1, accountId: fresh.player2Id, winStreak: 0, bestStreak: 0 };
+    p1Delta = noRankChange(rp1.points, rp1.winStreak);
+    p2Delta = noRankChange(rp2.points, rp2.winStreak);
+  } else {
     await ensureBattlePassTables(tx);
-    // Ranked and bot battles both count: record, win streak, berries, bounty and achievements.
-    // The bot account itself has no ranked profile and never earns anything.
+
+    // Ensure both ranked_profiles and captain_progression rows exist in 1 round trip.
+    const idValuesSql = sql.join(sortedProfileIds.map((id) => sql`(${id}::uuid)`), sql`, `);
+    await tx.execute(sql`
+      WITH new_rp AS (
+        INSERT INTO ranked_profiles (account_id)
+        VALUES ${idValuesSql}
+        ON CONFLICT (account_id) DO NOTHING
+      )
+      INSERT INTO captain_progression (account_id)
+      VALUES ${idValuesSql}
+      ON CONFLICT (account_id) DO NOTHING
+    `);
+
+    // Read profiles, lock progression in deterministic order, count today's XP plays,
+    // read prior match berry unlocks, and look up the #1 ladder captain in 1 round trip.
+    type SettlementRow = {
+      account_id: string;
+      points: number;
+      wins: number;
+      losses: number;
+      draws: number;
+      win_streak: number;
+      best_streak: number;
+      bounty: number;
+      double_rp_until: Date | string | null;
+      double_xp_until: Date | string | null;
+      streak_protectors: number;
+      daily_ranked_plays: number;
+      prior_berry_unlocks: string[] | null;
+      top_ranked_id: string | null;
+    };
+    const priorUnlocksExpr = UPDATE_LIVE && MATCH_BERRY_ACHIEVEMENT_IDS.length
+      ? sql`(
+          SELECT to_jsonb(coalesce(array_agg(au.achievement_id), ARRAY[]::text[]))
+          FROM achievement_unlocks au
+          WHERE au.account_id = rp.account_id
+            AND au.achievement_id IN (${sql.join(MATCH_BERRY_ACHIEVEMENT_IDS.map((id) => sql`${id}`), sql`, `)})
+            AND au.unlocked_at >= ${fresh.createdAt.toISOString()}::timestamptz
+        )`
+      : sql`'[]'::jsonb`;
+    const topLeaderExpr = !vsBot && outcome !== "draw"
+      ? sql`(
+          SELECT CASE WHEN top.wins > 0 THEN top.id ELSE NULL END
+          FROM (
+            SELECT a.id, l.wins
+            FROM ranked_profiles l
+            INNER JOIN captain_accounts a ON a.id = l.account_id
+            WHERE (l.wins + l.losses + l.draws) > 0 AND a.username_key NOT LIKE '~%'
+            ORDER BY l.points DESC, l.wins DESC, a.username ASC
+            LIMIT 1
+          ) top
+        )`
+      : sql`NULL::uuid`;
+
+    const settlementRes = await tx.execute<SettlementRow>(sql`
+      SELECT
+        rp.account_id,
+        rp.points,
+        rp.wins,
+        rp.losses,
+        rp.draws,
+        rp.win_streak,
+        rp.best_streak,
+        rp.bounty,
+        cp.double_rp_until,
+        cp.double_xp_until,
+        cp.streak_protectors,
+        (
+          SELECT count(*)::int FROM xp_ledger xl
+          WHERE xl.account_id = rp.account_id
+            AND xl.source = 'ranked_play'
+            AND xl.amount > 0
+            AND (xl.created_at AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date
+        ) AS daily_ranked_plays,
+        ${priorUnlocksExpr} AS prior_berry_unlocks,
+        ${topLeaderExpr} AS top_ranked_id
+      FROM ranked_profiles rp
+      INNER JOIN captain_progression cp ON cp.account_id = rp.account_id
+      WHERE rp.account_id IN (${sql.join(sortedProfileIds.map((id) => sql`${id}::uuid`), sql`, `)})
+      ORDER BY rp.account_id ASC
+      FOR UPDATE OF cp
+    `);
+
+    const rowMap = new Map(settlementRes.rows.map((r) => [r.account_id, r]));
+    const s1 = rowMap.get(fresh.player1Id)!;
+    const s2 = rowMap.get(fresh.player2Id);
+    const rp2Points = s2?.points ?? s1.points;
+    const topRankedId = s1.top_ranked_id ?? null;
+
+    p1Delta = vsBot
+      ? computeBotDelta(s1.points, s1.win_streak, p1Outcome)
+      : computeSingleDelta(s1.points, rp2Points, s1.win_streak, p1Outcome, topRankedId === fresh.player2Id);
+    p2Delta = vsBot || !s2
+      ? noRankChange(rp2Points, 0)
+      : computeSingleDelta(s2.points, s1.points, s2.win_streak, p2Outcome, topRankedId === fresh.player1Id);
+
+    const toTime = (v: Date | string | null | undefined) => (v ? new Date(v).getTime() : 0);
     const sides = [
-      { id: fresh.player1Id, rp: rp1, opp: rp2, outcome: p1Outcome, delta: p1Delta, lives: fresh.state.p1.lives, comeback: fresh.state.comeback?.p1 },
-      ...(vsBot ? [] : [{ id: fresh.player2Id, rp: rp2, opp: rp1, outcome: p2Outcome, delta: p2Delta, lives: fresh.state.p2.lives, comeback: fresh.state.comeback?.p2 }]),
+      { id: fresh.player1Id, row: s1, oppPoints: rp2Points, outcome: p1Outcome, delta: p1Delta, lives: fresh.state.p1.lives, comeback: fresh.state.comeback?.p1 },
+      ...(vsBot || !s2 ? [] : [{ id: fresh.player2Id, row: s2, oppPoints: s1.points, outcome: p2Outcome, delta: p2Delta, lives: fresh.state.p2.lives, comeback: fresh.state.comeback?.p2 }]),
     ];
+
     const winGoals = RANKED_BERRY_ACHIEVEMENTS.filter((a) => a.goal === "wins");
     const streakGoals = RANKED_BERRY_ACHIEVEMENTS.filter((a) => a.goal === "streak");
-    const rewards: string[][] = [];
-    const xpGains: number[] = [];
     const isBotMatch = fresh.state.mode === "bot" || fresh.player2Id.startsWith("~");
     const forfeitedEarly = reason === "forfeit" && Object.keys(fresh.state.rounds ?? {}).length <= 1;
+
+    const chestRows: { accountId: string; chestRarity: string; ref: string }[] = [];
+    const winAchievementRows: { accountId: string; achievementId: string }[] = [];
+    const immortalIds: string[] = [];
+    let wonSideId: string | null = null;
+
     for (const side of sides) {
       const won = side.outcome === "win";
-      if (won && side.delta.delta > 0) {
-        // Boosts multiply the complete positive win (including the #1 bounty), and never losses.
-        const [boost] = await tx.select({ until: captainProgression.doubleRpUntil }).from(captainProgression)
-          .where(eq(captainProgression.accountId, side.id)).for("update");
-        if (boost?.until && boost.until.getTime() > nowDate.getTime()) {
-          const bonus = side.delta.delta;
-          side.delta.rpBoostBonus = bonus;
-          side.delta.delta += bonus;
-          side.delta.newPoints += bonus;
-          side.delta.newTier = rankTierFor(side.delta.newPoints).id;
-        }
-      } else if (side.outcome === "loss" && side.rp.winStreak > 0) {
-        const [shield] = await tx
-          .select({ streakProtectors: captainProgression.streakProtectors })
-          .from(captainProgression)
-          .where(eq(captainProgression.accountId, side.id))
-          .for("update");
-        if (shield && shield.streakProtectors > 0) {
-          await tx
-            .update(captainProgression)
-            .set({
-              streakProtectors: sql`${captainProgression.streakProtectors} - 1`,
-              updatedAt: nowDate,
-            })
-            .where(eq(captainProgression.accountId, side.id));
-          side.delta.newStreak = side.rp.winStreak;
-          side.delta.streakProtected = true;
-        }
+      if (won && side.delta.delta > 0 && toTime(side.row.double_rp_until) > nowMs) {
+        const bonus = side.delta.delta;
+        side.delta.rpBoostBonus = bonus;
+        side.delta.delta += bonus;
+        side.delta.newPoints += bonus;
+        side.delta.newTier = rankTierFor(side.delta.newPoints).id;
+      } else if (side.outcome === "loss" && side.row.win_streak > 0 && Number(side.row.streak_protectors ?? 0) > 0) {
+        side.delta.newStreak = side.row.win_streak;
+        side.delta.streakProtected = true;
       }
-      // Bounty: 10,000 a win (50,000 / 100,000 against a captain 1 / 2+ ranks higher), +5,000 for
-      // keeping all your lives. It only ever goes up.
+
       const flawless = reason !== "forfeit" && side.lives >= RANKED_STARTING_LIVES;
-      const gain = won ? rankedBountyGain(side.rp.points, side.opp.points, flawless) : 0;
-      side.delta.bountyGain = gain;
-      await tx
-        .update(rankedProfiles)
-        .set({
-          points: side.delta.newPoints,
-          wins: side.rp.wins + (won ? 1 : 0),
-          losses: side.rp.losses + (side.outcome === "loss" ? 1 : 0),
-          draws: side.rp.draws + (side.outcome === "draw" ? 1 : 0),
-          winStreak: side.delta.newStreak,
-          bestStreak: Math.max(side.rp.bestStreak, side.delta.newStreak),
-          bounty: sql`${rankedProfiles.bounty} + ${gain}`,
-          updatedAt: nowDate,
-        })
-        .where(eq(rankedProfiles.accountId, side.id));
-      // Reaching a rank drops that rank's chest (and any lower one still missing) into the unopened chests.
-      const earned = await grantRankChests(tx, side.id, side.delta.newPoints);
-      if (side.delta.newPoints >= 10_000) {
-        // Season 2 does not exist yet. Preserve the award for its eventual redemption.
-        await tx.execute(sql`
-          INSERT INTO battle_pass_entitlements (account_id, season, source)
-          VALUES (${side.id}, ${RANKED_SEASON.number + 1}, 'immortal_rank')
-          ON CONFLICT DO NOTHING
-        `);
-      }
-      if (won) {
-        await creditCoins(tx, side.id, { source: "ranked", ref: fresh.id, amount: COINS_PER_RANKED_WIN });
-        // Insert all qualifying achievements together, still inside the match transaction.
-        const earnedIds = [
-          ...streakGoals.filter(goal => side.delta.newStreak >= goal.target).map(goal => goal.id),
-          ...winGoals.filter(goal => side.rp.wins + 1 >= goal.target).map(goal => goal.id),
-          ...(rankIndexFor(side.opp.points) > rankIndexFor(side.rp.points) ? ["ranked-giant-slayer"] : []),
-          ...(side.comeback ? ["ranked-comeback"] : []),
-        ];
-        if (UPDATE_LIVE && earnedIds.length) {
-          await tx.insert(achievementUnlocks).values(earnedIds.map(achievementId => ({ accountId: side.id, achievementId }))).onConflictDoNothing();
+      side.delta.bountyGain = won ? rankedBountyGain(side.row.points, side.oppPoints, flawless) : 0;
+
+      if (UPDATE_LIVE && !side.id.startsWith("~")) {
+        for (const a of RANKED_ACHIEVEMENTS) {
+          if (rankChestTierMin(a.tier) <= Math.max(0, side.delta.newPoints)) {
+            chestRows.push({ accountId: side.id, chestRarity: a.chest, ref: a.tier });
+          }
         }
       }
-      // Every berry achievement earned during this battle shows up on the results screen.
-      const allEarned = [...earned, ...await rankedBerryUnlocksSince(tx, side.id, fresh.createdAt)];
+      if (side.delta.newPoints >= 10_000) immortalIds.push(side.id);
+
+      if (won) {
+        wonSideId = side.id;
+        if (UPDATE_LIVE) {
+          const earnedIds = [
+            ...streakGoals.filter((goal) => side.delta.newStreak >= goal.target).map((goal) => goal.id),
+            ...winGoals.filter((goal) => side.row.wins + 1 >= goal.target).map((goal) => goal.id),
+            ...(rankIndexFor(side.oppPoints) > rankIndexFor(side.row.points) ? ["ranked-giant-slayer"] : []),
+            ...(side.comeback ? ["ranked-comeback"] : []),
+          ];
+          for (const achievementId of earnedIds) {
+            winAchievementRows.push({ accountId: side.id, achievementId });
+          }
+        }
+      }
+    }
+
+    // Consolidated write #1: update ranked_profiles, grant rank chests, credit win berries,
+    // unlock match-end achievements, and record any Immortal entitlement in 1 round trip.
+    const profileValuesSql = sql.join(
+      sides.map((side) => {
+        const won = side.outcome === "win";
+        return sql`(
+          ${side.id}::uuid,
+          ${side.delta.newPoints}::integer,
+          ${side.row.wins + (won ? 1 : 0)}::integer,
+          ${side.row.losses + (side.outcome === "loss" ? 1 : 0)}::integer,
+          ${side.row.draws + (side.outcome === "draw" ? 1 : 0)}::integer,
+          ${side.delta.newStreak}::integer,
+          ${Math.max(side.row.best_streak, side.delta.newStreak)}::integer,
+          ${side.delta.bountyGain ?? 0}::integer
+        )`;
+      }),
+      sql`, `,
+    );
+    const chestsCte = chestRows.length
+      ? sql`INSERT INTO reward_chests (account_id, chest_rarity, source, ref)
+          VALUES ${sql.join(chestRows.map((c) => sql`(${c.accountId}::uuid, ${c.chestRarity}, ${RANK_CHEST_SOURCE}, ${c.ref})`), sql`, `)}
+          ON CONFLICT (account_id, source, ref) DO NOTHING
+          RETURNING account_id, ref`
+      : sql`SELECT NULL::uuid AS account_id, NULL::varchar AS ref WHERE false`;
+    const achCte = winAchievementRows.length
+      ? sql`INSERT INTO achievement_unlocks (account_id, achievement_id)
+          VALUES ${sql.join(winAchievementRows.map((a) => sql`(${a.accountId}::uuid, ${a.achievementId})`), sql`, `)}
+          ON CONFLICT (account_id, achievement_id) DO NOTHING
+          RETURNING account_id, achievement_id`
+      : sql`SELECT NULL::uuid AS account_id, NULL::varchar AS achievement_id WHERE false`;
+
+    const extraCtes = [
+      ...(immortalIds.length
+        ? [sql`ins_immortal AS (
+            INSERT INTO battle_pass_entitlements (account_id, season, source)
+            VALUES ${sql.join(immortalIds.map((id) => sql`(${id}::uuid, ${RANKED_SEASON.number + 1}::integer, 'immortal_rank')`), sql`, `)}
+            ON CONFLICT DO NOTHING
+          )`]
+        : []),
+      ...(UPDATE_LIVE && wonSideId && COINS_PER_RANKED_WIN > 0
+        ? [
+            sql`ins_coin AS (
+              INSERT INTO coin_ledger (account_id, source, ref, amount)
+              VALUES (${wonSideId}::uuid, 'ranked', ${fresh.id.slice(0, 64)}, ${COINS_PER_RANKED_WIN}::integer)
+              ON CONFLICT (account_id, source, ref) DO NOTHING
+              RETURNING account_id, amount
+            )`,
+            sql`upd_coin AS (
+              UPDATE captain_accounts AS a
+              SET coins = a.coins + c.amount
+              FROM ins_coin c
+              WHERE a.id = c.account_id
+            )`,
+          ]
+        : []),
+    ];
+
+    const write1Res = await tx.execute<{
+      chests: { accountId: string; ref: string }[];
+      achievements: { accountId: string; id: string }[];
+    }>(sql`
+      WITH upd_rp AS (
+        UPDATE ranked_profiles AS rp
+        SET
+          points = v.points,
+          wins = v.wins,
+          losses = v.losses,
+          draws = v.draws,
+          win_streak = v.win_streak,
+          best_streak = v.best_streak,
+          bounty = rp.bounty + v.bounty_gain,
+          updated_at = ${nowIso}::timestamptz
+        FROM (VALUES ${profileValuesSql}) AS v(account_id, points, wins, losses, draws, win_streak, best_streak, bounty_gain)
+        WHERE rp.account_id = v.account_id
+      ),
+      ins_chests AS (${chestsCte}),
+      ins_ach AS (${achCte})
+      ${extraCtes.length ? sql`, ${sql.join(extraCtes, sql`, `)}` : sql``}
+      SELECT
+        coalesce((SELECT jsonb_agg(jsonb_build_object('accountId', account_id, 'ref', ref)) FROM ins_chests), '[]'::jsonb) AS chests,
+        coalesce((SELECT jsonb_agg(jsonb_build_object('accountId', account_id, 'id', achievement_id)) FROM ins_ach), '[]'::jsonb) AS achievements
+    `);
+
+    const w1 = write1Res.rows[0] ?? { chests: [], achievements: [] };
+    const xpRowMap = new Map<string, { accountId: string; source: string; ref: string; amount: number }>();
+
+    const rewards: string[][] = [];
+    for (const side of sides) {
+      const won = side.outcome === "win";
+      const earnedRankIds = w1.chests
+        .filter((c) => c.accountId === side.id)
+        .map((c) => `rank-${c.ref}`);
+      const priorBerry = !side.id.startsWith("~") && Array.isArray(side.row.prior_berry_unlocks)
+        ? side.row.prior_berry_unlocks
+        : [];
+      const newBerry = !side.id.startsWith("~")
+        ? w1.achievements.filter((a) => a.accountId === side.id).map((a) => a.id)
+        : [];
+      const berrySinceMatchStart = UPDATE_LIVE ? [...new Set([...priorBerry, ...newBerry])] : [];
+      const allEarned = [...earnedRankIds, ...berrySinceMatchStart];
       rewards.push(allEarned);
+
+      if (side.id.startsWith("~")) continue;
 
       const xpAwards: XpAward[] = [];
       if (!forfeitedEarly) {
@@ -556,12 +723,77 @@ async function finalizeMatch(
       for (const badgeId of allEarned) {
         xpAwards.push({ source: "ranked_badge", ref: `match:${badgeId}`, amount: XP_ACHIEVEMENT_STANDARD });
       }
-      xpGains.push(await creditXp(tx, side.id, xpAwards, true));
+      const validAwards = xpAwards.filter((a) => a.ref && Number.isSafeInteger(a.amount) && a.amount > 0);
+      if (!validAwards.length) continue;
+
+      const multiplier = toTime(side.row.double_xp_until) > nowMs ? 2 : 1;
+      const battleFactor = validAwards.some((a) => a.source === "ranked_play")
+        ? rankedXpFactor(Number(side.row.daily_ranked_plays ?? 0))
+        : 1;
+      for (const a of validAwards) {
+        const ref = a.ref.slice(0, 64);
+        const key = `${side.id}:${a.source}:${ref}`;
+        if (xpRowMap.has(key)) continue;
+        const scaled = (a.source === "ranked_play" || a.source === "ranked_win"
+          ? Math.max(1, Math.round(a.amount * battleFactor))
+          : a.amount) * multiplier;
+        xpRowMap.set(key, { accountId: side.id, source: a.source, ref, amount: scaled });
+      }
     }
+
+    // Consolidated write #2: insert XP ledger rows and update captain_progression (XP + shields) in 1 round trip.
+    const xpRows = [...xpRowMap.values()];
+    const anyShieldUsed = sides.some((s) => s.delta.streakProtected);
+    const gainedMap = new Map<string, number>();
+    if (xpRows.length > 0 || anyShieldUsed) {
+      const xpInsertSql = xpRows.length
+        ? sql`INSERT INTO xp_ledger (account_id, source, ref, amount)
+            VALUES ${sql.join(xpRows.map((r) => sql`(${r.accountId}::uuid, ${r.source}, ${r.ref}, ${r.amount}::integer)`), sql`, `)}
+            ON CONFLICT (account_id, source, ref) DO NOTHING
+            RETURNING account_id, amount`
+        : sql`SELECT NULL::uuid AS account_id, 0::integer AS amount WHERE false`;
+      const sideShieldValuesSql = sql.join(
+        sides.map((s) => sql`(${s.id}::uuid, ${s.delta.streakProtected ? 1 : 0}::integer)`),
+        sql`, `,
+      );
+      const xpRes = await tx.execute<{ account_id: string; gained: number }>(sql`
+        WITH ins_xp AS (${xpInsertSql}),
+        gained_by_side AS (
+          SELECT
+            s.account_id,
+            s.shield_used,
+            coalesce((SELECT sum(ix.amount)::int FROM ins_xp ix WHERE ix.account_id = s.account_id), 0) AS gained
+          FROM (VALUES ${sideShieldValuesSql}) AS s(account_id, shield_used)
+        ),
+        upd_cp AS (
+          UPDATE captain_progression AS cp
+          SET
+            xp = cp.xp + g.gained,
+            streak_protectors = cp.streak_protectors - g.shield_used,
+            updated_at = ${nowIso}::timestamptz
+          FROM gained_by_side g
+          WHERE cp.account_id = g.account_id AND (g.gained > 0 OR g.shield_used > 0)
+        )
+        SELECT account_id, gained FROM gained_by_side
+      `);
+      for (const row of xpRes.rows) {
+        const gained = Number(row.gained ?? 0);
+        gainedMap.set(row.account_id, gained);
+        if (gained > 0) invalidateCosmeticCache(row.account_id);
+      }
+    }
+
     p1Rewards = rewards[0] ?? [];
     p2Rewards = rewards[1] ?? [];
-    p1XpEarned = xpGains[0] ?? 0;
-    p2XpEarned = xpGains[1] ?? 0;
+    p1XpEarned = gainedMap.get(fresh.player1Id) ?? 0;
+    p2XpEarned = gainedMap.get(fresh.player2Id) ?? 0;
+  }
+
+  const winnerId = outcome === "p1" ? fresh.player1Id : outcome === "p2" ? fresh.player2Id : null;
+  const recordedColosseumWin = canEarnColosseumWin ? await recordColosseumWin(tx, event, fresh.id, winnerId) : false;
+  if (recordedColosseumWin) {
+    if (outcome === "p1") p1Delta.colosseumWin = true;
+    else if (outcome === "p2") p2Delta.colosseumWin = true;
   }
 
   const nextState: RankedMatchState = {
@@ -589,8 +821,6 @@ async function finalizeMatch(
       xpEarned: { p1: p1XpEarned, p2: p2XpEarned },
     },
   };
-
-  const winnerId = outcome === "p1" ? fresh.player1Id : outcome === "p2" ? fresh.player2Id : null;
   const [saved] = await tx
     .update(rankedMatches)
     .set({
@@ -607,19 +837,20 @@ async function finalizeMatch(
   return saved;
 }
 
-async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
+async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, forcePersist = false): Promise<MatchRow> {
   if (match.status !== "active") return match;
+  const now = nowOverride ?? Date.now();
+  if (!forcePersist && !matchNeedsAdvance(match, now)) return match;
 
   let current = match;
-  const now = Date.now();
   const state: RankedMatchState = structuredClone(current.state);
 
   // Safety timeout if a match sits stale far beyond all rounds
   if (now - current.updatedAt.getTime() > MATCH_STALE_ABORT_MS && now > state.roundEndAt + MATCH_STALE_ABORT_MS) {
     const expiredRound = state.rounds[state.roundIndex];
     if (expiredRound && state.mode !== "friendly") {
-      const missed = [!expiredRound.p1 ? current.player1Id : null, state.mode !== "bot" && !expiredRound.p2 ? current.player2Id : null].filter((id): id is string => Boolean(id)).sort();
-      for (const id of missed) await recordRankedAnswer(tx, id, false);
+      const missed = [!expiredRound.p1 ? current.player1Id : null, state.mode !== "bot" && !expiredRound.p2 ? current.player2Id : null].filter((id): id is string => Boolean(id));
+      await resetRankedAnswerStreaks(tx, missed);
     }
     const p1L = state.p1.lives;
     const p2L = state.p2.lives;
@@ -627,7 +858,7 @@ async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
     return finalizeMatch(tx, current, outcome, "rounds");
   }
 
-  let changed = false;
+  let changed = forcePersist;
   while (state.roundIndex < RANKED_ROUND_CAP) {
     const r = state.rounds[state.roundIndex];
     if (!r) break;
@@ -686,10 +917,13 @@ async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
       const bot = state.mode === "bot";
       const human = (id: string) => !bot || id === current.player1Id;
       // A missed question ends the streak even when the player made no guesses.
-      const missed = [!p1Answered ? current.player1Id : null, !bot && !p2Answered ? current.player2Id : null].filter((id): id is string => Boolean(id)).sort();
-      for (const id of missed) await recordRankedAnswer(tx, id, false);
-      if (r.p1?.tier === "luffillion") await unlockRankedBerryAchievement(tx, current.player1Id, "ranked-luffillion");
-      if (!bot && r.p2?.tier === "luffillion") await unlockRankedBerryAchievement(tx, current.player2Id, "ranked-luffillion");
+      const missed = [!p1Answered ? current.player1Id : null, !bot && !p2Answered ? current.player2Id : null].filter((id): id is string => Boolean(id));
+      await resetRankedAnswerStreaks(tx, missed);
+      const luffillionUnlocks = [
+        ...(r.p1?.tier === "luffillion" ? [{ accountId: current.player1Id, achievementId: "ranked-luffillion" }] : []),
+        ...(!bot && r.p2?.tier === "luffillion" ? [{ accountId: current.player2Id, achievementId: "ranked-luffillion" }] : []),
+      ];
+      await unlockRankedBerryAchievements(tx, luffillionUnlocks);
       if (r.showdown && loser === "both") await recordShowdownResult(tx, null, [current.player1Id, current.player2Id].filter(human));
       else if (r.showdown && loser) {
         const winnerId = loser === "p1" ? current.player2Id : current.player1Id, loserId = loser === "p1" ? current.player1Id : current.player2Id;
@@ -712,7 +946,8 @@ async function advanceMatch(tx: Tx, match: MatchRow): Promise<MatchRow> {
     const nextShowdown = state.bothAnsweredStreak >= RANKED_SHOWDOWN_STREAK || nextIdx >= RANKED_MAX_ROUNDS;
     if (nextIdx >= state.questionIds.length) state.questionIds.push(extraQuestionId(state.questionIds));
     // Keep the reveal on screen long enough for attacks and finishers.
-    const nextStart = now + (r.showdown || nextShowdown ? RANKED_SHOWDOWN_REVEAL_MS : RANKED_REVEAL_MS);
+    const revealMs = r.showdown || nextShowdown ? RANKED_SHOWDOWN_REVEAL_MS : RANKED_REVEAL_MS;
+    const nextStart = now + revealMs;
     const p1BonusSeconds = r.p1 ? RANKED_TIER_BONUS_SECONDS[r.p1.tier] : 0;
     const p2BonusSeconds = r.p2 ? RANKED_TIER_BONUS_SECONDS[r.p2.tier] : 0;
     const p1EndsAt = nextStart + (RANKED_SECONDS + p1BonusSeconds) * 1000;
@@ -788,6 +1023,7 @@ function serializeMatch(match: MatchRow, viewerId: string, now: number): RankedM
     const r = state.rounds[state.roundIndex];
     if (r) {
       const q = rankedQuestion(r.questionId);
+      if (q) queueMicrotask(() => warmQuestion(q));
       const yourPick = youRole === "p1" ? r.p1 ?? null : r.p2 ?? null;
       const oppPick = youRole === "p1" ? r.p2 ?? null : r.p1 ?? null;
       const phase: "intro" | "answering" | "reveal" = now < r.startedAt ? (state.roundIndex === 0 ? "intro" : "reveal") : "answering";
@@ -909,8 +1145,12 @@ export async function readRankedPublicProfile(accountId: string): Promise<Ranked
     .from(achievementUnlocks)
     .where(eq(achievementUnlocks.accountId, accountId));
   const unlockedAt = new Map(unlockedRows.map((achievement) => [achievement.id, achievement.at]));
+  const colosseumUnlocked = unlockedAt.get(COLOSSEUM_WINNER_BADGE);
   const tier = rankTierFor(points);
-  const cosmetics = await cosmeticsForAccount(row.accountId);
+  const rawCosmetics = await cosmeticsForAccount(row.accountId);
+  const cosmetics = colosseumUnlocked && !rawCosmetics.colosseumWinner
+    ? { ...rawCosmetics, colosseumWinner: true }
+    : rawCosmetics;
 
   return {
     accountId: row.accountId,
@@ -927,18 +1167,30 @@ export async function readRankedPublicProfile(accountId: string): Promise<Ranked
     bestStreak: row.bestStreak ?? 0,
     characterId: isCharacterId(row.equippedCharacter) ? row.equippedCharacter : DEFAULT_CHARACTER,
     cosmetics,
-    achievements: ACHIEVEMENTS.flatMap((achievement) => {
-      const unlocked = unlockedAt.get(achievement.id) ?? (achievement.legacyId ? unlockedAt.get(achievement.legacyId) : undefined);
-      return unlocked
+    colosseumWinner: Boolean(colosseumUnlocked),
+    achievements: [
+      ...(colosseumUnlocked
         ? [{
-            id: achievement.id,
-            title: achievement.title,
-            description: achievement.description,
-            emblem: achievement.emblem,
-            unlockedAt: unlocked.toISOString(),
+            id: COLOSSEUM_WINNER_ACHIEVEMENT.id,
+            title: COLOSSEUM_WINNER_ACHIEVEMENT.title,
+            description: COLOSSEUM_WINNER_ACHIEVEMENT.description,
+            emblem: COLOSSEUM_WINNER_ACHIEVEMENT.emblem,
+            unlockedAt: colosseumUnlocked.toISOString(),
           }]
-        : [];
-    }),
+        : []),
+      ...ACHIEVEMENTS.flatMap((achievement) => {
+        const unlocked = unlockedAt.get(achievement.id) ?? (achievement.legacyId ? unlockedAt.get(achievement.legacyId) : undefined);
+        return unlocked
+          ? [{
+              id: achievement.id,
+              title: achievement.title,
+              description: achievement.description,
+              emblem: achievement.emblem,
+              unlockedAt: unlocked.toISOString(),
+            }]
+          : [];
+      }),
+    ],
   };
 }
 
@@ -1302,8 +1554,10 @@ async function buildLobbyData(
     opponent: { ...inv.opponent, cosmetics: lobbyCosmetics.get(inv.opponent.accountId) },
   }));
   if (activeMatch) {
-    const youCosmetics = lobbyCosmetics.get(activeMatch.you.accountId) ?? activeMatch.you.cosmetics;
-    const oppCosmetics = lobbyCosmetics.get(activeMatch.opponent.accountId) ?? activeMatch.opponent.cosmetics;
+    const youRawCosmetics = lobbyCosmetics.get(activeMatch.you.accountId) ?? activeMatch.you.cosmetics;
+    const oppRawCosmetics = lobbyCosmetics.get(activeMatch.opponent.accountId) ?? activeMatch.opponent.cosmetics;
+    const youCosmetics = youRawCosmetics && { ...youRawCosmetics, death: effectiveDeathAnimation(youRawCosmetics.death, activeMatch.you.characterId) };
+    const oppCosmetics = oppRawCosmetics && { ...oppRawCosmetics, death: effectiveDeathAnimation(oppRawCosmetics.death, activeMatch.opponent.characterId) };
     const hintMap = await hintTokensForAccounts([activeMatch.you.accountId, activeMatch.opponent.accountId]);
     activeMatch.you = {
       ...activeMatch.you,
@@ -1784,7 +2038,7 @@ export async function rankedAction(
       const nowDate = new Date();
       const now = nowDate.getTime();
 
-      let match = await advanceMatch(tx, rawMatch);
+      let match = await advanceMatch(tx, rawMatch, now);
       if (match.status !== "active") {
         return { match };
       }
@@ -1797,7 +2051,7 @@ export async function rankedAction(
       }
       const personalEndsAt = role === "p1" ? (r.p1EndsAt ?? r.endsAt) : (r.p2EndsAt ?? r.endsAt);
       if (now >= personalEndsAt) {
-        match = await advanceMatch(tx, match);
+        match = await advanceMatch(tx, match, now);
         return { match };
       }
 
@@ -1830,11 +2084,27 @@ export async function rankedAction(
       if (role === "p1") r.p1 = pick;
       else r.p2 = pick;
 
+      const candidate: MatchRow = { ...match, state };
+      if (!matchNeedsAdvance(candidate, now)) {
+        const saveStart = performance.now();
+        const saved = await saveRankedGuess(tx, match, state, accountId, true, nowDate);
+        if (timings) {
+          timings.saveMs = performance.now() - saveStart;
+          timings.resolveMs = 0;
+        }
+        return {
+          match: saved,
+          feedback: { kind: "correct", pick },
+        };
+      }
+
       const saveStart = performance.now();
-      const saved = await saveRankedGuess(tx, match, state, accountId, true, nowDate);
+      if (UPDATE_LIVE && state.mode !== "friendly") {
+        await recordRankedAnswer(tx, accountId, true);
+      }
       if (timings) timings.saveMs = performance.now() - saveStart;
       const resolveStart = performance.now();
-      const finalMatch = await advanceMatch(tx, saved);
+      const finalMatch = await advanceMatch(tx, candidate, now, true);
       if (timings) timings.resolveMs = performance.now() - resolveStart;
       return {
         match: finalMatch,

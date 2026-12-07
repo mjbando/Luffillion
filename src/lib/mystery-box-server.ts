@@ -5,13 +5,11 @@ import { achievementUnlocks, captainProgression, characterUnlocks, rewardChests 
 import { characterById } from '@/data/playable-characters';
 import { rosterEntry } from '@/data/roster';
 import type { MysteryBoxRoll } from '@/data/battle-pass';
-import { CHARACTER_POOLS } from './treasure';
 import { creditCoins } from './currency-server';
 import { UPDATE_LIVE } from './release';
-import { mysteryOption, MYSTERY_BOX_TICKETS } from './mystery-box';
+import { eligibleMysteryCharacterPool, mysteryOption, MYSTERY_BOX_EXCLUDED_CHARACTER_IDS, MYSTERY_BOX_TICKETS } from './mystery-box';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-const excluded = new Set(['davy-jones','maccus','koleniko','gear-6','luffy']);
 
 /** Called while the account row is locked. The caller stores the result atomically. */
 export async function rollMysteryBoxReward(tx:Tx, accountId:string, ref:string, ticket=randomInt(MYSTERY_BOX_TICKETS)):Promise<MysteryBoxRoll> {
@@ -21,7 +19,7 @@ export async function rollMysteryBoxReward(tx:Tx, accountId:string, ref:string, 
     const ownedRows=await tx.select({id:characterUnlocks.characterId}).from(characterUnlocks).where(eq(characterUnlocks.accountId,accountId));
     const achievements=await tx.select({id:achievementUnlocks.achievementId}).from(achievementUnlocks).where(eq(achievementUnlocks.accountId,accountId));
     const owned=new Set(ownedRows.map(r=>r.id)), earned=new Set(achievements.map(r=>r.id));
-    const candidates=CHARACTER_POOLS[option.rarity].filter(id=>!excluded.has(id)&&!owned.has(id)&&!(rosterEntry(id)?.legacyAchievementId && earned.has(rosterEntry(id)!.legacyAchievementId!)));
+    const candidates=eligibleMysteryCharacterPool(option.rarity).filter(id=>!MYSTERY_BOX_EXCLUDED_CHARACTER_IDS.has(id)&&!owned.has(id)&&!(rosterEntry(id)?.legacyAchievementId && earned.has(rosterEntry(id)!.legacyAchievementId!)));
     if(candidates.length) {
       const picked=candidates[randomInt(candidates.length)];
       await tx.insert(characterUnlocks).values({accountId,characterId:picked,source:'mystery_box'}).onConflictDoNothing();

@@ -61,6 +61,8 @@ export async function claimMilestone(accountId: string, bounty: unknown) {
 
 // ---------- Ranked achievements that pay berries ----------
 
+const ANSWER_STREAK_GOALS = RANKED_BERRY_ACHIEVEMENTS.filter((a) => a.goal === "answer-streak");
+
 /** Records a ranked berry achievement as earned (idempotent). Returns true if newly earned. */
 export async function unlockRankedBerryAchievement(tx: Executor, accountId: string, id: string): Promise<boolean> {
   if (!UPDATE_LIVE || !RANKED_BERRY_ACHIEVEMENTS.some((a) => a.id === id)) return false;
@@ -69,23 +71,59 @@ export async function unlockRankedBerryAchievement(tx: Executor, accountId: stri
   return inserted.length > 0;
 }
 
-/** Update the answer streak exactly once per accepted guess (or a missed round), inside the match transaction. */
+/** Batch-unlock ranked berry achievements in a single round trip. */
+export async function unlockRankedBerryAchievements(
+  tx: Executor,
+  unlocks: readonly { accountId: string; achievementId: string }[],
+): Promise<void> {
+  if (!UPDATE_LIVE || !unlocks.length) return;
+  const valid = unlocks.filter((u) => RANKED_BERRY_ACHIEVEMENTS.some((a) => a.id === u.achievementId));
+  if (!valid.length) return;
+  await tx.insert(achievementUnlocks).values(valid).onConflictDoNothing();
+}
+
+/** Reset missed-question answer streaks for one or more captains in a single query. */
+export async function resetRankedAnswerStreaks(tx: Tx, accountIds: readonly string[]): Promise<void> {
+  if (!UPDATE_LIVE || !accountIds.length) return;
+  const sorted = [...new Set(accountIds)].sort();
+  await tx.execute(sql`
+    INSERT INTO ranked_answer_streaks (account_id, current_streak)
+    VALUES ${sql.join(sorted.map((id) => sql`(${id}::uuid, 0)`), sql`, `)}
+    ON CONFLICT (account_id) DO UPDATE SET current_streak = 0
+  `);
+}
+
+/** Update the answer streak and any exact-threshold unlock in one round trip inside the match transaction. */
 export async function recordRankedAnswer(tx: Tx, accountId: string, correct: boolean): Promise<number> {
   if (!UPDATE_LIVE) return 0;
-  const result = await tx.execute(sql`
-    INSERT INTO ranked_answer_streaks (account_id, current_streak)
-    VALUES (${accountId}, ${correct ? 1 : 0})
-    ON CONFLICT (account_id) DO UPDATE
-    SET current_streak = ${correct ? sql`ranked_answer_streaks.current_streak + 1` : sql`0`}
-    RETURNING current_streak
-  `);
-  const streak = Number(result.rows[0]?.current_streak ?? 0);
-  if (correct) {
-    for (const def of RANKED_BERRY_ACHIEVEMENTS) {
-      if (def.goal === "answer-streak" && streak === def.target) await unlockRankedBerryAchievement(tx, accountId, def.id);
-    }
+  if (!correct) {
+    await tx.execute(sql`
+      INSERT INTO ranked_answer_streaks (account_id, current_streak)
+      VALUES (${accountId}::uuid, 0)
+      ON CONFLICT (account_id) DO UPDATE SET current_streak = 0
+    `);
+    return 0;
   }
-  return streak;
+  const goals = ANSWER_STREAK_GOALS.length
+    ? sql`VALUES ${sql.join(ANSWER_STREAK_GOALS.map((def) => sql`(${def.id}::text, ${def.target}::integer)`), sql`, `)}`
+    : sql`SELECT NULL::text, NULL::integer WHERE false`;
+  const result = await tx.execute<{ current_streak: number }>(sql`
+    WITH streak AS (
+      INSERT INTO ranked_answer_streaks (account_id, current_streak)
+      VALUES (${accountId}::uuid, 1)
+      ON CONFLICT (account_id) DO UPDATE
+      SET current_streak = ranked_answer_streaks.current_streak + 1
+      RETURNING current_streak
+    ), awards AS (
+      INSERT INTO achievement_unlocks (account_id, achievement_id)
+      SELECT ${accountId}::uuid, goals.id
+      FROM streak JOIN (${goals}) AS goals(id, target) ON goals.target = streak.current_streak
+      ON CONFLICT DO NOTHING
+      RETURNING achievement_id
+    )
+    SELECT streak.current_streak, (SELECT count(*) FROM awards) AS award_count FROM streak
+  `);
+  return Number(result.rows[0]?.current_streak ?? 0);
 }
 
 /** Characters owned beyond the starting Luffy (the creator-only Gear 6 doesn't count either). */
@@ -164,12 +202,31 @@ export async function claimRankedBerryAchievement(accountId: string, id: unknown
  */
 export async function recordShowdownResult(tx: Tx, winnerId: string | null, loserIds: string[]): Promise<boolean> {
   if (!UPDATE_LIVE) return false;
-  if (loserIds.length) await tx.update(rankedProfiles).set({ showdownStreak: 0 }).where(inArray(rankedProfiles.accountId, loserIds));
-  if (!winnerId) return false;
-  const [row] = await tx.update(rankedProfiles).set({ showdownStreak: sql`${rankedProfiles.showdownStreak} + 1` })
-    .where(eq(rankedProfiles.accountId, winnerId)).returning({ streak: rankedProfiles.showdownStreak });
+  if (!winnerId) {
+    if (loserIds.length) {
+      await tx.update(rankedProfiles).set({ showdownStreak: 0 }).where(inArray(rankedProfiles.accountId, loserIds));
+    }
+    return false;
+  }
+  const allIds = [...new Set([winnerId, ...loserIds])];
   const def = RANKED_BERRY_ACHIEVEMENTS.find((a) => a.goal === "showdowns")!;
-  return (row?.streak ?? 0) >= def.target && unlockRankedBerryAchievement(tx, winnerId, def.id);
+  const result = await tx.execute<{ unlocked: number }>(sql`
+    WITH updated AS (
+      UPDATE ranked_profiles
+      SET showdown_streak = CASE WHEN account_id = ${winnerId}::uuid THEN showdown_streak + 1 ELSE 0 END
+      WHERE account_id IN (${sql.join(allIds.map((id) => sql`${id}::uuid`), sql`, `)})
+      RETURNING account_id, showdown_streak
+    ), awards AS (
+      INSERT INTO achievement_unlocks (account_id, achievement_id)
+      SELECT updated.account_id, ${def.id}
+      FROM updated
+      WHERE updated.account_id = ${winnerId}::uuid AND updated.showdown_streak >= ${def.target}
+      ON CONFLICT DO NOTHING
+      RETURNING achievement_id
+    )
+    SELECT count(*)::int AS unlocked FROM awards
+  `);
+  return Number(result.rows[0]?.unlocked ?? 0) > 0;
 }
 
 /** Ranked berry achievements this captain earned since `since` (for the battle results screen). */

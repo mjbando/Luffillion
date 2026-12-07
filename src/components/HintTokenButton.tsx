@@ -22,6 +22,15 @@ interface Props {
   onUseAnswer: (answer: string) => void;
 }
 
+type RankedHintCacheEntry = "none" | { round: number; clue: string; answer: string };
+const rankedMatchHintCache = new Map<string, RankedHintCacheEntry>();
+const rankedMatchHintInFlight = new Map<string, Promise<RankedHintCacheEntry | null>>();
+
+function setRankedHintCache(matchId: string, entry: RankedHintCacheEntry) {
+  if (rankedMatchHintCache.size > 64) rankedMatchHintCache.clear();
+  rankedMatchHintCache.set(matchId, entry);
+}
+
 /**
  * Spend a Hint Token (earnt from the Battle Pass) for a suggested answer on the
  * current Daily Voyage question, Adventure level, or Ranked round.
@@ -30,11 +39,19 @@ interface Props {
 export default function HintTokenButton({
   mode, tokens, day, questionIndex, attemptId, matchId, excludeAnswers = [], disabled, fillDisabled, className = "", onConsumed, onUseAnswer,
 }: Props) {
+  const rankedRound = (questionIndex ?? 0) + 1;
+  const cachedRanked = mode === "ranked" && matchId ? rankedMatchHintCache.get(matchId) : undefined;
   const [remaining, setRemaining] = useState(tokens);
   const [syncedTokens, setSyncedTokens] = useState(tokens);
   const [busy, setBusy] = useState(false);
-  const [clue, setClue] = useState<{ clue: string; answer: string } | null>(null);
-  const [matchExhausted, setMatchExhausted] = useState(false);
+  const [clue, setClue] = useState<{ clue: string; answer: string } | null>(() =>
+    cachedRanked && cachedRanked !== "none" && cachedRanked.round === rankedRound && cachedRanked.clue
+      ? { clue: cachedRanked.clue, answer: cachedRanked.answer }
+      : null,
+  );
+  const [matchExhausted, setMatchExhausted] = useState<boolean>(() =>
+    Boolean(cachedRanked && cachedRanked !== "none" && cachedRanked.round !== rankedRound),
+  );
   const [error, setError] = useState("");
   const useBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -46,6 +63,46 @@ export default function HintTokenButton({
 
   // Restore an already-unlocked hint on this question/round (or detect a used Ranked match hint) without spending.
   useEffect(() => {
+    if (mode === "ranked" && matchId) {
+      const hit = rankedMatchHintCache.get(matchId);
+      if (hit === "none") return;
+      if (hit) {
+        const frame = requestAnimationFrame(() => {
+          if (hit.round === rankedRound && hit.clue) setClue({ clue: hit.clue, answer: hit.answer });
+          else setMatchExhausted(true);
+        });
+        return () => cancelAnimationFrame(frame);
+      }
+      let active = true;
+      let pending = rankedMatchHintInFlight.get(matchId);
+      if (!pending) {
+        pending = voyageRequest<{ clue: string | null; answer: string | null; matchExhausted?: boolean }>("/api/battle-pass", "POST", {
+          action: "peek_hint",
+          mode,
+          day,
+          questionIndex,
+          attemptId,
+          matchId,
+        }).then((res): RankedHintCacheEntry => {
+          const entry: RankedHintCacheEntry = res.clue && res.answer
+            ? { round: rankedRound, clue: res.clue, answer: res.answer }
+            : res.matchExhausted
+              ? { round: -1, clue: "", answer: "" }
+              : "none";
+          setRankedHintCache(matchId, entry);
+          return entry;
+        }).catch(() => null).finally(() => {
+          rankedMatchHintInFlight.delete(matchId);
+        });
+        rankedMatchHintInFlight.set(matchId, pending);
+      }
+      void pending.then((entry) => {
+        if (!active || !entry || entry === "none") return;
+        if (entry.round === rankedRound && entry.clue) setClue({ clue: entry.clue, answer: entry.answer });
+        else setMatchExhausted(true);
+      });
+      return () => { active = false; };
+    }
     let active = true;
     void voyageRequest<{ clue: string | null; answer: string | null; matchExhausted?: boolean }>("/api/battle-pass", "POST", {
       action: "peek_hint",
@@ -60,7 +117,7 @@ export default function HintTokenButton({
       else if (res.matchExhausted) setMatchExhausted(true);
     }).catch(() => undefined);
     return () => { active = false; };
-  }, [mode, day, questionIndex, attemptId, matchId]);
+  }, [mode, day, questionIndex, attemptId, matchId, rankedRound]);
 
   // Keep the revealed answer chip visible inside scrollable cards and compact viewports.
   useEffect(() => {
@@ -96,13 +153,19 @@ export default function HintTokenButton({
         matchId,
         excludeAnswers,
       });
+      if (mode === "ranked" && matchId) {
+        setRankedHintCache(matchId, { round: rankedRound, clue: result.clue, answer: result.answer });
+      }
       setClue({ clue: result.clue, answer: result.answer });
       setRemaining(result.hintTokens);
       onConsumed?.(result.hintTokens);
       window.dispatchEvent(new Event("luffillion:pass-updated"));
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Couldn't use a Hint Token.";
-      if (mode === "ranked" && /already used your one Hint Token/i.test(msg)) setMatchExhausted(true);
+      if (mode === "ranked" && /already used your one Hint Token/i.test(msg)) {
+        if (matchId) setRankedHintCache(matchId, { round: -1, clue: "", answer: "" });
+        setMatchExhausted(true);
+      }
       setError(msg);
     } finally {
       setBusy(false);

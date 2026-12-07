@@ -1,6 +1,10 @@
 "use client";
 
 import SeasonChampionPrize from "./SeasonChampionPrize";
+import Colosseum, { ColosseumCountdown } from "./Colosseum";
+import ColosseumScene from "./ColosseumScene";
+import ColosseumChampionBadge, { ColosseumChampionMedallion } from "./ColosseumChampionBadge";
+import { COLOSSEUM_WINNER_BADGE, type ColosseumView } from "@/lib/colosseum";
 
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
@@ -138,6 +142,10 @@ const FriendRow = memo(function FriendRow({
 
 export default function RankedLobby({
   data,
+  colosseum,
+  colosseumActive,
+  colosseumClockOffset,
+  onColosseumStart,
   search,
   onSearch,
   busy,
@@ -158,6 +166,10 @@ export default function RankedLobby({
   onInspectMatch,
 }: {
   data: RankedLobbyResponse;
+  colosseum: ColosseumView | null;
+  colosseumActive: boolean;
+  colosseumClockOffset: number;
+  onColosseumStart: (event: ColosseumView) => void;
   search: string;
   onSearch: (v: string) => void;
   busy: boolean;
@@ -187,9 +199,9 @@ export default function RankedLobby({
     return () => cancelAnimationFrame(frame);
   }, []);
   useEffect(() => {
-    if (!musicOn || muted) return;
+    if (!musicOn || muted || colosseumActive) return;
     return startDavyJonesMusic();
-  }, [musicOn, muted]);
+  }, [musicOn, muted, colosseumActive]);
   const season = useSeasonClock();
   // When the season is over the leaderboard is frozen and ranked/bot battles are closed.
   const seasonOver = season?.phase === "ended";
@@ -266,8 +278,8 @@ export default function RankedLobby({
   const litSegments = Math.round((pctToNext / 100) * segments);
 
   return (
-    <main className="ranked-shell rk-lobby rk-dj">
-      <AbyssBackdrop />
+    <main className={`ranked-shell rk-lobby ${colosseumActive ? "rk-colosseum-lobby" : "rk-dj"}`}>
+      {!colosseumActive && <AbyssBackdrop />}
       <header className="rk-topbar is-stacked">
         <div className="flex items-center gap-4">
           <Link href="/" onClick={playClick} className="rk-link">
@@ -318,6 +330,7 @@ export default function RankedLobby({
         {/* ---------- Harbor: your captain waits on the dock for a challenger ---------- */}
         <section className={`rk-port ${inQueue ? "is-searching" : ""}`} aria-label="Matchmaking">
           <div className="rk-port-scene" aria-hidden="true">
+            {colosseumActive ? <ColosseumScene variant="lobby" /> : <>
             <div className="rk-port-sky" />
             <div className="rk-stars" />
             <div className="rk-stars s2" />
@@ -331,6 +344,7 @@ export default function RankedLobby({
             <div className="rk-deck" />
             <div className="rk-lantern l1" />
             <div className="rk-lantern l2" />
+            </>}
             <div className="rk-fighter-slot is-left">
               <div className="rk-flip">
                 <div className="rk-body pose-idle">
@@ -359,15 +373,22 @@ export default function RankedLobby({
             </div>
           </div>
 
-          <DeadMansChest />
+          {!colosseumActive && <DeadMansChest />}
 
           <div className="rk-port-hud">
-            <p className="rk-eyebrow">10-SECOND KNOWLEDGE DUELS · 3 LIVES · SHOWDOWNS</p>
-            <h1 className="rk-port-title">Ranked Battle Arena</h1>
-            <p className="rk-season" aria-label={`Ranked Season ${RANKED_SEASON.number}: Curse of Davy Jones`}>SEASON {RANKED_SEASON.number} · CURSE OF DAVY JONES</p>
-            <SeasonCountdown clock={season} />
+            {colosseumActive && colosseum?.endsAt ? <>
+              <p className="cr-hero-kicker">⚔ &nbsp; DRESSROSA · RANKED EVENT &nbsp; ⚔</p>
+              <h1 className="cr-hero-title"><span>COLOSSEUM</span> TOURNAMENT</h1>
+              <p className="cr-hero-subtitle">ONE ARENA. TWENTY-FOUR HOURS. ENDLESS GLORY.</p>
+              <ColosseumCountdown endsAt={colosseum.endsAt} clockOffset={colosseumClockOffset} />
+            </> : <>
+              <p className="rk-eyebrow">10-SECOND KNOWLEDGE DUELS · 3 LIVES · SHOWDOWNS</p>
+              <h1 className="rk-port-title">Ranked Battle Arena</h1>
+              <p className="rk-season" aria-label={`Ranked Season ${RANKED_SEASON.number}: Curse of Davy Jones`}>SEASON {RANKED_SEASON.number} · CURSE OF DAVY JONES</p>
+              <SeasonCountdown clock={season} />
+            </>}
             <p className="rk-online">
-              <span className="rk-live-dot" /> {onlineCount} cursed captain{onlineCount === 1 ? "" : "s"} online
+              <span className="rk-live-dot" /> {onlineCount} {colosseumActive ? "gladiator" : "cursed captain"}{onlineCount === 1 ? "" : "s"} online
             </p>
             {captain ? (
               inQueue ? (
@@ -416,6 +437,8 @@ export default function RankedLobby({
             </p>
           </div>
         </section>
+
+        {colosseum && <Colosseum event={colosseum} active={colosseumActive} clockOffset={colosseumClockOffset} onStart={onColosseumStart} />}
 
         <RankedMenu captain={captain} onSignIn={onAccount} />
 
@@ -494,6 +517,7 @@ export default function RankedLobby({
                       })()}
                     </div>
                   </div>
+                  {profile.cosmetics?.colosseumWinner && <ColosseumChampionBadge variant="showcase" compact />}
 
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <div className="rk-stat-box">
@@ -917,6 +941,10 @@ export default function RankedLobby({
                     </span>
                   </div>
 
+                  {(viewedProfile.colosseumWinner || viewedProfile.cosmetics?.colosseumWinner) && (
+                    <ColosseumChampionBadge variant="showcase" />
+                  )}
+
                   <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {[
                       ["RANK", viewedProfile.rankName],
@@ -944,15 +972,33 @@ export default function RankedLobby({
                     </div>
                     {viewedProfile.achievements.length ? (
                       <ul className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
-                        {viewedProfile.achievements.map((achievement) => (
-                          <li key={achievement.id} className="flex min-w-0 items-center gap-2 border border-amber-300/20 bg-amber-300/[.04] p-2">
-                            <PixelEmblem kind={achievement.emblem} size={38} className="shrink-0" />
-                            <div className="min-w-0">
-                              <p className="truncate font-pixel-display text-base text-amber-100">{achievement.title}</p>
-                              <p className="text-sm leading-tight text-slate-400">{achievement.description}</p>
-                            </div>
-                          </li>
-                        ))}
+                        {viewedProfile.achievements.map((achievement) => {
+                          const isColosseum = achievement.id === COLOSSEUM_WINNER_BADGE;
+                          return (
+                            <li
+                              key={achievement.id}
+                              data-profile-achievement={achievement.id}
+                              className={`flex min-w-0 items-center gap-2 border p-2 ${
+                                isColosseum
+                                  ? "border-amber-300/75 bg-gradient-to-r from-[#310a16] via-[#4a1020] to-[#2b1708] sm:col-span-2"
+                                  : "border-amber-300/20 bg-amber-300/[.04]"
+                              }`}
+                            >
+                              {isColosseum ? (
+                                <ColosseumChampionMedallion size={42} className="shrink-0" />
+                              ) : (
+                                <PixelEmblem kind={achievement.emblem} size={38} className="shrink-0" />
+                              )}
+                              <div className="min-w-0">
+                                <p className={`truncate font-pixel-display text-base ${isColosseum ? "text-amber-200" : "text-amber-100"}`}>
+                                  {achievement.title}
+                                  {isColosseum && <span className="ml-2 text-xs tracking-wider text-rose-200">✦ TOP 3 EXCLUSIVE</span>}
+                                </p>
+                                <p className={`text-sm leading-tight ${isColosseum ? "text-amber-50/85" : "text-slate-400"}`}>{achievement.description}</p>
+                              </div>
+                            </li>
+                          );
+                        })}
                       </ul>
                     ) : (
                       <p className="border border-dashed border-white/15 p-4 text-center text-slate-400">No achievements earned yet.</p>

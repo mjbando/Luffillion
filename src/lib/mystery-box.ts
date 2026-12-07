@@ -1,4 +1,23 @@
-import type { TreasureRarity } from './treasure';
+import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from '@/data/chest-characters';
+import type { CharacterId } from '@/data/playable-characters';
+import { CHARACTER_POOLS, type TreasureRarity } from './treasure';
+
+/** Characters that must never drop from Mystery Boxes (Battle Pass, creator, starter, and Colosseum Top 3 exclusives). */
+export const MYSTERY_BOX_EXCLUDED_CHARACTER_IDS: ReadonlySet<string> = new Set([
+  'davy-jones',
+  'maccus',
+  'koleniko',
+  'gear-6',
+  'luffy',
+  'afro-luffy',
+  ...TOURNAMENT_EXCLUSIVE_CHARACTER_IDS,
+]);
+
+export function eligibleMysteryCharacterPool(rarity: TreasureRarity): CharacterId[] {
+  return CHARACTER_POOLS[rarity].filter(
+    (id) => !MYSTERY_BOX_EXCLUDED_CHARACTER_IDS.has(id) && !TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(id),
+  );
+}
 
 // Berry odds stay exact. Other original weights (78%) are scaled to 82%.
 // 780,000 tickets preserves the requested proportional scaling without rounding.

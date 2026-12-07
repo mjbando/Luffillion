@@ -216,6 +216,12 @@ CREATE TABLE IF NOT EXISTS ranked_profiles (
   queued_at timestamptz,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+-- Consecutive correct ranked answers, shared across matches.
+CREATE TABLE IF NOT EXISTS ranked_answer_streaks (
+  account_id uuid PRIMARY KEY REFERENCES captain_accounts(id) ON DELETE CASCADE,
+  current_streak integer NOT NULL DEFAULT 0
+);
+
 CREATE INDEX IF NOT EXISTS ranked_profiles_points_idx ON ranked_profiles(points);
 CREATE INDEX IF NOT EXISTS ranked_profiles_queue_idx ON ranked_profiles(queued_at);
 CREATE INDEX IF NOT EXISTS ranked_profiles_seen_idx ON ranked_profiles(last_seen_at);
@@ -291,7 +297,7 @@ CREATE TABLE IF NOT EXISTS code_redemptions (
 
 COMMIT;
 
--- Verification query: returns 27 when all Luffillion tables are ready.
+-- Verification query: returns 28 when all Luffillion tables are ready.
 SELECT count(*)::int AS tables_created
 FROM information_schema.tables
 WHERE table_schema = 'public'

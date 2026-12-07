@@ -135,6 +135,7 @@ const EPIC = [
 ] as const satisfies readonly Row[];
 
 const LEGENDARY = [
+  ["mini-luffy", "Luffy · Mini", "Mini Luffy", "Tiny Straw Hat", "#f5c65c", "A tiny, wide-eyed Luffy with his straw hat, red vest, and cuffed shorts."],
   ["kozuki-oden", "Kozuki Oden", "Oden", "Lord of Kuri", "#ef6d4a", "Enma and Ame no Habakiri. He'd boil for a full hour for his friends."],
   ["yamato", "Yamato", "Yamato", "Oden's Successor", "#d9e8ff", "White hair, horns, a kanabo, and a mythical wolf form."],
   ["marco", "Marco", "Marco", "The Phoenix", "#4ad0ff", "Blue phoenix flames that heal. Yoi!"],
@@ -165,6 +166,7 @@ const LEGENDARY = [
 ] as const satisfies readonly Row[];
 
 const MYTHIC = [
+  ["afro-luffy", "Luffy · Afro", "Afro Luffy", "Afro Champion", "#f64d67", "The Davy Back Fight champion: a towering black afro, red boxing gloves, and the blue chest mark."],
   ["prime-garp", "Monkey D. Garp", "Garp", "Hero of the Marines", "#ffffff", "Young Garp at God Valley, punching a galaxy wide open."],
   ["prime-rayleigh", "Silvers Rayleigh", "Rayleigh", "Right Hand of the King", "#b7ffe9", "The Dark King, right hand of the Roger Pirates at the height of his power."],
   ["rocks-d-xebec", "Rocks D. Xebec", "Rocks", "Captain of the Rocks", "#ff4d6d", "The pirate who almost ruled the world, and whose crew made the Emperors."],
@@ -189,6 +191,8 @@ const MYTHIC = [
   ["sengoku", "Sengoku", "Sengoku", "The Buddha", "#ffd84a", "The golden Buddha: a giant of light with a blazing halo and a shockwave palm."],
   ["loki", "Loki", "Loki", "Prince of Elbaph", "#b98cff", "The cursed giant prince of Elbaph: braided pink hair, a horned helm, a purple fur cape and the hammer Ragnir."],
 ] as const satisfies readonly Row[];
+
+export const TOURNAMENT_EXCLUSIVE_CHARACTER_IDS: ReadonlySet<string> = new Set(["afro-luffy"]);
 
 export const CHEST_RARITIES: readonly ChestCharacterRarity[] = ["common", "uncommon", "rare", "epic", "legendary", "mythic"];
 const ROWS = { common: COMMON, uncommon: UNCOMMON, rare: RARE, epic: EPIC, legendary: LEGENDARY, mythic: MYTHIC };
@@ -217,7 +221,7 @@ export const CHEST_CHARACTERS: readonly ChestCharacter[] = CHEST_RARITIES.flatMa
   })));
 
 export const CHEST_POOLS: Record<ChestCharacterRarity, readonly ChestCharacterId[]> = Object.fromEntries(
-  CHEST_RARITIES.map(rarity => [rarity, CHEST_CHARACTERS.filter(c => c.rarity === rarity).map(c => c.id)]),
+  CHEST_RARITIES.map(rarity => [rarity, CHEST_CHARACTERS.filter(c => c.rarity === rarity && !TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(c.id)).map(c => c.id)]),
 ) as unknown as Record<ChestCharacterRarity, readonly ChestCharacterId[]>;
 
 const BY_ID = new Map<string, ChestCharacter>(CHEST_CHARACTERS.map(c => [c.id, c]));

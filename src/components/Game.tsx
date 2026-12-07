@@ -19,6 +19,7 @@ import SagaArrivalBanner from "./SagaArrivalBanner";
 import Effects from "./Effects";
 import CaptainLog, { LogIcon } from "./CaptainLog";
 import BerryMark from "./BerryMark";
+import ColosseumHomeBanner from "./ColosseumHomeBanner";
 import PixelChest from "./PixelChest";
 import WantedPosterModal, { buildViralShareText, WantedPosterPreview, type WantedPosterProps } from "./WantedPoster";
 import BountiesPanel from "./BountiesPanel";
@@ -117,7 +118,11 @@ interface RunStats {
   you: { score: number; solved: number; beat: number; rank: number } | null;
 }
 
-export default function Game() {
+export default function Game({
+  colosseumPreviewPhase,
+}: {
+  colosseumPreviewPhase?: "upcoming" | "live";
+} = {}) {
   const [daily, setDaily] = useState<DailyResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadRetry, setLoadRetry] = useState(0);
@@ -452,58 +457,88 @@ export default function Game() {
   }, [runDone, showCountdown, daily]);
 
   const lastImmediateCheckpointSig = useRef("");
+  const checkpointSeqRef = useRef(0);
+  const progressRef = useRef(progress);
+  progressRef.current = progress;
 
   // Guest saves remain on this device. Captain saves are also checkpointed to Postgres.
   useEffect(() => {
     if (!progress || !daily) return;
     const accountId = daily.captain?.id;
-    cacheRun(progress, accountId);
+    const solvedSig = Object.entries(progress.q)
+      .map(([k, v]) => `${k}:${v.status ?? ""}:${v.answer ?? ""}`)
+      .join("|");
+    const milestoneSig = `${accountId ?? "guest"}:${progress.day}:` + Object.entries(progress.q)
+      .map(([k, v]) => `${k}:${v.started ? 1 : 0}:${v.status ?? ""}:${v.answer ?? ""}`)
+      .join("|");
+    const isMilestone = milestoneSig !== lastImmediateCheckpointSig.current;
+    const justSolved = isMilestone && solvedSig.includes("solved");
+
+    // Defer localStorage serialization + network checkpoint slightly after a correct answer so
+    // Frame 0 of the rarity burst + runner sprint has zero main-thread/React-render contention.
+    const cacheDelayMs = justSolved ? 320 : 0;
+    const cacheTimer = cacheDelayMs
+      ? setTimeout(() => cacheRun(progress, accountId), cacheDelayMs)
+      : (cacheRun(progress, accountId), null);
+
     // Archive replays only keep a browser save; the server copy is written once they finish.
-    if (!accountId || runDone || daily.archive || !Object.keys(progress.q).length) return;
+    if (!accountId || runDone || daily.archive || !Object.keys(progress.q).length) {
+      return () => { if (cacheTimer) clearTimeout(cacheTimer); };
+    }
     let live = true;
     let retry: ReturnType<typeof setTimeout>;
     const version = scopeVersion.current;
-    const current = () => live && version === scopeVersion.current;
+    const seq = ++checkpointSeqRef.current;
+    const current = () => live && version === scopeVersion.current && seq === checkpointSeqRef.current;
 
-    // Sync immediately when a question starts or settles (solved/expired), and debounce rapid wrong-guess typing.
-    const milestoneSig = `${accountId}:${progress.day}:` + Object.entries(progress.q)
-      .map(([k, v]) => `${k}:${v.started ?? 0}:${v.status ?? ""}:${v.answer ?? ""}`)
-      .join("|");
-    const isMilestone = milestoneSig !== lastImmediateCheckpointSig.current;
-    const delayMs = isMilestone ? 0 : 1500;
+    const delayMs = justSolved ? 420 : isMilestone ? 40 : 1500;
 
     const sync = async () => {
       lastImmediateCheckpointSig.current = milestoneSig;
       try {
-        setSaveMessage("Saving checkpoint…");
         const saved = await voyageRequest<{ complete: boolean; progress: Progress | null; newlyUnlocked?: string[] }>("/api/account/progress", "PUT", {
           accountId, progress: checkpointBody(progress),
         });
         if (!current()) return;
         if (saved.complete) { await loadRun(accountId); return; }
-        if (saved.progress && Object.entries(saved.progress.q).some(([i, v]) => {
-          const local = progress.q[Number(i)];
-          return !local || v.started !== local.started || v.status !== local.status || v.answer !== local.answer || v.attempts !== local.attempts;
+        // Only merge remote checkpoint state when another device actually solved/expired/started
+        // a question not yet reflected locally (never on millisecond started-timestamp clamping,
+        // and never yanking viewIndex away from a question the player just solved).
+        const latestLocal = progressRef.current;
+        if (saved.progress && latestLocal && Object.entries(saved.progress.q).some(([i, v]) => {
+          const local = latestLocal.q[Number(i)];
+          if (!local) return Boolean(v.started || v.status);
+          if (Boolean(v.started) !== Boolean(local.started)) return Boolean(v.started) && !local.started;
+          if ((v.status ?? "") !== (local.status ?? "")) return Boolean(v.status) && !local.status;
+          return false;
         })) {
-          setProgress(saved.progress);
-          setViewIndex(firstOpen(saved.progress));
+          const merged = mergeProgress(latestLocal, saved.progress);
+          setProgress(merged);
+          setViewIndex((cur) => {
+            const curState = latestLocal.q[cur];
+            // Stay on the current card if the player is viewing a result or actively answering it.
+            if (curState?.status || curState?.started) return cur;
+            return firstOpen(merged);
+          });
         }
-        setSaveMessage("✓ Checkpoint saved. Your timer follows you across devices.");
+        const okMsg = "✓ Checkpoint saved. Your timer follows you across devices.";
+        setSaveMessage((prev) => (prev === okMsg ? prev : okMsg));
         if (saved.newlyUnlocked?.length) {
           queueUnlocks(saved.newlyUnlocked);
           setAchievementRevision(n => n + 1);
         }
       } catch (e) {
         if (!current()) return;
-        setSaveMessage(e instanceof Error ? e.message : "Checkpoint not synced. Retrying…");
+        const errMsg = e instanceof Error ? e.message : "Checkpoint not synced. Retrying…";
+        setSaveMessage((prev) => (prev === errMsg ? prev : errMsg));
         retry = setTimeout(sync, 6000);
       }
     };
-    const debounceId = delayMs ? setTimeout(() => void sync(), delayMs) : null;
-    if (!delayMs) void sync();
+    const debounceId = setTimeout(() => void sync(), delayMs);
     return () => {
       live = false;
-      if (debounceId) clearTimeout(debounceId);
+      if (cacheTimer) clearTimeout(cacheTimer);
+      clearTimeout(debounceId);
       clearTimeout(retry);
     };
   }, [daily, progress, runDone, loadRun, queueUnlocks]);
@@ -1214,12 +1249,16 @@ export default function Game() {
       {/* ---------- Center prompt card ---------- */}
       <div className={`pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+98px)] z-10 flex justify-center px-2.5 md:top-[120px] md:px-3 ${menuTab ? "max-md:hidden" : ""}`}>
         <div
-          className={`px-box px-scan pointer-events-auto w-full max-w-xl overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-5 ${
-            waitingToStart
-              ? "max-h-[calc(100dvh-116px)] md:max-h-[calc(100dvh-250px)]"
-              : "max-h-[calc(100dvh-188px)] md:max-h-[calc(100dvh-250px)]"
-          } ${nopeOn ? "nope" : ""}`}
+          id="voyage-card-shake"
+          className={`pointer-events-auto w-full max-w-xl ${nopeOn ? "nope" : ""}`}
         >
+          <div
+            className={`px-box px-scan w-full overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-5 ${
+              waitingToStart
+                ? "max-h-[calc(100dvh-116px)] md:max-h-[calc(100dvh-250px)]"
+                : "max-h-[calc(100dvh-188px)] md:max-h-[calc(100dvh-250px)]"
+            }`}
+          >
           {daily.archive && (
             <div className="-mt-1 mb-2 flex items-center justify-between gap-2 border-b border-white/10 pb-1.5 text-xs sm:text-sm">
               <span className="truncate tracking-[0.18em] text-cyan-200">ARCHIVE · {archiveDateLabel(daily.day).toUpperCase()}</span>
@@ -1286,23 +1325,26 @@ export default function Game() {
                 </button>
               </div>
               {activeIndex === 0 && (
-                <div className="mt-2.5 grid grid-cols-2 gap-2 sm:mt-3">
-                  <Link href="/adventure" onClick={playClick} className="daily-adventure-entry !mt-0">
-                    <span className="daily-adventure-mark">↗</span>
-                    <span className="min-w-0 flex-1">
-                      <strong>
-                        <span className="sm:hidden">ADVENTURE</span>
-                        <span className="hidden sm:inline">ADVENTURE MODE</span>
-                      </strong>
-                      <small>
-                        <span className="sm:hidden">100-level saga</span>
-                        <span className="hidden sm:inline">100 levels · 10 sagas · unlimited retries</span>
-                      </small>
-                    </span>
-                    <span aria-hidden="true" className="text-slate-400">▸</span>
-                  </Link>
-                  <RankedEntryLink />
-                </div>
+                <>
+                  <ColosseumHomeBanner className="mt-2.5 sm:mt-3" previewPhase={colosseumPreviewPhase} />
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:mt-2.5">
+                    <Link href="/adventure" onClick={playClick} className="daily-adventure-entry !mt-0">
+                      <span className="daily-adventure-mark">↗</span>
+                      <span className="min-w-0 flex-1">
+                        <strong>
+                          <span className="sm:hidden">ADVENTURE</span>
+                          <span className="hidden sm:inline">ADVENTURE MODE</span>
+                        </strong>
+                        <small>
+                          <span className="sm:hidden">100-level saga</span>
+                          <span className="hidden sm:inline">100 levels · 10 sagas · unlimited retries</span>
+                        </small>
+                      </span>
+                      <span aria-hidden="true" className="text-slate-400">▸</span>
+                    </Link>
+                    <RankedEntryLink />
+                  </div>
+                </>
               )}
             </div>
           ) : !allDone && question ? (
@@ -1346,6 +1388,7 @@ export default function Game() {
           ) : (
             <Summary daily={daily} progress={progress} reveals={reveals} totalScore={totalScore} />
           )}
+          </div>
         </div>
       </div>
 
@@ -1832,7 +1875,8 @@ function CountdownScreen({
             {copied ? "COPIED LINK!" : "SHARE LINK"}
           </button>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <ColosseumHomeBanner className="mt-3" />
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
           <Link href="/adventure" onClick={playClick} className="daily-adventure-entry !mt-0">
             <span className="daily-adventure-mark">↗</span>
             <span className="min-w-0 flex-1">

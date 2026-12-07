@@ -66,10 +66,12 @@ function mulberry32(seed: number) {
   };
 }
 
+const QUESTION_BY_ID = new Map<string, Question>(QUESTION_BANK.map((q) => [q.id, q]));
+
 export function getQuestionById(id: string, day?: string): Question | undefined {
   const legacy = day ? LEGACY_DAYS[day] : undefined;
   if (legacy) return legacy.find((q) => q.id === id);
-  return QUESTION_BANK.find((q) => q.id === id);
+  return QUESTION_BY_ID.get(id);
 }
 
 // A fresh random set of 7 for a new run, avoiding recently seen questions when possible.
@@ -589,7 +591,7 @@ interface FuzzyKey {
   entry: ParsedEntry;
   raw: string;
   ph: string;
-  tokens: string[];
+  tokens: { tok: string; ph: string }[];
 }
 
 const fuzzyCache = new WeakMap<Question, FuzzyKey[]>();
@@ -605,7 +607,10 @@ function getFuzzyKeys(question: Question): FuzzyKey[] {
       entry,
       raw,
       ph: phonetic(candidate),
-      tokens: candidate.split(" ").filter((w) => w.length >= 5 && !["model", "fruit", "pirates", "island", "kingdom"].includes(w)),
+      tokens: candidate
+        .split(" ")
+        .filter((w) => w.length >= 5 && !["model", "fruit", "pirates", "island", "kingdom"].includes(w))
+        .map((tok) => ({ tok, ph: phonetic(tok) })),
     });
   }
   fuzzyCache.set(question, out);
@@ -646,11 +651,11 @@ export function suggestGuess(question: Question, guess: string): string | null {
     }
     // Misspelled single word of a longer name ("Doflamigo", "Katakri", "Neferteri").
     if (ck.length >= 5 && !key.includes(" ")) {
-      for (const tok of fk.tokens) {
+      for (const { tok, ph: tokPh } of fk.tokens) {
         const tmax = tok.length <= 7 ? 1 : 2;
         const td = levenshtein(ck, tok, tmax);
         if (td <= tmax) consider(fk.entry, td + 0.6);
-        else if (phonetic(tok) === pk) consider(fk.entry, 0.9);
+        else if (tokPh === pk) consider(fk.entry, 0.9);
       }
     }
   }

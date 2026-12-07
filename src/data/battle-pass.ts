@@ -171,6 +171,7 @@ export const DEATH_ANIMATIONS: readonly CosmeticItem[] = [
 
 export const VICTORY_ANIMATIONS: readonly CosmeticItem[] = [
   { id: "default", kind: "victory", name: "Standard Finish", subtitle: "Classic match result", rarity: "common", cssClass: "bp-victory-default", previewAccent: "#64748b" },
+  { id: "colosseum-boxing", kind: "victory", name: "K.O.", subtitle: "Spawn a championship boxing arena and K.O. your foe on match win. Requires Afro Luffy equipped", rarity: "mythic", cssClass: "bp-victory-boxing", previewAccent: "#fb7185" },
   { id: "summon-kraken", kind: "victory", name: "Summon the Kraken", subtitle: "Davy Jones summons the Kraken in a midnight storm to devour your foe", rarity: "mythic", cssClass: "bp-victory-summon-kraken", previewAccent: "#2dd4bf" },
 ];
 
@@ -394,6 +395,8 @@ export interface EquippedCosmetics {
   banner: string;
   victory: string;
   death: string;
+  /** True when this captain finished Top 3 in a Dressrosa Colosseum tournament. */
+  colosseumWinner?: boolean;
 }
 
 export const DEFAULT_EQUIPPED_COSMETICS: EquippedCosmetics = {
@@ -404,6 +407,7 @@ export const DEFAULT_EQUIPPED_COSMETICS: EquippedCosmetics = {
   banner: "default",
   victory: "default",
   death: "default",
+  colosseumWinner: false,
 };
 
 export interface MysteryBoxRoll {

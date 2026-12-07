@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { JOURNEY_MAX, SAGAS, SAGA_LENGTH, sagaIndexAt } from "@/data/arcs";
 import { startRunSound } from "@/lib/sound";
-import type { Tier } from "@/data/tiers";
+import { TIER_CONFIG, type Tier } from "@/data/tiers";
 import { drawDust, drawGoldHat, drawSprite, type Ctx } from "./pixel/art";
 import { runnerSprite } from "./pixel/runners";
 import { characterById, DEFAULT_CHARACTER, type CharacterId } from "@/data/playable-characters";
@@ -84,6 +84,7 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
     }
   }, [storageKey]);
   const finalRef = useRef({ pending: false, since: 0 });
+  const shakeRef = useRef({ start: 0, dur: 0, amp: 0 });
   useEffect(() => {
     floorRef.current = Math.max(floorRef.current, initialPos);
   }, [initialPos]);
@@ -99,8 +100,14 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
     floorRef.current = Math.max(floorRef.current, to);
     // Always animate: even with no distance left Luffy jogs, and the finale lasts longer.
     const dur = signal.final ? Math.max(2600, signal.ms * 1.4) : signal.ms;
-    runRef.current = { from, to, start: performance.now(), dur, running: true, pos: from };
+    const now = performance.now();
+    runRef.current = { from, to, start: now, dur, running: true, pos: from };
     finalRef.current = { pending: !!signal.final, since: 0 };
+    if (signal.tier && TIER_CONFIG[signal.tier].fx.shake) {
+      const fx = TIER_CONFIG[signal.tier].fx;
+      const amp = signal.tier === "luffillion" ? 3.2 : signal.tier === "epic" ? 2.2 : 1.4;
+      shakeRef.current = { start: now, dur: fx.shakeMs, amp };
+    }
 
     const stopRunSound = startRunSound(signal.tier);
     const stopTimer = window.setTimeout(stopRunSound, dur + 100);
@@ -134,9 +141,13 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       }
     }
     const seaKing = seaKingForVoyage(seaKingKey);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     let cam = -1;
     let last = "";
+    let lastSagaSent = -1;
+    let lastRunningSent: boolean | null = null;
+    let lastStatusAt = 0;
     let previousSaga: number | null = null;
     let laughArrivalAt: number | null = null;
     const dust: Dust[] = [];
@@ -161,7 +172,9 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       const celebratingNow = !r.running && finalRef.current.since > 0;
       const lxPreview = worldX(r.pos);
       const targetPreview = Math.max(0, Math.min(lxPreview - canvas.width * 0.3, WORLD_END - canvas.width));
-      const busyMotion = r.running || celebratingNow || cam < 0 || Math.abs(targetPreview - cam) > 0.15 || dust.length > 0;
+      const shake = shakeRef.current;
+      const shakingNow = !reducedMotion && shake.dur > 0 && t - shake.start < shake.dur;
+      const busyMotion = r.running || celebratingNow || shakingNow || cam < 0 || Math.abs(targetPreview - cam) > 0.15 || dust.length > 0;
       // Full 60/120fps while running, celebrating, or panning; ~15fps while standing idle.
       if (!busyMotion && t - lastDrawAt < 66) {
         raf = requestAnimationFrame(frame);
@@ -191,17 +204,22 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       const c = ctx as Ctx;
       const W = canvas.width;
       const H = canvas.height;
-      const gy = Math.round(H * 0.74);
+      const shakeElapsed = t - shakeRef.current.start;
+      const shakeDecay = !reducedMotion && shakeRef.current.dur > 0 && shakeElapsed >= 0 && shakeElapsed < shakeRef.current.dur
+        ? 1 - shakeElapsed / shakeRef.current.dur
+        : 0;
+      const shakeX = shakeDecay > 0 ? Math.sin(shakeElapsed * 0.085) * shakeRef.current.amp * shakeDecay : 0;
+      const shakeY = shakeDecay > 0 ? Math.round(Math.cos(shakeElapsed * 0.11) * shakeRef.current.amp * 0.65 * shakeDecay) : 0;
+      const gy = Math.round(H * 0.74) + shakeY;
       const lx = worldX(r.pos);
 
       const target = Math.max(0, Math.min(lx - W * 0.3, WORLD_END - W));
       cam = cam < 0 ? target : cam + (target - cam) * 0.12;
-      const env: Env = { c, W, H, gy, cam, t, seaKing };
+      const renderCam = Math.max(0, cam + shakeX);
+      const env: Env = { c, W, H, gy, cam: renderCam, t, seaKing };
       const currentSaga = sagaIndexAt(r.pos);
       if (currentSaga === 11 && previousSaga !== 11) {
-        // A resumed voyage starting here also gets a welcome. No extra motion
-        // is shown for players who request reduced motion.
-        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) laughArrivalAt = t;
+        if (!reducedMotion) laughArrivalAt = t;
       }
       previousSaga = currentSaga;
 
@@ -210,8 +228,8 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       for (let k = 0; k < SAGAS.length; k++) {
         const x0 = k === 0 ? -WORLD_END : worldX(SAGAS[k].at);
         const x1 = k === SAGAS.length - 1 ? WORLD_END * 2 : worldX(SAGAS[k].at + SAGA_LENGTH);
-        const sx0 = Math.max(0, Math.round(x0 - cam));
-        const sx1 = Math.min(W, Math.round(x1 - cam));
+        const sx0 = Math.max(0, Math.round(x0 - renderCam));
+        const sx1 = Math.min(W, Math.round(x1 - renderCam));
         if (sx1 <= 0 || sx0 >= W) continue;
         c.save();
         c.beginPath();
@@ -221,12 +239,12 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
         c.restore();
       }
 
-      if (laughArrivalAt !== null && currentSaga === 11 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (laughArrivalAt !== null && currentSaga === 11 && !reducedMotion) {
         const elapsed = t - laughArrivalAt;
         if (elapsed < LAUGH_ARRIVAL_MS) {
           // Keep the celebration on Laugh Tale's side of the boundary and
           // behind signs and the runner, even during a cross-saga run.
-          const left = Math.max(0, Math.round(worldX(SAGAS[11].at) - cam));
+          const left = Math.max(0, Math.round(worldX(SAGAS[11].at) - renderCam));
           c.save(); c.beginPath(); c.rect(left, 0, Math.max(0, W - left), H); c.clip();
           drawLaughArrival(c, W, gy, elapsed);
           c.restore();
@@ -235,14 +253,14 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
 
       // --- Saga signposts at each border.
       for (let k = 1; k < SAGAS.length; k++) {
-        const sx = Math.round(worldX(SAGAS[k].at) - cam);
+        const sx = Math.round(worldX(SAGAS[k].at) - renderCam);
         if (sx < -20 || sx > W + 20) continue;
         drawSignpost(c, sx, gy, k + 1, r.pos >= SAGAS[k].at, t);
       }
 
       // The equipped character changes live; its appearance never restarts the run.
       const sprite = runnerSprite(characterRef.current, r.running, t);
-      const sx = Math.round(lx - cam - sprite.width / 2);
+      const sx = Math.round(lx - renderCam - sprite.width / 2);
       const celebrating = !r.running && finalRef.current.since > 0;
       const hop = celebrating ? -Math.round(Math.abs(Math.sin((t - finalRef.current.since) / 180)) * 8) : 0;
       const bob = r.running || celebrating ? 0 : Math.sin(t / 500) > 0.5 ? -1 : 0;
@@ -281,13 +299,20 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       drawSprite(c, sprite.rows, sx, sy, sprite.palette);
       if (goldHatRef.current) drawGoldHat(c, sx + sprite.goldHat.x, sy + sprite.goldHat.y, t);
 
-      // --- Throttled HUD updates.
+      // --- Throttled HUD updates: emit saga/running transitions immediately, and coalesce
+      // intermediate percentage steps during fast sprints so <Game /> doesn't re-render 20x/run.
       const idx = sagaIndexAt(r.pos);
       const pct = Math.round((r.pos / JOURNEY_MAX) * 100);
       const key = `${pct}|${idx}|${r.running}`;
       if (key !== last) {
-        last = key;
-        statusRef.current?.({ pct, arc: SAGAS[idx].name, saga: idx, running: r.running });
+        const importantChange = idx !== lastSagaSent || r.running !== lastRunningSent || !r.running;
+        if (importantChange || t - lastStatusAt >= 260) {
+          last = key;
+          lastSagaSent = idx;
+          lastRunningSent = r.running;
+          lastStatusAt = t;
+          statusRef.current?.({ pct, arc: SAGAS[idx].name, saga: idx, running: r.running });
+        }
       }
 
       raf = requestAnimationFrame(frame);

@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
 import RankedUsername from "./RankedUsername";
+import ColosseumChampionBadge from "./ColosseumChampionBadge";
 import { characterById } from "@/data/playable-characters";
 import { ACHIEVEMENTS, formatBerries } from "@/lib/achievements";
+import { COLOSSEUM_WINNER_BADGE } from "@/lib/colosseum";
 import { rankTierFor, titleClass } from "@/lib/ranked";
 import type { RankedMostWanted } from "@/lib/ranked-types";
 import { voyageRequest } from "@/lib/voyage-client";
@@ -72,6 +74,9 @@ export default function WantedPoster({ viewerId, onClose }: { viewerId: string |
           <>
             <p className="rk-poster-name"><RankedUsername username={wanted.username} cosmetics={wanted.cosmetics} /></p>
             <p className="rk-poster-epithet">&ldquo;<span className={titleClass(wanted.title)}>{wanted.title}</span>&rdquo; · sails as {character.name}</p>
+            {(wanted.colosseumWinner || wanted.cosmetics?.colosseumWinner) && (
+              <ColosseumChampionBadge variant="showcase" compact className="mx-auto max-w-xs" />
+            )}
             <p className="rk-poster-bounty" aria-label={`Bounty ${wanted.bounty.toLocaleString()} berries`}>
               {formatBerries(wanted.bounty)}<span>-</span>
             </p>
@@ -83,7 +88,7 @@ export default function WantedPoster({ viewerId, onClose }: { viewerId: string |
               <div><dt>W-L-D</dt><dd>{wanted.wins}-{wanted.losses}-{wanted.draws}</dd></div>
               <div><dt>WIN STREAK</dt><dd>{wanted.winStreak}</dd></div>
               <div><dt>BEST STREAK</dt><dd>{wanted.bestStreak}</dd></div>
-              <div className="is-wide"><dt>ACHIEVEMENTS</dt><dd>{wanted.achievements.length} / {ACHIEVEMENTS.length}</dd></div>
+              <div className="is-wide"><dt>ACHIEVEMENTS</dt><dd>{wanted.achievements.filter((a) => a.id !== COLOSSEUM_WINNER_BADGE).length} / {ACHIEVEMENTS.length}</dd></div>
             </dl>
           </>
         )}

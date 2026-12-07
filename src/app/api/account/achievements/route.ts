@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { currentCaptain, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
 import { claimVoyageAchievement, loadAchievements } from "@/lib/achievements-server";
@@ -6,16 +6,34 @@ import { claimMilestone, claimRankedBerryAchievement, loadMilestones, loadRanked
 import { settleRankedDailyHonors } from "@/lib/ranked-server";
 import { chestUnlockedCharactersFor, equippedCharacterFor, ownedCharacterIdsFor } from "@/lib/crew-server";
 import { db } from "@/db";
-import { accounts } from "@/db/schema";
+import { accounts, achievementUnlocks } from "@/db/schema";
 import { UPDATE_LIVE } from "@/lib/release";
 import { ensureBattlePassTables } from "@/lib/battle-pass-server";
 import { listUnopenedChests, loadRankedAchievements } from "@/lib/treasure-server";
+import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE } from "@/lib/colosseum";
+import type { ColosseumHonorStatus } from "@/lib/ranked-achievements";
 
 export const dynamic = "force-dynamic";
 
 async function berriesOf(accountId: string) {
   const [row] = await db.select({ coins: accounts.coins }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
   return row?.coins ?? 0;
+}
+
+async function colosseumHonorOf(accountId: string): Promise<ColosseumHonorStatus> {
+  const [row] = await db
+    .select({ at: achievementUnlocks.unlockedAt })
+    .from(achievementUnlocks)
+    .where(and(eq(achievementUnlocks.accountId, accountId), eq(achievementUnlocks.achievementId, COLOSSEUM_WINNER_BADGE)))
+    .limit(1);
+  return {
+    id: COLOSSEUM_WINNER_ACHIEVEMENT.id,
+    title: COLOSSEUM_WINNER_ACHIEVEMENT.title,
+    description: COLOSSEUM_WINNER_ACHIEVEMENT.description,
+    detail: COLOSSEUM_WINNER_ACHIEVEMENT.detail,
+    unlocked: Boolean(row),
+    unlockedAt: row ? row.at.toISOString() : null,
+  };
 }
 
 export async function GET(req: NextRequest) {
@@ -36,16 +54,16 @@ export async function GET(req: NextRequest) {
       ]);
       return privateJson({ ...report, equippedCharacter, chestUnlockedCharacterIds });
     }
-    const [equippedCharacter, chestUnlockedCharacterIds, ownedCharacterIds, berries, ranked, milestones] = await Promise.all([
+    const [equippedCharacter, chestUnlockedCharacterIds, ownedCharacterIds, berries, ranked, milestones, colosseumHonor] = await Promise.all([
       equippedCharacterFor(captain.id), chestUnlockedCharactersFor(captain.id), ownedCharacterIdsFor(captain.id),
-      berriesOf(captain.id), loadRankedAchievements(db, captain.id), loadMilestones(db, captain.id),
+      berriesOf(captain.id), loadRankedAchievements(db, captain.id), loadMilestones(db, captain.id), colosseumHonorOf(captain.id),
     ]);
     const [rankedBerryAchievements, unopenedChests] = await Promise.all([
       loadRankedBerryAchievements(db, captain.id, ownedCharacterIds), listUnopenedChests(db, captain.id),
     ]);
     return privateJson({
       ...report, equippedCharacter, chestUnlockedCharacterIds, ownedCharacterIds,
-      bounty: milestones.bounty, berries, ranked, rankedBerryAchievements, milestones, unopenedChests,
+      bounty: milestones.bounty, berries, ranked, rankedBerryAchievements, milestones, unopenedChests, colosseumHonor,
     });
   } catch (err) { return failure(err); }
 }

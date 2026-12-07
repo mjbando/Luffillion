@@ -9,10 +9,12 @@ import {
   type BattlePassStateResponse,
   type CosmeticKind,
 } from "@/data/battle-pass";
+import { canEquipColosseumBoxing } from "@/lib/colosseum";
 import { TREASURE_RARITY_COLORS } from "@/lib/treasure";
 import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
 import {
+  playBoxingFinish,
   playCannonFinish,
   playClick,
   playDrownFinish,
@@ -40,6 +42,7 @@ function previewFinisherSound(id: string) {
   if (id === "drown") playDrownFinish();
   else if (id === "plank") playPlankFinish();
   else if (id === "cannon") playCannonFinish();
+  else if (id === "colosseum-boxing") playBoxingFinish();
   else if (id === "summon-kraken") playKrakenFinish();
   else playClick();
 }
@@ -192,6 +195,7 @@ export default function LockerFxPanel({
             return (
               <div
                 key={item.id}
+                data-death-fx={item.id}
                 className={`flex flex-col justify-between border p-3 transition ${
                   active ? "border-amber-300 bg-amber-400/10" : "border-white/10 bg-[#0f1c33]"
                 }`}
@@ -221,7 +225,7 @@ export default function LockerFxPanel({
                           : "bg-slate-800 text-slate-400 opacity-70"
                     }`}
                   >
-                    {active ? "EQUIPPED" : owned ? "EQUIP ▸" : `PASS LV. ${reqLv}`}
+                    {!owned ? `PASS LV. ${reqLv}` : active ? "EQUIPPED" : "EQUIP ▸"}
                   </button>
                   {item.id !== "default" && (
                     <button
@@ -248,10 +252,12 @@ export default function LockerFxPanel({
           {VICTORY_ANIMATIONS.map((item) => {
             const owned = item.id === "default" || state.ownedCosmetics.victory.includes(item.id);
             const active = state.equipped.victory === item.id;
+            const skinRequired = !canEquipColosseumBoxing(item.id, state.equipped.character);
             const rarityColor = RARITY_HEX[item.rarity] ?? "#94a3b8";
             return (
               <div
                 key={item.id}
+                data-victory-fx={item.id}
                 className={`flex flex-col justify-between border p-3 transition ${
                   active ? "border-amber-300 bg-amber-400/10" : "border-white/10 bg-[#0f1c33]"
                 }`}
@@ -263,25 +269,26 @@ export default function LockerFxPanel({
                       className="border px-1.5 py-0.5 font-pixel-display text-[10px] uppercase tracking-widest"
                       style={{ color: rarityColor, borderColor: `${rarityColor}66`, background: `${rarityColor}14` }}
                     >
-                      {item.rarity}
+                      {item.rarity}{item.id === "colosseum-boxing" ? " · limited" : ""}
                     </span>
                   </div>
                   <p className="mt-1 text-sm leading-snug text-slate-300">{item.subtitle}</p>
+                  {active && skinRequired && <p className="mt-1 text-xs text-amber-300">Inactive until Afro Luffy is equipped.</p>}
                 </div>
                 <div className="mt-3 flex items-center gap-2">
                   <button
                     type="button"
-                    disabled={!owned || busy !== null || active}
+                    disabled={!owned || busy !== null || (active && !skinRequired) || (!active && skinRequired)}
                     onClick={() => void equip("victory", item.id)}
                     className={`px-btn h-8 flex-1 px-3 text-sm tracking-wider ${
-                      active
+                      active && !skinRequired
                         ? "bg-emerald-500/20 text-emerald-200"
-                        : owned
+                        : owned && !skinRequired
                           ? "bg-amber-400 text-amber-950 hover:bg-amber-300"
                           : "bg-slate-800 text-slate-400 opacity-70"
                     }`}
                   >
-                    {active ? "EQUIPPED" : owned ? "EQUIP ▸" : "PASS LV. 27"}
+                    {!owned ? item.id === "colosseum-boxing" ? "COLOSSEUM TOP 3 ONLY" : "PASS LV. 27" : skinRequired ? "EQUIP AFRO LUFFY FIRST" : active ? "EQUIPPED" : "EQUIP ▸"}
                   </button>
                   {item.id !== "default" && (
                     <button

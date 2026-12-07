@@ -406,7 +406,7 @@ export default function TreasureShop({ captain, onSignIn }: { captain: Captain |
 
           <section className="mt-5 border-t border-white/10 pt-3">
             <h3 className="mb-1 font-pixel-display text-lg text-white">TREASURE RECRUITS</h3>
-            <p className="mb-2 text-xs text-slate-400">{TREASURE_ROSTER.length} characters, including the Straw Hats and legends that achievements used to award.</p>
+            <p className="mb-2 text-xs text-slate-400">{TREASURE_RARITIES.reduce((sum, rarity) => sum + CHARACTER_POOLS[rarity].length, 0)} characters, including the Straw Hats and legends that achievements used to award.</p>
             <div className="space-y-1.5">
               {[...TREASURE_RARITIES].map((rarity) => {
                 const pool = CHARACTER_POOLS[rarity];
