@@ -464,20 +464,78 @@ async function reconcileLuffyLevel30V1(): Promise<void> {
   if (updatedAccountId) invalidateCosmeticCache(updatedAccountId);
 }
 
+const gBp = globalThis as unknown as {
+  __luffillionBpTables?: { ready: boolean; inFlight: Promise<void> | null };
+};
+const bpTablesState =
+  gBp.__luffillionBpTables ?? (gBp.__luffillionBpTables = { ready: false, inFlight: null });
+
 export async function ensureBattlePassTables(run: Executor = db): Promise<void> {
-  if (tablesReady) return;
+  if (bpTablesState.ready) return;
   if (run !== db) {
-    // Never acquire a second pool connection from inside an open transaction.
+    // Fast read-only probe inside an open transaction so warm databases never acquire
+    // ACCESS EXCLUSIVE locks from ALTER TABLE ... ADD COLUMN IF NOT EXISTS.
+    const probe = await run.execute<{ ready: boolean }>(sql`
+      SELECT
+        to_regclass('public.battle_pass_migrations') IS NOT NULL
+        AND to_regclass('public.adventure_mystery_boxes') IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name = 'captain_progression'
+            AND column_name = 'placement_v3'
+        ) AS ready
+    `);
+    if (probe.rows[0]?.ready) {
+      bpTablesState.ready = true;
+      return;
+    }
     await runSchemaDdl(run);
     return;
   }
-  if (tablesInFlight) return tablesInFlight;
-  tablesInFlight = (async () => {
+  if (bpTablesState.inFlight) return bpTablesState.inFlight;
+  bpTablesState.inFlight = (async () => {
     try {
-      await runSchemaDdl(db);
-      // Once a migration has committed its marker, don't start seven more empty
-      // transactions on every cold start. Missing migrations still use their existing
-      // transactional implementations (including their atomic marker writes).
+      // Single read-only probe: if the schema and final migration marker already exist in
+      // Postgres, skip ALL CREATE/ALTER DDL so cold workers never take ACCESS EXCLUSIVE locks!
+      const fastCheck = await db.execute<{ ddl_ready: boolean; all_migrated: boolean }>(sql`
+        SELECT
+          (
+            to_regclass('public.battle_pass_migrations') IS NOT NULL
+            AND to_regclass('public.adventure_mystery_boxes') IS NOT NULL
+            AND EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = 'captain_progression'
+                AND column_name = 'placement_v3'
+            )
+          ) AS ddl_ready,
+          CASE
+            WHEN to_regclass('public.battle_pass_migrations') IS NOT NULL THEN (
+              SELECT count(*)::int >= 9 FROM battle_pass_migrations
+              WHERE name IN (
+                'captain_levels_introduced_v3',
+                's1_reward_remap_2026_12_v1',
+                's1_reward_fill_2026_12_v2',
+                's1_placement_1_13_cannon_v3',
+                's1_free_30_legendary_chest_v4',
+                's1_lv7_mystery_box_v5',
+                's1_lv2_koleniko_v6',
+                's1_immortal_entitlement_v1',
+                'set_luffy_level_30_v1'
+              )
+            )
+            ELSE false
+          END AS all_migrated
+      `);
+      const status = fastCheck.rows[0];
+      if (status?.ddl_ready && status?.all_migrated) {
+        bpTablesState.ready = true;
+        return;
+      }
+      if (!status?.ddl_ready) {
+        await runSchemaDdl(db);
+      }
       const existing = await db.execute<{ name: string }>(sql`SELECT name FROM battle_pass_migrations`);
       const done = new Set(existing.rows.map(row => row.name));
       if (!done.has("captain_levels_introduced_v3")) await db.execute(sql`INSERT INTO battle_pass_migrations (name) VALUES ('captain_levels_introduced_v3') ON CONFLICT DO NOTHING`);
@@ -489,12 +547,12 @@ export async function ensureBattlePassTables(run: Executor = db): Promise<void> 
       if (!done.has("s1_lv2_koleniko_v6")) await reconcileSeason1KolenikoV6();
       if (!done.has("s1_immortal_entitlement_v1")) await reconcileImmortalEntitlementsV1();
       if (!done.has("set_luffy_level_30_v1")) await reconcileLuffyLevel30V1();
-      tablesReady = true;
+      bpTablesState.ready = true;
     } finally {
-      tablesInFlight = null;
+      bpTablesState.inFlight = null;
     }
   })();
-  return tablesInFlight;
+  return bpTablesState.inFlight;
 }
 
 const COSMETIC_CACHE_TTL_MS = 15_000;

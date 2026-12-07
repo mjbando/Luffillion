@@ -23,9 +23,11 @@ export async function GET(req: NextRequest) {
     if (!matchId && !queuePoll) {
       after(() => settleRankedDailyHonors().catch((err) => console.error("ranked honors", err)));
     }
+    // Skip redundant ban-table lookup on rapid battle/queue polls (actions already enforce bans).
+    const fastPoll = Boolean(matchId || queuePoll);
     const [lobby, banInfo] = await Promise.all([
       readRankedLobby(captain?.id ?? null, q, matchId, queuePoll),
-      captain ? getRankedBanInfo(captain.id, false, captain.username) : Promise.resolve(null),
+      captain && !fastPoll ? getRankedBanInfo(captain.id, false, captain.username) : Promise.resolve(null),
     ]);
     const banNotice =
       captain && banInfo?.banned

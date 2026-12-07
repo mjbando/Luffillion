@@ -1,5 +1,5 @@
 import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, isColosseumTournamentDay } from "./colosseum";
-import { lockColosseum, readColosseum, recordColosseumWin } from "./colosseum-server";
+import { readColosseum, recordColosseumWinAtomic } from "./colosseum-server";
 import { pickColosseumTournamentBot } from "@/data/colosseum-gladiators";
 import { assertNotRankedBanned, ensureRankedModerationTables, isRankedBanned, onRankedModerationChange } from "./ranked-moderation-server";
 import { questionHintWithoutAnswers } from "@/lib/question-hint";
@@ -458,9 +458,7 @@ async function finalizeMatch(
   const seasonEnded = rankedSeasonOver();
   const friendly = match.state.mode === "friendly" || seasonEnded;
   const vsBot = match.state.mode === "bot";
-  // Only lock the Colosseum event row when this outcome can actually record a tournament win.
   const canEarnColosseumWin = eligibleWinner(match.state.mode, outcome, seasonEnded);
-  const event = canEarnColosseumWin ? await lockColosseum(tx, true) : null;
   await lockAccounts(tx, [match.player1Id, match.player2Id]);
   const fresh = match;
 
@@ -840,7 +838,7 @@ async function finalizeMatch(
   }
 
   const winnerId = outcome === "p1" ? fresh.player1Id : outcome === "p2" ? fresh.player2Id : null;
-  const recordedColosseumWin = canEarnColosseumWin ? await recordColosseumWin(tx, event, fresh.id, winnerId) : false;
+  const recordedColosseumWin = canEarnColosseumWin ? await recordColosseumWinAtomic(tx, fresh.id, winnerId) : false;
   if (recordedColosseumWin) {
     if (outcome === "p1") p1Delta.colosseumWin = true;
     else if (outcome === "p2") p2Delta.colosseumWin = true;
@@ -2197,6 +2195,19 @@ export async function rankedAction(
       };
       if (role === "p1") r.p1 = pick;
       else r.p2 = pick;
+
+      // In bot battles, once the human locks in a correct answer, settle the AI's planned
+      // pick (or miss) immediately so the player never sits waiting 5-10s on a fake bot timer!
+      // Preserves exact Showdown initiative: if the bot was scheduled after `now`, keep
+      // `answeredAt: now + 1` so `p1.answeredAt < p2.answeredAt` remains strictly true.
+      if (state.mode === "bot" && role === "p1" && !r.p2) {
+        if (r.botPick) {
+          r.p2 = r.botPick.answeredAt > now ? { ...r.botPick, answeredAt: now + 1 } : r.botPick;
+        } else {
+          r.p2EndsAt = now;
+          r.endsAt = Math.min(r.endsAt, now);
+        }
+      }
 
       const candidate: MatchRow = { ...match, state };
       if (!matchNeedsAdvance(candidate, now)) {

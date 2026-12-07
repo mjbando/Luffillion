@@ -28,8 +28,11 @@ const ACTIVE_CACHE_TTL_MS = 2_000;
 const IDLE_CACHE_TTL_MS = 10_000;
 const SETTLED_SKIP_TTL_MS = 30_000;
 
-let schemaReady = false;
-let schemaInFlight: Promise<void> | null = null;
+const gCol = globalThis as unknown as {
+  __luffillionColosseumSchema?: { ready: boolean; inFlight: Promise<void> | null };
+};
+const colSchemaState =
+  gCol.__luffillionColosseumSchema ?? (gCol.__luffillionColosseumSchema = { ready: false, inFlight: null });
 
 async function runColosseumSchema(run: Executor): Promise<void> {
   await ensureRankedModerationTables(run);
@@ -80,22 +83,29 @@ async function runColosseumSchema(run: Executor): Promise<void> {
 }
 
 export async function ensureColosseumTables(run: Executor = db): Promise<void> {
-  if (schemaReady || !colosseumReady()) return;
+  if (colSchemaState.ready || !colosseumReady()) return;
   if (run !== db) {
+    const fast = await run.execute<{ present: boolean }>(
+      sql`SELECT to_regclass('public.colosseum_tournament') IS NOT NULL AS present`,
+    );
+    if (fast.rows[0]?.present) {
+      colSchemaState.ready = true;
+      return;
+    }
     await runColosseumSchema(run);
-    schemaReady = true;
+    colSchemaState.ready = true;
     return;
   }
-  if (schemaInFlight) return schemaInFlight;
-  schemaInFlight = (async () => {
+  if (colSchemaState.inFlight) return colSchemaState.inFlight;
+  colSchemaState.inFlight = (async () => {
     try {
       await runColosseumSchema(db);
-      schemaReady = true;
+      colSchemaState.ready = true;
     } finally {
-      schemaInFlight = null;
+      colSchemaState.inFlight = null;
     }
   })();
-  return schemaInFlight;
+  return colSchemaState.inFlight;
 }
 
 let cachedStandings: {
@@ -161,6 +171,35 @@ export async function recordColosseumWin(tx: Tx, row: EventRow | null, matchId: 
   cachedStandings = null;
   liveViewerCache.clear();
   return inserted.rows.length > 0;
+}
+
+/**
+ * Lock-free tournament win recording: avoids taking a global FOR UPDATE lock on
+ * `colosseum_tournament WHERE id = 1` across every finishing match in the game,
+ * preventing single-file lock serialization under heavy tournament concurrency.
+ */
+export async function recordColosseumWinAtomic(tx: Tx, matchId: string, winnerId: string | null): Promise<boolean> {
+  if (!colosseumReady() || !winnerId || Date.now() < settledSkipUntil) return false;
+  await ensureColosseumTables(tx);
+  const inserted = await tx.execute<{ match_id: string }>(sql`
+    INSERT INTO colosseum_wins (match_id, account_id, won_at)
+    SELECT ${matchId}::uuid, ${winnerId}::uuid, clock_timestamp()
+    FROM colosseum_tournament
+    WHERE id = 1
+      AND settled_at IS NULL
+      AND starts_at IS NOT NULL
+      AND ends_at IS NOT NULL
+      AND clock_timestamp() >= starts_at
+      AND clock_timestamp() < ends_at
+    ON CONFLICT (match_id) DO NOTHING
+    RETURNING match_id
+  `);
+  if (inserted.rows.length > 0) {
+    cachedStandings = null;
+    liveViewerCache.clear();
+    return true;
+  }
+  return false;
 }
 async function standings(run: Executor): Promise<Standing[]> {
   await ensureRankedModerationTables(run);

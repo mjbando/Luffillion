@@ -46,7 +46,7 @@ function makePool() {
     // Vercel Fluid Compute shares one Node worker across dozens of concurrent requests,
     // while Supavisor Transaction Mode (:6543) supports 200 clients and releases backend
     // Postgres slots immediately after each statement/transaction.
-    max: 10,
+    max: isSupabase ? 25 : 15,
     idleTimeoutMillis: 5_000,
     connectionTimeoutMillis: 10_000,
     allowExitOnIdle: !isLocal,
