@@ -57,7 +57,7 @@ async function main() {
     await db.insert(accounts).values([
       { id: a, username: `FairA_${marker}`, usernameKey: `faira_${marker}`, passwordHash: "test" },
       { id: b, username: `FairB_${marker}`, usernameKey: `fairb_${marker}`, passwordHash: "test" },
-      { id: cheater, username: `Cheat_${marker}`, usernameKey: `cheat_${marker}`, passwordHash: "test" },
+      { id: cheater, username: `Cheat_${marker}`, usernameKey: `cheat_${marker}`, passwordHash: "test", equippedCharacter: "zoro" },
     ]);
 
     const clientA = await makeClient(a);
@@ -260,14 +260,20 @@ async function main() {
     assert.equal(forfeitedMatch.status, "finished");
     assert.equal(forfeitedMatch.winnerId, a);
 
-    // Verify GET /api/ranked/bans includes all 5 caught cheaters PLUS newly banned Cheat_<marker>!
+    // Verify GET /api/ranked/bans returns equipped characterIds for all banned cheaters (including Cheat_<marker>'s "zoro") with NO usernames exposed!
     const bansApiRes = await clientA.ctx.get("/api/ranked/bans");
     assert.equal(bansApiRes.status(), 200);
-    const bansApiJson = (await bansApiRes.json()) as { bans: Array<{ username: string }> };
-    const banLowerNames = new Set(bansApiJson.bans.map((x) => x.username.toLowerCase()));
-    for (const expectedName of ["falcon", "luffythemarine", "pocko", "jhongaint_beatsgoku", "brownbeard", `cheat_${marker}`]) {
-      assert.equal(banLowerNames.has(expectedName), true, `Expected ${expectedName} in /api/ranked/bans`);
+    const bansApiJson = (await bansApiRes.json()) as { bans: Array<Record<string, unknown>> };
+    assert.ok(bansApiJson.bans.length >= 6, `Expected >= 6 jailed entries, got ${bansApiJson.bans.length}`);
+    for (const entry of bansApiJson.bans) {
+      assert.equal("username" in entry, false, "/api/ranked/bans must not expose player usernames");
+      assert.equal(typeof entry.characterId, "string");
     }
+    assert.equal(
+      bansApiJson.bans.some((x) => x.characterId === "zoro"),
+      true,
+      "Expected banned Cheat_<marker>'s equipped character ('zoro') in /api/ranked/bans",
+    );
 
     // Verify Playwright browser shows the full-screen Banned Pop-Up modal to the banned cheater,
     // AND verify the Hammer button (`data-ranked-menu="bans"`) shows all banned players!
@@ -340,7 +346,7 @@ async function main() {
       await fairPage.waitForTimeout(400);
       assert.equal(await fairPage.getByRole("alertdialog").count(), 0, "Unbanned player never sees ban modal");
 
-      // Click the new Hammer button (`data-ranked-menu="bans"`) in the Ranked menu bar!
+      // Click the Hammer button (`data-ranked-menu="bans"`) in the Ranked menu bar and verify Impel Down Level 6 shows jailed characters with NO usernames!
       const hammerBtn = fairPage.locator('[data-ranked-menu="bans"]');
       await hammerBtn.waitFor({ timeout: 5000 });
       await fairPage.screenshot({ path: "/tmp/ranked-menu-hammer.png" });
@@ -348,14 +354,19 @@ async function main() {
       const bannedPanel = fairPage.locator('[data-banned-panel="true"]');
       await bannedPanel.waitFor({ timeout: 5000 });
       await fairPage.waitForFunction(
-        () => document.querySelectorAll("[data-banned-username]").length >= 6,
+        () => document.querySelectorAll("[data-jailed-character]").length >= 6,
         undefined,
         { timeout: 5000 },
       );
       await fairPage.screenshot({ path: "/tmp/ranked-banned-modal.png" });
+      assert.ok(
+        (await bannedPanel.locator('[data-jailed-character="zoro"]').count()) >= 1,
+        "Hammer modal must display banned player's equipped character ('zoro') behind bars",
+      );
       const panelText = (await bannedPanel.innerText()).toLowerCase();
-      for (const expectedName of ["falcon", "luffythemarine", "pocko", "jhongaint_beatsgoku", "brownbeard", `cheat_${marker}`]) {
-        assert.ok(panelText.includes(expectedName), `Hammer modal must list ${expectedName}`);
+      assert.match(panelText, /impel down/i);
+      for (const hiddenName of ["falcon", "luffythemarine", "jhongaint_beatsgoku", "brownbeard", `cheat_${marker}`]) {
+        assert.equal(panelText.includes(hiddenName), false, `Impel Down Level 6 must not display username ${hiddenName}`);
       }
       await fairCtx.close();
     } finally {

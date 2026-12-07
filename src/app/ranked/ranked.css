@@ -898,6 +898,16 @@ button.rk-wanted:hover, button.rk-wanted:focus-visible { transform: translate(-2
   display: flex; flex-direction: column; width: min(36rem, 100%); max-height: min(760px, calc(100dvh - 32px));
   background-color: #0b1628; filter: drop-shadow(0 18px 36px #000a); font-family: "VT323", monospace;
 }
+.rk-menu-dialog.is-bans { width: min(44rem, 100%); background-color: #03050a; }
+.impel-prisoner .portrait-mythic,
+.impel-prisoner .portrait-legendary { filter: none !important; animation: none !important; }
+.impel-prisoner .aura-layer { opacity: .12 !important; animation: none !important; }
+.impel-prisoner .aura-frame { animation: none !important; }
+.impel-mote { animation: impel-mote-drift var(--mote-dur, 8s) ease-in-out var(--mote-delay, 0s) infinite; }
+.impel-snail-eye { animation: impel-snail-pulse 2.8s ease-in-out infinite; }
+@keyframes impel-mote-drift { 0%, 100% { transform: translate(0, 0); opacity: .08; } 50% { transform: translate(4px, 10px); opacity: .32; } }
+@keyframes impel-snail-pulse { 0%, 100% { opacity: .35; } 50% { opacity: .85; } }
+@media (prefers-reduced-motion: reduce) { .impel-mote, .impel-snail-eye { animation: none !important; } }
 .rk-menu-dialog :is(button, summary):focus-visible { outline: 2px solid #67e8f9; outline-offset: -3px; }
 @media (max-width: 1080px) {
   .rk-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
