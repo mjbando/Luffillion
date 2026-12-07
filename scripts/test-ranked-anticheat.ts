@@ -218,6 +218,15 @@ async function main() {
     assert.equal(inspected.rankedAudit.under1000MsCount, 6);
     assert.equal(inspected.rankedAudit.under1000Pct, 100);
     assert.equal(inspected.rankedAudit.fastestMs, 0);
+    assert.equal(inspected.rankedAudit.fastestRounds[0]?.opponentUsername, `FairA_${marker}`);
+    assert.equal(inspected.rankedTelemetry.pvp.matches, 1);
+    assert.equal(inspected.rankedTelemetry.pvp.wins, 1);
+    assert.equal(inspected.rankedTelemetry.opponents[0]?.opponentUsername, `FairA_${marker}`);
+    assert.equal(inspected.rankedTelemetry.opponents[0]?.wins, 1);
+    assert.equal(inspected.rankedTelemetry.matchHistory[0]?.opponentUsername, `FairA_${marker}`);
+    assert.equal(inspected.rankedTelemetry.matchHistory[0]?.rounds.length, 6);
+    assert.ok(inspected.friends.some((f: { username: string }) => f.username === `FairA_${marker}`));
+    assert.ok(inspected.challenges.some((c: { otherUsername: string }) => c.otherUsername === `FairA_${marker}`));
 
     // Non-admin cannot moderate!
     const unauthMod = await clientA.ctx.post("/api/analytics/players", {
