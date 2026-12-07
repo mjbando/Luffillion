@@ -12,7 +12,10 @@ export interface RankedBanInfo {
   bannedAt: Date | null;
 }
 
+export const DEFAULT_BAN_POPUP_MESSAGE = "You thought I wouldn't notice? 😂";
+
 const BAN_CACHE_TTL_MS = 1_500;
+const BROWNBEARD_BAN_MIGRATION_KEY = "ranked-ban-brownbeard-funny-v1";
 
 interface ModerationGlobalState {
   schemaReady: boolean;
@@ -67,6 +70,68 @@ async function runRankedModerationSchema(run: Executor): Promise<void> {
       )
     `);
   }
+
+  await run.execute(sql`
+    CREATE TABLE IF NOT EXISTS coin_backfill_migrations (
+      migration_key varchar(64) PRIMARY KEY,
+      applied_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  const mig = await run.execute<{ migration_key: string }>(sql`
+    INSERT INTO coin_backfill_migrations (migration_key)
+    VALUES (${BROWNBEARD_BAN_MIGRATION_KEY})
+    ON CONFLICT (migration_key) DO NOTHING
+    RETURNING migration_key
+  `);
+  if (mig.rows.length > 0) {
+    const targetRes = await run.execute<{ id: string }>(
+      sql`SELECT id FROM captain_accounts WHERE username_key = 'brownbeard' LIMIT 1`,
+    );
+    const brownbeardId = targetRes.rows[0]?.id;
+    if (brownbeardId) {
+      await run.execute(sql`
+        INSERT INTO ranked_bans (account_id, reason, created_at)
+        VALUES (${brownbeardId}::uuid, ${DEFAULT_BAN_POPUP_MESSAGE}, now())
+        ON CONFLICT (account_id) DO UPDATE
+        SET reason = EXCLUDED.reason,
+            created_at = now()
+      `);
+      await run
+        .update(rankedProfiles)
+        .set({
+          points: 0,
+          wins: 0,
+          losses: 0,
+          draws: 0,
+          winStreak: 0,
+          bestStreak: 0,
+          showdownStreak: 0,
+          bounty: 0,
+          queuedAt: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(rankedProfiles.accountId, brownbeardId));
+      await run
+        .update(rankedAnswerStreaks)
+        .set({ currentStreak: 0 })
+        .where(eq(rankedAnswerStreaks.accountId, brownbeardId));
+      await run
+        .update(rankedChallenges)
+        .set({ status: "cancelled" })
+        .where(
+          and(
+            eq(rankedChallenges.status, "pending"),
+            or(eq(rankedChallenges.fromAccountId, brownbeardId), eq(rankedChallenges.toAccountId, brownbeardId)),
+          ),
+        );
+      const colosseumWinsCheck = await run.execute<{ present: boolean }>(
+        sql`SELECT to_regclass('public.colosseum_wins') IS NOT NULL AS present`,
+      );
+      if (colosseumWinsCheck.rows[0]?.present) {
+        await run.execute(sql`DELETE FROM colosseum_wins WHERE account_id = ${brownbeardId}::uuid`);
+      }
+    }
+  }
 }
 
 export async function ensureRankedModerationTables(run: Executor = db): Promise<void> {
@@ -106,7 +171,7 @@ async function loadBanMap(): Promise<Map<string, { reason: string; bannedAt: Dat
   const map = new Map<string, { reason: string; bannedAt: Date }>();
   for (const row of res.rows) {
     map.set(row.account_id, {
-      reason: row.reason || "Ranked fair-play violation",
+      reason: row.reason || DEFAULT_BAN_POPUP_MESSAGE,
       bannedAt: asDate(row.created_at),
     });
   }
@@ -121,13 +186,12 @@ export async function peekRankedBanInfo(accountId: string): Promise<RankedBanInf
   if (!check.rows[0]?.present) {
     return { banned: false, reason: null, bannedAt: null };
   }
-  modState.schemaReady = true;
   const res = await db.execute<{ reason: string; created_at: Date | string }>(
     sql`SELECT reason, created_at FROM ranked_bans WHERE account_id = ${accountId}::uuid LIMIT 1`,
   );
   const row = res.rows[0];
   if (!row) return { banned: false, reason: null, bannedAt: null };
-  return { banned: true, reason: row.reason || "Ranked fair-play violation", bannedAt: asDate(row.created_at) };
+  return { banned: true, reason: row.reason || DEFAULT_BAN_POPUP_MESSAGE, bannedAt: asDate(row.created_at) };
 }
 
 export async function getRankedBanInfo(accountId: string, fresh = false): Promise<RankedBanInfo> {
@@ -138,7 +202,7 @@ export async function getRankedBanInfo(accountId: string, fresh = false): Promis
     );
     const row = res.rows[0];
     if (!row) return { banned: false, reason: null, bannedAt: null };
-    return { banned: true, reason: row.reason || "Ranked fair-play violation", bannedAt: asDate(row.created_at) };
+    return { banned: true, reason: row.reason || DEFAULT_BAN_POPUP_MESSAGE, bannedAt: asDate(row.created_at) };
   }
   const map = await loadBanMap();
   const entry = map.get(accountId);
@@ -156,9 +220,7 @@ export async function assertNotRankedBanned(accountId: string): Promise<void> {
   if (!info.banned) return;
   throw new RequestProblem(
     403,
-    info.reason
-      ? `Your account has been suspended from Ranked play (${info.reason}).`
-      : "Your account has been suspended from Ranked play for violating fair-play rules.",
+    `You're banned from Ranked — ${info.reason || DEFAULT_BAN_POPUP_MESSAGE}`,
   );
 }
 
@@ -187,7 +249,7 @@ export async function banRankedCaptain(adminId: string, targetId: string, reason
   validateTargetUuid(targetId, adminId);
   await assertModeratableAccount(targetId);
   await ensureRankedModerationTables();
-  const cleanReason = (reason ?? "").trim().slice(0, 160) || "Sub-second Ranked answer exploit / automation";
+  const cleanReason = (reason ?? "").trim().slice(0, 160) || DEFAULT_BAN_POPUP_MESSAGE;
 
   await db.transaction(async (tx) => {
     await tx.execute(sql`

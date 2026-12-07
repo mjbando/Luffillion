@@ -130,12 +130,6 @@ async function main() {
     // 2. Playwright browser check: verify `Ranked.tsx` polls right at `round.startsAt` and reveals Round 2 prompt seamlessly!
     const [matchRow2] = await db.select().from(rankedMatches).where(eq(rankedMatches.id, matchId));
     const q2 = getRankedQuestion(matchRow2.state.rounds[1].questionId)!;
-    const targetStart2 = Date.now() + 900;
-    matchRow2.state.rounds[1].startedAt = targetStart2;
-    matchRow2.state.rounds[1].endsAt = targetStart2 + 20_000;
-    matchRow2.state.rounds[1].p1EndsAt = targetStart2 + 20_000;
-    matchRow2.state.rounds[1].p2EndsAt = targetStart2 + 20_000;
-    await db.update(rankedMatches).set({ state: matchRow2.state, updatedAt: new Date() }).where(eq(rankedMatches.id, matchId));
 
     const browser = await chromium.launch({
       headless: true,
@@ -148,6 +142,12 @@ async function main() {
       const page = await bCtx.newPage();
       const pageErrors: string[] = [];
       page.on("pageerror", (e) => pageErrors.push(e.message));
+      const targetStart2 = Date.now() + 1400;
+      matchRow2.state.rounds[1].startedAt = targetStart2;
+      matchRow2.state.rounds[1].endsAt = targetStart2 + 20_000;
+      matchRow2.state.rounds[1].p1EndsAt = targetStart2 + 20_000;
+      matchRow2.state.rounds[1].p2EndsAt = targetStart2 + 20_000;
+      await db.update(rankedMatches).set({ state: matchRow2.state, updatedAt: new Date() }).where(eq(rankedMatches.id, matchId));
       await page.goto(`${base}/ranked`, { waitUntil: "domcontentloaded" });
       // Wait for Round 2 prompt to appear automatically right after `targetStart2`!
       await page.getByRole("heading", { name: q2.prompt }).waitFor({ timeout: 4000 });
@@ -233,14 +233,15 @@ async function main() {
     const liveCheatLobby = await rankedAction(a, { action: "acceptInvite", challengeId: cheatInv2.id });
     const liveCheatMatchId = liveCheatLobby.activeMatch!.id;
 
-    // Admin executes BAN + WIPE!
+    // Admin executes BAN + WIPE with the funny pop-up message!
+    const funnyMsg = "You thought I wouldn't notice? 😂";
     const banRes = await clientAdmin.ctx.post("/api/analytics/players", {
-      data: { targetId: cheater, action: "banAndResetRanked", reason: "Confirmed <1s pre-round exploit" },
+      data: { targetId: cheater, action: "banAndResetRanked", reason: funnyMsg },
     });
     assert.equal(banRes.status(), 200, await banRes.text());
     const afterBanPlayer = (await banRes.json()).player;
     assert.equal(afterBanPlayer.rankedAudit.ban.banned, true);
-    assert.equal(afterBanPlayer.rankedAudit.ban.reason, "Confirmed <1s pre-round exploit");
+    assert.equal(afterBanPlayer.rankedAudit.ban.reason, funnyMsg);
     assert.equal(afterBanPlayer.ranked.points, 0);
     assert.equal(afterBanPlayer.ranked.wins, 0);
     assert.equal(afterBanPlayer.ranked.bounty, 0);
@@ -249,6 +250,37 @@ async function main() {
     const [forfeitedMatch] = await db.select().from(rankedMatches).where(eq(rankedMatches.id, liveCheatMatchId));
     assert.equal(forfeitedMatch.status, "finished");
     assert.equal(forfeitedMatch.winnerId, a);
+
+    // Verify Playwright browser shows the full-screen Banned Pop-Up modal to the banned cheater (and NOT to fair player A)!
+    const modalBrowser = await chromium.launch({
+      headless: true,
+      executablePath: process.env.CHROMIUM_PATH || "/tmp/chromium",
+      args: ["--no-sandbox"],
+    });
+    try {
+      const cheatCtx = await modalBrowser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+      await cheatCtx.addCookies([{ name: "luffillion_session", value: clientCheater.token, url: base }]);
+      const cheatPage = await cheatCtx.newPage();
+      await cheatPage.goto(`${base}/ranked`, { waitUntil: "domcontentloaded" });
+      const dialog = cheatPage.getByRole("alertdialog");
+      await dialog.waitFor({ timeout: 5000 });
+      const dialogText = await dialog.innerText();
+      assert.match(dialogText, /YOU'RE BANNED FROM RANKED/);
+      assert.ok(dialogText.includes(funnyMsg), `Modal must show "${funnyMsg}", got: ${dialogText}`);
+      await cheatPage.getByRole("button", { name: "Close ban notice" }).click();
+      assert.equal(await dialog.count(), 0, "Clicking GOT IT closes the ban modal");
+      await cheatCtx.close();
+
+      const fairCtx = await modalBrowser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+      await fairCtx.addCookies([{ name: "luffillion_session", value: clientA.token, url: base }]);
+      const fairPage = await fairCtx.newPage();
+      await fairPage.goto(`${base}/ranked`, { waitUntil: "domcontentloaded" });
+      await fairPage.waitForTimeout(400);
+      assert.equal(await fairPage.getByRole("alertdialog").count(), 0, "Unbanned player never sees ban modal");
+      await fairCtx.close();
+    } finally {
+      await modalBrowser.close();
+    }
 
     // Banned cheater is blocked from queueing and removed from leaderboard!
     const blockedQueue = await clientCheater.ctx.post("/api/ranked", { data: { action: "queue" } });

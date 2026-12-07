@@ -926,6 +926,7 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
           autoFocus
           value={guess}
           onChange={(e) => setGuess(e.target.value)}
+          onPaste={(e) => e.preventDefault()}
           maxLength={80}
           enterKeyHint="send"
           autoComplete="off"
