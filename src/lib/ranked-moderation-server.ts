@@ -44,7 +44,7 @@ const SEED_REASON_BY_KEY = new Map<string, string>(
   SEEDED_CHEATER_BANS.flatMap((s) => s.keys.map((k) => [k, s.reason] as const)),
 );
 
-const BAN_CACHE_TTL_MS = 1_500;
+const BAN_CACHE_TTL_MS = 30_000;
 const BROWNBEARD_BAN_MIGRATION_KEY = "ranked-ban-brownbeard-funny-v1";
 const WAVE2_CHEATERS_BAN_MIGRATION_KEY = "ranked-ban-cheaters-wave2-v1";
 const UNBAN_SEED_PREFIX = "unban-seed:";
@@ -52,6 +52,8 @@ const UNBAN_SEED_PREFIX = "unban-seed:";
 interface ModerationGlobalState {
   schemaReady: boolean;
   schemaInFlight: Promise<void> | null;
+  seededSynced?: boolean;
+  banLoadInFlight?: Promise<Map<string, { reason: string; bannedAt: Date }>> | null;
   cachedBans: { map: Map<string, { reason: string; bannedAt: Date }>; expiresAt: number } | null;
   moderationVersion: number;
   changeListeners: Array<() => void>;
@@ -63,6 +65,8 @@ const modState: ModerationGlobalState =
   (g.__luffillionRankedModeration = {
     schemaReady: false,
     schemaInFlight: null,
+    seededSynced: false,
+    banLoadInFlight: null,
     cachedBans: null,
     moderationVersion: 1,
     changeListeners: [],
@@ -264,20 +268,31 @@ async function loadBanMap(): Promise<Map<string, { reason: string; bannedAt: Dat
   if (modState.cachedBans && now < modState.cachedBans.expiresAt) {
     return modState.cachedBans.map;
   }
-  await ensureRankedModerationTables();
-  await syncSeededCheaterAccounts(db);
-  const res = await db.execute<{ account_id: string; reason: string; created_at: Date | string }>(
-    sql`SELECT account_id, reason, created_at FROM ranked_bans`,
-  );
-  const map = new Map<string, { reason: string; bannedAt: Date }>();
-  for (const row of res.rows) {
-    map.set(row.account_id, {
-      reason: row.reason || DEFAULT_BAN_POPUP_MESSAGE,
-      bannedAt: asDate(row.created_at),
-    });
-  }
-  modState.cachedBans = { map, expiresAt: Date.now() + BAN_CACHE_TTL_MS };
-  return map;
+  if (modState.banLoadInFlight) return modState.banLoadInFlight;
+  modState.banLoadInFlight = (async () => {
+    try {
+      await ensureRankedModerationTables();
+      if (!modState.seededSynced) {
+        await syncSeededCheaterAccounts(db);
+        modState.seededSynced = true;
+      }
+      const res = await db.execute<{ account_id: string; reason: string; created_at: Date | string }>(
+        sql`SELECT account_id, reason, created_at FROM ranked_bans`,
+      );
+      const map = new Map<string, { reason: string; bannedAt: Date }>();
+      for (const row of res.rows) {
+        map.set(row.account_id, {
+          reason: row.reason || DEFAULT_BAN_POPUP_MESSAGE,
+          bannedAt: asDate(row.created_at),
+        });
+      }
+      modState.cachedBans = { map, expiresAt: Date.now() + BAN_CACHE_TTL_MS };
+      return map;
+    } finally {
+      modState.banLoadInFlight = null;
+    }
+  })();
+  return modState.banLoadInFlight;
 }
 
 /** Public Impel Down Level 6 prisoner roster: each banned cheater's equipped character (names erased). */
@@ -354,6 +369,7 @@ export async function getRankedBanInfo(accountId: string, fresh = false, usernam
   let entry = map.get(accountId);
   if (!entry && usernameHint && SEED_REASON_BY_KEY.has(usernameHint.trim().toLowerCase())) {
     modState.cachedBans = null;
+    modState.seededSynced = false;
     map = await loadBanMap();
     entry = map.get(accountId);
   }

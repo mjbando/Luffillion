@@ -49,8 +49,13 @@ export async function readMutation(req: NextRequest, maxBytes = 4096): Promise<R
   } catch { throw new RequestProblem(400, "Invalid request."); }
 }
 
-const SESSION_CACHE_TTL_MS = 60_000;
-const sessionCache = new Map<string, { captain: Captain; until: number }>();
+const SESSION_CACHE_TTL_MS = 300_000;
+const gSession = globalThis as unknown as {
+  __luffillionSessionCache?: Map<string, { captain: Captain; until: number }>;
+};
+const sessionCache =
+  gSession.__luffillionSessionCache ??
+  (gSession.__luffillionSessionCache = new Map<string, { captain: Captain; until: number }>());
 
 export async function currentCaptain(req: NextRequest): Promise<Captain | null> {
   if (ACCOUNT_MAINTENANCE) return null;

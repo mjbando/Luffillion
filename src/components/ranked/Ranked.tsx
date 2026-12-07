@@ -86,6 +86,7 @@ export default function Ranked() {
   const scope = useRef(0);
   const actionSeq = useRef(0);
   const pollBusyRef = useRef(false);
+  const pollAbortRef = useRef<AbortController | null>(null);
   const actBusyRef = useRef(false);
   const immediatePollRef = useRef(false);
   const triggerDeadlinePollRef = useRef<(() => void) | null>(null);
@@ -154,6 +155,7 @@ export default function Ranked() {
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
           try {
             const controller = new AbortController();
+            pollAbortRef.current = controller;
             // Initial loads need enough time for the database's 10-second connection timeout.
             const timer = setTimeout(() => controller.abort(), dataRef.current ? 8_000 : 15_000);
             try {
@@ -161,15 +163,18 @@ export default function Ranked() {
               d = await voyageRequest<RankedLobbyResponse>(url, "GET", undefined, controller.signal);
               receivedAt = Date.now();
             } catch (err) {
+              if (startActionSeq !== actionSeq.current || version !== scope.current) return;
               if (controller.signal.aborted) throw new Error("Ranked is taking too long to respond. Please try again.");
               throw err;
             } finally {
               clearTimeout(timer);
+              if (pollAbortRef.current === controller) pollAbortRef.current = null;
             }
             break;
           } catch (err) {
+            if (startActionSeq !== actionSeq.current || version !== scope.current) return;
             lastErr = err;
-            if (version !== scope.current || attempt + 1 >= maxAttempts) throw err;
+            if (attempt + 1 >= maxAttempts) throw err;
             await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
           }
         }
@@ -361,6 +366,7 @@ export default function Ranked() {
       return false;
     }
     actionSeq.current++;
+    pollAbortRef.current?.abort();
     actBusyRef.current = true;
     setBusy(true);
     setPendingAction(typeof body.action === "string" ? body.action : "");
