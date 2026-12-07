@@ -42,7 +42,7 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
   const [modBusy, setModBusy] = useState(false);
   const [error, setError] = useState("");
   const [modNotice, setModNotice] = useState("");
-  const [banReason, setBanReason] = useState("Sub-second Ranked answer exploit / automation");
+  const [banReason, setBanReason] = useState("You thought I wouldn't notice? 😂");
   const [confirmMod, setConfirmMod] = useState<ModAction | null>(null);
   const [auditTab, setAuditTab] = useState<"recent" | "fastest">("recent");
   const seq = useRef(0);
@@ -426,7 +426,7 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
 
             <div className="mt-3 border-t border-white/10 pt-3">
               <p className="mb-2 text-xs text-slate-300">
-                RANKED FAIR-PLAY ENFORCEMENT · Suspends matchmaking, forfeits any active match, and removes the captain from Ranked &amp; Colosseum leaderboards.
+                RANKED FAIR-PLAY ENFORCEMENT · Suspends matchmaking, forfeits any active match, removes the captain from Ranked &amp; Colosseum leaderboards, and displays this pop-up message when they visit the site.
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input
@@ -435,7 +435,7 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
                   onChange={(e) => setBanReason(e.target.value)}
                   maxLength={160}
                   aria-label="Ranked suspension reason"
-                  placeholder="Suspension reason…"
+                  placeholder="Pop-up message shown to banned player…"
                   className="h-9 min-w-0 flex-1 border border-white/20 bg-[#060c18] px-2.5 text-sm text-white focus:border-cyan-300 focus:outline-none"
                 />
                 <div className="flex flex-wrap gap-2">

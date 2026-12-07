@@ -393,7 +393,13 @@ export default function Ranked() {
       if (res.activeMatch) setInspectingMatchId(res.activeMatch.id);
       return true;
     } catch (e) {
-      if (version === scope.current) setError(e instanceof Error ? e.message : "Action failed. Try again.");
+      if (version === scope.current) {
+        const msg = e instanceof Error ? e.message : "Action failed. Try again.";
+        setError(msg);
+        if (msg.includes("banned from Ranked")) {
+          window.dispatchEvent(new Event("luffillion:session-changed"));
+        }
+      }
       return false;
     } finally {
       actBusyRef.current = false;

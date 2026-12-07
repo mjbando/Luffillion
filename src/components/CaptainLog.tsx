@@ -110,6 +110,7 @@ export default function CaptainLog({
       setPassword(""); setConfirmation("");
       if (wasRegister) setJustRegistered(true);
       await onSessionChange(d.captain, d.linkedGuest);
+      window.dispatchEvent(new Event("luffillion:session-changed"));
       setNotice(`${wasRegister ? "Welcome aboard" : "Welcome back"}, ${d.captain.username}!${d.imported ? ` ${d.imported} guest voyage${d.imported === 1 ? "" : "s"} saved & berries credited.` : ""}`);
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't sign in. Please try again."); }
     finally { setBusy(false); }
@@ -120,6 +121,7 @@ export default function CaptainLog({
     try {
       await voyageRequest("/api/account", "POST", { action: "logout", accountId: captain?.id, ...(progress ? { progress: checkpointBody(progress) } : {}) });
       await onSessionChange(null, false);
+      window.dispatchEvent(new Event("luffillion:session-changed"));
       onClose();
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't sign out."); }
     finally { setBusy(false); }
