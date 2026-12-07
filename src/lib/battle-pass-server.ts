@@ -31,6 +31,7 @@ import {
   BATTLE_PASS_SEASON,
   BATTLE_PASS_TITLE,
   computeLevelProgress,
+  cumulativeXpForLevel,
   DEATH_ANIMATIONS,
   DEFAULT_EQUIPPED_COSMETICS,
   DOUBLE_XP_DURATION_MS,
@@ -414,6 +415,55 @@ async function reconcileImmortalEntitlementsV1(): Promise<void> {
   });
 }
 
+/** One-time requested adjustment setting captain "luffy" to exactly Level 30 (12,000 XP). */
+async function reconcileLuffyLevel30V1(): Promise<void> {
+  const targetXp = cumulativeXpForLevel(30);
+  let updatedAccountId: string | null = null;
+  await db.transaction(async (tx) => {
+    const target = await tx.execute<{ id: string }>(sql`
+      SELECT id FROM captain_accounts WHERE username_key = 'luffy' FOR UPDATE
+    `);
+    const luffyId = target.rows[0]?.id;
+    if (!luffyId) return;
+
+    const marker = await tx.execute(sql`
+      INSERT INTO battle_pass_migrations (name)
+      VALUES ('set_luffy_level_30_v1')
+      ON CONFLICT DO NOTHING
+      RETURNING name
+    `);
+    if (!marker.rows.length) return;
+
+    await tx.execute(sql`
+      INSERT INTO captain_progression (account_id, xp, backfilled_v1, backfilled_v2, placement_v3, updated_at)
+      VALUES (${luffyId}, ${targetXp}, 1, 1, 1, now())
+      ON CONFLICT (account_id) DO UPDATE SET
+        xp = ${targetXp},
+        backfilled_v1 = 1,
+        backfilled_v2 = 1,
+        placement_v3 = 1,
+        updated_at = now()
+    `);
+
+    const sumRow = await tx.execute<{ total: number }>(sql`
+      SELECT coalesce(sum(amount), 0)::int AS total
+      FROM xp_ledger
+      WHERE account_id = ${luffyId}
+        AND NOT (source = 'season_placement' AND ref = 'set-luffy-level-30-v1')
+    `);
+    const delta = targetXp - (sumRow.rows[0]?.total ?? 0);
+    if (delta !== 0) {
+      await tx.execute(sql`
+        INSERT INTO xp_ledger (account_id, source, ref, amount)
+        VALUES (${luffyId}, 'season_placement', 'set-luffy-level-30-v1', ${delta})
+        ON CONFLICT (account_id, source, ref) DO UPDATE SET amount = EXCLUDED.amount
+      `);
+    }
+    updatedAccountId = luffyId;
+  });
+  if (updatedAccountId) invalidateCosmeticCache(updatedAccountId);
+}
+
 export async function ensureBattlePassTables(run: Executor = db): Promise<void> {
   if (tablesReady) return;
   if (run !== db) {
@@ -438,6 +488,7 @@ export async function ensureBattlePassTables(run: Executor = db): Promise<void> 
       if (!done.has("s1_lv7_mystery_box_v5")) await reconcileSeason1Lv7MysteryV5();
       if (!done.has("s1_lv2_koleniko_v6")) await reconcileSeason1KolenikoV6();
       if (!done.has("s1_immortal_entitlement_v1")) await reconcileImmortalEntitlementsV1();
+      if (!done.has("set_luffy_level_30_v1")) await reconcileLuffyLevel30V1();
       tablesReady = true;
     } finally {
       tablesInFlight = null;
