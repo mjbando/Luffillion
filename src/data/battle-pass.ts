@@ -397,6 +397,8 @@ export interface EquippedCosmetics {
   death: string;
   /** True when this captain finished Top 3 in a Dressrosa Colosseum tournament. */
   colosseumWinner?: boolean;
+  /** Exact Top-3 podium finish (1 = Champion, 2 = Runner-Up, 3 = Finalist) when `colosseumWinner` is true. */
+  colosseumPlace?: 1 | 2 | 3;
 }
 
 export const DEFAULT_EQUIPPED_COSMETICS: EquippedCosmetics = {

@@ -576,7 +576,7 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
     else missing.push(id);
   }
   if (missing.length) {
-    const [rows, winnerRows] = await Promise.all([
+    const [rows, winnerRows, placementRows] = await Promise.all([
       db
         .select({
           accountId: captainProgression.accountId,
@@ -597,9 +597,24 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
           inArray(achievementUnlocks.accountId, missing),
           eq(achievementUnlocks.achievementId, COLOSSEUM_WINNER_BADGE),
         )),
+      db
+        .execute<{ account_id: string; place: number }>(sql`
+          SELECT account_id, place
+          FROM colosseum_placements
+          WHERE place BETWEEN 1 AND 3
+            AND account_id IN (${sql.join(missing.map((id) => sql`${id}::uuid`), sql`, `)})
+        `)
+        .then((res) => res.rows)
+        .catch(() => [] as Array<{ account_id: string; place: number }>),
     ]);
     const byId = new Map(rows.map((r) => [r.accountId, r]));
     const winnerIds = new Set(winnerRows.map((r) => r.accountId));
+    const placeByAccount = new Map<string, 1 | 2 | 3>();
+    for (const row of placementRows) {
+      if (row.place === 1 || row.place === 2 || row.place === 3) {
+        placeByAccount.set(row.account_id, row.place);
+      }
+    }
     const validVictory = new Set(VICTORY_ANIMATIONS.map((v) => v.id));
     const validDeath = new Set(DEATH_ANIMATIONS.map((d) => d.id));
     if (cosmeticCache.size > 4000) cosmeticCache.clear();
@@ -610,6 +625,8 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
       const rawVictory = r?.victory && r.victory !== "default" ? r.victory : r?.death === COLOSSEUM_FINISHER ? COLOSSEUM_FINISHER : r?.victory;
       const victory = rawVictory && validVictory.has(rawVictory) ? rawVictory : "default";
       const death = r?.death && validDeath.has(r.death) ? r.death : "default";
+      const place = placeByAccount.get(id);
+      const isColosseumWinner = winnerIds.has(id) || place !== undefined;
       const value: EquippedCosmetics = {
         captainLevel,
         premiumPass,
@@ -618,7 +635,8 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
         banner: "default",
         victory,
         death,
-        colosseumWinner: winnerIds.has(id),
+        colosseumWinner: isColosseumWinner,
+        ...(isColosseumWinner ? { colosseumPlace: place ?? 1 } : {}),
       };
       cosmeticCache.set(id, { value, until: now + COSMETIC_CACHE_TTL_MS });
       out.set(id, value);
