@@ -73,7 +73,7 @@ const HudSide = memo(function HudSide({ player, side, breakingKey }: { player: R
     <div className={`rk-hud-side is-${side}`}>
       <div className="rk-hud-name">
         <span className="rk-hud-tag">{side === "left" ? "1P" : "2P"}</span>
-        <span className="truncate"><RankedUsername username={player.username} cosmetics={player.cosmetics} /></span>
+        <span className="min-w-0 leading-tight"><RankedUsername username={player.username} cosmetics={player.cosmetics} inGame /></span>
       </div>
       <div className="rk-lifebar" role="img" aria-label={`${player.username}: ${player.lives} of ${RANKED_STARTING_LIVES} lives`}>
         {Array.from({ length: RANKED_STARTING_LIVES }, (_, i) => {
@@ -1583,9 +1583,9 @@ export default function RankedBattle({
             {krakenSide && <KrakenDevourFx key={`kraken:${match.id}`} side={krakenSide} />}
             {phase === "intro" && prepSec >= 3 && (
               <div className="rk-vs-splash">
-                <div className="rk-vs-plate is-left"><RankedUsername username={match.you.username} cosmetics={match.you.cosmetics} /><small className={titleClass(match.you.title)}>{match.you.title}</small></div>
+                <div className="rk-vs-plate is-left"><RankedUsername username={match.you.username} cosmetics={match.you.cosmetics} inGame /><small className={titleClass(match.you.title)}>{match.you.title}</small></div>
                 <div className="rk-vs-big">VS</div>
-                <div className="rk-vs-plate is-right"><RankedUsername username={match.opponent.username} cosmetics={match.opponent.cosmetics} /><small className={titleClass(match.opponent.title)}>{match.opponent.title}</small></div>
+                <div className="rk-vs-plate is-right"><RankedUsername username={match.opponent.username} cosmetics={match.opponent.cosmetics} inGame /><small className={titleClass(match.opponent.title)}>{match.opponent.title}</small></div>
               </div>
             )}
             {announcingShowdown && round && (

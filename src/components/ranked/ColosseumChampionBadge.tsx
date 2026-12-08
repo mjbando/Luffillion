@@ -135,19 +135,196 @@ export function ColosseumChampionMedallion({
   );
 }
 
-export function ColosseumChampionTag({ className = "" }: { className?: string }) {
+const PODIUM_PALETTE: Record<
+  1 | 2 | 3,
+  {
+    hi: string;
+    mid: string;
+    lo: string;
+    rim: string;
+    text: string;
+    flameOuter: string;
+    flameInner: string;
+    plateTop: string;
+    plateBot: string;
+    label: string;
+  }
+> = {
+  1: {
+    hi: "#fffbeb",
+    mid: "#fbbf24",
+    lo: "#b45309",
+    rim: "#fde047",
+    text: "#fef08a",
+    flameOuter: "#ff3b5c",
+    flameInner: "#fde047",
+    plateTop: "#4c0519",
+    plateBot: "#1c040d",
+    label: "Colosseum Tournament #1 Champion",
+  },
+  2: {
+    hi: "#ffffff",
+    mid: "#cbd5e1",
+    lo: "#475569",
+    rim: "#e2e8f0",
+    text: "#f8fafc",
+    flameOuter: "#fb7185",
+    flameInner: "#ffe4e6",
+    plateTop: "#31102f",
+    plateBot: "#130719",
+    label: "Colosseum Tournament #2 Runner-Up",
+  },
+  3: {
+    hi: "#ffedd5",
+    mid: "#ea580c",
+    lo: "#7c2d12",
+    rim: "#fdba74",
+    text: "#ffedd5",
+    flameOuter: "#f97316",
+    flameInner: "#fef08a",
+    plateTop: "#3b110b",
+    plateBot: "#180605",
+    label: "Colosseum Tournament #3 Finalist",
+  },
+};
+
+export function ColosseumInlineTrophyIcon({
+  place = 1,
+  size = 25,
+  className = "",
+}: {
+  place?: 1 | 2 | 3;
+  size?: number;
+  className?: string;
+}) {
+  const uid = useId().replace(/:/g, "");
+  const tier: 1 | 2 | 3 = place === 2 || place === 3 ? place : 1;
+  const pal = PODIUM_PALETTE[tier];
+  const metalGrad = `cct-metal-${uid}`;
+  const plateGrad = `cct-plate-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 46 44"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      className={`shrink-0 select-none ${className}`}
+    >
+      <defs>
+        <linearGradient id={metalGrad} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={pal.hi} />
+          <stop offset="40%" stopColor={pal.mid} />
+          <stop offset="82%" stopColor={pal.lo} />
+          <stop offset="100%" stopColor={pal.mid} />
+        </linearGradient>
+        <linearGradient id={plateGrad} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor={pal.plateTop} />
+          <stop offset="100%" stopColor={pal.plateBot} />
+        </linearGradient>
+      </defs>
+
+      {/* Roaring Dressrosa Arena Flame rising from the chalice */}
+      <path
+        d="M15.5 11 C15 6.2 18.2 3.8 19.6 6.6 C20.4 3.2 23 0.8 23 0.8 C23 0.8 25.6 3.2 26.4 6.6 C27.8 3.8 31 6.2 30.5 11 Z"
+        fill={pal.flameOuter}
+        stroke="#16060c"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M19.2 10.6 C19.4 7.5 21.4 5.4 23 3.8 C24.6 5.4 26.6 7.5 26.8 10.6 Z"
+        fill={pal.flameInner}
+      />
+
+      {/* Sculpted twin Gladiator C-scroll Trophy Handles */}
+      <path
+        d="M11.5 12.5 C4.2 12.5 3.2 22.8 10.8 25.4 L13.2 22.8 C7.8 21.2 8.2 15.5 12.2 15.5 Z"
+        fill={`url(#${metalGrad})`}
+        stroke="#14070c"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M34.5 12.5 C41.8 12.5 42.8 22.8 35.2 25.4 L32.8 22.8 C38.2 21.2 37.8 15.5 33.8 15.5 Z"
+        fill={`url(#${metalGrad})`}
+        stroke="#14070c"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+
+      {/* Tapered Championship Chalice Bowl, Stem & Stepped Pedestal Base */}
+      <polygon
+        points="9.5,9.5 36.5,9.5 33.2,29.5 26.8,31.5 26.8,35.5 33.5,37 34.5,41.5 11.5,41.5 12.5,37 19.2,35.5 19.2,31.5 12.8,29.5"
+        fill={`url(#${metalGrad})`}
+        stroke="#14070c"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      {/* Top rim highlight & dark pedestal plaque trim */}
+      <line x1="11.5" y1="11.2" x2="34.5" y2="11.2" stroke={pal.hi} strokeWidth="1.1" opacity="0.9" />
+      <rect x="14" y="38" width="18" height="2.2" rx="0.8" fill="#1a0710" opacity="0.8" />
+
+      {/* Center Dark-Crimson Gladiator Faceplate */}
+      <rect
+        x="11.5"
+        y="13"
+        width="23"
+        height="15"
+        rx="3"
+        fill={`url(#${plateGrad})`}
+        stroke="#12040a"
+        strokeWidth="1.8"
+      />
+      <rect
+        x="12.2"
+        y="13.7"
+        width="21.6"
+        height="13.6"
+        rx="2.4"
+        fill="none"
+        stroke={pal.rim}
+        strokeWidth="1"
+        opacity="0.85"
+      />
+
+      {/* Crisp "#1", "#2", or "#3" Placement Numbering */}
+      <g stroke="#090206" strokeWidth="3.1" strokeLinecap="square" strokeLinejoin="miter" fill="none">
+        {/* '#' glyph */}
+        <path d="M16.2 16.5 V24.5 M19.6 16.5 V24.5 M14.6 19.1 H21.2 M14.6 21.9 H21.2" />
+        {tier === 1 && <path d="M24.8 18.0 L27.0 16.6 V24.4 M24.6 24.4 H29.4" />}
+        {tier === 2 && <path d="M24.0 16.7 H29.8 V20.5 H24.0 V24.4 H30.0" />}
+        {tier === 3 && <path d="M24.0 16.7 H29.8 V20.5 H25.0 M29.8 20.5 V24.4 H24.0" />}
+      </g>
+      <g stroke={pal.text} strokeWidth="1.95" strokeLinecap="square" strokeLinejoin="miter" fill="none">
+        {/* '#' glyph */}
+        <path d="M16.2 16.5 V24.5 M19.6 16.5 V24.5 M14.6 19.1 H21.2 M14.6 21.9 H21.2" />
+        {tier === 1 && <path d="M24.8 18.0 L27.0 16.6 V24.4 M24.6 24.4 H29.4" />}
+        {tier === 2 && <path d="M24.0 16.7 H29.8 V20.5 H24.0 V24.4 H30.0" />}
+        {tier === 3 && <path d="M24.0 16.7 H29.8 V20.5 H25.0 M29.8 20.5 V24.4 H24.0" />}
+      </g>
+    </svg>
+  );
+}
+
+export function ColosseumChampionTag({
+  place = 1,
+  className = "",
+  size = 25,
+}: {
+  place?: 1 | 2 | 3;
+  className?: string;
+  size?: number;
+}) {
+  const tier: 1 | 2 | 3 = place === 2 || place === 3 ? place : 1;
   return (
     <span
       data-colosseum-winner-tag="true"
-      title="Colosseum Tournament Winner · Finished Top 3 in the Dressrosa Colosseum"
-      className={`rk-colosseum-tag inline-flex items-center gap-1 border border-amber-200/90 bg-gradient-to-r from-[#6d0d1d] via-[#be1b36] to-[#92400e] px-1.5 py-0 font-pixel-body text-[13px] leading-[15px] tracking-wider text-amber-100 shadow-[0_0_9px_rgba(239,56,90,0.45)] ${className}`}
+      data-colosseum-place={String(tier)}
+      title={PODIUM_PALETTE[tier].label}
+      className={`rk-colosseum-tag ${className}`}
     >
-      <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true" className="shrink-0">
-        <path d="M2 5 L3.5 2 L5.5 4.2 L7 1.2 L8.5 4.2 L10.5 2 L12 5 L11 8.5 L7 12.2 L3 8.5 Z" fill="#fbbf24" stroke="#240811" strokeWidth="1.1" strokeLinejoin="round" />
-        <polygon points="4.4,5.4 9.6,5.4 9,8.3 7,10.3 5,8.3" fill="#ef385a" />
-        <path d="M7 5.6 L7.6 6.9 L9 7.5 L7.6 8.1 L7 9.4 L6.4 8.1 L5 7.5 L6.4 6.9 Z" fill="#fffbeb" />
-      </svg>
-      <span>COLOSSEUM WINNER</span>
+      <ColosseumInlineTrophyIcon place={tier} size={size} />
     </span>
   );
 }
