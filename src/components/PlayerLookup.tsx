@@ -50,6 +50,9 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
   const [matchFilter, setMatchFilter] = useState<MatchFilter>("all");
   const [oppSearch, setOppSearch] = useState("");
   const [expandedMatchIds, setExpandedMatchIds] = useState<Record<string, boolean>>({});
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [issuedResetCode, setIssuedResetCode] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [copiedResetKind, setCopiedResetKind] = useState<"code" | "instructions" | null>(null);
   const seq = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
 
@@ -88,6 +91,8 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
     setError("");
     setModNotice("");
     setConfirmMod(null);
+    setIssuedResetCode(null);
+    setCopiedResetKind(null);
     setPlayer(null);
     setMatches([]);
     setSearched(false);
@@ -110,6 +115,8 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
     setError("");
     setModNotice("");
     setConfirmMod(null);
+    setIssuedResetCode(null);
+    setCopiedResetKind(null);
     setExpandedMatchIds({});
     setMatchFilter("all");
     setOppSearch("");
@@ -161,6 +168,64 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
 
   function toggleMatchRounds(matchId: string) {
     setExpandedMatchIds((prev) => ({ ...prev, [matchId]: !prev[matchId] }));
+  }
+
+  async function issueRecoveryCodeForPlayer() {
+    if (!player || recoveryBusy) return;
+    setRecoveryBusy(true);
+    setError("");
+    setModNotice("");
+    setCopiedResetKind(null);
+    try {
+      const data = await voyageRequest<{
+        player: Player;
+        issuedRecoveryCode: { code: string; codeHint: string; expiresAt: string };
+      }>("/api/analytics/players", "POST", {
+        targetId: player.account.id,
+        action: "issueRecoveryCode",
+      });
+      setPlayer(data.player);
+      setIssuedResetCode({
+        code: data.issuedRecoveryCode.code,
+        expiresAt: data.issuedRecoveryCode.expiresAt,
+      });
+      setModNotice(`Generated a single-use 24-hour password reset code for ${data.player.account.username}.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to generate recovery code.");
+    } finally {
+      setRecoveryBusy(false);
+    }
+  }
+
+  async function revokeRecoveryCodeForPlayer() {
+    if (!player || recoveryBusy) return;
+    setRecoveryBusy(true);
+    setError("");
+    setModNotice("");
+    try {
+      const data = await voyageRequest<{ player: Player }>("/api/analytics/players", "POST", {
+        targetId: player.account.id,
+        action: "revokeRecoveryCode",
+      });
+      setPlayer(data.player);
+      setIssuedResetCode(null);
+      setCopiedResetKind(null);
+      setModNotice(`Revoked active recovery code for ${data.player.account.username}.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to revoke recovery code.");
+    } finally {
+      setRecoveryBusy(false);
+    }
+  }
+
+  async function copyResetValue(kind: "code" | "instructions", text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedResetKind(kind);
+      window.setTimeout(() => setCopiedResetKind((prev) => (prev === kind ? null : prev)), 2200);
+    } catch {
+      setError("Clipboard copy failed — select and copy the code manually.");
+    }
   }
 
   const audit = player?.rankedAudit;
@@ -351,6 +416,84 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
               <div>
                 Ongoing battles: <strong className="text-white">{telemetry.ongoingCount}</strong>
               </div>
+            </div>
+
+            <div className="mt-3 border-t border-white/10 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-pixel-display text-sm tracking-wider text-cyan-200">
+                    ACCOUNT RECOVERY · FORGOT PASSWORD SUPPORT
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    Personal key:{" "}
+                    <strong className={player.recovery.hasPersonalKey ? "text-emerald-300" : "text-slate-300"}>
+                      {player.recovery.hasPersonalKey
+                        ? `${player.recovery.personalKeyHint ?? "Configured"} (updated ${date(player.recovery.personalKeyUpdatedAt)})`
+                        : "Not set up yet"}
+                    </strong>{" "}
+                    · Active 1-time reset code:{" "}
+                    <strong className={player.recovery.activeAdminCodeHint ? "text-amber-200" : "text-slate-300"}>
+                      {player.recovery.activeAdminCodeHint
+                        ? `${player.recovery.activeAdminCodeHint} (expires ${date(player.recovery.activeAdminCodeExpiresAt)})`
+                        : "None"}
+                    </strong>
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={recoveryBusy}
+                    onClick={() => void issueRecoveryCodeForPlayer()}
+                    className="border border-cyan-400/60 bg-cyan-900/35 px-3 py-1.5 text-xs font-semibold text-cyan-100 hover:bg-cyan-800/50 disabled:opacity-50"
+                  >
+                    {recoveryBusy ? "WORKING…" : "GENERATE 1-TIME RESET CODE (24H)"}
+                  </button>
+                  {player.recovery.activeAdminCodeHint && (
+                    <button
+                      type="button"
+                      disabled={recoveryBusy}
+                      onClick={() => void revokeRecoveryCodeForPlayer()}
+                      className="border border-rose-400/50 bg-rose-950/50 px-3 py-1.5 text-xs text-rose-200 hover:bg-rose-900/50 disabled:opacity-50"
+                    >
+                      REVOKE CODE
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {issuedResetCode && (
+                <div className="mt-2.5 border border-emerald-400/50 bg-[#071526] p-2.5 text-sm">
+                  <p className="text-xs text-emerald-300">
+                    Single-use reset code for <strong>{player.account.username}</strong> (shown once · valid until {date(issuedResetCode.expiresAt)}):
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <code className="select-all border border-emerald-300/40 bg-[#040b16] px-3 py-1.5 font-mono text-base tracking-wider text-amber-200">
+                      {issuedResetCode.code}
+                    </code>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void copyResetValue("code", issuedResetCode.code)}
+                        className="border border-cyan-300/60 bg-cyan-900/40 px-2.5 py-1 text-xs font-semibold text-cyan-100 hover:bg-cyan-800/50"
+                      >
+                        {copiedResetKind === "code" ? "COPIED CODE ✓" : "COPY CODE"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void copyResetValue(
+                            "instructions",
+                            `Open Luffillion -> Captain's Log -> Sign in -> click "Forgot password?" -> enter username "${player.account.username}" and reset code: ${issuedResetCode.code} (single-use, expires in 24 hours).`,
+                          )
+                        }
+                        className="border border-amber-300/60 bg-amber-900/35 px-2.5 py-1 text-xs font-semibold text-amber-100 hover:bg-amber-800/45"
+                      >
+                        {copiedResetKind === "instructions" ? "COPIED MESSAGE ✓" : "COPY INSTRUCTIONS FOR PLAYER"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 
