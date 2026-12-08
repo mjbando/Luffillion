@@ -137,6 +137,19 @@ export async function startSession(req: NextRequest, res: NextResponse, accountI
   await db.insert(sessions).values({ accountId, tokenHash: digest(token), expiresAt: new Date(Date.now() + SESSION_SECONDS * 1000) });
   res.cookies.set(SESSION, token, cookieOptions(req, SESSION_SECONDS));
 }
+export function clearCachedSessionsForAccount(accountId: string) {
+  for (const [tokenHash, entry] of sessionCache.entries()) {
+    if (entry.captain.id === accountId) {
+      sessionCache.delete(tokenHash);
+    }
+  }
+}
+
+export async function revokeAllSessionsForAccount(accountId: string) {
+  clearCachedSessionsForAccount(accountId);
+  await db.delete(sessions).where(eq(sessions.accountId, accountId));
+}
+
 export async function endSession(req: NextRequest, res: NextResponse) {
   const token = req.cookies.get(SESSION)?.value;
   res.cookies.set(SESSION, "", cookieOptions(req, 0));

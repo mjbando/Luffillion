@@ -302,13 +302,13 @@ export default function Game({
   function openAccount() { playClick(); setMenuTab(null); setAccountMode("login"); setClaimRewardPrompt(false); setAccountOpen(true); }
   function openClaimChest() { playClick(); setMenuTab(null); setAccountMode("register"); setClaimRewardPrompt(true); setAccountOpen(true); }
   function openAccountForMenu(tab: MenuTab) { playClick(); returnToMenu.current = tab; setMenuTab(null); setAccountMode("login"); setClaimRewardPrompt(false); setAccountOpen(true); }
-  async function sessionChanged(captain: Captain | null, linkedGuest: boolean) {
+  async function sessionChanged(captain: Captain | null, linkedGuest: boolean, keepLogOpen = false) {
     const previous = daily?.captain?.id;
     if (previous !== captain?.id) { awardOwner.current = null; announcedAwards.current.clear(); setUnlockedToast([]); }
     setBpState(null);
     if (archiveRequest.current) { archiveRequest.current = null; syncArchiveUrl(null); }
     await loadRun(captain?.id ?? null);
-    if (captain && returnToMenu.current) {
+    if (captain && returnToMenu.current && !keepLogOpen) {
       const target = returnToMenu.current;
       returnToMenu.current = null;
       setAccountOpen(false); setMenuTab(target);

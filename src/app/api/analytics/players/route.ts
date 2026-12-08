@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { currentCaptain, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
+import { issueAdminRecoveryCode, revokeAdminRecoveryCode } from "@/lib/account-recovery-server";
 import { isCodeCreator } from "@/lib/codes-server";
 import { inspectPlayer, searchPlayers } from "@/lib/player-lookup-server";
 import { banRankedCaptain, resetRankedCaptain, unbanRankedCaptain } from "@/lib/ranked-moderation-server";
@@ -29,7 +30,16 @@ export async function POST(req: NextRequest) {
     const action = typeof body.action === "string" ? body.action : "";
     const reason = typeof body.reason === "string" ? body.reason : undefined;
 
-    if (action === "banRanked") {
+    if (action === "issueRecoveryCode") {
+      const issuedRecoveryCode = await issueAdminRecoveryCode(captain.id, targetId);
+      return privateJson({
+        player: await inspectPlayer(targetId),
+        issuedRecoveryCode,
+      });
+    } else if (action === "revokeRecoveryCode") {
+      await revokeAdminRecoveryCode(targetId);
+      return privateJson({ player: await inspectPlayer(targetId) });
+    } else if (action === "banRanked") {
       await forfeitActiveMatchesForAccount(targetId);
       await banRankedCaptain(captain.id, targetId, reason);
     } else if (action === "unbanRanked") {

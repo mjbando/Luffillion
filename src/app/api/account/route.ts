@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { accounts } from "@/db/schema";
 import { checkAuthBudget, currentCaptain, endSession, failure, guestId, hashPassword, privateJson, readMutation, RequestProblem, rotateGuest, startSession, verifyPassword } from "@/lib/account-server";
+import { issuePersonalRecoveryKey } from "@/lib/account-recovery-server";
 import { claimGuestVoyages, finishVoyage, readCheckpoint, saveCheckpoint } from "@/lib/voyage-server";
 import { todayKey } from "@/lib/daily";
 import { countMistakes } from "@/lib/achievements";
@@ -67,6 +68,8 @@ export async function POST(req: NextRequest) {
     const progress = guest && body.progress && typeof body.progress === "object" && "day" in body.progress && body.progress.day === todayKey()
       ? readCheckpoint(body.progress) : null;
     let captain: Captain;
+    let recoveryKey: string | null = null;
+    let recoveryKeyHint: string | null = null;
     if (body.action === "register") {
       // Name the columns explicitly: Drizzle's insert lists every schema column (including the
       // unreleased coins column), which fails on databases that have not run the treasure migration.
@@ -78,6 +81,13 @@ export async function POST(req: NextRequest) {
       const created = inserted.rows[0];
       if (!created) throw new RequestProblem(409, "That username is taken. Choose another, or sign in.");
       captain = created;
+      try {
+        const issued = await issuePersonalRecoveryKey(captain.id);
+        recoveryKey = issued.recoveryKey;
+        recoveryKeyHint = issued.keyHint;
+      } catch (e) {
+        console.error("initial recovery key grant", e);
+      }
     } else {
       const [found] = await db.select({ id: accounts.id, username: accounts.username, hash: accounts.passwordHash }).from(accounts).where(eq(accounts.usernameKey, key)).limit(1);
       if (!(await verifyPassword(password, found?.hash)) || !found) throw new RequestProblem(401, "The username or password is incorrect.");
@@ -90,7 +100,15 @@ export async function POST(req: NextRequest) {
     if (imported > 0) {
       await evaluateAchievementsFor(db, captain.id).catch((e) => console.error("imported voyage achievements", e));
     }
-    const res = privateJson({ captain, imported, linkedGuest: !!guest }, body.action === "register" ? 201 : 200);
+    const res = privateJson(
+      {
+        captain,
+        imported,
+        linkedGuest: !!guest,
+        ...(recoveryKey ? { recoveryKey, recoveryKeyHint } : {}),
+      },
+      body.action === "register" ? 201 : 200,
+    );
     await startSession(req, res, captain.id);
     if (guest) rotateGuest(req, res);
     return res;
