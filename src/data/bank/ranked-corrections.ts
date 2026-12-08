@@ -6,10 +6,11 @@ import type { Question } from "@/data/questions";
  * - add: correct answers that were missing ("Display|alias" or a display name that already
  *   exists somewhere in the bank, so its aliases come along).
  * - prompt: a clearer prompt (e.g. bounty thresholds are inclusive).
+ * - hint: a Ranked-specific hint override.
  * - drop: the question cannot be answered with 5+ verified answers, so Ranked skips it.
  * Only Ranked reads this; normal rounds are untouched.
  */
-export type RankedCorrection = { remove?: string[]; add?: string[]; prompt?: string; drop?: boolean };
+export type RankedCorrection = { remove?: string[]; add?: string[]; prompt?: string; hint?: string; drop?: boolean };
 
 export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   "zoan": {
@@ -19,6 +20,10 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Buta Buta no Mi, Model: Fengxi|Fengxi|Pig-Pig Fruit, Model: Fengxi",
       "Uma Uma no Mi, Model: Bakotsu|Bakotsu|Horse-Horse Fruit, Model: Bakotsu",
       "Mushi Mushi no Mi, Model: Sandworm|Sandworm|Bug-Bug Fruit, Model: Sandworm"
+    ],
+    "remove": [
+      "Batto Batto no Mi, Model: Vampire",
+      "Tori Tori no Mi, Model: Nue"
     ]
   },
   "charlotte-family": {
@@ -66,7 +71,8 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "doctors": {
     "remove": [
-      "Leo"
+      "Leo",
+      "Dr. Indigo"
     ],
     "add": [
       "Kaya"
@@ -81,7 +87,8 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     "remove": [
       "Arlong",
       "Bluejam",
-      "Morley"
+      "Morley",
+      "Douglas Bullet"
     ]
   },
   "q-straw-hats": {
@@ -91,7 +98,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Kin'emon",
       "Pedro",
       "Laboon",
-      "Zeus"
+      "Zeus",
+      "Going Merry",
+      "Thousand Sunny"
     ]
   },
   "q-has-bounty": {
@@ -101,13 +110,45 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Kashii",
       "Uta",
       "Stussy",
-      "Gaimon"
+      "Gaimon",
+      "Douglas Bullet",
+      "Gild Tesoro"
     ],
     "add": [
       "Kelly Funk",
       "Bobby Funk",
       "Bepo",
-      "Demaro Black"
+      "Demaro Black",
+      "Akainu",
+      "Monkey D. Garp",
+      "Koby",
+      "Kizaru",
+      "Fujitora",
+      "Ryokugyu",
+      "Little Oars Jr.",
+      "Izou",
+      "Porchemy",
+      "Lip Doughty",
+      "Bobbin",
+      "Charlotte Mont-d'Or",
+      "Trebol",
+      "Diamante",
+      "Pica",
+      "Senor Pink",
+      "Lao G",
+      "Machvise",
+      "Dellinger",
+      "Gladius",
+      "Rockstar",
+      "Mikazuki",
+      "Buchi",
+      "Sham",
+      "Jean Goen",
+      "Boa Sandersonia",
+      "Boa Marigold",
+      "Nico Olvia",
+      "Miss Monday",
+      "Charlotte Lola"
     ]
   },
   "q-fought-luffy": {
@@ -118,15 +159,19 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Gan Fall",
       "Sugar",
       "Chew",
-      "Kuroobi",
       "Pekoms",
       "Tamago",
-      "Charlotte Oven",
-      "Charlotte Daifuku",
       "Charlotte Galette",
       "Charlotte Amande",
       "Charlotte Mont-d'Or",
-      "Jack"
+      "Jack",
+      "Gild Tesoro",
+      "Douglas Bullet",
+      "Zephyr",
+      "Shiki",
+      "Eustass Kid",
+      "Ryokugyu",
+      "Vergo"
     ],
     "add": [
       "Pearl",
@@ -137,7 +182,13 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Sentomaru",
       "Basilisk",
       "Dracule Mihawk",
-      "Portgas D. Ace"
+      "Portgas D. Ace",
+      "Sengoku",
+      "Boa Hancock",
+      "Kaku",
+      "Gin",
+      "Duval",
+      "Monet"
     ]
   },
   "q-fought-zoro": {
@@ -170,6 +221,14 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Bellamy",
       "Nezumi",
       "Boodle"
+    ],
+    "add": [
+      "Aokiji",
+      "Donquixote Doflamingo",
+      "Gecko Moria",
+      "Arlong",
+      "Buggy",
+      "Queen"
     ]
   },
   "q-uses-sword": {
@@ -177,7 +236,8 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Mr. 7",
       "Nero",
       "Orlumbus",
-      "Tamago"
+      "Tamago",
+      "Douglas Bullet"
     ],
     "add": [
       "Arlong",
@@ -205,7 +265,10 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "SSnake",
       "SHawk",
       "SBear",
-      "SShark"
+      "SShark",
+      "Gild Tesoro",
+      "Douglas Bullet",
+      "Figarland Shamrock"
     ],
     "add": [
       "Jozu",
@@ -218,15 +281,21 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "S-Bear|S Bear",
       "S-Shark|S Shark",
       "Bellamy",
-      "Ain",
-      "Binz",
-      "Baccarat",
       "Kurozumi Semimaru",
       "Kurozumi Higurashi",
       "Killer",
       "Boa Sandersonia",
       "Boa Marigold",
-      "Dalmatian"
+      "Dalmatian",
+      "Kabu",
+      "Bian",
+      "Minotaurus",
+      "Minorhinoceros",
+      "Minokoala",
+      "Minozebra",
+      "Minochihuahua",
+      "Urban",
+      "Biblo"
     ]
   },
   "q-haki": {
@@ -238,15 +307,22 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Carrot",
       "Wanda",
       "Shinobu",
-      "Uta"
+      "Uta",
+      "Zephyr",
+      "Douglas Bullet"
     ],
     "add": [
-      "Marguerite"
+      "Marguerite",
+      "Joy Boy",
+      "Benn Beckman",
+      "Yasopp",
+      "Lucky Roux"
     ]
   },
   "q-east-blue": {
     "remove": [
-      "Monkey D. Garp"
+      "Monkey D. Garp",
+      "Daddy Masterson"
     ],
     "add": [
       "Chabo"
@@ -279,6 +355,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     "remove": [
       "Usopp",
       "Franky"
+    ],
+    "add": [
+      "Saint Ethanbaron V. Nusjuro"
     ]
   },
   "q-fly": {
@@ -296,8 +375,11 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-conqueror": {
     "remove": [
-      "Koby",
-      "Sengoku"
+      "Koby"
+    ],
+    "add": [
+      "Rocks D. Xebec",
+      "Joy Boy"
     ]
   },
   "q-observation": {
@@ -315,7 +397,8 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   "q-armament": {
     "remove": [
       "Carrot",
-      "Kozuki Momonosuke"
+      "Kozuki Momonosuke",
+      "Zephyr"
     ],
     "add": [
       "Marguerite",
@@ -339,7 +422,8 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Pell",
       "Vinsmoke Judge",
       "Tamago",
-      "Pacifista"
+      "Pacifista",
+      "Daddy Masterson"
     ],
     "add": [
       "Saint Charlos",
@@ -367,16 +451,15 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     "remove": [
       "Nami",
       "Usopp",
-      "Kaido",
       "Yamato",
       "Charlotte Katakuri",
       "Charlotte Cracker",
-      "Charlotte Amande",
-      "Ryokugyu",
-      "Big Mom"
+      "Ryokugyu"
     ],
     "add": [
-      "Kozuki Hiyori"
+      "Kozuki Hiyori",
+      "Loki",
+      "Shiki"
     ]
   },
   "q-bounty-100m": {
@@ -393,12 +476,19 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Loki",
       "Little Oars Jr.",
       "Izou",
-      "Byrnndi World"
+      "Akainu",
+      "Monkey D. Garp",
+      "Koby",
+      "Kizaru",
+      "Fujitora",
+      "Ryokugyu"
     ]
   },
   "q-bounty-500m": {
     "prompt": "Name a character with a bounty of 500 million berries or more.",
-    "remove": [],
+    "remove": [
+      "Byrnndi World"
+    ],
     "add": [
       "Loki",
       "Charlotte Snack",
@@ -409,7 +499,12 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     "prompt": "Name a character with a bounty of 1 billion berries or more.",
     "add": [
       "Jack",
-      "Loki"
+      "Loki",
+      "Akainu",
+      "Monkey D. Garp",
+      "Kizaru",
+      "Fujitora",
+      "Ryokugyu"
     ]
   },
   "q-fought-admiral": {
@@ -424,7 +519,8 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Donquixote Doflamingo",
       "Gol D. Roger",
       "Rocks D. Xebec",
-      "Shiki"
+      "Shiki",
+      "Zephyr"
     ],
     "add": [
       "Yamato",
@@ -449,7 +545,8 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-marine-encounter-loc": {
     "remove": [
-      "Foosha Village"
+      "Foosha Village",
+      "Navarone"
     ],
     "add": [
       "Nanohana",
@@ -458,8 +555,10 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     ]
   },
   "q-poneglyph-loc": {
-    "remove": [
-      "Ohara"
+    "add": [
+      "Tree of Knowledge",
+      "Jaya",
+      "Flower Capital"
     ]
   },
   "q-villain-ruled": {
@@ -468,7 +567,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     ],
     "add": [
       "Totto Land",
-      "Gran Tesoro",
       "Upper Yard",
       "Rainbase",
       "Flower Capital"
@@ -542,7 +640,11 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-marine-family": {
     "remove": [
-      "Sabo"
+      "Sabo",
+      "Daddy Masterson",
+      "Carol",
+      "Jonathan",
+      "Jessica"
     ]
   },
   "q-been-skypiea": {
@@ -553,12 +655,24 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   "q-been-wano": {
     "add": [
       "Shanks",
-      "Tenguyama Hitetsu"
+      "Tenguyama Hitetsu",
+      "Charlotte Smoothie",
+      "Charlotte Daifuku",
+      "Charlotte Mont-d'Or",
+      "Charlotte Galette",
+      "Charlotte Compote",
+      "Charlotte Amande",
+      "Charlotte Flampe",
+      "Zeus",
+      "Prometheus",
+      "Napoleon",
+      "Benn Beckman",
+      "Lucky Roux",
+      "Yasopp"
     ]
   },
   "q-oro-jackson": {
     "add": [
-      "Douglas Bullet",
       "Kozuki Momonosuke",
       "Kozuki Hiyori"
     ]
@@ -576,7 +690,12 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     "add": [
       "MontBlancNoland",
       "Kalgara",
-      "Mont Blanc Cricket"
+      "Mont Blanc Cricket",
+      "Saint Jaygarcia Saturn",
+      "Saint Marcus Mars",
+      "Saint Topman Warcury",
+      "Saint Ethanbaron V. Nusjuro",
+      "Saint Shepherd Ju Peter"
     ]
   },
   "q-arc-skypiea": {
@@ -711,7 +830,8 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   "q-tattoos": {
     "remove": [
       "Monkey D. Luffy",
-      "Kozuki Oden"
+      "Kozuki Oden",
+      "Gild Tesoro"
     ],
     "add": [
       "Paulie",
@@ -749,7 +869,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Koala",
       "Boa Marigold",
       "Bluejam",
-      "Gild Tesoro",
       "Kingdew",
       "Fossa",
       "Atmos",
@@ -817,10 +936,10 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-missing-limb": {
     "remove": [
-      "Franky"
+      "Franky",
+      "Zephyr"
     ],
     "add": [
-      "Zephyr",
       "Morgan",
       "Shiki",
       "Aokiji",
@@ -837,11 +956,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-first-mates": {
     "remove": [
-      "Jesus Burgess",
       "Pekoms",
       "Zeo",
       "Pearl",
-      "Mohji",
       "Richie"
     ],
     "add": [
@@ -864,13 +981,18 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Killer",
       "Benn Beckman",
       "Silvers Rayleigh",
-      "Roronoa Zoro"
+      "Roronoa Zoro",
+      "Jango",
+      "Pedro",
+      "Boo",
+      "Charlotte Perospero"
     ]
   },
   "q-parents": {
     "remove": [
       "Diez Barrels",
-      "Buckingham Stussy"
+      "Buckingham Stussy",
+      "Gordon"
     ],
     "add": [
       "Tom",
@@ -881,7 +1003,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Makino",
       "Morgan",
       "Shanks",
-      "Gordon",
       "Shimotsuki Kozaburo",
       "Koushirou",
       "Shimotsuki Yasuie",
@@ -934,7 +1055,7 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-food-fruits": {
     "remove": [
-      "Shibo Shibo no Mi"
+      "Ame Ame no Mi"
     ],
     "add": [
       "Baku Baku no Mi",
@@ -942,7 +1063,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Gabu Gabu no Mi",
       "Juku Juku no Mi",
       "Kibi Kibi no Mi",
-      "Ame Ame no Mi",
       "Bata Bata no Mi",
       "Kuri Kuri no Mi",
       "Kuku Kuku no Mi",
@@ -953,18 +1073,20 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-substance-fruits": {
     "remove": [
-      "Shibo Shibo no Mi"
+      "Shibo Shibo no Mi",
+      "Goru Goru no Mi",
+      "Ame Ame no Mi",
+      "Pasa Pasa no Mi",
+      "Gutsu Gutsu no Mi",
+      "Atsutsu no Mi",
+      "Noko Noko no Mi",
+      "Mosa Mosa no Mi",
+      "Kachi Kachi no Mi",
+      "Ami Ami no Mi",
+      "Jara Jara no Mi",
+      "Toro Toro no Mi"
     ],
     "add": [
-      "Toro Toro no Mi",
-      "Jara Jara no Mi",
-      "Ami Ami no Mi",
-      "Kachi Kachi no Mi",
-      "Mosa Mosa no Mi",
-      "Noko Noko no Mi",
-      "Atsutsu no Mi",
-      "Gutsu Gutsu no Mi",
-      "Pasa Pasa no Mi",
       "Buki Buki no Mi",
       "Nui Nui no Mi",
       "Chiyu Chiyu no Mi",
@@ -976,8 +1098,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Kuku Kuku no Mi",
       "Ori Ori no Mi",
       "Sabi Sabi no Mi",
-      "Ame Ame no Mi",
-      "Goru Goru no Mi",
       "Bata Bata no Mi",
       "Kuri Kuri no Mi",
       "Gunyo Gunyo no Mi",
@@ -1146,7 +1266,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     ]
   },
   "q-haki-rokushiki-list": {
-    "remove": [],
     "add": [
       "Jugon Ogi: Fukuro Dataki",
       "Kami-e: Zanshin",
@@ -1359,7 +1478,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Monkey D. Garp",
       "Tokikake",
       "Gion",
-      "Zephyr",
       "Kong",
       "Sengoku",
       "Ryokugyu",
@@ -1367,10 +1485,12 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Kizaru",
       "Aokiji",
       "Akainu"
+    ],
+    "remove": [
+      "Zephyr"
     ]
   },
   "q-alabasta-combatants": {
-    "remove": [],
     "add": [
       "Miss Saturday",
       "Mr. 12",
@@ -1419,10 +1539,7 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     ]
   },
   "q-straw-hat-mentor": {
-    "remove": [
-      "Hack",
-      "Bartholomew Kuma"
-    ],
+    "hint": "Mentors and island helpers during the two-year separation.",
     "add": [
       "Shanba",
       "Elizabeth",
@@ -1435,7 +1552,8 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Heracles",
       "Emporio Ivankov",
       "Dracule Mihawk",
-      "Silvers Rayleigh"
+      "Silvers Rayleigh",
+      "Dr. Vegapunk"
     ]
   },
   "q-straw-hat-epithets": {
@@ -1459,7 +1577,8 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   "q28-bounty-under-250m": {
     "remove": [
       "Hibari",
-      "Mont Blanc Cricket"
+      "Mont Blanc Cricket",
+      "Fullbody"
     ],
     "add": [
       "Jean Goen",
@@ -1511,7 +1630,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Killer",
       "Bartolomeo",
       "Bellamy",
-      "Fullbody",
       "Bluejam",
       "Porchemy",
       "Jango",
@@ -1530,7 +1648,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Black Maria",
       "Curly Dadan",
       "Hyogoro",
-      "Daddy Masterson",
       "Shyarly",
       "Capone Bege",
       "Paulie",
@@ -1540,7 +1657,20 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Benn Beckman",
       "Crocodile",
       "Smoker",
-      "Sanji"
+      "Sanji",
+      "Shiryu",
+      "Queen",
+      "Pedro",
+      "Bell-mere",
+      "Shiki",
+      "Wyper",
+      "Yamakaji",
+      "Onigumo",
+      "Vito",
+      "Gotti"
+    ],
+    "remove": [
+      "Daddy Masterson"
     ]
   },
   "q-smile-users": {
@@ -1556,2297 +1686,17 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Speed",
       "Holdem",
       "Killer",
-      "Kozuki Momonosuke"
-    ]
-  },
-  "rk-fought-sanji": {
-    "add": [
-      "Kalifa",
-      "Donquixote Doflamingo",
-      "Wanze",
-      "Duval",
-      "Satori",
-      "Kizaru",
-      "Black Maria",
-      "Vinsmoke Niji",
-      "Gin",
-      "Vergo",
-      "Bon Clay",
-      "Kuroobi",
-      "Absalom",
-      "Jabra",
-      "Queen",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-whitebeard": {
-    "add": [
-      "Kozuki Oden",
-      "Doc Q",
-      "Van Augur",
-      "Laffitte",
-      "Shiryu",
-      "Jesus Burgess",
-      "Kizaru",
-      "Aokiji",
-      "Squard",
-      "Portgas D. Ace",
-      "Marshall D. Teach",
-      "Akainu",
-      "Gol D. Roger"
-    ]
-  },
-  "rk-fought-big-mom": {
-    "remove": [
-      "Killer"
-    ],
-    "add": [
-      "Capone Bege",
-      "Queen",
-      "Brook",
-      "Jinbe",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy",
-      "Marco",
-      "Kaido",
-      "Eustass Kid",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-fought-doflamingo": {
-    "add": [
-      "Smoker",
-      "Little Oars Jr.",
-      "Sanji",
-      "Fujitora",
-      "Crocodile",
-      "Roronoa Zoro",
-      "Trafalgar Law",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-akainu": {
-    "remove": [
-      "Shanks"
-    ],
-    "add": [
-      "Inazuma",
-      "Emporio Ivankov",
-      "Jinbe",
-      "Monkey D. Luffy",
-      "Marco",
-      "Aokiji",
-      "Whitebeard",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-fought-kizaru": {
-    "add": [
-      "Whitebeard",
-      "Izou",
-      "Urouge",
-      "Basil Hawkins",
-      "Marco",
-      "Sanji",
-      "Roronoa Zoro",
-      "Silvers Rayleigh",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-blackbeard": {
-    "add": [
-      "Magellan",
-      "Hannyabal",
-      "Vista",
-      "Sengoku",
-      "Thatch",
-      "Marco",
-      "Shanks",
-      "Trafalgar Law",
-      "Monkey D. Luffy",
-      "Whitebeard",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-fought-shanks": {
-    "remove": [
-      "Akainu"
-    ],
-    "add": [
-      "Whitebeard",
-      "Ryokugyu",
-      "Buggy",
-      "Eustass Kid",
-      "Kaido",
-      "Marshall D. Teach",
-      "Dracule Mihawk"
-    ]
-  },
-  "rk-fought-enel": {
-    "add": [
-      "Sanji",
-      "Nico Robin",
-      "Roronoa Zoro",
-      "Gan Fall",
-      "Wyper",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-law": {
-    "add": [
-      "Basil Hawkins",
-      "Fujitora",
-      "Caesar Clown",
-      "Smoker",
-      "Vergo",
-      "Marshall D. Teach",
-      "Big Mom",
-      "Kaido",
-      "Donquixote Doflamingo"
-    ]
-  },
-  "rk-mary-geoise": {
-    "add": [
-      "Shanks",
-      "Rob Lucci",
-      "Belo Betty",
-      "Karasu",
-      "Lindbergh",
-      "Morley",
-      "Boa Marigold",
-      "Boa Sandersonia",
-      "Donquixote Homing",
-      "Saint Figarland Garling",
-      "Dalton",
-      "Donquixote Mjosgard",
-      "Saint Shalria",
-      "Saint Rosward",
-      "Ryokugyu",
-      "Fujitora",
-      "Akainu",
-      "Riku Doldo III",
-      "Wapol",
-      "Neptune",
-      "Saint Charlos",
-      "Saint Jaygarcia Saturn",
-      "Koala",
-      "Donquixote Rosinante",
-      "Shirahoshi",
-      "Nefertari Cobra",
-      "Fisher Tiger",
-      "Bartholomew Kuma",
-      "Boa Hancock",
-      "Sabo",
-      "Donquixote Doflamingo",
-      "Nefertari Vivi",
-      "Imu"
-    ]
-  },
-  "rk-davy-back": {
-    "add": [
-      "Tony Tony Chopper",
-      "Capote",
-      "Big Pan",
-      "Pickles",
-      "Hamburg",
-      "Porche",
-      "Nico Robin",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Roronoa Zoro",
-      "Foxy",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-hachinosu": {
-    "add": [
-      "Kujaku",
-      "Prince Grus",
-      "Hibari",
-      "Van Augur",
-      "Avalo Pizarro",
-      "Shiryu",
-      "Jesus Burgess",
-      "Helmeppo",
-      "Aokiji",
-      "Monkey D. Garp",
-      "Koby",
-      "Marshall D. Teach"
-    ]
-  },
-  "rk-oden-execution": {
-    "add": [
-      "Shinobu",
-      "King",
-      "Queen",
-      "Fukurokuju",
-      "Nekomamushi",
-      "Inuarashi",
-      "Ashura Doji",
-      "Kawamatsu",
-      "Denjiro",
-      "Raizo",
-      "Kikunojo",
-      "Kurozumi Kanjuro",
-      "Kin'emon",
-      "Kurozumi Orochi",
-      "Kaido",
-      "Kozuki Oden"
-    ]
-  },
-  "rk-been-sabaody": {
-    "add": [
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nico Robin",
-      "Franky",
-      "Brook",
-      "Perona",
-      "Heracles",
-      "Haredas",
-      "Demaro Black",
-      "Disco",
-      "Coribou",
-      "Caribou",
-      "Shachi",
-      "Penguin",
-      "Wire",
-      "Heat",
-      "Jean Bart",
-      "Bepo",
-      "Duval",
-      "Saint Shalria",
-      "Saint Rosward",
-      "Sentomaru",
-      "Capone Bege",
-      "Scratchmen Apoo",
-      "Urouge",
-      "X Drake",
-      "Basil Hawkins",
-      "Jewelry Bonney",
-      "Killer",
-      "Saint Charlos",
-      "Pappag",
-      "Hatchan",
-      "Camie",
-      "Shakuyaku",
-      "Bartholomew Kuma",
-      "Kizaru",
-      "Silvers Rayleigh",
-      "Eustass Kid",
-      "Monkey D. Luffy",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-been-alabasta": {
-    "add": [
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Terracotta",
-      "Toto",
-      "Koza",
-      "Karoo",
-      "Lassoo",
-      "Miss Merry Christmas",
-      "Miss Goldenweek",
-      "Miss Doublefinger",
-      "Mr. 4",
-      "Galdino",
-      "Bon Clay",
-      "Daz Bonez",
-      "Igaram",
-      "Chaka",
-      "Pell",
-      "Nico Robin",
-      "Tashigi",
-      "Smoker",
-      "Portgas D. Ace",
-      "Nefertari Cobra",
-      "Crocodile",
-      "Nefertari Vivi",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-water-7": {
-    "add": [
-      "Monkey D. Luffy",
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nico Robin",
-      "Aokiji",
-      "Hattori",
-      "Yokozuna",
-      "Tilestone",
-      "Peepley Lulu",
-      "Mozu",
-      "Kiwi",
-      "Zambai",
-      "Spandam",
-      "Helmeppo",
-      "Koby",
-      "Monkey D. Garp",
-      "Gonbe",
-      "Chimney",
-      "Blueno",
-      "Tom",
-      "Kokoro",
-      "Kalifa",
-      "Paulie",
-      "Kaku",
-      "Rob Lucci",
-      "Franky",
-      "Iceburg"
-    ]
-  },
-  "rk-been-dressrosa": {
-    "add": [
-      "Monkey D. Luffy",
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nico Robin",
-      "Franky",
-      "Brook",
-      "Kin'emon",
-      "Kurozumi Kanjuro",
       "Kozuki Momonosuke",
-      "Sai",
-      "Boo",
-      "Blue Gilly",
-      "Suleiman",
-      "Hack",
-      "Bastille",
-      "Maynard",
-      "Rob Lucci",
-      "Kaku",
-      "Stussy",
-      "Spandam",
-      "Sengoku",
-      "Tsuru",
-      "Gatz",
-      "Scarlet",
-      "Ucy",
-      "Gancho",
-      "Wicca",
-      "Bian",
-      "Kabu",
-      "Dagama",
-      "Elizabello II",
-      "Jeet",
-      "Abdullah",
-      "Orlumbus",
-      "Hajrudin",
-      "Ideo",
-      "Chinjao",
-      "Jesus Burgess",
-      "Jora",
-      "Lao G",
-      "Machvise",
-      "Dellinger",
-      "Buffalo",
-      "Baby 5",
-      "Senor Pink",
-      "Bellamy",
-      "Koala",
-      "Leo",
-      "Mansherry",
-      "Diamante",
-      "Pica",
-      "Trebol",
-      "Riku Doldo III",
-      "Viola",
-      "Sugar",
-      "Cavendish",
-      "Bartolomeo",
-      "Sabo",
-      "Kyros",
-      "Rebecca",
-      "Trafalgar Law",
-      "Donquixote Doflamingo",
-      "Fujitora"
-    ]
-  },
-  "rk-been-whole-cake": {
-    "add": [
-      "Nami",
-      "Tony Tony Chopper",
-      "Carrot",
-      "Charlotte Praline",
-      "Charlotte Compote",
-      "Charlotte Opera",
-      "Charlotte Galette",
-      "Charlotte Mont-d'Or",
-      "Charlotte Amande",
-      "Kingbaum",
-      "Prometheus",
-      "Zeus",
-      "Streusen",
-      "Tamago",
-      "Stussy",
-      "Morgans",
-      "Gotti",
-      "Vito",
-      "Capone Pez",
-      "Charlotte Chiffon",
-      "Charlotte Daifuku",
-      "Charlotte Oven",
-      "Charlotte Brulee",
-      "Charlotte Perospero",
-      "Charlotte Smoothie",
-      "Charlotte Cracker",
-      "Pekoms",
-      "Pedro",
-      "Brook",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Vinsmoke Reiju",
-      "Vinsmoke Judge",
-      "Capone Bege",
-      "Jinbe",
-      "Monkey D. Luffy",
-      "Sanji",
-      "Charlotte Pudding",
-      "Charlotte Katakuri",
-      "Big Mom"
-    ]
-  },
-  "rk-been-zou": {
-    "add": [
-      "Monkey D. Luffy",
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nico Robin",
-      "Franky",
-      "Brook",
-      "Capone Bege",
-      "Vito",
-      "Gotti",
-      "Gol D. Roger",
-      "Kozuki Oden",
-      "Scopper Gaban",
-      "Ginrummy",
-      "Zunesha",
-      "Zepo",
-      "Milky",
-      "Tristan",
-      "Miyagi",
-      "Bariete",
-      "Black Back",
-      "Roddy",
-      "Shishilian",
-      "Giovanni",
-      "Concelot",
-      "Pekoms",
-      "Sheepshead",
-      "Bepo",
-      "Jack",
-      "Trafalgar Law",
-      "Kurozumi Kanjuro",
-      "Kozuki Momonosuke",
-      "Kin'emon",
-      "Raizo",
-      "Wanda",
-      "Pedro",
-      "Carrot",
-      "Inuarashi",
-      "Nekomamushi"
-    ]
-  },
-  "rk-been-egghead": {
-    "add": [
-      "Monkey D. Luffy",
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nico Robin",
-      "Franky",
-      "Brook",
-      "Jinbe",
-      "Catarina Devon",
-      "Van Augur",
-      "Caribou",
-      "Hattori",
-      "Doll",
-      "Bluegrass",
-      "Emet",
-      "S-Shark",
-      "S-Bear",
-      "S-Hawk",
-      "S-Snake",
-      "Brogy",
-      "Dorry",
-      "Saint Shepherd Ju Peter",
-      "Saint Ethanbaron V. Nusjuro",
-      "Saint Marcus Mars",
-      "Saint Topman Warcury",
-      "Sentomaru",
-      "York",
-      "Shaka",
-      "Pythagoras",
-      "Atlas",
-      "Edison",
-      "Lilith",
-      "Stussy",
-      "Bartholomew Kuma",
-      "Kaku",
-      "Jewelry Bonney",
-      "Saint Jaygarcia Saturn",
-      "Kizaru",
-      "Dr. Vegapunk",
-      "Rob Lucci"
-    ]
-  },
-  "rk-been-thriller-bark": {
-    "add": [
-      "Monkey D. Luffy",
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nico Robin",
-      "Franky",
-      "Tararan",
-      "Inuppe",
-      "Jigoro",
-      "Kumashi",
-      "Shimotsuki Ryuma",
-      "Victoria Cindry",
-      "Charlotte Lola",
-      "Oars",
-      "Bartholomew Kuma",
-      "Dr. Hogback",
-      "Absalom",
-      "Perona",
-      "Brook",
-      "Gecko Moria"
-    ]
-  },
-  "rk-been-amazon-lily": {
-    "add": [
-      "Silvers Rayleigh",
-      "Jinbe",
-      "Trafalgar Law",
-      "Bepo",
-      "Emporio Ivankov",
-      "Marshall D. Teach",
-      "Koby",
-      "Catarina Devon",
-      "Vasco Shot",
-      "S-Snake",
-      "S-Hawk",
-      "Rindo",
-      "Ran",
-      "Kikyo",
-      "Momonga",
-      "Aphelandra",
-      "Sweet Pea",
-      "Boa Marigold",
-      "Boa Sandersonia",
-      "Gloriosa",
-      "Marguerite",
-      "Monkey D. Luffy",
-      "Boa Hancock"
-    ]
-  },
-  "rk-been-drum": {
-    "add": [
-      "Nami",
-      "Sanji",
-      "Usopp",
-      "Roronoa Zoro",
-      "Portgas D. Ace",
-      "Robson",
-      "Isshi-20",
-      "Marshall D. Teach",
-      "Karoo",
-      "Chessmarimo",
-      "Kuromarimo",
-      "Chess",
-      "Nefertari Vivi",
-      "Monkey D. Luffy",
-      "Dr. Hiriluk",
-      "Dalton",
-      "Wapol",
-      "Dr. Kureha",
-      "Tony Tony Chopper"
-    ]
-  },
-  "rk-been-punk-hazard": {
-    "add": [
-      "Monkey D. Luffy",
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nico Robin",
-      "Franky",
-      "Brook",
-      "Kaido",
-      "King",
-      "Dr. Vegapunk",
-      "Buffalo",
-      "Baby 5",
-      "Scotch",
-      "Rock",
-      "Smiley",
-      "Mocha",
-      "Brownbeard",
-      "Donquixote Doflamingo",
-      "Aokiji",
-      "Akainu",
-      "Kozuki Momonosuke",
-      "Kin'emon",
-      "Vergo",
-      "Monet",
-      "Tashigi",
-      "Smoker",
-      "Trafalgar Law",
-      "Caesar Clown"
-    ]
-  },
-  "rk-been-jaya": {
-    "add": [
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nico Robin",
-      "Donquixote Doflamingo",
-      "Van Augur",
-      "Stronger",
-      "Kalgara",
-      "Mont Blanc Noland",
-      "Sarquiss",
-      "Laffitte",
-      "Doc Q",
-      "Jesus Burgess",
-      "Shoujou",
-      "Masira",
-      "Mont Blanc Cricket",
-      "Bellamy",
-      "Marshall D. Teach",
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-enies-lobby": {
-    "add": [
-      "Monkey D. Luffy",
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Funkfreed",
-      "Hattori",
-      "Nero",
-      "Wanze",
-      "Oimo",
-      "Kashii",
-      "Gomorrah",
-      "Sodom",
-      "Mozu",
-      "Kiwi",
-      "Zambai",
-      "Yokozuna",
-      "Gonbe",
-      "Chimney",
-      "Kokoro",
-      "Paulie",
-      "Fukurou",
-      "Kumadori",
-      "Blueno",
-      "Jabra",
-      "Kalifa",
-      "Kaku",
-      "Franky",
-      "Nico Robin",
-      "Rob Lucci",
-      "Spandam"
-    ]
-  },
-  "rk-been-onigashima": {
-    "add": [
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nico Robin",
-      "Franky",
-      "Brook",
-      "Jinbe",
-      "Kikunojo",
-      "Denjiro",
-      "Raizo",
-      "Kawamatsu",
-      "Inuarashi",
-      "Nekomamushi",
-      "Carrot",
-      "Izou",
-      "Ashura Doji",
-      "Shinobu",
-      "Tama",
-      "Hyogoro",
-      "Charlotte Perospero",
-      "Fukurokuju",
-      "Zeus",
-      "Prometheus",
-      "Napoleon",
       "Bao Huang",
-      "Ginrummy",
-      "Sheepshead",
-      "Daifugo",
-      "Babanuki",
-      "Scratchmen Apoo",
-      "X Drake",
-      "Basil Hawkins",
-      "Speed",
-      "Holdem",
-      "Black Maria",
-      "Who's-Who",
-      "Page One",
-      "Ulti",
-      "Sasaki",
-      "Marco",
-      "Kozuki Hiyori",
-      "Kurozumi Orochi",
-      "Kurozumi Kanjuro",
-      "Kin'emon",
-      "Kozuki Momonosuke",
-      "Jack",
-      "Queen",
-      "King",
-      "Big Mom",
-      "Yamato",
-      "Killer",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Roronoa Zoro",
-      "Monkey D. Luffy",
-      "Kaido"
-    ]
-  },
-  "rk-been-foosha": {
-    "add": [
-      "Uta",
-      "Magra",
-      "Dogra",
-      "Higuma",
-      "Yasopp",
-      "Lucky Roux",
-      "Benn Beckman",
-      "Curly Dadan",
-      "Portgas D. Ace",
-      "Monkey D. Garp",
-      "Woop Slap",
-      "Makino",
-      "Shanks",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-loguetown": {
-    "add": [
-      "Shanks",
-      "Daddy Masterson",
-      "Bartolomeo",
-      "Dracule Mihawk",
-      "Crocodile",
-      "Donquixote Doflamingo",
-      "Gecko Moria",
-      "Ipponmatsu",
-      "Usopp",
-      "Nami",
-      "Sanji",
-      "Roronoa Zoro",
-      "Cabaji",
-      "Mohji",
-      "Alvida",
-      "Monkey D. Dragon",
-      "Buggy",
-      "Tashigi",
-      "Smoker",
-      "Monkey D. Luffy",
-      "Gol D. Roger"
-    ]
-  },
-  "rk-been-laugh-tale": {
-    "remove": [
-      "Kozuki Toki"
-    ],
-    "add": [
-      "Sunbell",
-      "Seagull Guns Nozdon",
-      "Taro",
-      "Doringo",
-      "Millet Pine",
-      "Spencer",
-      "Petermoo",
-      "Max Marks",
-      "Joy Boy",
-      "Scopper Gaban",
-      "Crocus",
-      "Kozuki Oden",
-      "Silvers Rayleigh",
-      "Gol D. Roger"
-    ]
-  },
-  "rk-been-mt-colubo": {
-    "add": [
-      "Bluejam",
-      "Porchemy",
-      "Makino",
-      "Dogra",
-      "Magra",
-      "Monkey D. Garp",
-      "Curly Dadan",
-      "Sabo",
-      "Portgas D. Ace",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-goa": {
-    "add": [
-      "Shanks",
-      "Makino",
-      "Woop Slap",
-      "Higuma",
-      "Dogra",
-      "Magra",
-      "Monkey D. Garp",
-      "Curly Dadan",
-      "Outlook III",
-      "Sterry",
-      "Porchemy",
-      "Bluejam",
-      "Monkey D. Dragon",
-      "Portgas D. Ace",
-      "Monkey D. Luffy",
-      "Sabo"
-    ]
-  },
-  "rk-been-baltigo": {
-    "add": [
-      "Jesus Burgess",
-      "Marshall D. Teach",
-      "Belo Betty",
-      "Lindbergh",
-      "Karasu",
-      "Morley",
-      "Bartholomew Kuma",
-      "Hack",
-      "Inazuma",
-      "Nico Robin",
-      "Emporio Ivankov",
-      "Koala",
-      "Sabo",
-      "Monkey D. Dragon"
-    ]
-  },
-  "rk-fruit-billion": {
-    "add": [
-      "Boa Hancock",
-      "Loki",
-      "Jack",
-      "Queen",
-      "King",
-      "Marco",
-      "Charlotte Katakuri",
-      "Crocodile",
-      "Buggy",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Whitebeard",
-      "Big Mom",
-      "Kaido",
-      "Marshall D. Teach",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-level-6": {
-    "add": [
-      "Shiryu",
-      "Shiki",
-      "Douglas Bullet",
-      "Byrnndi World",
-      "Sanjuan Wolf",
-      "Vasco Shot",
-      "Catarina Devon",
-      "Avalo Pizarro",
-      "Jinbe",
-      "Crocodile",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-fruit-worst-generation": {
-    "add": [
-      "Hito Hito no Mi, Model: Nika",
-      "SMILE",
-      "Toshi Toshi no Mi",
-      "Shiro Shiro no Mi",
-      "Oto Oto no Mi",
-      "Ryu Ryu no Mi, Model: Allosaurus",
-      "Wara Wara no Mi",
-      "Gura Gura no Mi",
-      "Yami Yami no Mi",
-      "Jiki Jiki no Mi",
-      "Ope Ope no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-fruit-marines": {
-    "add": [
-      "Woshu Woshu no Mi",
-      "Muchi Muchi no Mi",
-      "Sabi Sabi no Mi",
-      "Beri Beri no Mi",
-      "Ryu Ryu no Mi, Model: Allosaurus",
-      "Ori Ori no Mi",
-      "Hito Hito no Mi, Model: Daibutsu",
-      "Mori Mori no Mi",
-      "Zushi Zushi no Mi",
-      "Moku Moku no Mi",
-      "Hie Hie no Mi",
-      "Pika Pika no Mi",
-      "Magu Magu no Mi"
-    ]
-  },
-  "rk-fruit-wano": {
-    "add": [
-      "Kibi Kibi no Mi",
-      "Inu Inu no Mi, Model: Okuchi no Makami",
-      "Mane Mane no Mi",
-      "Juku Juku no Mi",
-      "Maki Maki no Mi",
-      "Hebi Hebi no Mi, Model: Yamata no Orochi",
-      "Fude Fude no Mi",
-      "Fuku Fuku no Mi",
-      "Toki Toki no Mi",
-      "Uo Uo no Mi, Model: Seiryu"
-    ]
-  },
-  "rk-fruit-donquixote": {
-    "add": [
-      "Ope Ope no Mi",
-      "Bane Bane no Mi",
-      "Ato Ato no Mi",
-      "Ton Ton no Mi",
-      "Pamu Pamu no Mi",
-      "Sui Sui no Mi",
-      "Yuki Yuki no Mi",
-      "Hira Hira no Mi",
-      "Guru Guru no Mi",
-      "Buki Buki no Mi",
-      "Beta Beta no Mi",
-      "Ishi Ishi no Mi",
-      "Hobi Hobi no Mi",
-      "Nagi Nagi no Mi",
-      "Ito Ito no Mi"
-    ]
-  },
-  "rk-fruit-animals": {
-    "add": [
-      "Inu Inu no Mi, Model: Tanuki",
-      "Uma Uma no Mi",
-      "Sara Sara no Mi, Model: Axolotl",
-      "Uma Uma no Mi, Model: Pegasus",
-      "Zou Zou no Mi",
-      "Inu Inu no Mi, Model: Dachshund",
-      "Hito Hito no Mi"
-    ]
-  },
-  "rk-blonde": {
-    "add": [
-      "Carrot",
-      "Marguerite",
-      "Paulie",
-      "Kaya",
-      "Helmeppo",
-      "Kalifa",
-      "Zeff",
-      "Basil Hawkins",
-      "Donquixote Rosinante",
-      "Bellamy",
-      "Cavendish",
-      "Killer",
-      "Marco",
-      "Donquixote Doflamingo",
-      "Sabo",
-      "Sanji"
-    ]
-  },
-  "rk-prosthetic": {
-    "add": [
-      "Zephyr",
-      "Kyros",
-      "Shiki",
-      "Morgan",
-      "Bartholomew Kuma",
-      "Aokiji",
-      "Zeff",
-      "Eustass Kid",
-      "Crocodile",
-      "Franky"
-    ]
-  },
-  "rk-from-north-blue": {
-    "add": [
-      "Bellamy",
-      "Penguin",
-      "Shachi",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Mont Blanc Cricket",
-      "Mont Blanc Noland",
-      "Vinsmoke Reiju",
-      "Vinsmoke Judge",
-      "Donquixote Rosinante",
-      "X Drake",
-      "Basil Hawkins",
-      "Donquixote Doflamingo",
-      "Sanji",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-from-west-blue": {
-    "add": [
-      "Brook",
-      "Gotti",
-      "Vito",
-      "Laffitte",
-      "Professor Clover",
-      "Nico Olvia",
-      "Capone Bege",
-      "Nico Robin"
-    ]
-  },
-  "rk-east-blue-captain": {
-    "remove": [
-      "Arlong"
-    ],
-    "add": [
-      "Bluejam",
-      "Bartolomeo",
-      "Usopp",
-      "Alvida",
-      "Don Krieg",
-      "Kuro",
-      "Buggy",
-      "Gol D. Roger",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-lost-parent": {
-    "add": [
-      "Usopp",
-      "Nefertari Vivi",
-      "Jewelry Bonney",
-      "Manboshi",
-      "Ryuboshi",
-      "Nojiko",
-      "Fukaboshi",
-      "Donquixote Rosinante",
-      "Rebecca",
-      "Donquixote Doflamingo",
-      "Shirahoshi",
-      "Sanji",
-      "Kozuki Hiyori",
-      "Kozuki Momonosuke",
-      "Portgas D. Ace",
-      "Trafalgar Law",
-      "Nami",
-      "Nico Robin"
-    ]
-  },
-  "rk-twins": {
-    "remove": [
-      "Charlotte Brulee"
-    ],
-    "add": [
-      "Charlotte Lola",
-      "Charlotte Chiffon",
-      "Charlotte Oven",
-      "Charlotte Daifuku",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Charlotte Katakuri",
-      "Sanji"
-    ]
-  },
-  "rk-animal-epithet": {
-    "add": [
-      "Akainu",
-      "Aokiji",
-      "Kizaru",
-      "Ryokugyu",
-      "Fujitora",
-      "Squard",
-      "Cavendish",
-      "Bellamy",
-      "Foxy",
-      "Shiki",
-      "Marco",
-      "Dracule Mihawk",
-      "Nami"
-    ]
-  },
-  "rk-number-name": {
-    "add": [
-      "Bon Clay",
-      "Igaram",
-      "Vinsmoke Reiju",
-      "Isshi-20",
-      "Mr. 13",
-      "Mr. 11",
-      "Mr. 9",
-      "Mr. 7",
-      "Mr. 4",
-      "Mr. 5",
-      "Galdino",
-      "Daz Bonez",
-      "Page One",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Hatchan",
-      "Sanji"
-    ]
-  },
-  "rk-food-name": {
-    "add": [
-      "Charlotte Chiffon",
-      "Gin",
-      "Charlotte Flampe",
-      "Charlotte Snack",
-      "Carne",
-      "Patty",
-      "Tamago",
-      "Charlotte Mont-d'Or",
-      "Charlotte Moscato",
-      "Charlotte Opera",
-      "Charlotte Praline",
-      "Charlotte Compote",
-      "Charlotte Amande",
-      "Charlotte Galette",
-      "Charlotte Brulee",
-      "Kozuki Sukiyaki",
-      "Charlotte Daifuku",
-      "Charlotte Cracker",
-      "Charlotte Smoothie",
-      "Charlotte Pudding",
-      "Kozuki Oden"
-    ]
-  },
-  "rk-baroque-day-names": {
-    "add": [
-      "Miss Mother's Day",
-      "Miss Tuesday",
-      "Miss Thursday",
-      "Miss Saturday",
-      "Miss Friday",
-      "Miss Father's Day",
-      "Miss Monday",
-      "Miss Merry Christmas",
-      "Miss Goldenweek",
-      "Miss Valentine",
-      "Nefertari Vivi",
-      "Nico Robin"
-    ]
-  },
-  "rk-disguise": {
-    "add": [
-      "Bon Clay",
-      "Shimotsuki Yasuie",
-      "Stussy",
-      "Vergo",
-      "Igaram",
-      "Blueno",
-      "Kurozumi Kanjuro",
-      "Roronoa Zoro",
-      "Sanji",
-      "Kalifa",
-      "Kaku",
-      "Rob Lucci",
-      "Kozuki Hiyori",
-      "Kuro",
-      "Donquixote Doflamingo",
-      "Nefertari Vivi",
-      "Crocodile",
-      "Nico Robin",
-      "Monkey D. Luffy",
-      "Usopp"
-    ]
-  },
-  "rk-cooks": {
-    "add": [
-      "Charlotte Chiffon",
-      "Terracotta",
-      "Wanze",
-      "Streusen",
-      "Carne",
-      "Patty",
-      "Charlotte Pudding",
-      "Zeff",
-      "Sanji"
-    ]
-  },
-  "rk-scientists": {
-    "add": [
-      "Franky",
-      "Shaka",
-      "York",
-      "Atlas",
-      "Pythagoras",
-      "Edison",
-      "Lilith",
-      "Dr. Hogback",
-      "Queen",
-      "Vinsmoke Judge",
-      "Caesar Clown",
-      "Dr. Vegapunk"
-    ]
-  },
-  "rk-samurai": {
-    "add": [
-      "Izou",
-      "Shimotsuki Ushimaru",
-      "Shimotsuki Yasuie",
-      "Shimotsuki Ryuma",
-      "Ashura Doji",
-      "Kawamatsu",
-      "Denjiro",
-      "Kurozumi Kanjuro",
-      "Kikunojo",
-      "Kozuki Oden",
-      "Kin'emon"
-    ]
-  },
-  "rk-pirate-swordsmen": {
-    "add": [
-      "Hatchan",
-      "Charlotte Cracker",
-      "Shiki",
-      "Cabaji",
-      "Cavendish",
-      "Shiryu",
-      "Vista",
-      "Kozuki Oden",
-      "Silvers Rayleigh",
-      "Brook",
-      "Dracule Mihawk",
-      "Shanks",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-rokushiki-users": {
-    "add": [
-      "Who's-Who",
-      "Gismonda",
-      "Joseph",
-      "Maha",
-      "Guernica",
-      "Nero",
-      "Stussy",
-      "Koby",
-      "Fukurou",
-      "Kumadori",
-      "Blueno",
-      "Jabra",
-      "Kalifa",
-      "Kaku",
-      "Rob Lucci"
-    ]
-  },
-  "rk-former-marines": {
-    "add": [
-      "Donquixote Rosinante",
-      "Binz",
-      "Ain",
-      "Jaguar D. Saul",
-      "Morgan",
-      "Bell-mere",
-      "Zephyr",
-      "X Drake",
-      "Aokiji"
-    ]
-  },
-  "rk-marine-below-vice-admiral": {
-    "add": [
-      "Ripper",
-      "Hibari",
-      "Prince Grus",
-      "Brannew",
-      "Jango",
-      "Fullbody",
-      "Nezumi",
-      "Hina",
-      "Morgan",
-      "Tashigi",
-      "Helmeppo",
-      "Koby"
-    ]
-  },
-  "rk-marine-fruit-users": {
-    "add": [
-      "Tsuru",
-      "Kujaku",
-      "Prince Grus",
-      "X Drake",
-      "Hina",
-      "Sengoku",
-      "Ryokugyu",
-      "Fujitora",
-      "Smoker",
-      "Aokiji",
-      "Kizaru",
-      "Akainu"
-    ]
-  },
-  "rk-captain-fruit-users": {
-    "add": [
-      "Boa Hancock",
-      "Gild Tesoro",
-      "Shiki",
-      "Caribou",
-      "Bartolomeo",
-      "Bellamy",
-      "Alvida",
-      "Foxy",
-      "Jewelry Bonney",
-      "Capone Bege",
-      "Scratchmen Apoo",
-      "Basil Hawkins",
-      "Donquixote Doflamingo",
-      "Crocodile",
-      "Gecko Moria",
-      "Buggy",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Big Mom",
-      "Kaido",
-      "Whitebeard",
-      "Marshall D. Teach",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-ally-fruit-users": {
-    "add": [
-      "Viola",
-      "Jewelry Bonney",
-      "Pekoms",
-      "Shinobu",
-      "Raizo",
-      "Mansherry",
-      "Leo",
-      "Inazuma",
-      "Galdino",
-      "Kin'emon",
-      "Kozuki Momonosuke",
-      "Bartolomeo",
-      "Emporio Ivankov",
-      "Bon Clay",
-      "Boa Hancock",
-      "Yamato",
-      "Marco",
-      "Sabo",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-bounty-3b": {
-    "add": [
-      "Dracule Mihawk",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Buggy",
-      "Monkey D. Luffy",
-      "Marshall D. Teach",
-      "Shanks",
-      "Big Mom",
-      "Kaido",
-      "Whitebeard",
-      "Gol D. Roger"
-    ]
-  },
-  "rk-royal-children": {
-    "add": [
-      "Kozuki Momonosuke",
-      "Kozuki Hiyori",
-      "Manboshi",
-      "Ryuboshi",
-      "Fukaboshi",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Vinsmoke Reiju",
-      "Mansherry",
-      "Viola",
-      "Rebecca",
-      "Sanji",
-      "Shirahoshi",
-      "Nefertari Vivi"
-    ]
-  },
-  "rk-pet-owners": {
-    "add": [
-      "Gan Fall",
-      "Shirahoshi",
-      "Chimney",
-      "Ohm",
-      "Conis",
-      "Mr. 4",
-      "Mohji",
-      "Spandam",
-      "Boa Hancock",
-      "Tama",
-      "Rob Lucci",
-      "Nefertari Vivi"
-    ]
-  },
-  "rk-smoke-gas-poison": {
-    "add": [
-      "Gin",
-      "Doc Q",
-      "Queen",
-      "Vinsmoke Reiju",
-      "Magellan",
-      "Caesar Clown",
-      "Smoker"
-    ]
-  },
-  "rk-rescued-by-luffy": {
-    "add": [
-      "Portgas D. Ace",
-      "Buggy",
-      "Galdino",
-      "Bon Clay",
-      "Dr. Vegapunk",
-      "Jinbe",
-      "Shirahoshi",
-      "Tama",
-      "Kozuki Momonosuke",
-      "Koby",
-      "Camie",
-      "Sanji",
-      "Roronoa Zoro",
-      "Nami",
-      "Nico Robin"
-    ]
-  },
-  "rk-law-flashback": {
-    "add": [
-      "Trafalgar Law",
-      "Lammy",
-      "Gladius",
-      "Senor Pink",
-      "Lao G",
-      "Machvise",
-      "Jora",
-      "Dellinger",
-      "Sengoku",
-      "Buffalo",
-      "Baby 5",
-      "Pica",
-      "Diamante",
-      "Trebol",
-      "Vergo",
-      "Donquixote Doflamingo",
-      "Donquixote Rosinante"
-    ]
-  },
-  "rk-kuma-flashback": {
-    "add": [
-      "Monkey D. Garp",
-      "Gol D. Roger",
-      "Saint Figarland Garling",
-      "Clapp",
-      "Bekori",
-      "Saint Jaygarcia Saturn",
-      "Dr. Vegapunk",
-      "Ginny",
-      "Monkey D. Dragon",
-      "Emporio Ivankov",
-      "Jewelry Bonney",
-      "Bartholomew Kuma"
-    ]
-  },
-  "rk-sanji-flashback": {
-    "add": [
-      "Patty",
-      "Carne",
-      "Cosette",
-      "Vinsmoke Sora",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Vinsmoke Reiju",
-      "Vinsmoke Judge",
-      "Zeff",
-      "Sanji"
-    ]
-  },
-  "rk-paradise-islands": {
-    "add": [
-      "Skypiea",
-      "Banaro Island",
-      "Mock Town",
-      "Long Ring Long Land",
-      "Twin Cape",
-      "Marineford",
-      "Sabaody Archipelago",
-      "Enies Lobby",
-      "Whisky Peak",
-      "Jaya",
-      "Little Garden",
-      "Water 7",
-      "Drum Island",
-      "Alabasta"
-    ]
-  },
-  "rk-roger-places": {
-    "add": [
-      "Fish-Man Island",
-      "Zou",
-      "Shandora",
-      "God Valley",
-      "Water 7",
-      "Skypiea",
-      "Wano Country",
-      "Loguetown",
-      "Laugh Tale"
-    ]
-  },
-  "rk-warlord-crews": {
-    "add": [
-      "Buggy's Delivery",
-      "Buggy Pirates",
-      "Sun Pirates",
-      "Thriller Bark Pirates",
-      "Blackbeard Pirates",
-      "Baroque Works",
-      "Kuja Pirates",
-      "Heart Pirates",
-      "Donquixote Pirates"
-    ]
-  },
-  "rk-paradise-arcs": {
-    "add": [
-      "Return to Sabaody Arc",
-      "Post-Enies Lobby Arc",
-      "Reverse Mountain Arc",
-      "Long Ring Long Land Arc",
-      "Whisky Peak Arc",
-      "Jaya Arc",
-      "Little Garden Arc",
-      "Sabaody Archipelago Arc",
-      "Marineford Arc",
-      "Drum Island Arc",
-      "Thriller Bark Arc",
-      "Water 7 Arc",
-      "Enies Lobby Arc",
-      "Skypiea Arc",
-      "Alabasta Arc"
-    ]
-  },
-  "rk-warlord-supernova-ships": {
-    "add": [
-      "Saber of Xebec",
-      "Big Top",
-      "Nostra Castello",
-      "Hitsugibune",
-      "Numancia Flamingo",
-      "Perfume Yuda",
-      "Victoria Punk",
-      "Thriller Bark",
-      "Polar Tang",
-      "Thousand Sunny"
-    ]
-  },
-  "rk-flying-fruits": {
-    "add": [
-      "Tori Tori no Mi, Model: Albatross",
-      "Itsumade",
-      "Uma Uma no Mi, Model: Pegasus",
-      "Gasu Gasu no Mi",
-      "Ito Ito no Mi",
-      "Tori Tori no Mi, Model: Falcon",
-      "Fuwa Fuwa no Mi",
-      "Ryu Ryu no Mi, Model: Pteranodon",
-      "Uo Uo no Mi, Model: Seiryu",
-      "Tori Tori no Mi, Model: Phoenix"
-    ]
-  },
-  "rk-ally-fruits": {
-    "add": [
-      "Uo Uo no Mi, Model: Seiryu",
-      "Giro Giro no Mi",
-      "Toshi Toshi no Mi",
-      "Nikyu Nikyu no Mi",
-      "Kame Kame no Mi",
-      "Juku Juku no Mi",
-      "Maki Maki no Mi",
-      "Chiyu Chiyu no Mi",
-      "Nui Nui no Mi",
-      "Choki Choki no Mi",
-      "Fuku Fuku no Mi",
-      "Doru Doru no Mi",
-      "Bari Bari no Mi",
-      "Horu Horu no Mi",
-      "Mane Mane no Mi",
-      "Inu Inu no Mi, Model: Okuchi no Makami",
-      "Mero Mero no Mi",
-      "Tori Tori no Mi, Model: Phoenix",
-      "Mera Mera no Mi",
-      "Ope Ope no Mi"
-    ]
-  },
-  "rk-awakened-fruits": {
-    "add": [
-      "Hito Hito no Mi, Model: Nika",
-      "Neko Neko no Mi, Model: Leopard",
-      "Ito Ito no Mi",
-      "Jiki Jiki no Mi",
-      "Mochi Mochi no Mi",
-      "Ope Ope no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-dead-user-fruits": {
-    "add": [
-      "Yuki Yuki no Mi",
-      "Suke Suke no Mi",
-      "Mane Mane no Mi",
-      "Bari Bari no Mi",
-      "Soru Soru no Mi",
-      "Nomi Nomi no Mi",
-      "Yomi Yomi no Mi",
-      "Gomu Gomu no Mi",
-      "Gyuki",
-      "Sara Sara no Mi, Model: Axolotl",
-      "Fude Fude no Mi",
-      "Hebi Hebi no Mi, Model: Yamata no Orochi",
-      "Toki Toki no Mi",
-      "Nagi Nagi no Mi",
-      "Gura Gura no Mi",
-      "Mera Mera no Mi"
-    ]
-  },
-  "rk-movie-fruits": {
-    "add": [
-      "Modo Modo no Mi",
-      "Mosa Mosa no Mi",
-      "Moa Moa no Mi",
-      "Ame Ame no Mi",
-      "Gasha Gasha no Mi",
-      "Uta Uta no Mi",
-      "Goru Goru no Mi",
-      "Fuwa Fuwa no Mi"
-    ]
-  },
-  "rk-arc-whisky-peak": {
-    "add": [
-      "Sanji",
-      "Usopp",
-      "Miss Monday",
-      "Mr. 9",
-      "Miss Valentine",
-      "Mr. 5",
-      "Karoo",
-      "Nico Robin",
-      "Igaram",
-      "Nefertari Vivi",
-      "Roronoa Zoro",
-      "Nami",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-arc-long-ring": {
-    "add": [
-      "Capote",
-      "Tonjit",
-      "Big Pan",
-      "Pickles",
-      "Hamburg",
-      "Porche",
-      "Foxy",
-      "Aokiji",
-      "Nami",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Roronoa Zoro",
-      "Usopp",
-      "Nico Robin",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-arc-post-enies": {
-    "add": [
-      "Monkey D. Luffy",
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nico Robin",
-      "Aokiji",
-      "Akainu",
-      "Mozu",
-      "Kiwi",
-      "Chimney",
-      "Gonbe",
-      "Zambai",
-      "Marshall D. Teach",
-      "Portgas D. Ace",
-      "Marco",
-      "Shanks",
-      "Whitebeard",
-      "Kokoro",
-      "Paulie",
-      "Iceburg",
-      "Franky",
-      "Helmeppo",
-      "Koby",
-      "Monkey D. Garp"
-    ]
-  },
-  "rk-arc-return-sabaody": {
-    "add": [
-      "Roronoa Zoro",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nico Robin",
-      "Franky",
-      "Brook",
-      "Boa Hancock",
-      "Demaro Black",
-      "Duval",
-      "Coribou",
-      "Caribou",
-      "Sentomaru",
-      "Pappag",
-      "Hatchan",
-      "Camie",
-      "Shakuyaku",
-      "Monkey D. Luffy",
-      "Silvers Rayleigh"
-    ]
-  },
-  "rk-arc-levely": {
-    "add": [
-      "Viola",
-      "Dagama",
-      "Elizabello II",
-      "Fukaboshi",
-      "Belo Betty",
-      "Lindbergh",
-      "Karasu",
-      "Morley",
-      "Donquixote Mjosgard",
-      "Saint Charlos",
-      "Sterry",
-      "Wapol",
-      "Dalton",
-      "Riku Doldo III",
-      "Bartholomew Kuma",
-      "Ryokugyu",
-      "Fujitora",
-      "Neptune",
-      "Shirahoshi",
-      "Sabo",
-      "Imu",
-      "Nefertari Cobra",
-      "Nefertari Vivi"
-    ]
-  },
-  "rk-going-merry-crew": {
-    "add": [
-      "Johnny",
-      "Yosaku",
-      "Paulie",
-      "Bon Clay",
-      "Franky",
-      "Karoo",
-      "Nefertari Vivi",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-straw-hat-guests": {
-    "add": [
-      "Hatchan",
-      "Yosaku",
-      "Johnny",
-      "Pappag",
-      "Camie",
-      "Jewelry Bonney",
-      "Pekoms",
-      "Pedro",
-      "Caesar Clown",
-      "Kin'emon",
-      "Carrot",
-      "Kozuki Momonosuke",
-      "Karoo",
-      "Trafalgar Law",
-      "Nefertari Vivi"
-    ]
-  },
-  "rk-sentenced-to-death": {
-    "add": [
-      "Mont Blanc Noland",
-      "Tom",
-      "Shimotsuki Yasuie",
-      "Nico Robin",
-      "Roronoa Zoro",
-      "Kozuki Oden",
-      "Monkey D. Luffy",
-      "Portgas D. Ace",
-      "Gol D. Roger"
-    ]
-  },
-  "rk-self-sacrifice": {
-    "add": [
-      "Jaguar D. Saul",
-      "Tom",
-      "Pell",
-      "Shimotsuki Yasuie",
-      "Dr. Hiriluk",
-      "Bartholomew Kuma",
-      "Pedro",
-      "Kozuki Oden",
-      "Bell-mere",
-      "Donquixote Rosinante",
-      "Whitebeard",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-thought-dead": {
-    "add": [
-      "Kozuki Momonosuke",
-      "Kyros",
-      "Igaram",
-      "Bon Clay",
-      "Kozuki Hiyori",
-      "Gecko Moria",
-      "Pell",
-      "Sabo"
-    ]
-  },
-  "rk-fought-warlord": {
-    "add": [
-      "Fujitora",
-      "Sanji",
-      "Big Mom",
-      "Chaka",
-      "Vergo",
-      "Kaido",
-      "Vista",
-      "Jozu",
-      "Smoker",
-      "Whitebeard",
-      "Shanks",
-      "Portgas D. Ace",
-      "Trafalgar Law",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-all-star": {
-    "add": [
-      "Big Mom",
-      "Shishilian",
-      "Wanda",
-      "Pedro",
-      "Fujitora",
-      "Nekomamushi",
-      "Inuarashi",
-      "Marco",
-      "Sanji",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-fought-donquixote": {
-    "add": [
-      "Sanji",
-      "Cavendish",
-      "Fujitora",
-      "Leo",
-      "Bartolomeo",
-      "Sai",
-      "Tashigi",
-      "Smoker",
-      "Rebecca",
-      "Kyros",
-      "Franky",
-      "Usopp",
-      "Roronoa Zoro",
-      "Trafalgar Law",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-baroque": {
-    "add": [
-      "Nefertari Vivi",
-      "Igaram",
-      "Brogy",
-      "Dorry",
-      "Portgas D. Ace",
-      "Tony Tony Chopper",
-      "Usopp",
-      "Nami",
-      "Sanji",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-big-mom-pirates": {
-    "add": [
-      "Nami",
-      "Brook",
-      "Jinbe",
-      "Sanji",
-      "Vinsmoke Reiju",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Queen",
-      "Kaido",
-      "Roronoa Zoro",
-      "Tony Tony Chopper",
-      "Carrot",
-      "Pedro",
-      "Capone Bege",
-      "Marco",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-blackbeard-pirates": {
-    "add": [
-      "Koby",
-      "Thatch",
-      "Hannyabal",
-      "Magellan",
-      "Bepo",
-      "Sengoku",
-      "Monkey D. Garp",
-      "Marco",
-      "Shanks",
-      "Trafalgar Law",
-      "Sabo",
-      "Monkey D. Luffy",
-      "Whitebeard",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-fought-then-ally": {
-    "add": [
-      "Franky",
-      "Cavendish",
-      "Yamato",
-      "Chinjao",
-      "Wyper",
-      "Bellamy",
-      "Galdino",
-      "Crocodile",
-      "Buggy",
-      "Usopp"
-    ]
-  },
-  "rk-cp0-agents": {
-    "add": [
-      "Gismonda",
-      "Joseph",
-      "Maha",
-      "Guernica",
-      "Stussy",
-      "Kaku",
-      "Rob Lucci"
-    ]
-  },
-  "rk-fishman-captains": {
-    "add": [
-      "Vander Decken IX",
-      "Macro",
-      "Fisher Tiger",
-      "Hody Jones",
-      "Jinbe",
-      "Arlong"
-    ]
-  },
-  "rk-female-captains": {
-    "add": [
-      "Shakuyaku",
-      "Charlotte Lola",
-      "Whitey Bay",
-      "Jewelry Bonney",
-      "Alvida",
-      "Boa Hancock",
-      "Big Mom"
-    ]
-  },
-  "rk-female-emperor-crew": {
-    "add": [
-      "Charlotte Praline",
-      "Charlotte Compote",
-      "Charlotte Galette",
-      "Charlotte Flampe",
-      "Charlotte Amande",
-      "Charlotte Brulee",
-      "Alvida",
-      "Catarina Devon",
-      "Charlotte Pudding",
-      "Ulti",
-      "Black Maria",
-      "Charlotte Smoothie",
-      "Nico Robin",
-      "Nami"
-    ]
-  },
-  "rk-multiple-crews": {
-    "add": [
-      "Capone Bege",
-      "Aladdin",
-      "Scratchmen Apoo",
-      "Basil Hawkins",
-      "X Drake",
-      "Chew",
-      "Kuroobi",
-      "Alvida",
-      "Hatchan",
-      "Arlong",
-      "Kozuki Oden",
-      "Big Mom",
-      "Kaido",
-      "Whitebeard",
-      "Shanks",
-      "Buggy",
-      "Portgas D. Ace",
-      "Marshall D. Teach",
-      "Jinbe"
-    ]
-  },
-  "rk-parental-figures": {
-    "add": [
-      "Silvers Rayleigh",
-      "Fisher Tiger",
-      "Nico Olvia",
-      "Genzo",
-      "Makino",
-      "Jaguar D. Saul",
-      "Curly Dadan",
-      "Koushirou",
-      "Tom",
-      "Monkey D. Garp",
-      "Dr. Kureha",
-      "Dr. Hiriluk",
-      "Bell-mere",
-      "Zeff",
-      "Shanks"
-    ]
-  },
-  "rk-over-70": {
-    "add": [
-      "Chinjao",
-      "Imu",
-      "Whitebeard",
-      "Crocus",
-      "Tsuru",
-      "Sengoku",
-      "Brook",
-      "Dr. Kureha",
-      "Silvers Rayleigh",
-      "Monkey D. Garp"
-    ]
-  },
-  "rk-performers": {
-    "add": [
-      "Kikunojo",
-      "Yorki",
-      "Kumadori",
-      "Viola",
-      "Bon Clay",
-      "Kozuki Hiyori",
-      "Uta",
-      "Scratchmen Apoo",
-      "Brook"
-    ]
-  },
-  "rk-black-names": {
-    "add": [
-      "Kurozumi Kanjuro",
-      "Kuroobi",
-      "Kuromarimo",
-      "Kurozumi Higurashi",
-      "Kurozumi Semimaru",
-      "Black Back",
-      "Demaro Black",
-      "Kurozumi Orochi",
-      "Kuro",
-      "Hina",
-      "Zephyr",
-      "Black Maria",
-      "Sanji",
-      "Marshall D. Teach"
-    ]
-  },
-  "rk-flower-names": {
-    "add": [
-      "Shakuyaku",
-      "Belladonna",
-      "Viola",
-      "Rindo",
-      "Ran",
-      "Kikyo",
-      "Gloriosa",
-      "Aphelandra",
-      "Sweet Pea",
-      "Marguerite",
-      "Boa Marigold",
-      "Boa Sandersonia"
-    ]
-  },
-  "rk-wings": {
-    "add": [
-      "Wyper",
-      "Aisa",
-      "Laki",
-      "Saint Marcus Mars",
-      "S-Snake",
-      "S-Hawk",
-      "S-Bear",
-      "S-Shark",
-      "Morgans",
-      "Ohm",
-      "Gedatsu",
-      "Shura",
-      "Satori",
-      "Pagaya",
-      "Gan Fall",
-      "Laffitte",
-      "Urouge",
-      "Enel",
-      "Conis",
-      "Pell",
-      "King",
-      "Marco"
-    ]
-  },
-  "rk-franky-flashback": {
-    "add": [
-      "Zambai",
-      "Yokozuna",
-      "Spandam",
-      "Kokoro",
-      "Iceburg",
-      "Tom",
-      "Franky"
-    ]
-  },
-  "rk-sword-styles": {
-    "add": [
-      "Mutoryu",
-      "Kitsunebi-ryu",
-      "Oden Nitoryu",
-      "Rokutoryu",
-      "Kyutoryu",
-      "Nitoryu",
-      "Ittoryu",
-      "Santoryu"
-    ]
-  },
-  "rk-martial-arts": {
-    "add": [
-      "Tekkai Kenpo",
-      "Life Return",
-      "Electro",
-      "Hasshoken",
-      "Ryusoken",
-      "Okama Kenpo",
-      "Fish-Man Jujutsu",
-      "Black Leg Style",
-      "Rokushiki",
-      "Fish-Man Karate"
-    ]
-  },
-  "rk-animal-moves": {
-    "add": [
-      "Gomu Gomu no Red Hawk|Red Hawk",
-      "Gomu Gomu no Red Roc|Red Roc",
-      "Gomu Gomu no Hawk Gatling|Hawk Gatling",
-      "Gomu Gomu no Elephant Gatling|Elephant Gatling",
-      "Mouton Shot",
-      "Ice Block: Pheasant Beak",
-      "Black Mamba",
-      "Taka Nami",
-      "Rhino Schneider",
-      "Tora Gari",
-      "Gomu Gomu no Elephant Gatling",
-      "Gomu Gomu no Hawk Gatling",
-      "Gomu Gomu no Red Roc",
-      "Gomu Gomu no Red Hawk",
-      "Shishi Sonson",
-      "King Cobra",
-      "Grizzly Magnum",
-      "King Kong Gun",
-      "Leo Bazooka",
-      "Elephant Gun"
-    ]
-  },
-  "rk-warlord-arcs": {
-    "add": [
-      "Jaya Arc",
-      "Post-War Arc",
-      "Punk Hazard Arc",
-      "Impel Down Arc",
-      "Amazon Lily Arc",
-      "Sabaody Archipelago Arc",
-      "Baratie Arc",
-      "Thriller Bark Arc",
-      "Dressrosa Arc",
-      "Marineford Arc",
-      "Alabasta Arc"
-    ]
-  },
-  "rk-admiral-arcs": {
-    "add": [
-      "Post-War Arc",
-      "Water 7 Arc",
-      "Levely Arc",
-      "Long Ring Long Land Arc",
-      "Egghead Arc",
-      "Wano Country Arc",
-      "Dressrosa Arc",
-      "Sabaody Archipelago Arc",
-      "Marineford Arc"
+      "Sarahebi",
+      "Fourtricks",
+      "Hamlet",
+      "Briscola",
+      "Mizerka",
+      "Poker",
+      "Solitaire",
+      "Toko",
+      "Shimotsuki Yasuie"
     ]
   },
   "q-supreme-blades": {
@@ -3862,21 +1712,8 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Roger's Bounty Poster|Roger's Wanted Poster|Roger's Bounty"
     ]
   },
-  "rk-fruit-five-elders": {
-    "add": [
-      "Gyuki|Spider|Spider Cow|Ushi Ushi no Mi, Model: Gyuki|Ox-Ox Fruit, Model: Gyuki",
-      "Itsumade|Bird|Tori Tori no Mi, Model: Itsumade|Bird-Bird Fruit, Model: Itsumade",
-      "Fengxi|Boar|Buta Buta no Mi, Model: Fengxi|Pig-Pig Fruit, Model: Fengxi",
-      "Bakotsu|Horse|Uma Uma no Mi, Model: Bakotsu|Horse-Horse Fruit, Model: Bakotsu",
-      "Sandworm|Worm|Mushi Mushi no Mi, Model: Sandworm|Bug-Bug Fruit, Model: Sandworm",
-      "Gyuki",
-      "Itsumade",
-      "Bakotsu",
-      "Fengxi",
-      "Sandworm"
-    ]
-  },
   "devil-fruits": {
+    "hint": "Paramecia, Zoan, Logia, Ancient Zoan, or Mythical Zoan. Japanese or English names count.",
     "add": [
       "Hito Hito no Mi, Model: Nika",
       "Gyuki|Ushi Ushi no Mi, Model: Gyuki",
@@ -3884,6 +1721,29 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Fengxi|Buta Buta no Mi, Model: Fengxi",
       "Bakotsu|Uma Uma no Mi, Model: Bakotsu",
       "Sandworm|Mushi Mushi no Mi, Model: Sandworm"
+    ],
+    "remove": [
+      "Goru Goru no Mi",
+      "Hiso Hiso no Mi",
+      "Kachi Kachi no Mi",
+      "Mini Mini no Mi",
+      "Atsu Atsu no Mi",
+      "Noko Noko no Mi",
+      "Ami Ami no Mi",
+      "Modo Modo no Mi",
+      "Mosa Mosa no Mi",
+      "Pasa Pasa no Mi",
+      "Toro Toro no Mi",
+      "Ame Ame no Mi",
+      "Kone Kone no Mi",
+      "Moa Moa no Mi",
+      "Peto Peto no Mi",
+      "Gutsu Gutsu no Mi",
+      "Jara Jara no Mi",
+      "Raki Raki no Mi",
+      "Bijo Bijo no Mi",
+      "Batto Batto no Mi, Model: Vampire",
+      "Tori Tori no Mi, Model: Nue"
     ]
   },
   "beast-pirates": {
@@ -3895,7 +1755,14 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-marines": {
     "add": [
-      "Isuka"
+      "Isuka",
+      "Diez Barrels"
+    ],
+    "remove": [
+      "Zephyr",
+      "Ain",
+      "Binz",
+      "Jonathan"
     ]
   },
   "q-female": {
@@ -3909,6 +1776,14 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Domino",
       "Jora",
       "Giolla"
+    ],
+    "remove": [
+      "Carina",
+      "Baccarat",
+      "Ann",
+      "Apis",
+      "Jessica",
+      "Ain"
     ]
   },
   "q-wears-hat": {
@@ -3921,12 +1796,19 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     "add": [
       "Jewelry Bonney",
       "Mansherry"
+    ],
+    "remove": [
+      "Douglas Bullet"
     ]
   },
   "q-transform-fruit": {
     "add": [
       "Kira Kira no Mi",
       "Mochi Mochi no Mi"
+    ],
+    "remove": [
+      "Batto Batto no Mi, Model: Vampire",
+      "Tori Tori no Mi, Model: Nue"
     ]
   },
   "q-body": {
@@ -3937,8 +1819,7 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-fists": {
     "add": [
-      "Eustass Kid",
-      "Zephyr"
+      "Eustass Kid"
     ]
   },
   "q-non-sword-weapon": {
@@ -3969,7 +1850,11 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Sasaki",
       "Saldeath",
       "Wire",
-      "Ikaros Much"
+      "Ikaros Much",
+      "Kalgara",
+      "Kamakiri",
+      "Boa Marigold",
+      "Saint Rimoshifu Killingham"
     ]
   },
   "q-named-attack": {
@@ -3997,6 +1882,15 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     "add": [
       "Sakura Kingdom",
       "Angel Island"
+    ],
+    "remove": [
+      "Omatsuri Island",
+      "Mecha Island",
+      "Asuka Island",
+      "Gran Tesoro",
+      "Silver Mine",
+      "Navarone",
+      "Elegia"
     ]
   },
   "q-grand-line": {
@@ -4005,6 +1899,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Angel Island",
       "Erumalu",
       "Katorea"
+    ],
+    "remove": [
+      "Navarone"
     ]
   },
   "q-new-world": {
@@ -4013,6 +1910,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Tontatta Kingdom",
       "Labophase",
       "Fabriophase"
+    ],
+    "remove": [
+      "Gran Tesoro"
     ]
   },
   "q-water7-saga-loc": {
@@ -4063,7 +1963,12 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-reunion-loc": {
     "add": [
-      "Skypiea"
+      "Skypiea",
+      "Egghead",
+      "Elbaph",
+      "Upper Yard",
+      "Alubarna",
+      "Rainbase"
     ]
   },
   "q-pirate-ship": {
@@ -4095,6 +2000,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   "q-seastone-item": {
     "add": [
       "Seastone chains|Seastone chain|Kairoseki chains"
+    ],
+    "remove": [
+      "Battle Smasher"
     ]
   },
   "q-straw-hat-items": {
@@ -4116,6 +2024,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     "add": [
       "Sham",
       "Buchi"
+    ],
+    "remove": [
+      "Musshuru"
     ]
   },
   "q-arc-orange-town": {
@@ -4134,18 +2045,28 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-d-clan": {
     "add": [
-      "Clou D. Clover|Professor Clover"
+      "Clou D. Clover|Professor Clover",
+      "Trafalgar Lami|Trafalgar D. Water Lami"
     ]
   },
   "q-facial-hair": {
     "add": [
       "Brownbeard"
+    ],
+    "remove": [
+      "Zephyr"
     ]
   },
   "q-arc-romance-dawn": {
     "add": [
       "Carrot|Ninjin",
-      "Onion|Tamanegi"
+      "Onion|Tamanegi",
+      "Limejuice",
+      "Bonk Punch",
+      "Monster",
+      "Building Snake",
+      "Hongo",
+      "Howling Gab"
     ]
   },
   "q-baroque": {
@@ -4158,6 +2079,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     "add": [
       "CP0",
       "Cipher Pol Aigis-0"
+    ],
+    "remove": [
+      "Funkfreed"
     ]
   },
   "q-pre-post-skip": {
@@ -4179,8 +2103,10 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-arc-loguetown": {
     "add": [
-      "Daddy Masterson",
       "Ipponmatsu"
+    ],
+    "remove": [
+      "Daddy Masterson"
     ]
   },
   "q-arc-drum-island": {
@@ -4275,6 +2201,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     "add": [
       "Momonora",
       "Moon Isaac Jr."
+    ],
+    "remove": [
+      "Douglas Bullet"
     ]
   },
   "q-cross-guild": {
@@ -4384,7 +2313,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Kadar",
       "Cancer",
       "Mozambia",
-      "Jonathan",
       "Hound",
       "Urban",
       "Tosa",
@@ -4409,6 +2337,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Onigumo",
       "Vergo",
       "Saul"
+    ],
+    "remove": [
+      "Jonathan"
     ]
   },
   "q-elders-holy-knights": {
@@ -4455,38 +2386,7 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     ]
   },
   "q-film-special-chars": {
-    "add": [
-      "Eldoraggo",
-      "Cidre",
-      "Grount",
-      "Komei",
-      "Breed",
-      "Mad Treasure",
-      "Saga",
-      "Eric",
-      "Nelson Royale",
-      "Apis",
-      "Jessica",
-      "Jonathan",
-      "Gasparde",
-      "Baron Omatsuri",
-      "Byrnndi World",
-      "Patrick Redfield",
-      "Tot Musica",
-      "Ann",
-      "Buena Festa",
-      "Tanaka",
-      "Dice",
-      "Baccarat",
-      "Carina",
-      "Binz",
-      "Ain",
-      "Gild Tesoro",
-      "Douglas Bullet",
-      "Zephyr",
-      "Shiki",
-      "Uta"
-    ]
+    "drop": true
   },
   "q-signature-laugh": {
     "add": [
@@ -4630,8 +2530,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   "q-scarred": {
     "add": [
       "Jean Bart",
-      "Douglas Bullet",
-      "Zephyr",
       "Shiki",
       "Zeff",
       "Yorki",
@@ -4699,6 +2597,10 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Shanks",
       "Roronoa Zoro",
       "Monkey D. Luffy"
+    ],
+    "remove": [
+      "Zephyr",
+      "Douglas Bullet"
     ]
   },
   "q-masked": {
@@ -4750,17 +2652,7 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     "add": [
       "Roshio",
       "Mikazuki",
-      "Baron Omatsuri",
-      "Bear King",
-      "El Drago",
       "Ganzack",
-      "Woonan",
-      "Patrick Redfield",
-      "Byrnndi World",
-      "Gasparde",
-      "Mad Treasure",
-      "Douglas Bullet",
-      "Gild Tesoro",
       "Vander Decken I",
       "Lip Doughty",
       "Devil Dias",
@@ -4855,6 +2747,18 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Whitebeard",
       "Shanks",
       "Monkey D. Luffy"
+    ],
+    "remove": [
+      "Gild Tesoro",
+      "Douglas Bullet",
+      "Mad Treasure",
+      "Gasparde",
+      "Byrnndi World",
+      "Patrick Redfield",
+      "Woonan",
+      "El Drago",
+      "Baron Omatsuri",
+      "Bear King"
     ]
   },
   "q-cover-story": {
@@ -4968,7 +2872,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-mythical-zoan-fruit": {
     "add": [
-      "Tori Tori no Mi, Model: Nue",
       "Sandworm",
       "Bakotsu",
       "Fengxi",
@@ -4982,15 +2885,17 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Hito Hito no Mi, Model: Daibutsu",
       "Inu Inu no Mi, Model: Tanuki",
       "Inu Inu no Mi, Model: Okuchi no Makami",
-      "Batto Batto no Mi, Model: Vampire",
       "Uo Uo no Mi, Model: Seiryu",
       "Tori Tori no Mi, Model: Phoenix",
       "Hito Hito no Mi, Model: Nika"
+    ],
+    "remove": [
+      "Batto Batto no Mi, Model: Vampire",
+      "Tori Tori no Mi, Model: Nue"
     ]
   },
   "q-mythical-zoan-user": {
     "add": [
-      "Patrick Redfield",
       "Saint Shepherd Ju Peter",
       "Saint Ethanbaron V. Nusjuro",
       "Saint Topman Warcury",
@@ -5007,6 +2912,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Kaido",
       "Marco",
       "Monkey D. Luffy"
+    ],
+    "remove": [
+      "Patrick Redfield"
     ]
   },
   "q-ancient-zoan-fruit": {
@@ -5073,7 +2981,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Sabi Sabi no Mi",
       "Beri Beri no Mi",
       "Shari Shari no Mi",
-      "Goru Goru no Mi",
       "Uta Uta no Mi",
       "Fuwa Fuwa no Mi",
       "Oto Oto no Mi",
@@ -5128,14 +3035,14 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Ito Ito no Mi",
       "Gura Gura no Mi",
       "Ope Ope no Mi"
+    ],
+    "remove": [
+      "Goru Goru no Mi"
     ]
   },
   "q-main-antagonists": {
     "add": [
       "Uta",
-      "Douglas Bullet",
-      "Gild Tesoro",
-      "Zephyr",
       "Shiki",
       "Saint Rimoshifu Killingham",
       "Saint Shepherd Sommers",
@@ -5186,6 +3093,11 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Crocodile",
       "Donquixote Doflamingo",
       "Kaido"
+    ],
+    "remove": [
+      "Zephyr",
+      "Gild Tesoro",
+      "Douglas Bullet"
     ]
   },
   "q-straw-hat-allies": {
@@ -5434,7 +3346,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "G-3",
       "G-2",
       "G-1",
-      "Navarone",
       "Egghead",
       "Punk Hazard",
       "Loguetown",
@@ -5444,6 +3355,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Impel Down",
       "New Marineford",
       "Marineford"
+    ],
+    "remove": [
+      "Navarone"
     ]
   },
   "q-luffy-forms": {
@@ -5894,7 +3808,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
   },
   "q-landmarks": {
     "add": [
-      "Gran Tesoro",
       "Kuraigana Castle",
       "Dadan's Bandit Hut",
       "Partys Bar",
@@ -5938,6 +3851,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Drum Castle",
       "Arlong Park",
       "Baratie"
+    ],
+    "remove": [
+      "Gran Tesoro"
     ]
   },
   "q-wano-locations": {
@@ -6064,7 +3980,6 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "CP7",
       "CP8",
       "Giant Squad",
-      "G-8 Marines",
       "G-5 Marines",
       "Impel Down",
       "Pacifista",
@@ -6079,7 +3994,14 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "CP9",
       "Cipher Pol",
       "World Government",
-      "Marines"
+      "Marines",
+      "CP1",
+      "CP2",
+      "CP3",
+      "CP4"
+    ],
+    "remove": [
+      "G-8 Marines"
     ]
   },
   "q-canon-arcs": {
@@ -6135,19 +4057,9 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
     ]
   },
   "q-cover-story-arcs": {
+    "prompt": "Name a manga cover story arc.",
+    "hint": "Side stories told on chapter title pages across the manga.",
     "add": [
-      "Marine Rookie Arc",
-      "Silver Mine Arc",
-      "Caesar Retrieval Arc",
-      "Z's Ambition Arc",
-      "Little East Blue Arc",
-      "Spa Island Arc",
-      "Foxy's Return Arc",
-      "Post-Alabasta Arc",
-      "Goat Island Arc",
-      "Ruluka Island Arc",
-      "Ice Hunter Arc",
-      "Ocean's Dream Arc",
       "From the Decks of the World",
       "Oni Child Yamato's Golden Harvest Surrogate Pilgrimage",
       "Germa 66's Ahh... An Emotionless Excursion",
@@ -6165,31 +4077,28 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Enel's Great Space Operations",
       "Buggy's Crew Adventure Chronicles",
       "Diary of Koby-Meppo",
+      "From the Decks of the World: The 500,000,000 Man Arc",
+      "\"Gang\" Bege's Oh My Family|Gang Bege's Oh My Family"
+    ],
+    "remove": [
+      "G-8 Arc",
       "Warship Island Arc",
-      "G-8 Arc"
+      "Ocean's Dream Arc",
+      "Ice Hunter Arc",
+      "Ruluka Island Arc",
+      "Goat Island Arc",
+      "Post-Alabasta Arc",
+      "Foxy's Return Arc",
+      "Spa Island Arc",
+      "Little East Blue Arc",
+      "Z's Ambition Arc",
+      "Caesar Retrieval Arc",
+      "Silver Mine Arc",
+      "Marine Rookie Arc"
     ]
   },
   "q-one-piece-movies": {
-    "add": [
-      "Episode of Chopper",
-      "Take Aim! The Pirate Baseball King",
-      "Dream Soccer King!",
-      "Jango's Dance Carnival",
-      "Episode of Alabasta",
-      "One Piece: The Movie",
-      "Chopper's Kingdom on the Island of Strange Animals",
-      "Clockwork Island Adventure",
-      "The Cursed Holy Sword",
-      "One Piece 3D: Straw Hat Chase",
-      "Giant Mecha Soldier of Karakuri Castle",
-      "Dead End Adventure",
-      "Baron Omatsuri and the Secret Island",
-      "Stampede",
-      "Strong World",
-      "Film: Z",
-      "Film: Gold",
-      "Film: Red"
-    ]
+    "drop": true
   },
   "q-sky-island-warriors": {
     "add": [
@@ -6425,7 +4334,11 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Fisher Tiger",
       "Koala",
       "Bartholomew Kuma",
-      "Boa Hancock"
+      "Boa Hancock",
+      "Aladdin",
+      "Stansen",
+      "Silvers Rayleigh",
+      "Camie"
     ]
   },
   "q-arc-little-garden": {
@@ -6445,8528 +4358,226 @@ export const RANKED_CORRECTIONS: Record<string, RankedCorrection> = {
       "Usopp",
       "Nami",
       "Roronoa Zoro",
-      "Monkey D. Luffy"
+      "Monkey D. Luffy",
+      "Smoker",
+      "Tashigi",
+      "Banchi"
     ]
   },
   "q-bounty-hunters": {
     "add": [
-      "Daddy Masterson",
       "Igaram",
       "Miss Monday",
       "Mr. 9",
       "Nefertari Vivi",
       "Yosaku",
       "Johnny",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-fought-usopp": {
-    "add": [
-      "Lassoo",
-      "Buchi",
-      "Sham",
-      "Satori",
-      "Miss Merry Christmas",
-      "Mr. 4",
-      "Chew",
-      "Sugar",
-      "Perona",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-nami": {
-    "add": [
-      "Zeus",
-      "Absalom",
-      "Big Mom",
-      "Ulti",
-      "Kalifa",
-      "Miss Doublefinger"
-    ]
-  },
-  "rk-fought-chopper": {
-    "add": [
-      "Lassoo",
-      "Victoria Cindry",
-      "Chessmarimo",
-      "Dr. Hogback",
-      "Miss Merry Christmas",
-      "Mr. 4",
-      "Kumadori"
-    ]
-  },
-  "rk-fought-robin": {
-    "add": [
-      "Victoria Cindry",
-      "Aokiji",
-      "Dr. Hogback",
-      "Spandam",
-      "Black Maria"
-    ]
-  },
-  "rk-fought-franky": {
-    "add": [
-      "Nero",
-      "Oars",
-      "Fukurou",
-      "Senor Pink",
-      "Sasaki",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-kaido": {
-    "add": [
-      "Ashura Doji",
-      "Kawamatsu",
-      "Raizo",
-      "Shanks",
-      "Nekomamushi",
-      "Inuarashi",
-      "Denjiro",
-      "Kikunojo",
-      "Kin'emon",
-      "Big Mom",
-      "Killer",
-      "Eustass Kid",
-      "Trafalgar Law",
       "Roronoa Zoro",
-      "Yamato",
-      "Kozuki Oden",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-aokiji": {
-    "add": [
-      "Jaguar D. Saul",
-      "Nico Robin",
-      "Sanji",
-      "Roronoa Zoro",
-      "Jozu",
-      "Whitebeard",
-      "Portgas D. Ace",
-      "Monkey D. Garp",
-      "Akainu",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-garp": {
-    "add": [
-      "Monkey D. Luffy",
-      "Marco",
-      "Shiki",
-      "Rocks D. Xebec",
-      "Aokiji",
-      "Gol D. Roger"
-    ]
-  },
-  "rk-fought-ace": {
-    "add": [
-      "Porchemy",
-      "Bluejam",
-      "Aokiji",
-      "Sabo",
-      "Monkey D. Luffy",
-      "Whitebeard",
-      "Jinbe",
-      "Smoker",
-      "Akainu",
-      "Marshall D. Teach"
-    ]
-  },
-  "rk-fought-mihawk": {
-    "add": [
-      "Don Krieg",
-      "Vista",
-      "Monkey D. Luffy",
-      "Shanks",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-ohara-buster-call": {
-    "add": [
-      "Spandine",
-      "Akainu",
-      "Aokiji",
-      "Nico Olvia",
-      "Clou D. Clover|Professor Clover",
-      "Jaguar D. Saul",
-      "Nico Robin"
-    ]
-  },
-  "rk-impel-down-escape": {
-    "add": [
-      "Sanjuan Wolf",
-      "Vasco Shot",
-      "Catarina Devon",
-      "Avalo Pizarro",
-      "Inazuma",
-      "Daz Bonez",
-      "Galdino",
-      "Shiki",
-      "Emporio Ivankov",
-      "Buggy",
-      "Crocodile",
-      "Jinbe",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-shadow-stolen": {
-    "add": [
-      "Charlotte Lola",
-      "Sanji",
-      "Roronoa Zoro",
-      "Brook",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-tea-party": {
-    "add": [
-      "Stussy",
-      "Morgans",
-      "Gotti",
-      "Vito",
-      "Caesar Clown",
-      "Charlotte Smoothie",
-      "Charlotte Perospero",
-      "Charlotte Katakuri",
-      "Brook",
-      "Jinbe",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Capone Bege",
-      "Vinsmoke Reiju",
-      "Vinsmoke Judge",
-      "Charlotte Pudding",
-      "Big Mom",
-      "Monkey D. Luffy",
-      "Sanji"
-    ]
-  },
-  "rk-time-travelers": {
-    "add": [
-      "Kozuki Toki",
-      "Raizo",
-      "Kikunojo",
-      "Kurozumi Kanjuro",
-      "Kin'emon",
-      "Kozuki Momonosuke"
-    ]
-  },
-  "rk-been-marineford": {
-    "add": [
-      "Strawberry",
-      "Onigumo",
-      "Lacroix",
-      "Dalmatian",
-      "McGuy",
-      "Doma",
-      "Izou",
-      "Whitey Bay",
-      "Squard",
-      "Little Oars Jr.",
-      "Oars",
-      "Inazuma",
-      "Momonga",
-      "Sentomaru",
-      "Tashigi",
-      "Smoker",
-      "Tsuru",
-      "Vista",
-      "Jozu",
-      "Galdino",
-      "Emporio Ivankov",
-      "Helmeppo",
-      "Koby",
-      "Shanks",
-      "Marshall D. Teach",
-      "Buggy",
-      "Bartholomew Kuma",
-      "Gecko Moria",
-      "Boa Hancock",
-      "Donquixote Doflamingo",
-      "Dracule Mihawk",
-      "Crocodile",
-      "Jinbe",
-      "Marco",
-      "Monkey D. Garp",
-      "Sengoku",
-      "Kizaru",
-      "Aokiji",
-      "Akainu",
-      "Monkey D. Luffy",
-      "Portgas D. Ace",
-      "Whitebeard"
-    ]
-  },
-  "rk-appeared-grand-line": {
-    "add": [
-      "Tonjit",
-      "Yokozuna",
-      "Kumashi",
-      "Charlotte Lola",
-      "Gonbe",
-      "Chimney",
-      "Kokoro",
-      "Dalton",
-      "Dr. Hiriluk",
-      "Aisa",
-      "Wyper",
-      "Gan Fall",
-      "Pagaya",
-      "Conis",
-      "Shoujou",
-      "Masira",
-      "Mont Blanc Cricket",
-      "Bellamy",
-      "Foxy",
-      "Absalom",
-      "Perona",
-      "Gecko Moria",
-      "Paulie",
-      "Iceburg",
-      "Kaku",
-      "Chaka",
-      "Pell",
-      "Nefertari Cobra",
-      "Igaram",
-      "Brogy",
-      "Dorry",
-      "Wapol",
-      "Dr. Kureha",
-      "Crocus",
-      "Laboon",
-      "Brook",
       "Franky",
-      "Donquixote Doflamingo",
-      "Big Mom",
-      "Kaido",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Enel",
-      "Crocodile",
-      "Nefertari Vivi",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-appeared-new-world": {
-    "add": [
-      "Bariete",
-      "Wanda",
-      "Hyogoro",
-      "Tama",
-      "Pekoms",
-      "Charlotte Brulee",
-      "Charlotte Perospero",
-      "Charlotte Smoothie",
-      "Charlotte Cracker",
-      "Riku Doldo III",
-      "Viola",
-      "Leo",
-      "Mansherry",
-      "Pica",
-      "Diamante",
-      "Trebol",
-      "Sugar",
-      "Vergo",
-      "Monet",
-      "Jack",
-      "Queen",
-      "King",
-      "Kurozumi Orochi",
-      "Kozuki Hiyori",
-      "Dr. Vegapunk",
-      "Nekomamushi",
-      "Inuarashi",
-      "Pedro",
-      "Carrot",
-      "Vinsmoke Reiju",
-      "Vinsmoke Judge",
-      "Charlotte Pudding",
-      "Bartolomeo",
-      "Cavendish",
-      "Kyros",
-      "Rebecca",
-      "Kin'emon",
-      "Caesar Clown",
-      "Marco",
-      "Whitebeard",
-      "Kozuki Momonosuke",
-      "Yamato",
-      "Charlotte Katakuri",
-      "Donquixote Doflamingo",
-      "Shanks",
-      "Big Mom",
-      "Kaido"
-    ]
-  },
-  "rk-emperor-crew": {
-    "add": [
-      "Richie",
-      "Fossa",
-      "Blenheim",
-      "Curiel",
-      "Atmos",
-      "Kingdew",
-      "Rakuyo",
-      "Blamenco",
-      "Namur",
-      "Haruta",
-      "Thatch",
-      "Izou",
-      "Monster",
-      "Bonk Punch",
-      "Limejuice",
-      "Rockstar",
-      "Pekoms",
-      "Page One",
-      "Ulti",
-      "Sasaki",
-      "Black Maria",
-      "Who's-Who",
-      "Mohji",
-      "Cabaji",
-      "Alvida",
-      "Galdino",
-      "Catarina Devon",
-      "Avalo Pizarro",
-      "Doc Q",
-      "Laffitte",
-      "Van Augur",
-      "Charlotte Perospero",
-      "Vista",
-      "Jinbe",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Charlotte Cracker",
-      "Charlotte Smoothie",
-      "Tony Tony Chopper",
-      "Lucky Roux",
-      "Jack",
-      "Jozu",
-      "Usopp",
-      "Yasopp",
-      "Shiryu",
-      "Nami",
-      "Queen",
-      "Jesus Burgess",
-      "Sanji",
-      "Portgas D. Ace",
-      "Benn Beckman",
-      "King",
-      "Charlotte Katakuri",
-      "Marco",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-pirate-crew": {
-    "add": [
-      "Barrels Pirates",
-      "Macro Pirates",
-      "Bluejam Pirates",
-      "Giant Warrior Pirates",
-      "New Giant Warrior Pirates",
-      "Ideo Pirates",
-      "Beautiful Pirates",
-      "Caribou Pirates",
-      "Flying Pirates",
-      "New Fish-Man Pirates",
-      "Bellamy Pirates",
-      "Golden Lion Pirates",
-      "Thriller Bark Pirates",
-      "Rumbar Pirates",
-      "Spade Pirates",
-      "Fallen Monk Pirates",
-      "Fire Tank Pirates",
-      "Drake Pirates",
-      "On Air Pirates",
-      "Hawkins Pirates",
-      "Bonney Pirates",
-      "Alvida Pirates",
-      "Krieg Pirates",
-      "Black Cat Pirates",
-      "Foxy Pirates",
-      "Sun Pirates",
-      "Kuja Pirates",
-      "Rocks Pirates",
-      "Donquixote Pirates",
-      "Arlong Pirates",
-      "Buggy Pirates",
-      "Kid Pirates",
-      "Heart Pirates",
-      "Beast Pirates",
-      "Big Mom Pirates",
-      "Blackbeard Pirates",
-      "Roger Pirates",
-      "Red Hair Pirates",
-      "Whitebeard Pirates",
-      "Straw Hat Pirates"
-    ]
-  },
-  "rk-been-arlong-park": {
-    "add": [
-      "Yosaku",
-      "Johnny",
-      "Nojiko",
-      "Genzo",
-      "Momoo",
-      "Nezumi",
-      "Kuroobi",
-      "Chew",
-      "Hatchan",
-      "Usopp",
-      "Sanji",
-      "Roronoa Zoro",
-      "Monkey D. Luffy",
-      "Nami",
-      "Arlong"
-    ]
-  },
-  "rk-saga-alabasta": {
-    "add": [
-      "Miss Friday",
-      "Mr. 13",
-      "Lassoo",
-      "Terracotta",
-      "Toto",
-      "Koza",
-      "Kuromarimo",
-      "Chess",
-      "Mr. 4",
-      "Miss Merry Christmas",
-      "Miss Doublefinger",
-      "Mr. 9",
-      "Miss Monday",
-      "Miss Valentine",
-      "Mr. 5",
-      "Dr. Hiriluk",
-      "Karoo",
-      "Chaka",
-      "Pell",
-      "Nefertari Cobra",
-      "Igaram",
-      "Brogy",
-      "Dorry",
-      "Dalton",
-      "Wapol",
-      "Dr. Kureha",
-      "Galdino",
-      "Bon Clay",
-      "Daz Bonez",
-      "Crocus",
-      "Laboon",
-      "Portgas D. Ace",
-      "Tony Tony Chopper",
-      "Crocodile",
-      "Nefertari Vivi"
-    ]
-  },
-  "rk-saga-sky-island": {
-    "add": [
-      "Sarquiss",
-      "Su",
-      "McKinley",
-      "Nola",
-      "Pierre",
-      "Genbo",
-      "Braham",
-      "Kamakiri",
-      "Laki",
-      "Yama",
-      "Ohm",
-      "Gedatsu",
-      "Shura",
-      "Satori",
-      "Pagaya",
-      "Mont Blanc Noland",
-      "Kalgara",
-      "Aisa",
-      "Shoujou",
-      "Masira",
-      "Wyper",
-      "Gan Fall",
-      "Conis",
-      "Mont Blanc Cricket",
-      "Bellamy",
-      "Marshall D. Teach",
-      "Enel"
-    ]
-  },
-  "rk-saga-water-7": {
-    "add": [
-      "Big Pan",
-      "Pickles",
-      "Tonjit",
-      "Yokozuna",
-      "Gonbe",
       "Zambai",
-      "Kashii",
-      "Oimo",
-      "Wanze",
-      "Hamburg",
-      "Porche",
-      "Chimney",
-      "Tom",
-      "Fukurou",
-      "Kumadori",
-      "Blueno",
-      "Jabra",
-      "Foxy",
-      "Kokoro",
-      "Spandam",
-      "Kalifa",
-      "Paulie",
-      "Kaku",
-      "Aokiji",
-      "Iceburg",
-      "Rob Lucci",
-      "Franky"
-    ]
-  },
-  "rk-saga-thriller-bark": {
-    "add": [
-      "Yorki",
-      "Tararan",
-      "Inuppe",
-      "Jigoro",
-      "Kumashi",
-      "Laboon",
-      "Charlotte Lola",
-      "Victoria Cindry",
-      "Oars",
-      "Shimotsuki Ryuma",
-      "Bartholomew Kuma",
-      "Dr. Hogback",
-      "Absalom",
-      "Perona",
-      "Gecko Moria",
-      "Brook"
-    ]
-  },
-  "rk-saga-summit-war": {
-    "add": [
-      "Marguerite",
-      "Saldeath",
-      "Domino",
-      "Sadie",
-      "Pappag",
-      "Duval",
-      "Saint Charlos",
-      "Sentomaru",
-      "Vista",
-      "Jozu",
-      "Boa Marigold",
-      "Boa Sandersonia",
-      "Inazuma",
-      "Hannyabal",
-      "Capone Bege",
-      "Scratchmen Apoo",
-      "Urouge",
-      "X Drake",
-      "Basil Hawkins",
-      "Jewelry Bonney",
-      "Killer",
-      "Camie",
-      "Shakuyaku",
-      "Marco",
-      "Magellan",
-      "Emporio Ivankov",
-      "Akainu",
-      "Kizaru",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Silvers Rayleigh",
-      "Boa Hancock",
-      "Whitebeard"
-    ]
-  },
-  "rk-saga-fishman": {
-    "add": [
-      "Aladdin",
-      "Hammond",
-      "Coribou",
-      "Caribou",
-      "Hyouzou",
-      "Dosun",
-      "Daruma",
-      "Zeo",
-      "Ikaros Much",
-      "Wadatsumi",
-      "Den",
-      "Manboshi",
-      "Ryuboshi",
-      "Shyarly",
-      "Vander Decken IX",
-      "Fisher Tiger",
-      "Otohime",
-      "Fukaboshi",
-      "Neptune",
-      "Hody Jones",
-      "Shirahoshi"
-    ]
-  },
-  "rk-saga-dressrosa": {
-    "add": [
-      "Kabu",
-      "Scarlet",
-      "Jeet",
-      "Abdullah",
-      "Orlumbus",
-      "Hajrudin",
-      "Ideo",
-      "Chinjao",
-      "Smiley",
-      "Mocha",
-      "Brownbeard",
-      "Jora",
-      "Lao G",
-      "Machvise",
-      "Dellinger",
-      "Gladius",
-      "Buffalo",
-      "Baby 5",
-      "Senor Pink",
-      "Leo",
-      "Mansherry",
-      "Pica",
-      "Diamante",
-      "Trebol",
-      "Riku Doldo III",
-      "Viola",
-      "Sugar",
-      "Vergo",
-      "Monet",
-      "Cavendish",
-      "Bartolomeo",
-      "Kyros",
-      "Rebecca",
-      "Fujitora",
-      "Sabo",
-      "Caesar Clown",
-      "Donquixote Doflamingo"
-    ]
-  },
-  "rk-saga-four-emperors": {
-    "add": [
-      "Kurozumi Semimaru",
-      "Kurozumi Higurashi",
-      "Shimotsuki Ushimaru",
-      "Tsurujo",
-      "Black Maria",
-      "Who's-Who",
-      "Page One",
-      "Ulti",
-      "Sasaki",
-      "Ashura Doji",
-      "Raizo",
-      "Kawamatsu",
-      "Denjiro",
-      "Hyogoro",
-      "Tama",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Charlotte Brulee",
-      "Charlotte Perospero",
-      "Charlotte Smoothie",
-      "Charlotte Cracker",
-      "Nekomamushi",
-      "Inuarashi",
-      "Pedro",
-      "Carrot",
-      "Vinsmoke Reiju",
-      "Vinsmoke Judge",
-      "Jack",
-      "Queen",
-      "King",
-      "Kurozumi Kanjuro",
-      "Kurozumi Orochi",
-      "Kozuki Hiyori",
-      "Kikunojo",
-      "Kin'emon",
-      "Kozuki Momonosuke",
-      "Charlotte Pudding",
-      "Charlotte Katakuri",
-      "Yamato",
-      "Big Mom",
-      "Kaido"
-    ]
-  },
-  "rk-saga-final": {
-    "add": [
-      "Ida",
-      "Colon",
-      "Ripley",
-      "Harald",
-      "Jorl",
-      "Jarul",
-      "S-Shark",
-      "S-Bear",
-      "S-Hawk",
-      "S-Snake",
-      "Emet",
-      "Gunko",
-      "Saint Shepherd Sommers",
-      "Saint Rimoshifu Killingham",
-      "Figarland Shamrock",
-      "Loki",
-      "Saint Figarland Garling",
-      "Saint Shepherd Ju Peter",
-      "Saint Ethanbaron V. Nusjuro",
-      "Saint Topman Warcury",
-      "Saint Marcus Mars",
-      "York",
-      "Shaka",
-      "Pythagoras",
-      "Atlas",
-      "Edison",
-      "Lilith",
-      "Imu",
-      "Kizaru",
-      "Rob Lucci",
-      "Saint Jaygarcia Saturn",
-      "Jewelry Bonney",
-      "Dr. Vegapunk"
-    ]
-  },
-  "rk-debuted-after-timeskip": {
-    "add": [
-      "Hyogoro",
-      "Tama",
-      "Monet",
-      "Kikunojo",
-      "Kurozumi Orochi",
-      "Kozuki Hiyori",
-      "Jack",
-      "Queen",
-      "King",
-      "Hody Jones",
-      "Kin'emon",
-      "Carrot",
-      "Cavendish",
-      "Bartolomeo",
-      "Caesar Clown",
-      "Rebecca",
-      "Charlotte Pudding",
-      "Kozuki Momonosuke",
-      "Fujitora",
-      "Shirahoshi",
-      "Charlotte Katakuri",
-      "Yamato"
-    ]
-  },
-  "rk-fruit-warlords": {
-    "add": [
-      "Gura Gura no Mi",
-      "Yami Yami no Mi",
-      "Bara Bara no Mi",
-      "Nikyu Nikyu no Mi",
-      "Kage Kage no Mi",
-      "Mero Mero no Mi",
-      "Ito Ito no Mi",
-      "Ope Ope no Mi",
-      "Suna Suna no Mi"
-    ]
-  },
-  "rk-fruit-blackbeard-pirates": {
-    "add": [
-      "Uma Uma no Mi",
-      "Deka Deka no Mi",
-      "Shima Shima no Mi",
-      "Inu Inu no Mi, Model: Kyubi no Kitsune",
-      "Wapu Wapu no Mi",
-      "Shiku Shiku no Mi",
-      "Riki Riki no Mi",
-      "Suke Suke no Mi",
-      "Hie Hie no Mi",
-      "Gura Gura no Mi",
-      "Yami Yami no Mi"
-    ]
-  },
-  "rk-fruit-charlotte": {
-    "add": [
-      "Kuri Kuri no Mi",
-      "Bata Bata no Mi",
-      "Buku Buku no Mi",
-      "Hoya Hoya no Mi",
-      "Netsu Netsu no Mi",
-      "Shibo Shibo no Mi",
-      "Mira Mira no Mi",
-      "Memo Memo no Mi",
-      "Pero Pero no Mi",
-      "Bisu Bisu no Mi",
-      "Mochi Mochi no Mi",
-      "Soru Soru no Mi"
-    ]
-  },
-  "rk-fruit-beast-pirates": {
-    "add": [
-      "Wara Wara no Mi",
-      "SMILE",
-      "Ryu Ryu no Mi, Model: Allosaurus",
-      "Ryu Ryu no Mi, Model: Triceratops",
-      "Ryu Ryu no Mi, Model: Pachycephalosaurus",
-      "Ryu Ryu no Mi, Model: Spinosaurus",
-      "Kumo Kumo no Mi, Model: Rosamygale Grauvogeli",
-      "Neko Neko no Mi, Model: Saber Tiger",
-      "Inu Inu no Mi, Model: Okuchi no Makami",
-      "Zou Zou no Mi, Model: Mammoth",
-      "Ryu Ryu no Mi, Model: Brachiosaurus",
-      "Ryu Ryu no Mi, Model: Pteranodon",
-      "Uo Uo no Mi, Model: Seiryu"
-    ]
-  },
-  "rk-fruit-revolutionaries": {
-    "add": [
-      "Oshi Oshi no Mi",
-      "Kobu Kobu no Mi",
-      "Choki Choki no Mi",
-      "Nikyu Nikyu no Mi",
-      "Horu Horu no Mi",
-      "Mera Mera no Mi"
-    ]
-  },
-  "rk-fruit-baroque-works": {
-    "add": [
-      "Inu Inu no Mi, Model: Dachshund",
-      "Mogu Mogu no Mi",
-      "Toge Toge no Mi",
-      "Kilo Kilo no Mi",
-      "Bomu Bomu no Mi",
-      "Supa Supa no Mi",
-      "Doru Doru no Mi",
-      "Mane Mane no Mi",
-      "Hana Hana no Mi",
-      "Suna Suna no Mi"
-    ]
-  },
-  "rk-fruit-cipher-pol": {
-    "add": [
-      "Zou Zou no Mi",
-      "Doa Doa no Mi",
-      "Awa Awa no Mi",
-      "Inu Inu no Mi, Model: Wolf",
-      "Ushi Ushi no Mi, Model: Giraffe",
-      "Neko Neko no Mi, Model: Leopard"
-    ]
-  },
-  "rk-fruit-whitebeard-pirates": {
-    "add": [
-      "Yami Yami no Mi",
-      "Kira Kira no Mi",
-      "Tori Tori no Mi, Model: Phoenix",
-      "Mera Mera no Mi",
-      "Gura Gura no Mi"
-    ]
-  },
-  "rk-fruit-inu-models": {
-    "add": [
-      "Inu Inu no Mi, Model: Chihuahua",
-      "Inu Inu no Mi, Model: Tanuki",
-      "Inu Inu no Mi, Model: Dachshund",
-      "Inu Inu no Mi, Model: Jackal",
-      "Inu Inu no Mi, Model: Kyubi no Kitsune",
-      "Inu Inu no Mi, Model: Wolf",
-      "Inu Inu no Mi, Model: Okuchi no Makami"
-    ]
-  },
-  "rk-fruit-types": {
-    "add": [
-      "Artificial Devil Fruit",
-      "Special Paramecia",
-      "Ancient Zoan",
-      "Mythical Zoan",
-      "Zoan",
-      "Paramecia",
-      "Logia"
-    ]
-  },
-  "rk-moves-ace": {
-    "add": [
-      "Shinka Shiranui",
-      "Hidaruma",
-      "Kagero",
-      "Jujika",
-      "Dai Enkai Entei",
-      "Enkai",
-      "Hotarubi",
-      "Higan",
-      "Hibashira",
-      "Hiken"
-    ]
-  },
-  "rk-moves-sabo": {
-    "add": [
-      "Ryu no Kagizume",
-      "Ryu no Ibuki",
-      "Kaen Ryuo",
-      "Hiken",
-      "Ryusoken"
-    ]
-  },
-  "rk-moves-crocodile": {
-    "add": [
-      "Desert Encierro",
-      "Desert Grande Espada",
-      "Barchan",
-      "Desert Girasole",
-      "Sables Pesado",
-      "Ground Death",
-      "Desert Spada",
-      "Sables"
-    ]
-  },
-  "rk-moves-enel": {
-    "add": [
-      "Kari",
-      "Gloam Paddling",
-      "Amaru",
-      "Hino",
-      "Sango",
-      "Vari",
-      "Kiten",
-      "Mamaragan",
-      "Raigo",
-      "El Thor"
-    ]
-  },
-  "rk-moves-doflamingo": {
-    "add": [
-      "Kumo no Suji",
-      "Itomimizu",
-      "Sora no Michi",
-      "Athlete",
-      "Fulbright",
-      "Tamaito",
-      "God Thread",
-      "Goshikito",
-      "Overheat",
-      "Parasite",
-      "Birdcage"
-    ]
-  },
-  "rk-moves-lucci": {
-    "add": [
-      "Tobu Shigan",
-      "Rankyaku Amane",
-      "Shigan Oren",
-      "Kami-e",
-      "Geppo",
-      "Soru",
-      "Tekkai",
-      "Rankyaku",
-      "Shigan",
-      "Rokuogan"
-    ]
-  },
-  "rk-moves-aokiji": {
-    "add": [
-      "Ice Time Capsule",
-      "Ice Ball",
-      "Ice Block: Pheasant Beak",
-      "Ice Block: Partisan",
-      "Ice Time",
-      "Ice Saber",
-      "Ice Age"
-    ]
-  },
-  "rk-moves-kaido": {
-    "add": [
-      "Tatsumaki",
-      "Kamuy",
-      "Kaifu",
-      "Ragnaraku",
-      "Raimei Hakke",
-      "Bolo Breath"
-    ]
-  },
-  "rk-moves-kid": {
-    "add": [
-      "Punk Vise",
-      "Punk Rotten",
-      "Punk Corna Dio",
-      "Assign",
-      "Repel",
-      "Punk Clash",
-      "Punk Gibson",
-      "Damned Punk"
-    ]
-  },
-  "rk-moves-law": {
-    "add": [
-      "K-Room",
-      "Scan",
-      "Silent",
-      "Puncture Wille",
-      "Amputate",
-      "Radio Knife",
-      "Takt",
-      "Mes",
-      "Injection Shot",
-      "Counter Shock",
-      "Gamma Knife",
-      "Shambles",
-      "Room"
-    ]
-  },
-  "rk-moves-brook": {
-    "add": [
-      "Arrow Notch Slash",
-      "Aubade Coup Droit",
-      "Kasuriuta Fubuki Giri",
-      "Gavotte Bond en Avant",
-      "Hanauta Sancho Yahazu Giri",
-      "Soul Solid"
-    ]
-  },
-  "rk-moves-franky": {
-    "add": [
-      "Franky Rocket Launcher",
-      "Franky Fireball",
-      "Strong Hammer",
-      "Franky Boxing",
-      "Weapons Left",
-      "Fresh Fire",
-      "Coup de Vent",
-      "Strong Right",
-      "Radical Beam"
-    ]
-  },
-  "rk-moves-jinbe": {
-    "add": [
-      "Gosen Gawara Seiken",
-      "Yarinami",
-      "Kairyu Ipponzeoi",
-      "Buraikan",
-      "Uchimizu",
-      "Samehada Shotei"
-    ]
-  },
-  "rk-moves-robin": {
-    "add": [
-      "Veinte Fleur",
-      "Treinta Fleur",
-      "Gigantesco Mano",
-      "Cuerpo Fleur",
-      "Ocho Fleur",
-      "Demonio Fleur",
-      "Cien Fleur Wing",
-      "Mil Fleur Gigantesco Mano",
-      "Seis Fleur",
-      "Clutch"
-    ]
-  },
-  "rk-moves-nami": {
-    "add": [
-      "Weather Egg",
-      "Black Ball",
-      "Rain Tempo",
-      "Fog Tempo",
-      "Thunder Ball",
-      "Cool Ball",
-      "Heat Ball",
-      "Swing Arm",
-      "Thunder Lance Tempo",
-      "Cyclone Tempo",
-      "Mirage Tempo",
-      "Thunderbolt Tempo"
-    ]
-  },
-  "rk-moves-usopp": {
-    "add": [
-      "Midori Boshi: Rafflesia",
-      "Tabasco Star",
-      "Lead Star",
-      "Usopp Golden Pound",
-      "Impact",
-      "Firebird Star",
-      "Usopp Pound",
-      "Hissatsu Midori Boshi: Devil",
-      "Kayaku Boshi",
-      "Usopp Hammer"
-    ]
-  },
-  "rk-moves-chopper": {
-    "add": [
-      "Rumble Ball",
-      "Kokutei Roseo Metel",
-      "Brain Point",
-      "Jumping Point",
-      "Arm Point",
-      "Guard Point",
-      "Walk Point",
-      "Horn Point",
-      "Kung Fu Point",
-      "Monster Point",
-      "Heavy Point"
-    ]
-  },
-  "rk-pink-hair": {
-    "add": [
-      "Hina",
-      "Shirahoshi",
-      "Big Mom",
-      "Vinsmoke Reiju",
-      "Rebecca",
-      "Jewelry Bonney",
-      "Perona",
-      "Koby"
-    ]
-  },
-  "rk-blue-hair": {
-    "add": [
-      "Ain",
-      "Iceburg",
-      "Vinsmoke Niji",
-      "Nojiko",
-      "Nefertari Vivi",
-      "Franky"
-    ]
-  },
-  "rk-over-5-meters": {
-    "add": [
-      "Charlotte Smoothie",
-      "King",
-      "Queen",
-      "Charlotte Katakuri",
-      "Jack",
-      "Gecko Moria",
-      "Bartholomew Kuma",
-      "Whitebeard",
-      "Big Mom",
-      "Kaido"
-    ]
-  },
-  "rk-modified": {
-    "add": [
-      "S-Shark",
-      "S-Bear",
-      "S-Hawk",
-      "S-Snake",
-      "Stussy",
-      "Vinsmoke Reiju",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Sanji",
-      "Queen",
-      "Bartholomew Kuma",
-      "Franky"
-    ]
-  },
-  "rk-from-south-blue": {
-    "add": [
-      "Heat",
-      "Portgas D. Rouge",
-      "Bartholomew Kuma",
-      "Jewelry Bonney",
-      "Franky",
-      "Killer",
-      "Eustass Kid",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-parent-known": {
-    "add": [
-      "Capone Pez",
-      "Fukaboshi",
-      "Helmeppo",
-      "Viola",
-      "Rebecca",
-      "Vinsmoke Reiju",
-      "Kozuki Hiyori",
-      "Shirahoshi",
-      "Charlotte Pudding",
-      "Charlotte Katakuri",
-      "Monkey D. Dragon",
-      "Kozuki Momonosuke",
-      "Nico Robin",
-      "Nefertari Vivi",
-      "Usopp",
-      "Yamato",
-      "Sanji",
-      "Portgas D. Ace",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-pirate-parent": {
-    "add": [
-      "Franky",
-      "Capone Pez",
-      "Charlotte Brulee",
-      "Charlotte Perospero",
-      "Charlotte Cracker",
-      "Charlotte Smoothie",
-      "Uta",
-      "Kozuki Hiyori",
-      "Kozuki Momonosuke",
-      "Charlotte Pudding",
-      "Charlotte Katakuri",
-      "Yamato",
-      "Usopp",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-luffy-childhood": {
-    "add": [
-      "Porchemy",
-      "Bluejam",
-      "Magra",
-      "Dogra",
-      "Uta",
-      "Woop Slap",
-      "Higuma",
-      "Yasopp",
-      "Lucky Roux",
-      "Benn Beckman",
-      "Curly Dadan",
-      "Monkey D. Garp",
-      "Makino",
-      "Sabo",
-      "Portgas D. Ace",
-      "Shanks"
-    ]
-  },
-  "rk-garp-trained": {
-    "add": [
-      "Aokiji",
-      "Helmeppo",
-      "Portgas D. Ace",
-      "Koby",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-zephyr-trained": {
-    "add": [
-      "Binz",
-      "Ain",
-      "Kizaru",
-      "Aokiji",
-      "Akainu"
-    ]
-  },
-  "rk-color-epithet": {
-    "add": [
-      "Edward Weevil",
-      "Hina",
-      "Zephyr",
-      "Foxy",
-      "X Drake",
-      "Shiki",
-      "Zeff",
-      "Smoker",
-      "Fujitora",
-      "Ryokugyu",
-      "Kizaru",
-      "Aokiji",
-      "Akainu",
-      "Sanji",
-      "Whitebeard",
-      "Marshall D. Teach",
-      "Shanks"
-    ]
-  },
-  "rk-god-title": {
-    "add": [
-      "Saint Shepherd Ju Peter",
-      "Saint Ethanbaron V. Nusjuro",
-      "Saint Topman Warcury",
-      "Saint Marcus Mars",
-      "Saint Jaygarcia Saturn",
-      "Gan Fall",
-      "Monkey D. Luffy",
-      "Usopp",
-      "Enel"
-    ]
-  },
-  "rk-king-epithet": {
-    "add": [
-      "Avalo Pizarro",
-      "King",
-      "Kaido",
-      "Brook",
-      "Silvers Rayleigh",
-      "Gol D. Roger"
-    ]
-  },
-  "rk-historic-pirate-name": {
-    "add": [
-      "Urouge",
-      "Scratchmen Apoo",
-      "Jesus Burgess",
-      "Jean Bart",
-      "Alvida",
-      "Laffitte",
-      "Bellamy",
-      "Morgan",
-      "Bartholomew Kuma",
-      "Basil Hawkins",
-      "Jewelry Bonney",
-      "X Drake",
-      "Eustass Kid",
-      "Marshall D. Teach"
-    ]
-  },
-  "rk-card-game-name": {
-    "add": [
-      "Poker",
-      "Fourtricks",
-      "Briscola",
-      "Mizerka",
-      "Dobon",
-      "Bao Huang",
-      "Daifugo",
-      "Babanuki",
-      "Ginrummy",
-      "Sheepshead",
-      "Speed",
-      "Holdem",
-      "Who's-Who",
-      "Page One",
-      "Ulti",
-      "Black Maria",
-      "Jack",
-      "Queen",
-      "King"
-    ]
-  },
-  "rk-card-suit-name": {
-    "add": [
-      "Pica",
-      "Diamante",
-      "Trebol",
-      "Donquixote Rosinante",
-      "Donquixote Doflamingo"
-    ]
-  },
-  "rk-shipwrights": {
-    "add": [
-      "Tilestone",
-      "Peepley Lulu",
-      "Rob Lucci",
-      "Kaku",
-      "Paulie",
-      "Tom",
-      "Iceburg",
-      "Franky"
-    ]
-  },
-  "rk-villain-fruit-users": {
-    "add": [
-      "Magellan",
-      "Saint Jaygarcia Saturn",
-      "Foxy",
-      "Wapol",
-      "Kurozumi Orochi",
-      "Charlotte Katakuri",
-      "Akainu",
-      "Caesar Clown",
-      "Gecko Moria",
-      "Marshall D. Teach",
-      "Big Mom",
-      "Kaido",
-      "Rob Lucci",
-      "Donquixote Doflamingo",
-      "Enel",
-      "Crocodile"
-    ]
-  },
-  "rk-fruitless-billion": {
-    "add": [
-      "Gol D. Roger",
-      "Dracule Mihawk",
-      "Jinbe",
-      "Sanji",
-      "Roronoa Zoro",
-      "Shanks"
-    ]
-  },
-  "rk-straw-hat-500m": {
-    "add": [
-      "Usopp",
-      "Nico Robin",
-      "Jinbe",
-      "Sanji",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-worst-gen-billion": {
-    "add": [
-      "Roronoa Zoro",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Marshall D. Teach",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fishman-foes": {
-    "add": [
-      "Wadatsumi",
-      "Hyouzou",
-      "Ikaros Much",
-      "Daruma",
-      "Zeo",
-      "Dosun",
-      "Vander Decken IX",
-      "Kuroobi",
-      "Chew",
-      "Hatchan",
-      "Hody Jones",
-      "Arlong"
-    ]
-  },
-  "rk-oden-flashback": {
-    "add": [
-      "Kurozumi Semimaru",
-      "Kurozumi Higurashi",
-      "Crocus",
-      "Kozuki Momonosuke",
-      "Kozuki Hiyori",
-      "Raizo",
-      "Ashura Doji",
-      "Kawamatsu",
-      "Kozuki Sukiyaki",
-      "Shimotsuki Yasuie",
-      "Nekomamushi",
-      "Inuarashi",
-      "Denjiro",
-      "Kikunojo",
-      "Izou",
-      "Buggy",
-      "Shanks",
-      "Silvers Rayleigh",
-      "Marco",
-      "Kin'emon",
-      "Kozuki Toki",
-      "Kurozumi Orochi",
-      "Kaido",
-      "Gol D. Roger",
-      "Whitebeard",
-      "Kozuki Oden"
-    ]
-  },
-  "rk-tiger-flashback": {
-    "add": [
-      "Strawberry",
-      "Chew",
-      "Kuroobi",
-      "Hatchan",
-      "Aladdin",
-      "Hody Jones",
-      "Neptune",
-      "Otohime",
-      "Koala",
-      "Jinbe",
-      "Arlong",
-      "Fisher Tiger"
-    ]
-  },
-  "rk-post-timeskip-islands": {
-    "add": [
-      "Cacao Island",
-      "Sea Forest",
-      "Green Bit",
-      "Onigashima",
-      "Sabaody Archipelago",
-      "Elbaph",
-      "Zou",
-      "Egghead",
-      "Punk Hazard",
-      "Fish-Man Island",
-      "Whole Cake Island",
-      "Dressrosa",
-      "Wano Country"
-    ]
-  },
-  "rk-north-blue-places": {
-    "add": [
-      "Spider Miles",
-      "Minion Island",
-      "Swallow Island",
-      "Lvneel Kingdom",
-      "Germa Kingdom",
-      "Flevance"
-    ]
-  },
-  "rk-red-line-places": {
-    "add": [
-      "Domain of the Gods",
-      "Red Port",
-      "Pangaea Castle",
-      "Reverse Mountain",
-      "Mary Geoise"
-    ]
-  },
-  "rk-sky-places": {
-    "add": [
-      "Birka",
-      "Shandora",
-      "Milky Road",
-      "Cloud End",
-      "White Sea",
-      "Heaven's Gate",
-      "White-White Sea",
-      "Weatheria",
-      "Skypiea"
-    ]
-  },
-  "rk-sabaody-places": {
-    "add": [
-      "Grove 13",
-      "G-1",
-      "Shakky's Rip-Off Bar",
-      "Human Auctioning House",
-      "Sabaody Park"
-    ]
-  },
-  "rk-dawn-island-places": {
-    "add": [
-      "Dadan's Bandit Hut",
-      "Partys Bar",
-      "Gray Terminal",
-      "Mt. Colubo",
-      "Goa Kingdom",
-      "Foosha Village"
-    ]
-  },
-  "rk-supernova-crews": {
-    "add": [
-      "Fallen Monk Pirates",
-      "Bonney Pirates",
-      "Fire Tank Pirates",
-      "On Air Pirates",
-      "Drake Pirates",
-      "Hawkins Pirates",
-      "Blackbeard Pirates",
-      "Kid Pirates",
-      "Heart Pirates",
-      "Straw Hat Pirates"
-    ]
-  },
-  "rk-east-blue-crews": {
-    "add": [
-      "Barto Club",
-      "Bluejam Pirates",
-      "Usopp Pirates",
-      "Alvida Pirates",
-      "Krieg Pirates",
-      "Black Cat Pirates",
-      "Arlong Pirates",
-      "Buggy Pirates",
-      "Straw Hat Pirates"
-    ]
-  },
-  "rk-disbanded-crews": {
-    "add": [
-      "New Fish-Man Pirates",
-      "Rumbar Pirates",
-      "Thriller Bark Pirates",
-      "Spade Pirates",
-      "Arlong Pirates",
-      "Baroque Works",
-      "Donquixote Pirates",
-      "Beast Pirates",
-      "Rocks Pirates",
-      "Whitebeard Pirates",
-      "Roger Pirates"
-    ]
-  },
-  "rk-new-world-arcs": {
-    "add": [
-      "Elbaph Arc",
-      "Zou Arc",
-      "Egghead Arc",
-      "Punk Hazard Arc",
-      "Whole Cake Island Arc",
-      "Dressrosa Arc",
-      "Wano Country Arc"
-    ]
-  },
-  "rk-east-blue-arcs": {
-    "add": [
-      "Loguetown Arc",
-      "Orange Town Arc",
-      "Syrup Village Arc",
-      "Baratie Arc",
-      "Arlong Park Arc",
-      "Romance Dawn Arc"
-    ]
-  },
-  "rk-alabasta-saga-arcs": {
-    "add": [
-      "Reverse Mountain Arc",
-      "Whisky Peak Arc",
-      "Little Garden Arc",
-      "Drum Island Arc",
-      "Alabasta Arc"
-    ]
-  },
-  "rk-summit-war-arcs": {
-    "add": [
-      "Post-War Arc",
-      "Amazon Lily Arc",
-      "Sabaody Archipelago Arc",
-      "Impel Down Arc",
-      "Marineford Arc"
-    ]
-  },
-  "rk-crewmate-arcs": {
-    "add": [
-      "Post-Enies Lobby Arc",
-      "Wano Country Arc",
-      "Alabasta Arc",
-      "Thriller Bark Arc",
-      "Romance Dawn Arc",
-      "Drum Island Arc",
-      "Syrup Village Arc",
-      "Baratie Arc",
-      "Arlong Park Arc"
-    ]
-  },
-  "rk-luffy-loss-arcs": {
-    "add": [
-      "Marineford Arc",
-      "Impel Down Arc",
-      "Water 7 Arc",
-      "Sabaody Archipelago Arc",
-      "Long Ring Long Land Arc",
-      "Wano Country Arc",
-      "Alabasta Arc"
-    ]
-  },
-  "rk-emperor-ships": {
-    "add": [
-      "Big Top",
-      "Saber of Xebec",
-      "Queen Mama Chanter",
-      "Red Force",
-      "Moby Dick",
-      "Thousand Sunny"
-    ]
-  },
-  "rk-straw-hat-swords": {
-    "add": [
-      "Soul Solid",
-      "Yubashiri",
-      "Shusui",
-      "Sandai Kitetsu",
-      "Enma",
-      "Wado Ichimonji"
-    ]
-  },
-  "rk-dials": {
-    "add": [
-      "Milky Dial",
-      "Axe Dial",
-      "Flavor Dial",
-      "Heat Dial",
-      "Eisen Dial",
-      "Jet Dial",
-      "Lamp Dial",
-      "Tone Dial",
-      "Breath Dial",
-      "Flame Dial",
-      "Reject Dial",
-      "Impact Dial"
-    ]
-  },
-  "rk-rokushiki-moves": {
-    "add": [
-      "Rokuogan",
-      "Kami-e",
-      "Rankyaku",
-      "Shigan",
-      "Tekkai",
-      "Geppo",
-      "Soru"
-    ]
-  },
-  "rk-haki-forms": {
-    "add": [
-      "Advanced Conqueror's Haki",
-      "Voice of All Things",
-      "Internal Destruction",
-      "Ryuo",
-      "Future Sight",
-      "Conqueror's Haki",
-      "Observation Haki",
-      "Armament Haki"
-    ]
-  },
-  "rk-marine-ranks": {
-    "add": [
-      "Chore Boy",
-      "Lieutenant Junior Grade",
-      "Seaman Recruit",
-      "Seaman Apprentice",
-      "Seaman First Class",
-      "Master Chief Petty Officer",
-      "Chief Petty Officer",
-      "Petty Officer",
-      "Warrant Officer",
-      "Ensign",
-      "Lieutenant Commander",
-      "Lieutenant",
-      "Commander",
-      "Commodore",
-      "Rear Admiral",
-      "Captain",
-      "Vice Admiral",
-      "Admiral",
-      "Fleet Admiral"
-    ]
-  },
-  "rk-beast-ranks": {
-    "add": [
-      "Numbers",
-      "Waiters",
-      "Pleasures",
-      "Gifters",
-      "Headliners",
-      "Tobiroppo",
-      "All-Stars"
-    ]
-  },
-  "rk-species": {
-    "add": [
-      "Sea Cow",
-      "Fighting Fish",
-      "South Bird",
-      "Sky Shark",
-      "Sea Cat",
-      "Humandrill",
-      "Lapahn",
-      "King Bull",
-      "Yagara Bull",
-      "Super Spot-Billed Duck",
-      "Bananawani",
-      "Kung-Fu Dugong",
-      "Den Den Mushi",
-      "Sea King"
-    ]
-  },
-  "rk-raid-suits": {
-    "add": [
-      "Winch Green",
-      "Poison Pink",
-      "Dengeki Blue",
-      "Sparking Red",
-      "Stealth Black"
-    ]
-  },
-  "rk-anime-openings": {
-    "add": [
-      "Us!",
-      "Paint",
-      "One Day",
-      "Kaze wo Sagashite",
-      "The Peak",
-      "Dreamin' On",
-      "Super Powers",
-      "We Can!",
-      "Hard Knock Days",
-      "Wake Up!",
-      "Hands Up!",
-      "Fight Together",
-      "Share the World",
-      "Jungle P",
-      "Crazy Rainbow",
-      "Brand New World",
-      "Kokoro no Chizu",
-      "Bon Voyage!",
-      "Hikari e",
-      "Believe",
-      "Over the Top",
-      "Hope",
-      "We Go!",
-      "We Are!"
-    ]
-  },
-  "rk-ryu-models": {
-    "add": [
-      "Ryu Ryu no Mi, Model: Pachycephalosaurus",
-      "Ryu Ryu no Mi, Model: Triceratops",
-      "Ryu Ryu no Mi, Model: Spinosaurus",
-      "Ryu Ryu no Mi, Model: Allosaurus",
-      "Ryu Ryu no Mi, Model: Brachiosaurus",
-      "Ryu Ryu no Mi, Model: Pteranodon"
-    ]
-  },
-  "rk-pirate-logias": {
-    "add": [
-      "Numa Numa no Mi",
-      "Yuki Yuki no Mi",
-      "Hie Hie no Mi",
-      "Suna Suna no Mi",
-      "Yami Yami no Mi",
-      "Mera Mera no Mi"
-    ]
-  },
-  "rk-gear-second-moves": {
-    "add": [
-      "Jet Stamp Gatling",
-      "Jet Rifle",
-      "Jet Ono",
-      "Jet Spear",
-      "Jet Stamp",
-      "Jet Whip",
-      "Jet Bazooka",
-      "Jet Gatling",
-      "Jet Pistol"
-    ]
-  },
-  "rk-gear-third-moves": {
-    "add": [
-      "Gigant Rocket",
-      "Gigant Stamp",
-      "Gigant Whip",
-      "Elephant Gatling",
-      "Gigant Axe",
-      "Grizzly Magnum",
-      "Gigant Rifle",
-      "Elephant Gun",
-      "Gigant Pistol"
-    ]
-  },
-  "rk-gear-fourth-moves": {
-    "add": [
-      "Rhino Schneider",
-      "Black Mamba",
-      "King Cobra",
-      "Jet Culverin",
-      "Kong Organ",
-      "Leo Bazooka",
-      "Kong Gun",
-      "King Kong Gun"
-    ]
-  },
-  "rk-santoryu-moves": {
-    "add": [
-      "Rokudo no Tsuji",
-      "Gazami Dori",
-      "Kokujo O Tatsumaki",
-      "Tora Gari",
-      "Rengoku Onigiri",
-      "Hyakuhachi Pound Ho",
-      "Kyutoryu Asura",
-      "Ichidai Sanzen Daisen Sekai",
-      "Tatsumaki",
-      "Sanzen Sekai",
-      "Oni Giri"
-    ]
-  },
-  "rk-party-table-moves": {
-    "add": [
-      "Mouton Shot",
-      "Gigot",
-      "Poitrine",
-      "Selle",
-      "Cotelette",
-      "Epaule",
-      "Collier"
-    ]
-  },
-  "rk-mr3-moves": {
-    "add": [
-      "Doru Doru Arts: Mori",
-      "Doru Doru Arts: Ken",
-      "Doru Doru Ball",
-      "Candle Service",
-      "Candle Champion",
-      "Candle Wall",
-      "Candle Lock"
-    ]
-  },
-  "rk-ivankov-moves": {
-    "add": [
-      "Emporio Female Hormone",
-      "Emporio Energy Hormone",
-      "Emporio Tension Hormone",
-      "Emporio Healing Hormone",
-      "Emporio Face-Lift Fist",
-      "Hell Wink",
-      "Death Wink"
-    ]
-  },
-  "rk-buggy-moves": {
-    "add": [
-      "Bara Bara Emergency Escape",
-      "Bara Bara Car",
-      "Buggy Ball",
-      "Bara Bara Hou",
-      "Bara Bara Festival"
-    ]
-  },
-  "rk-arc-reverse-mountain": {
-    "add": [
-      "Mr. 9",
-      "Nefertari Vivi",
-      "Crocus",
-      "Laboon",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-arc-post-war": {
-    "add": [
-      "Magra",
-      "Dogra",
-      "Porchemy",
-      "Sterry",
-      "Outlook III",
-      "Bluejam",
-      "Shanks",
-      "Marco",
-      "Kizaru",
-      "Aokiji",
-      "Akainu",
-      "Monkey D. Garp",
-      "Sengoku",
-      "Makino",
-      "Curly Dadan",
-      "Portgas D. Ace",
-      "Sabo",
-      "Boa Hancock",
-      "Silvers Rayleigh",
-      "Jinbe",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-onigashima-rooftop": {
-    "add": [
-      "Kurozumi Kanjuro",
-      "Ashura Doji",
-      "Raizo",
-      "Kawamatsu",
-      "Denjiro",
-      "Nekomamushi",
-      "Inuarashi",
-      "Kikunojo",
-      "Kin'emon",
-      "Kozuki Momonosuke",
-      "Yamato",
-      "Killer",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Roronoa Zoro",
-      "Big Mom",
-      "Kaido",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-enies-rescue": {
-    "add": [
-      "Gomorrah",
-      "Sodom",
-      "Tilestone",
-      "Peepley Lulu",
-      "Yokozuna",
       "Mozu",
       "Kiwi",
-      "Gonbe",
-      "Chimney",
-      "Zambai",
-      "Kokoro",
-      "Paulie",
-      "Franky",
-      "Tony Tony Chopper",
-      "Usopp",
-      "Nami",
-      "Sanji",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
+      "Daz Bonez",
+      "Bon Clay",
+      "Galdino",
+      "Miss Doublefinger",
+      "Miss Goldenweek",
+      "Mr. 4",
+      "Miss Merry Christmas",
+      "Mr. 5",
+      "Miss Valentine",
+      "Abdullah",
+      "Jeet",
+      "Jean Ango"
+    ],
+    "remove": [
+      "Daddy Masterson"
     ]
   },
-  "rk-luffy-invited": {
-    "add": [
-      "Yamato",
-      "Nefertari Vivi",
-      "Franky",
-      "Usopp",
-      "Jinbe",
-      "Brook",
-      "Tony Tony Chopper",
-      "Nami",
-      "Sanji",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-udon-prisoners": {
-    "add": [
-      "Caribou",
-      "Kawamatsu",
-      "Hyogoro",
-      "Eustass Kid",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-crocodile": {
-    "add": [
-      "Chaka",
-      "Donquixote Doflamingo",
-      "Jozu",
-      "Whitebeard",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-smoker": {
-    "add": [
-      "Caesar Clown",
-      "Donquixote Doflamingo",
-      "Vergo",
-      "Portgas D. Ace",
-      "Trafalgar Law",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-jinbe": {
-    "add": [
-      "Arlong",
-      "Big Mom",
-      "Who's-Who",
-      "Akainu",
-      "Hody Jones",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-fought-marco": {
-    "add": [
-      "Charlotte Perospero",
-      "Kaido",
-      "Marshall D. Teach",
-      "Big Mom",
-      "Queen",
-      "King",
-      "Monkey D. Garp",
-      "Akainu",
-      "Kizaru"
-    ]
-  },
-  "rk-fought-pacifista": {
-    "add": [
-      "X Drake",
-      "Scratchmen Apoo",
-      "Urouge",
-      "Basil Hawkins",
-      "Bepo",
-      "Trafalgar Law",
-      "Killer",
-      "Eustass Kid",
-      "Nami",
-      "Brook",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Franky",
-      "Usopp",
-      "Sanji",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-cp9": {
-    "add": [
-      "Stussy",
-      "Izou",
-      "Paulie",
-      "Nico Robin",
-      "Usopp",
-      "Franky",
-      "Tony Tony Chopper",
-      "Nami",
-      "Sanji",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-thriller-bark-pirates": {
-    "add": [
-      "Hildon",
-      "Tararan",
-      "Inuppe",
-      "Jigoro",
-      "Kumashi",
-      "Victoria Cindry",
-      "Shimotsuki Ryuma",
-      "Oars",
-      "Dr. Hogback",
-      "Absalom",
-      "Perona",
-      "Gecko Moria"
-    ]
-  },
-  "rk-new-giant-warriors": {
-    "add": [
-      "Goldberg",
-      "Gerd",
-      "Road",
-      "Stansen",
-      "Hajrudin"
-    ]
-  },
-  "rk-heart-pirates": {
-    "add": [
-      "Hakugan",
-      "Clione",
-      "Uni",
-      "Ikkaku",
-      "Jean Bart",
-      "Penguin",
-      "Shachi",
-      "Bepo",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-fire-tank-pirates": {
-    "add": [
-      "Gotti",
-      "Vito",
-      "Capone Pez",
-      "Charlotte Chiffon",
-      "Capone Bege"
-    ]
-  },
-  "rk-roger-survivors": {
-    "add": [
-      "Scopper Gaban",
-      "Nekomamushi",
-      "Inuarashi",
-      "Crocus",
-      "Buggy",
-      "Shanks",
-      "Silvers Rayleigh"
-    ]
-  },
-  "rk-female-marines": {
-    "add": [
-      "Ain",
-      "Bell-mere",
-      "Doll",
-      "Hibari",
-      "Kujaku",
-      "Gion",
-      "Tsuru",
-      "Hina",
-      "Tashigi"
-    ]
-  },
-  "rk-children": {
-    "add": [
-      "Toko",
-      "Mocha",
-      "Tamanegi",
-      "Piiman",
-      "Ninjin",
-      "Capone Pez",
-      "Rika",
-      "Aisa",
-      "Chimney",
-      "Tama",
-      "Kozuki Momonosuke"
-    ]
-  },
-  "rk-movie-villains": {
-    "add": [
+  "characters": {
+    "hint": "Any named character across the manga, SBS, cover stories, or anime.",
+    "remove": [
+      "Zephyr",
+      "Gild Tesoro",
+      "Douglas Bullet",
+      "Daddy Masterson",
+      "Musshuru",
       "Saga",
-      "Ratchet",
-      "El Drago",
+      "Gasparde",
       "Baron Omatsuri",
-      "Gasparde",
-      "Uta",
-      "Douglas Bullet",
-      "Zephyr",
-      "Gild Tesoro",
-      "Shiki"
-    ]
-  },
-  "rk-cannons": {
-    "add": [
-      "Capone Bege",
-      "Don Krieg",
-      "Monkey D. Garp",
-      "Buggy",
-      "Wyper",
-      "Franky"
-    ]
-  },
-  "rk-god-planet-names": {
-    "add": [
-      "Prometheus",
-      "Saint Ethanbaron V. Nusjuro",
-      "Saint Topman Warcury",
-      "Saint Shepherd Ju Peter",
-      "Zeus",
-      "Neptune",
-      "Saint Marcus Mars",
-      "Saint Jaygarcia Saturn"
-    ]
-  },
-  "rk-wano-aliases": {
-    "add": [
-      "Hone-kichi",
-      "Chopa-emon",
-      "Franosuke",
-      "Orobi",
-      "Usohachi",
-      "Onami",
-      "Sangoro",
-      "Zorojuro",
-      "Luffytaro"
-    ]
-  },
-  "rk-ittoryu-moves": {
-    "add": [
-      "Shi Shishi Sonson",
-      "Hiryu Kaen",
-      "Yakkodori",
-      "Sanjuroku Pound Ho",
-      "Shishi Sonson"
-    ]
-  },
-  "rk-kid-pirates": {
-    "add": [
-      "Great",
-      "Boingo",
-      "Jaguar",
-      "House",
-      "Quincy",
-      "Papas",
-      "Compo",
-      "Mosh",
-      "Boogie",
-      "Pomp",
-      "Reck",
-      "Hop",
-      "Hip",
-      "Emma",
-      "Ukki",
-      "Bubblegum",
-      "Dive",
-      "Gig",
-      "Wire",
-      "Heat",
-      "Killer",
-      "Eustass Kid"
-    ]
-  },
-  "rk-arlong-pirates": {
-    "add": [
-      "Shioyaki",
-      "Take",
-      "Kaneshiro",
-      "Pisaro",
-      "Momoo",
-      "Chew",
-      "Kuroobi",
-      "Hatchan",
-      "Nami",
-      "Arlong"
-    ]
-  },
-  "rk-sun-pirates": {
-    "add": [
-      "Kairen",
-      "Tansui",
-      "Gyaro",
-      "Macro",
-      "Charlotte Praline",
-      "Wadatsumi",
-      "Chew",
-      "Kuroobi",
-      "Hatchan",
-      "Aladdin",
-      "Arlong",
-      "Jinbe",
-      "Fisher Tiger"
-    ]
-  },
-  "rk-buggy-pirates": {
-    "add": [
-      "Richie",
-      "Cabaji",
-      "Mohji",
-      "Galdino",
-      "Alvida",
-      "Buggy"
-    ]
-  },
-  "rk-foxy-pirates": {
-    "add": [
-      "Kansho",
-      "Dojaku",
-      "Komei",
-      "Donovan",
-      "Sonieh",
-      "Gina",
-      "Kibagaeru",
-      "Chuchun",
-      "Itomimizu",
-      "Monda",
-      "Capote",
-      "Big Pan",
-      "Pickles",
-      "Hamburg",
-      "Porche",
-      "Foxy"
-    ]
-  },
-  "rk-black-cat-pirates": {
-    "add": [
-      "Nugire Yainu",
-      "Buchi",
-      "Sham",
-      "Jango",
-      "Kuro"
-    ]
-  },
-  "rk-krieg-pirates": {
-    "add": [
-      "Kagikko",
-      "Hustle",
-      "Ideaman",
-      "Pearl",
-      "Gin",
-      "Don Krieg"
-    ]
-  },
-  "rk-galley-la-workers": {
-    "add": [
-      "Tyrannosaurus",
-      "Hattori",
-      "Tilestone",
-      "Peepley Lulu",
-      "Kalifa",
-      "Paulie",
-      "Kaku",
-      "Rob Lucci",
-      "Iceburg"
-    ]
-  },
-  "rk-franky-family-members": {
-    "add": [
-      "Torto",
-      "Stevie",
-      "Jorge",
-      "Kop",
-      "Schollzo",
-      "Kiev",
-      "Tamagon",
-      "Gomorrah",
-      "Sodom",
-      "Kiwi",
-      "Mozu",
-      "Zambai",
-      "Franky"
-    ]
-  },
-  "rk-syrup-village-residents": {
-    "add": [
-      "Carrot|Ninjin",
-      "Onion|Tamanegi",
-      "Pepper|Piiman",
-      "Mornin",
-      "Banchina",
-      "Yasopp",
-      "Buchi",
-      "Sham",
-      "Merry",
-      "Kaya",
-      "Kuro",
-      "Usopp"
-    ]
-  },
-  "rk-conomi-islands-locals": {
-    "add": [
-      "Chabo",
-      "Nako",
-      "Genzo",
-      "Bell-mere",
-      "Nojiko",
-      "Nami"
-    ]
-  },
-  "rk-baratie-cooks": {
-    "add": [
-      "Carne",
-      "Patty",
-      "Monkey D. Luffy",
-      "Zeff",
-      "Sanji"
-    ]
-  },
-  "rk-rumbar-pirates": {
-    "add": [
-      "Mizuta Madaisuki",
-      "Mizuta Mawaritosuki",
-      "Yorki",
-      "Laboon",
-      "Brook"
-    ]
-  },
-  "rk-spade-pirates": {
-    "add": [
-      "Wallace",
-      "Barry",
-      "Leonero",
-      "Cornelia",
-      "Kimel",
-      "Ducky Bree",
-      "Dogya",
-      "Kukai",
-      "Pinnacle",
-      "Aggie 68",
-      "Banshee",
-      "Ganryu",
-      "Saber",
-      "Kotatsu",
-      "Mihar",
-      "Skull",
-      "Masked Deuce",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-totto-land-ministers": {
-    "add": [
-      "Charlotte Chiboust",
-      "Charlotte Saint-Marc",
-      "Charlotte High-Fat",
-      "Charlotte Kato",
-      "Charlotte Zuccotto",
-      "Charlotte Dacquoise",
-      "Charlotte Tablet",
-      "Charlotte Marnier",
-      "Charlotte Nusstorte",
-      "Charlotte Noisette",
-      "Charlotte Dosmarche",
-      "Charlotte Laurin",
-      "Charlotte Compo",
-      "Charlotte Citron",
-      "Charlotte Snack",
-      "Charlotte Moscato",
-      "Charlotte Chiffon",
-      "Charlotte Amande",
-      "Charlotte Compote",
-      "Charlotte Galette",
-      "Charlotte Opera",
-      "Charlotte Mont-d'Or",
-      "Charlotte Daifuku",
-      "Charlotte Oven",
-      "Charlotte Perospero",
-      "Charlotte Cracker",
-      "Charlotte Smoothie",
-      "Charlotte Katakuri"
-    ]
-  },
-  "rk-ten-titanic-captains": {
-    "add": [
-      "Avalo Pizarro",
-      "Vasco Shot",
-      "Sanjuan Wolf",
-      "Catarina Devon",
-      "Doc Q",
-      "Laffitte",
-      "Van Augur",
-      "Aokiji",
-      "Jesus Burgess",
-      "Shiryu"
-    ]
-  },
-  "rk-whitebeard-division-commanders": {
-    "add": [
-      "Fossa",
-      "Speed Jiru",
-      "Atmos",
-      "Haruta",
-      "Kingdew",
-      "Curiel",
-      "Blenheim",
-      "Namur",
-      "Rakuyo",
-      "Blamenco",
-      "Izou",
-      "Thatch",
-      "Vista",
-      "Jozu",
-      "Kozuki Oden",
-      "Portgas D. Ace",
-      "Marco"
-    ]
-  },
-  "rk-beast-numbers": {
-    "add": [
-      "Juki",
-      "Kunyun",
-      "Nangi",
-      "Rokki",
-      "Gokki",
-      "Jaki",
-      "Zanki",
-      "Inbi",
-      "Fuga",
-      "Hatcha"
-    ]
-  },
-  "rk-whitebeard-allied-captains": {
-    "add": [
-      "Choi",
-      "Nosgarl",
-      "Arthur",
-      "Agsilly",
-      "Brew",
-      "Pavlik",
-      "Reforte",
-      "Ninth",
-      "Hangan",
-      "Zodia",
-      "Blondie",
-      "Andre",
-      "Amadob",
-      "Islewan",
-      "Epoida",
-      "Karma",
-      "Palms",
-      "Bizarre",
-      "Elmy",
-      "Ramba",
-      "Delacuaji",
-      "A.O",
-      "Decalvan Brothers",
-      "McGuy",
-      "Doma",
-      "Whitey Bay",
-      "Squard",
-      "Little Oars Jr."
-    ]
-  },
-  "rk-fake-straw-hat-crew": {
-    "add": [
-      "Nora Gitsune",
-      "Mounblutain",
-      "Cocoa",
-      "Turco",
-      "Drip",
-      "Manjaro",
-      "Chocolat",
-      "Demaro Black"
-    ]
-  },
-  "rk-grand-fleet-captains": {
-    "add": [
-      "Orlumbus",
-      "Hajrudin",
-      "Leo",
-      "Ideo",
-      "Sai",
-      "Cavendish",
-      "Bartolomeo"
-    ]
-  },
-  "rk-grand-fleet-ships": {
-    "add": [
-      "Nita Maria",
-      "Santa Maria",
-      "Ipposai",
-      "Naglfar",
-      "Usoland",
-      "Happosai",
-      "Sleeping White Horse of the Forest",
-      "Yonta Maria",
-      "Going Luffy-senpai"
-    ]
-  },
-  "rk-holy-knights": {
-    "add": [
-      "Saint Shepherd Sommers",
-      "Saint Rimoshifu Killingham",
-      "Gunko",
-      "Figarland Shamrock",
-      "Saint Figarland Garling"
-    ]
-  },
-  "rk-cp9-agents": {
-    "add": [
-      "Laskey",
-      "Spandine",
-      "Nero",
-      "Who's-Who",
-      "Spandam",
-      "Fukurou",
-      "Kumadori",
-      "Kalifa",
-      "Blueno",
-      "Jabra",
-      "Kaku",
-      "Rob Lucci"
-    ]
-  },
-  "rk-mads-team": {
-    "add": [
-      "Du Feld",
-      "Buckingham Stussy",
-      "Queen",
-      "Vinsmoke Judge",
-      "Caesar Clown",
-      "Dr. Vegapunk"
-    ]
-  },
-  "rk-shandia-tribe": {
-    "add": [
-      "Warashi",
-      "Mayushika",
-      "Herb",
-      "Seto",
-      "Mousse",
-      "Genbo",
-      "Braham",
-      "Kamakiri",
-      "Laki",
-      "Aisa",
-      "Kalgara",
-      "Wyper"
-    ]
-  },
-  "rk-skypiea-priests": {
-    "add": [
-      "Kotori",
-      "Hotori",
-      "Yama",
-      "Shura",
-      "Satori",
-      "Gedatsu",
-      "Ohm"
-    ]
-  },
-  "rk-impel-down-staff": {
-    "add": [
-      "Minochihuahua",
-      "Minozebra",
-      "Minokoala",
-      "Minorhinoceros",
-      "Minotaurus",
-      "Saldeath",
-      "Domino",
-      "Sadie",
-      "Hannyabal",
-      "Shiryu",
-      "Magellan"
-    ]
-  },
-  "rk-jailer-beasts": {
-    "add": [
-      "Minochihuahua",
-      "Minozebra",
-      "Minokoala",
-      "Minorhinoceros",
-      "Minotaurus"
-    ]
-  },
-  "rk-alabasta-court": {
-    "add": [
-      "Nefertari Lily",
-      "Nefertari Titi",
-      "Terracotta",
-      "Karoo",
-      "Igaram",
-      "Chaka",
-      "Pell",
-      "Nefertari Cobra",
-      "Nefertari Vivi"
-    ]
-  },
-  "rk-baroque-officer-agents": {
-    "add": [
-      "Miss Valentine",
-      "Mr. 5",
-      "Lassoo",
-      "Miss Merry Christmas",
-      "Mr. 4",
-      "Miss Goldenweek",
-      "Galdino",
-      "Bon Clay",
-      "Miss Doublefinger",
-      "Daz Bonez",
-      "Nico Robin",
-      "Crocodile"
-    ]
-  },
-  "rk-baroque-frontier-agents": {
-    "add": [
-      "Mr. Beans",
-      "Miss Catherina",
-      "Miss Saturday",
-      "Mr. 12",
-      "Miss Tuesday",
-      "Mr. 10",
-      "Miss Mother's Day",
-      "Mr. 6",
-      "Miss Friday",
-      "Mr. 13",
-      "Miss Father's Day",
-      "Mr. 7",
-      "Miss Monday",
-      "Mr. 9",
-      "Karoo",
-      "Igaram",
-      "Nefertari Vivi"
-    ]
-  },
-  "rk-baroque-mr-agents": {
-    "add": [
-      "Mr. Beans",
-      "Mr. 12",
-      "Mr. 10",
-      "Mr. 6",
-      "Mr. 13",
-      "Mr. 11",
-      "Mr. 7",
-      "Mr. 9",
-      "Igaram",
-      "Mr. 5",
-      "Mr. 4",
-      "Galdino",
-      "Bon Clay",
-      "Daz Bonez",
-      "Crocodile"
-    ]
-  },
-  "rk-donquixote-elite-officers": {
-    "add": [
-      "Pica",
-      "Diamante",
-      "Trebol",
-      "Vergo",
-      "Donquixote Rosinante",
-      "Trafalgar Law",
-      "Donquixote Doflamingo"
-    ]
-  },
-  "rk-donquixote-army-officers": {
-    "add": [
-      "Jora",
-      "Buffalo",
-      "Gladius",
-      "Dellinger",
-      "Machvise",
-      "Lao G",
-      "Monet",
-      "Baby 5",
-      "Senor Pink",
-      "Viola",
-      "Sugar"
-    ]
-  },
-  "rk-kuja-empresses-sisters": {
-    "add": [
-      "Tritoma",
-      "Boa Marigold",
-      "Boa Sandersonia",
-      "Gloriosa",
-      "Shakuyaku",
-      "Boa Hancock"
-    ]
-  },
-  "rk-zou-musketeers-guardians": {
-    "add": [
-      "Keith",
-      "Zepo",
-      "Black Back",
-      "Roddy",
-      "Giovanni",
-      "Concelot",
-      "Shishilian",
-      "Wanda",
-      "Carrot",
-      "Pedro",
-      "Nekomamushi",
-      "Inuarashi"
-    ]
-  },
-  "rk-shimotsuki-clan": {
-    "add": [
-      "Shimotsuki Pinzoro",
-      "Shimotsuki Furiko",
-      "Shimotsuki Kozaburo",
-      "Shimotsuki Ushimaru",
-      "Shimotsuki Yasuie",
-      "Koushirou",
-      "Kuina",
-      "Shimotsuki Ryuma",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-monkey-gol-families": {
-    "add": [
-      "Portgas D. Rouge",
-      "Monkey D. Dragon",
-      "Monkey D. Garp",
-      "Gol D. Roger",
-      "Portgas D. Ace",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-charlotte-decuplets": {
-    "add": [
-      "Charlotte Fuyumeg",
-      "Charlotte Harumeg",
-      "Charlotte Allmeg",
-      "Charlotte Akimeg",
-      "Charlotte Nutmeg",
-      "Charlotte Newgo",
-      "Charlotte Newsan",
-      "Charlotte Newji",
-      "Charlotte Newichi",
-      "Charlotte Newshi"
-    ]
-  },
-  "rk-named-homies": {
-    "add": [
-      "Noble Croc",
-      "Rabiyan",
-      "Nitro",
-      "Pandora",
-      "Misery",
-      "Hera",
-      "Randolph",
-      "Kingbaum",
-      "Napoleon",
-      "Prometheus",
-      "Zeus"
-    ]
-  },
-  "rk-egghead-vice-admirals": {
-    "add": [
-      "Hound",
-      "Urban",
-      "Tosa",
-      "Pomsky",
-      "Guillotine",
-      "Red King",
-      "Bluegrass",
-      "Doll",
-      "Doberman"
-    ]
-  },
-  "rk-enies-buster-call-vas": {
-    "add": [
-      "Yamakaji",
-      "Strawberry",
-      "Doberman",
-      "Onigumo",
-      "Momonga"
-    ]
-  },
-  "rk-wg-marine-giants": {
-    "add": [
-      "Ronse",
-      "Lacroix",
-      "John Giant",
-      "Kashii",
-      "Oimo",
-      "Jaguar D. Saul"
-    ]
-  },
-  "rk-elbaph-giants": {
-    "add": [
-      "Estrid",
-      "Ange",
-      "Colon",
-      "Ida",
-      "Ripley",
-      "Jorl",
-      "Jarul",
-      "Stansen",
-      "Road",
-      "Goldberg",
-      "Gerd",
-      "Kashii",
-      "Oimo",
-      "Harald",
-      "Hajrudin",
-      "Loki",
-      "Brogy",
-      "Dorry"
-    ]
-  },
-  "rk-wano-shoguns-daimyo": {
-    "add": [
-      "Uzuki Tempura",
-      "Fugetsu Omusubi",
-      "Shimotsuki Ushimaru",
-      "Shimotsuki Yasuie",
-      "Kozuki Sukiyaki",
-      "Kurozumi Orochi",
-      "Kozuki Momonosuke",
-      "Kozuki Oden"
-    ]
-  },
-  "rk-wano-yakuza-bosses": {
-    "add": [
-      "Yatappe",
-      "Cho",
-      "Tsunagoro",
-      "Omasa",
-      "Denjiro",
-      "Hyogoro"
-    ]
-  },
-  "rk-revolutionary-commanders": {
-    "add": [
-      "Ginny",
-      "Lindbergh",
-      "Belo Betty",
-      "Morley",
-      "Karasu",
-      "Emporio Ivankov",
-      "Bartholomew Kuma",
-      "Sabo",
-      "Monkey D. Dragon"
-    ]
-  },
-  "rk-revolutionary-officers": {
-    "add": [
-      "Terry Gilteo",
-      "Jiron",
-      "Gyogyo",
-      "Ushiano",
-      "Bunny Joe",
-      "Ahiru",
-      "Hack",
-      "Inazuma",
-      "Koala",
-      "Bartholomew Kuma"
-    ]
-  },
-  "rk-impel-warship-leaders": {
-    "add": [
-      "Inazuma",
-      "Daz Bonez",
-      "Galdino",
-      "Emporio Ivankov",
-      "Buggy",
-      "Crocodile",
-      "Jinbe",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-blackbeard-impel-recruits": {
-    "add": [
-      "Avalo Pizarro",
-      "Vasco Shot",
-      "Sanjuan Wolf",
-      "Catarina Devon",
-      "Shiryu"
-    ]
-  },
-  "rk-original-warlords": {
-    "add": [
-      "Gecko Moria",
-      "Crocodile",
-      "Jinbe",
-      "Boa Hancock",
-      "Bartholomew Kuma",
-      "Donquixote Doflamingo",
-      "Dracule Mihawk"
-    ]
-  },
-  "rk-post-timeskip-warlords": {
-    "add": [
-      "Edward Weevil",
-      "Bartholomew Kuma",
-      "Buggy",
-      "Trafalgar Law",
-      "Donquixote Doflamingo",
-      "Boa Hancock",
-      "Dracule Mihawk"
-    ]
-  },
-  "rk-worst-gen-north-south": {
-    "add": [
-      "X Drake",
-      "Basil Hawkins",
-      "Jewelry Bonney",
-      "Killer",
-      "Eustass Kid",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-mads-vegapunk-clones": {
-    "add": [
-      "S-Shark",
-      "S-Bear",
-      "S-Hawk",
-      "S-Snake",
-      "Gecko Moria",
-      "Donquixote Doflamingo",
-      "Crocodile",
-      "Jinbe",
-      "Boa Hancock",
-      "Dracule Mihawk",
-      "Bartholomew Kuma",
-      "Buckingham Stussy",
-      "Stussy"
-    ]
-  },
-  "rk-timeskip-island-companions": {
-    "add": [
-      "Pekkori",
-      "Taroimo",
-      "Kitton",
-      "Soran",
-      "Shanba",
-      "Tibany",
-      "Caroline",
-      "Haredas",
-      "Heracles",
-      "Marguerite",
-      "Gloriosa",
-      "Boa Marigold",
-      "Boa Sandersonia",
-      "Jinbe",
-      "Emporio Ivankov",
-      "Perona",
-      "Dracule Mihawk",
-      "Boa Hancock",
-      "Silvers Rayleigh"
-    ]
-  },
-  "rk-colosseum-finalists": {
-    "add": [
-      "Diamante",
-      "Rebecca",
-      "Jesus Burgess",
-      "Bartolomeo",
-      "Monkey D. Luffy",
-      "Sabo"
-    ]
-  },
-  "rk-ryugu-court": {
-    "add": [
-      "Minister of the Right",
-      "Minister of the Left",
-      "Manboshi",
-      "Ryuboshi",
-      "Fukaboshi",
-      "Otohime",
-      "Neptune",
-      "Shirahoshi"
-    ]
-  },
-  "rk-drum-officials": {
-    "add": [
-      "Isshi-20",
-      "Chessmarimo",
-      "Kuromarimo",
-      "Chess",
-      "Wapol",
-      "Dalton"
-    ]
-  },
-  "rk-thriller-bark-zombies": {
-    "add": [
-      "MocDonald",
-      "Unigaro",
-      "Buhichuck",
-      "Bao",
-      "Nin",
-      "Gyoro",
-      "Hildon",
-      "Zombie Lola",
-      "Risky Brothers",
-      "Cerberus",
-      "Captain John",
-      "Tararan",
-      "Inuppe",
-      "Jigoro",
-      "Kumashi",
-      "Victoria Cindry",
-      "Shimotsuki Ryuma",
-      "Oars"
-    ]
-  },
-  "rk-caesar-subordinates": {
-    "add": [
-      "Chappe",
-      "Run",
-      "Scotch",
-      "Rock",
-      "Smiley",
-      "Brownbeard",
-      "Monet",
-      "Vergo",
-      "Caesar Clown"
-    ]
-  },
-  "rk-supernova-captains": {
-    "add": [
-      "Urouge",
-      "X Drake",
-      "Basil Hawkins",
-      "Scratchmen Apoo",
-      "Capone Bege",
-      "Jewelry Bonney",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-birkan-natives": {
-    "add": [
-      "Kotori",
-      "Hotori",
-      "Yama",
-      "Shura",
-      "Satori",
-      "Gedatsu",
-      "Ohm",
-      "Urouge",
-      "Enel"
-    ]
-  },
-  "rk-fought-brook": {
-    "add": [
-      "Kunyun",
-      "Kin'emon",
-      "Prometheus",
-      "Zeus",
-      "Tararan",
-      "Jora",
-      "Zeo",
-      "Sheepshead",
-      "Saint Jaygarcia Saturn",
-      "Oars",
-      "Bartholomew Kuma",
-      "Black Maria",
-      "Charlotte Perospero",
-      "Shimotsuki Ryuma",
-      "Big Mom"
-    ]
-  },
-  "rk-fought-kid": {
-    "add": [
-      "Dobon",
-      "Brogy",
-      "Dorry",
-      "Benn Beckman",
-      "Basil Hawkins",
-      "Scratchmen Apoo",
-      "Shanks",
-      "Big Mom",
-      "Kaido"
-    ]
-  },
-  "rk-fought-sabo": {
-    "add": [
-      "Porchemy",
-      "Bastille",
-      "Diamante",
-      "Saint Shepherd Ju Peter",
-      "Saint Ethanbaron V. Nusjuro",
-      "Saint Topman Warcury",
-      "Saint Marcus Mars",
-      "Saint Jaygarcia Saturn",
-      "Imu",
-      "Ryokugyu",
-      "Rob Lucci",
-      "Monkey D. Luffy",
-      "Portgas D. Ace",
-      "Jesus Burgess",
-      "Fujitora"
-    ]
-  },
-  "rk-fought-yamato": {
-    "add": [
-      "Hatcha",
-      "Sasaki",
-      "Ulti",
-      "Ryokugyu",
-      "Monkey D. Luffy",
-      "Portgas D. Ace",
-      "Kaido"
-    ]
-  },
-  "rk-fought-fujitora": {
-    "add": [
-      "Karasu",
-      "Jack",
-      "Ryokugyu",
-      "Trafalgar Law",
-      "Donquixote Doflamingo",
-      "Sabo",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-oden": {
-    "add": [
-      "Kurozumi Semimaru",
-      "Kurozumi Orochi",
-      "Ashura Doji",
-      "Queen",
-      "King",
-      "Sengoku",
-      "Big Mom",
-      "Kaido",
-      "Gol D. Roger",
-      "Whitebeard"
-    ]
-  },
-  "rk-fought-lucci": {
-    "add": [
-      "Leo",
-      "Sai",
-      "Atlas",
-      "Paulie",
-      "Sentomaru",
-      "Stussy",
-      "Sanji",
-      "Franky",
-      "Sabo",
-      "Jinbe",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-kuma": {
-    "add": [
-      "Little Oars Jr.",
-      "Tony Tony Chopper",
-      "Nami",
-      "Brook",
-      "Nico Robin",
-      "Franky",
-      "Usopp",
-      "Perona",
-      "Saint Jaygarcia Saturn",
-      "Akainu",
-      "Emporio Ivankov",
-      "Sanji",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-magellan": {
-    "add": [
-      "Laffitte",
-      "Doc Q",
-      "Van Augur",
-      "Jesus Burgess",
-      "Inazuma",
-      "Galdino",
-      "Buggy",
-      "Crocodile",
-      "Jinbe",
-      "Emporio Ivankov",
-      "Shiryu",
-      "Marshall D. Teach",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-moria": {
-    "add": [
-      "Curiel",
-      "Catarina Devon",
-      "Shiryu",
-      "Tony Tony Chopper",
-      "Nami",
-      "Usopp",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Sanji",
-      "Roronoa Zoro",
-      "Donquixote Doflamingo",
-      "Jinbe",
-      "Kaido",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-buggy": {
-    "add": [
-      "Minotaurus",
-      "Hannyabal",
-      "Smoker",
-      "Crocodile",
-      "Dracule Mihawk",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-killer": {
-    "add": [
-      "Scratchmen Apoo",
-      "Urouge",
-      "X Drake",
-      "Shanks",
-      "Basil Hawkins",
-      "Big Mom",
-      "Kaido",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-fought-hancock": {
-    "add": [
-      "Douglas Bullet",
-      "Vasco Shot",
-      "Catarina Devon",
-      "Momonga",
-      "Koby",
-      "Smoker",
-      "Marshall D. Teach"
-    ]
-  },
-  "rk-fought-caesar": {
-    "add": [
-      "Brownbeard",
-      "Charlotte Oven",
-      "Charlotte Katakuri",
-      "Franky",
-      "Usopp",
-      "Nami",
-      "Tashigi",
-      "Smoker",
-      "Trafalgar Law",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-queen": {
-    "add": [
-      "X Drake",
-      "Monkey D. Luffy",
-      "Roronoa Zoro",
-      "Tony Tony Chopper",
-      "Marco",
-      "Big Mom",
-      "Sanji"
-    ]
-  },
-  "rk-fought-king": {
-    "add": [
-      "Shinobu",
-      "Izou",
-      "Ryokugyu",
-      "Sanji",
-      "Marco",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-fought-jack": {
-    "add": [
-      "Black Back",
-      "Roddy",
-      "Giovanni",
-      "Concelot",
-      "Shishilian",
-      "Wanda",
-      "Carrot",
-      "Zunesha",
-      "Tsuru",
-      "Sengoku",
-      "Fujitora",
-      "Ashura Doji",
-      "Nekomamushi",
-      "Inuarashi"
-    ]
-  },
-  "rk-fought-arlong": {
-    "add": [
-      "Kizaru",
-      "Jinbe",
-      "Usopp",
-      "Sanji",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-katakuri": {
-    "add": [
-      "Caesar Clown",
-      "Charlotte Oven",
-      "Vinsmoke Judge",
-      "Vinsmoke Reiju",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Carrot",
-      "Capone Bege",
-      "Pedro",
-      "Jinbe",
-      "Sanji",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-perospero": {
-    "add": [
-      "Vinsmoke Ichiji",
-      "Sanji",
-      "Marco",
-      "Wanda",
-      "Carrot",
-      "Tony Tony Chopper",
-      "Brook",
-      "Pedro",
-      "Nekomamushi"
-    ]
-  },
-  "rk-fought-cracker": {
-    "add": [
-      "Kingbaum",
-      "Urouge",
-      "Van Augur",
-      "Aokiji",
-      "Nami",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-saturn": {
-    "add": [
-      "Emet",
-      "Brogy",
-      "Dorry",
-      "Brook",
-      "Tony Tony Chopper",
-      "Usopp",
-      "Nami",
-      "Nico Robin",
-      "Franky",
-      "Sanji",
-      "Jewelry Bonney",
-      "Bartholomew Kuma",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-arc-syrup-village": {
-    "add": [
-      "Carrot|Ninjin",
-      "Onion|Tamanegi",
-      "Pepper|Piiman",
-      "Yasopp",
-      "Tamanegi",
-      "Piiman",
-      "Ninjin",
-      "Buchi",
-      "Sham",
-      "Merry",
-      "Kaya",
-      "Jango",
-      "Kuro",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-robin-ohara-flashback": {
-    "add": [
-      "Roji",
-      "Oran",
-      "Spandine",
-      "Akainu",
-      "Aokiji",
-      "Professor Clover",
-      "Nico Olvia",
-      "Jaguar D. Saul",
-      "Nico Robin"
-    ]
-  },
-  "rk-chopper-flashback": {
-    "add": [
-      "Isshi-20",
-      "Kuromarimo",
-      "Chess",
-      "Wapol",
-      "Dalton",
-      "Dr. Kureha",
-      "Dr. Hiriluk",
-      "Tony Tony Chopper"
-    ]
-  },
-  "rk-nami-flashback": {
-    "add": [
-      "Nako",
-      "Chew",
-      "Kuroobi",
-      "Hatchan",
-      "Genzo",
-      "Arlong",
-      "Nojiko",
-      "Bell-mere",
-      "Nami"
-    ]
-  },
-  "rk-brook-flashback": {
-    "add": [
-      "Mizuta Mawaritosuki",
-      "Yorki",
-      "Crocus",
-      "Laboon",
-      "Brook"
-    ]
-  },
-  "rk-noland-flashback": {
-    "add": [
-      "King of Lvneel",
-      "Pantri",
-      "Herb",
-      "Seto",
-      "Nola",
-      "Mousse",
-      "Kalgara",
-      "Mont Blanc Noland"
-    ]
-  },
-  "rk-big-mom-flashback": {
-    "add": [
-      "Gerd",
-      "Hajrudin",
-      "Jorl",
-      "Jarul",
-      "Streusen",
-      "Mother Carmel",
-      "Big Mom"
-    ]
-  },
-  "rk-dressrosa-riku-flashback": {
-    "add": [
-      "Tank Lepanto",
-      "Dellinger",
-      "Machvise",
-      "Buffalo",
-      "Gladius",
-      "Lao G",
-      "Baby 5",
-      "Senor Pink",
-      "Monet",
-      "Sugar",
-      "Pica",
-      "Diamante",
-      "Trebol",
-      "Riku Doldo III",
-      "Viola",
-      "Scarlet",
-      "Rebecca",
-      "Kyros",
-      "Donquixote Doflamingo"
-    ]
-  },
-  "rk-asl-childhood-flashback": {
-    "add": [
-      "Magra",
-      "Dogra",
-      "Didit",
-      "Outlook III",
-      "Sterry",
-      "Porchemy",
-      "Bluejam",
-      "Woop Slap",
-      "Makino",
-      "Bartholomew Kuma",
-      "Emporio Ivankov",
-      "Monkey D. Dragon",
-      "Curly Dadan",
-      "Monkey D. Garp",
-      "Sabo",
-      "Portgas D. Ace",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-auction-house-incident": {
-    "add": [
-      "Lacuba",
-      "Disco",
-      "Wire",
-      "Heat",
-      "Penguin",
-      "Shachi",
-      "Jean Bart",
-      "Bepo",
-      "Saint Shalria",
-      "Saint Rosward",
-      "Saint Charlos",
-      "Pappag",
-      "Hatchan",
-      "Camie",
-      "Silvers Rayleigh",
-      "Killer",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Usopp",
-      "Sanji",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-banaro-duel": {
-    "add": [
-      "Stronger",
-      "Laffitte",
-      "Doc Q",
-      "Van Augur",
-      "Jesus Burgess",
-      "Marshall D. Teach",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-punk-hazard-heart-swap": {
-    "add": [
-      "Tashigi",
-      "Smoker",
-      "Franky",
-      "Tony Tony Chopper",
-      "Nami",
-      "Sanji"
-    ]
-  },
-  "rk-sugar-toys": {
-    "add": [
-      "Bobby Funk",
-      "Kelly Funk",
-      "Jeet",
-      "Abdullah",
-      "Hack",
-      "Dagama",
-      "Blue Gilly",
-      "Suleiman",
-      "Boo",
-      "Orlumbus",
-      "Ideo",
-      "Hajrudin",
-      "Sai",
-      "Chinjao",
-      "Cavendish",
-      "Nico Robin",
-      "Kyros"
-    ]
-  },
-  "rk-mirro-world-visitors": {
-    "add": [
-      "Diesel",
-      "Randolph",
-      "Gotti",
-      "Vito",
-      "Pekoms",
-      "Charlotte Flampe",
-      "Caesar Clown",
-      "Charlotte Chiffon",
-      "Capone Bege",
-      "Pedro",
-      "Carrot",
-      "Charlotte Pudding",
-      "Sanji",
-      "Jinbe",
-      "Brook",
-      "Tony Tony Chopper",
-      "Nami",
-      "Charlotte Brulee",
-      "Charlotte Katakuri",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-thriller-bark-oars-team": {
-    "add": [
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Usopp",
-      "Nami",
-      "Sanji",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-pirate-docking-six": {
-    "add": [
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Usopp",
-      "Sanji",
-      "Roronoa Zoro",
-      "Franky"
-    ]
-  },
-  "rk-alabasta-x-mark": {
-    "add": [
-      "Karoo",
-      "Nefertari Vivi",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-enies-lobby-cp9-duelists": {
-    "add": [
-      "Fukurou",
-      "Kumadori",
-      "Kalifa",
-      "Blueno",
-      "Jabra",
-      "Kaku",
-      "Rob Lucci"
-    ]
-  },
-  "rk-alabasta-defeated-officers": {
-    "add": [
-      "Lassoo",
-      "Miss Merry Christmas",
-      "Mr. 4",
-      "Bon Clay",
-      "Miss Doublefinger",
-      "Daz Bonez",
-      "Crocodile"
-    ]
-  },
-  "rk-onigashima-straw-hat-solo-victors": {
-    "add": [
-      "Nami",
-      "Franky",
-      "Nico Robin",
-      "Jinbe",
-      "Sanji",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-sanji-retrieval-team": {
-    "add": [
-      "Pekoms",
-      "Pedro",
-      "Carrot",
-      "Brook",
-      "Tony Tony Chopper",
-      "Nami",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-curly-hat-pirates": {
-    "add": [
-      "Caesar Clown",
-      "Kozuki Momonosuke",
-      "Brook",
-      "Tony Tony Chopper",
-      "Nami",
-      "Sanji"
-    ]
-  },
-  "rk-egghead-escapees": {
-    "add": [
-      "Kashii",
-      "Oimo",
-      "Brogy",
-      "Dorry",
-      "Lilith",
-      "Bartholomew Kuma",
-      "Jewelry Bonney",
-      "Jinbe",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-marineford-execution-scaffold": {
-    "add": [
-      "Galdino",
-      "Monkey D. Garp",
-      "Sengoku",
-      "Monkey D. Luffy",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-roger-execution-witnesses": {
-    "add": [
-      "Smoker",
-      "Gecko Moria",
-      "Donquixote Doflamingo",
-      "Crocodile",
-      "Dracule Mihawk",
-      "Monkey D. Dragon",
-      "Buggy",
-      "Shanks"
-    ]
-  },
-  "rk-poneglyph-readers": {
-    "add": [
-      "Dr. Vegapunk",
-      "Kozuki Sukiyaki",
-      "Nico Olvia",
-      "Professor Clover",
-      "Kozuki Oden",
-      "Nico Robin"
-    ]
-  },
-  "rk-voice-of-all-things": {
-    "add": [
-      "Joy Boy",
-      "Shirahoshi",
-      "Kozuki Momonosuke",
-      "Kozuki Oden",
-      "Gol D. Roger",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-conqueror-infusion": {
-    "add": [
-      "Silvers Rayleigh",
-      "Kozuki Oden",
-      "Yamato",
-      "Monkey D. Garp",
-      "Big Mom",
-      "Shanks",
-      "Kaido",
-      "Whitebeard",
-      "Gol D. Roger",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-future-sight-users": {
-    "add": [
-      "Scopper Gaban",
-      "Yasopp",
-      "Kaido",
-      "Shanks",
-      "Charlotte Katakuri",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-struck-world-noble": {
-    "add": [
-      "Leo",
-      "Sai",
-      "Donquixote Mjosgard",
-      "Brogy",
-      "Dorry",
-      "Tony Tony Chopper",
-      "Usopp",
-      "Nami",
-      "Brook",
-      "Nico Robin",
-      "Franky",
-      "Sanji",
-      "Roronoa Zoro",
-      "Sabo",
-      "Jewelry Bonney",
-      "Bartholomew Kuma",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-multi-day-battles": {
-    "add": [
-      "Nekomamushi",
-      "Inuarashi",
-      "Jack",
-      "Brogy",
-      "Dorry",
-      "Big Mom",
-      "Kaido",
-      "Whitebeard",
-      "Gol D. Roger",
-      "Aokiji",
-      "Akainu",
-      "Jinbe",
-      "Portgas D. Ace"
-    ]
-  },
-  "rk-sky-splitters": {
-    "add": [
-      "Joy Boy",
-      "Gol D. Roger",
-      "Big Mom",
-      "Whitebeard",
-      "Shanks",
-      "Kaido",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-davy-back-events": {
-    "add": [
-      "Run Roller Around",
-      "Hit and Deadball",
-      "Roller Race",
-      "Combat",
-      "Groggy Ring",
-      "Donut Race"
-    ]
-  },
-  "rk-winner-island-combatants": {
-    "add": [
-      "Jean Bart",
-      "Penguin",
-      "Shachi",
-      "Stronger",
-      "Doc Q",
-      "Van Augur",
-      "Jesus Burgess",
-      "Bepo",
-      "Marshall D. Teach",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-elbaph-coast-shanks-kid": {
-    "add": [
-      "Howling Gab",
-      "Hongo",
-      "Building Snake",
-      "Monster",
-      "Bonk Punch",
-      "Limejuice",
-      "Kashii",
-      "Oimo",
-      "Wire",
-      "Heat",
-      "Rockstar",
-      "Yasopp",
-      "Lucky Roux",
-      "Benn Beckman",
-      "Brogy",
-      "Dorry",
-      "Killer",
-      "Eustass Kid",
-      "Shanks"
-    ]
-  },
-  "rk-hachinosu-raid-fighters": {
-    "add": [
-      "Hibari",
-      "Kujaku",
-      "Prince Grus",
-      "Helmeppo",
-      "Sanjuan Wolf",
-      "Vasco Shot",
-      "Avalo Pizarro",
-      "Shiryu",
-      "Koby",
-      "Aokiji",
-      "Monkey D. Garp"
-    ]
-  },
-  "rk-luffy-arc-villains-defeated": {
-    "add": [
-      "Holdem",
-      "Alvida",
-      "Morgan",
-      "Blueno",
-      "Foxy",
-      "Bellamy",
-      "Wapol",
-      "Kuro",
-      "Don Krieg",
-      "Buggy",
-      "Hody Jones",
-      "Caesar Clown",
-      "Arlong",
-      "Gecko Moria",
-      "Enel",
-      "Rob Lucci",
-      "Crocodile",
-      "Charlotte Katakuri",
-      "Donquixote Doflamingo",
-      "Kaido"
-    ]
-  },
-  "rk-zoro-duel-victories": {
-    "add": [
-      "Buchi",
-      "Sham",
-      "Morgan",
-      "Braham",
-      "T-Bone",
-      "Cabaji",
-      "Hyouzou",
-      "Monet",
-      "Hatchan",
-      "Ohm",
-      "Killer",
-      "Shimotsuki Ryuma",
-      "Pica",
-      "Daz Bonez",
-      "Kaku",
-      "King"
-    ]
-  },
-  "rk-sanji-duel-victories": {
-    "add": [
-      "Pickles",
-      "Hamburg",
-      "Satori",
-      "Wadatsumi",
-      "Sheepshead",
-      "Vinsmoke Yonji",
-      "Wanze",
-      "Absalom",
-      "Kuroobi",
-      "Bon Clay",
-      "Jabra",
-      "Queen"
-    ]
-  },
-  "rk-marineford-warlord-lineup": {
-    "add": [
-      "Gecko Moria",
-      "Boa Hancock",
-      "Bartholomew Kuma",
-      "Donquixote Doflamingo",
-      "Dracule Mihawk"
-    ]
-  },
-  "rk-upper-yard-six-standing": {
-    "add": [
-      "Gan Fall",
-      "Wyper",
-      "Enel",
-      "Nico Robin",
-      "Nami",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-fruit-tori-models": {
-    "add": [
-      "Tori Tori no Mi, Model: Nue",
-      "Tori Tori no Mi, Model: Eagle",
-      "Itsumade",
-      "Tori Tori no Mi, Model: Albatross",
-      "Tori Tori no Mi, Model: Falcon",
-      "Tori Tori no Mi, Model: Phoenix"
-    ]
-  },
-  "rk-fruit-big-mom-pirates": {
-    "add": [
-      "Gocha Gocha no Mi",
-      "Kuri Kuri no Mi",
-      "Bata Bata no Mi",
-      "Tama Tama no Mi",
-      "Kame Kame no Mi",
-      "Kuku Kuku no Mi",
-      "Buku Buku no Mi",
-      "Hoya Hoya no Mi",
-      "Netsu Netsu no Mi",
-      "Shiro Shiro no Mi",
-      "Mira Mira no Mi",
-      "Memo Memo no Mi",
-      "Shibo Shibo no Mi",
-      "Pero Pero no Mi",
-      "Bisu Bisu no Mi",
-      "Mochi Mochi no Mi",
-      "Soru Soru no Mi"
-    ]
-  },
-  "rk-fruit-impel-down-arc": {
-    "add": [
-      "Uma Uma no Mi, Model: Zebra",
-      "Ushi Ushi no Mi, Model: Cow",
-      "Choki Choki no Mi",
-      "Horu Horu no Mi",
-      "Supa Supa no Mi",
-      "Doru Doru no Mi",
-      "Mane Mane no Mi",
-      "Suna Suna no Mi",
-      "Bara Bara no Mi",
-      "Yami Yami no Mi",
-      "Doku Doku no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-fruit-egghead-arc": {
-    "add": [
-      "Rako Rako no Mi",
-      "Nori Nori no Mi",
-      "Muchi Muchi no Mi",
-      "Sandworm",
-      "Bakotsu",
-      "Fengxi",
-      "Itsumade",
-      "Gyuki",
-      "Numa Numa no Mi",
-      "Inu Inu no Mi, Model: Kyubi no Kitsune",
-      "Wapu Wapu no Mi",
-      "Sui Sui no Mi",
-      "Supa Supa no Mi",
-      "Mero Mero no Mi",
-      "Ushi Ushi no Mi, Model: Giraffe",
-      "Neko Neko no Mi, Model: Leopard",
-      "Nomi Nomi no Mi",
-      "Toshi Toshi no Mi",
-      "Nikyu Nikyu no Mi",
-      "Pika Pika no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-fruit-marineford-logias": {
-    "add": [
-      "Moku Moku no Mi",
-      "Suna Suna no Mi",
-      "Yami Yami no Mi",
-      "Pika Pika no Mi",
-      "Hie Hie no Mi",
-      "Magu Magu no Mi",
-      "Mera Mera no Mi"
-    ]
-  },
-  "rk-fruit-jaya-skypiea": {
-    "add": [
-      "Uma Uma no Mi",
-      "Bane Bane no Mi",
-      "Ito Ito no Mi",
-      "Hito Hito no Mi",
-      "Hana Hana no Mi",
-      "Goro Goro no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-fruit-water7-enies": {
-    "add": [
-      "Shari Shari no Mi",
-      "Beri Beri no Mi",
-      "Sabi Sabi no Mi",
-      "Zou Zou no Mi",
-      "Awa Awa no Mi",
-      "Doa Doa no Mi",
-      "Inu Inu no Mi, Model: Wolf",
-      "Ushi Ushi no Mi, Model: Giraffe",
-      "Neko Neko no Mi, Model: Leopard",
-      "Hie Hie no Mi",
-      "Hito Hito no Mi",
-      "Hana Hana no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-fruit-thriller-bark-arc": {
-    "add": [
-      "Suke Suke no Mi",
-      "Horo Horo no Mi",
-      "Hito Hito no Mi",
-      "Hana Hana no Mi",
-      "Nikyu Nikyu no Mi",
-      "Kage Kage no Mi",
-      "Yomi Yomi no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-fruit-multiple-users": {
-    "add": [
-      "Suke Suke no Mi",
-      "Mane Mane no Mi",
-      "Bari Bari no Mi",
-      "Soru Soru no Mi",
-      "Ope Ope no Mi",
-      "Gomu Gomu no Mi",
-      "Gura Gura no Mi",
-      "Mera Mera no Mi"
-    ]
-  },
-  "rk-fruit-medical-disease": {
-    "add": [
-      "Shiku Shiku no Mi",
-      "Chiyu Chiyu no Mi",
-      "Horu Horu no Mi",
-      "Tori Tori no Mi, Model: Phoenix",
-      "Hito Hito no Mi",
-      "Ope Ope no Mi"
-    ]
-  },
-  "rk-fruit-weight-size-age": {
-    "add": [
-      "Moa Moa no Mi",
-      "Mini Mini no Mi",
-      "Modo Modo no Mi",
-      "Juku Juku no Mi",
-      "Deka Deka no Mi",
-      "Ton Ton no Mi",
-      "Kilo Kilo no Mi",
-      "Toshi Toshi no Mi"
-    ]
-  },
-  "rk-fruit-transmute-targets": {
-    "add": [
-      "Sabi Sabi no Mi",
-      "Kuku Kuku no Mi",
-      "Woshu Woshu no Mi",
-      "Ato Ato no Mi",
-      "Fuku Fuku no Mi",
-      "Toshi Toshi no Mi",
-      "Hobi Hobi no Mi",
-      "Mero Mero no Mi"
-    ]
-  },
-  "rk-fruit-body-weapons": {
-    "add": [
-      "Ute Ute no Mi",
-      "Kama Kama no Mi",
-      "Pamu Pamu no Mi",
-      "Choki Choki no Mi",
-      "Toge Toge no Mi",
-      "Bomu Bomu no Mi",
-      "Buki Buki no Mi",
-      "Supa Supa no Mi"
-    ]
-  },
-  "rk-fruit-tobi-roppo": {
-    "add": [
-      "Kumo Kumo no Mi, Model: Rosamygale Grauvogeli",
-      "Neko Neko no Mi, Model: Saber Tiger",
-      "Ryu Ryu no Mi, Model: Pachycephalosaurus",
-      "Ryu Ryu no Mi, Model: Triceratops",
-      "Ryu Ryu no Mi, Model: Spinosaurus",
-      "Ryu Ryu no Mi, Model: Allosaurus"
-    ]
-  },
-  "rk-fruit-colosseum-contestants": {
-    "add": [
-      "Jake Jake no Mi",
-      "Bane Bane no Mi",
-      "Bari Bari no Mi",
-      "Mera Mera no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-fruit-blackbeard-paramecias": {
-    "add": [
-      "Gabu Gabu no Mi",
-      "Deka Deka no Mi",
-      "Shima Shima no Mi",
-      "Shiku Shiku no Mi",
-      "Riki Riki no Mi",
-      "Wapu Wapu no Mi",
-      "Suke Suke no Mi",
-      "Gura Gura no Mi"
-    ]
-  },
-  "rk-fruit-straw-hat-and-fleet": {
-    "add": [
-      "Nui Nui no Mi",
-      "Bari Bari no Mi",
-      "Yomi Yomi no Mi",
-      "Hana Hana no Mi",
-      "Hito Hito no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-fruit-royalty": {
-    "add": [
-      "Shima Shima no Mi",
-      "Ushi Ushi no Mi, Model: Bison",
-      "Chiyu Chiyu no Mi",
-      "Giro Giro no Mi",
-      "Baku Baku no Mi",
-      "Toshi Toshi no Mi",
-      "Nikyu Nikyu no Mi",
-      "Soru Soru no Mi",
-      "Mero Mero no Mi",
-      "Ito Ito no Mi"
-    ]
-  },
-  "rk-fruit-doctors-scientists-shipwrights": {
-    "add": [
-      "Shiku Shiku no Mi",
-      "Ushi Ushi no Mi, Model: Giraffe",
-      "Neko Neko no Mi, Model: Leopard",
-      "Ryu Ryu no Mi, Model: Brachiosaurus",
-      "Nomi Nomi no Mi",
-      "Gasu Gasu no Mi",
-      "Tori Tori no Mi, Model: Phoenix",
-      "Hito Hito no Mi",
-      "Ope Ope no Mi"
-    ]
-  },
-  "rk-moves-gear-fifth": {
-    "add": [
-      "Gomu Gomu no Dawn Thor Rifle",
-      "Gomu Gomu no Mogura Pistol",
-      "Gomu Gomu no Dawn Stamp",
-      "Gomu Gomu no Dawn Cymbal",
-      "Gomu Gomu no Dawn Whip",
-      "Gomu Gomu no Dawn Rocket",
-      "Gomu Gomu no Dawn Gatling",
-      "Gomu Gomu no Kaminari",
-      "Gomu Gomu no Gigant",
-      "Gomu Gomu no Star Gun",
-      "Gomu Gomu no Bajrang Gun"
-    ]
-  },
-  "rk-moves-nitoryu": {
-    "add": [
-      "Maguma",
-      "Samon",
-      "Hirameki",
-      "Otoro",
-      "Sai Kuru",
-      "Nigiri",
-      "Toro Nagashi",
-      "Taka Nami",
-      "Nanajuni Pound Ho",
-      "Rashomon"
-    ]
-  },
-  "rk-moves-diable-ifrit": {
-    "add": [
-      "Jenga Ho",
-      "Extra Hachis",
-      "Collier Strike",
-      "Poele a Frire: Spectre",
-      "Bien Cuit: Grill Shot",
-      "Flambage Shot",
-      "Concasse",
-      "Hell Memories",
-      "Boeuf Burst",
-      "Ifrit Jambe",
-      "Diable Jambe"
-    ]
-  },
-  "rk-moves-big-mom": {
-    "add": [
-      "Tenman Daijizai Tenjin",
-      "Fulgora",
-      "Mama Raid",
-      "Heavenly Fire",
-      "Misery",
-      "Cognac",
-      "Maser Saber",
-      "Maser Cannon",
-      "Hakai",
-      "Ikoku"
-    ]
-  },
-  "rk-moves-katakuri": {
-    "add": [
-      "Yanagi Mochi",
-      "Nagare Mochi",
-      "Amadare Mochi",
-      "Kuri Mochi",
-      "Mochi Tsuki",
-      "Kaku Mochi",
-      "Yaki Mochi",
-      "Muso Donuts",
-      "Chikara Mochi",
-      "Zangiri Mochi"
-    ]
-  },
-  "rk-moves-akainu": {
-    "add": [
-      "Kazan Bakuhatsu",
-      "Inugami Guren",
-      "Ryusei Kazan",
-      "Meigo",
-      "Dai Funka"
-    ]
-  },
-  "rk-moves-kizaru": {
-    "add": [
-      "Laser Beam",
-      "Amaterasu",
-      "Yata no Kagami",
-      "Ama no Murakumo",
-      "Yasakani no Magatama"
-    ]
-  },
-  "rk-moves-blackbeard": {
-    "add": [
-      "Kaishin",
-      "Shima Yurashi",
-      "Liberation",
-      "Kurouzu",
-      "Black Hole"
-    ]
-  },
-  "rk-moves-garp": {
-    "add": [
-      "Fist of Love",
-      "Genkotsu Ryuseigun",
-      "Genkotsu Meteor",
-      "Blue Hole",
-      "Galaxy Divide",
-      "Galaxy Impact"
-    ]
-  },
-  "rk-moves-hancock": {
-    "add": [
-      "Perfume Femur Magna",
-      "Pistol Kiss",
-      "Slave Arrow",
-      "Perfume Femur",
-      "Mero Mero Mellow"
-    ]
-  },
-  "rk-moves-moria": {
-    "add": [
-      "Shadows Revolution",
-      "Tsuno-Tokage",
-      "Black Box",
-      "Doppelman",
-      "Brick Bat",
-      "Shadow's Asgard"
-    ]
-  },
-  "rk-moves-kaku": {
-    "add": [
-      "Kyokubigan: Kirimanjaro",
-      "Tekkai: Mushikaku",
-      "Kirishigure",
-      "Rankyaku Shuriken",
-      "Rankyaku Hakurai",
-      "Bigan",
-      "Rankyaku Amanedachi"
-    ]
-  },
-  "rk-moves-yamato": {
-    "add": [
-      "Kagamiyama",
-      "Himorogiri",
-      "Shinsoku: Hakujaku",
-      "Namuji Hyoga",
-      "Narikabura Arrow",
-      "Raimei Hakke"
-    ]
-  },
-  "rk-moves-queen": {
-    "add": [
-      "Mummy Virus",
-      "Ice Oni",
-      "Winch Queen",
-      "Henry Queen",
-      "Sparking Queen",
-      "Black Coffee",
-      "Brachio Snakeus",
-      "Brachio Bomber"
-    ]
-  },
-  "rk-moves-fishman-karate": {
-    "add": [
-      "Murasame",
-      "Hyakumaigawara Seiken",
-      "Senmaigawara Seiken",
-      "Kachiage Haisoku",
-      "Soshark",
-      "Yarinami",
-      "Uchimizu",
-      "Ipponzeoi",
-      "Onigawara Seiken",
-      "Samegawara Seiken",
-      "Gosenmaigawara Seiken",
-      "Buraikan",
-      "Karakusa Gawara Seiken"
-    ]
-  },
-  "rk-moves-oden-scabbards": {
-    "add": [
-      "Oden Nitoryu",
-      "Zansetsu-Gama",
-      "Kappa-ryu",
-      "Homura Saki",
-      "Kitsunebi-ryu",
-      "Togen Shirataki",
-      "Togen Totsuka"
-    ]
-  },
-  "rk-moves-revolutionaries": {
-    "add": [
-      "Tsuppari Pad Ho",
-      "Pad Ho",
-      "Galaxy Wink",
-      "Hell Wink",
-      "Death Wink",
-      "Ursus Shock",
-      "Dragon Breath",
-      "Hiken",
-      "Ryusoken"
-    ]
-  },
-  "rk-chopper-points": {
-    "add": [
-      "Baby Geezer",
-      "Arm Point",
-      "Jumping Point",
-      "Walk Point",
-      "Horn Point",
-      "Guard Point",
-      "Brain Point",
-      "Heavy Point",
-      "Kung Fu Point",
-      "Monster Point"
-    ]
-  },
-  "rk-luffy-east-blue-moves": {
-    "add": [
-      "Gomu Gomu no Scythe",
-      "Gomu Gomu no Volcano",
-      "Gomu Gomu no Shield",
-      "Gomu Gomu no Net",
-      "Gomu Gomu no Pinwheel",
-      "Gomu Gomu no Bell",
-      "Gomu Gomu no Spear",
-      "Gomu Gomu no Axe",
-      "Gomu Gomu no Balloon",
-      "Gomu Gomu no Whip",
-      "Gomu Gomu no Bullet",
-      "Gomu Gomu no Rocket",
-      "Gomu Gomu no Bazooka",
-      "Gomu Gomu no Gatling",
-      "Gomu Gomu no Pistol"
-    ]
-  },
-  "rk-nami-tempos": {
-    "add": [
-      "Fog Tempo",
-      "Fine Tempo",
-      "Cloudy Tempo",
-      "Egg Tempo",
-      "Cyclone Tempo",
-      "Rain Tempo",
-      "Thunder Breed Tempo",
-      "Thunder Lance Tempo",
-      "Tornado Tempo",
-      "Zeus Breeze Tempo",
-      "Mirage Tempo",
-      "Thunderbolt Tempo"
-    ]
-  },
-  "rk-usopp-pop-greens": {
-    "add": [
-      "Boaty Banana",
-      "Bagworm Star",
-      "Green Star: Trampolia",
-      "Green Star: Humandrake",
-      "Green Star: Platanus Shuriken",
-      "Green Star: Rafflesia",
-      "Green Star: Sargasso",
-      "Bamboo Javelin",
-      "Green Star: Devil",
-      "Skull Exploding Grass",
-      "Impact Wolf"
-    ]
-  },
-  "rk-robin-fleur-techniques": {
-    "add": [
-      "Pierna Fleur",
-      "Oreja Fleur",
-      "Ojos Fleur",
-      "Cien Fleur: Wing",
-      "Cuerpo Fleur",
-      "Treinta Fleur",
-      "Ocho Fleur",
-      "Seis Fleur",
-      "Dos Fleur",
-      "Demonio Fleur",
-      "Mil Fleur",
-      "Cien Fleur"
-    ]
-  },
-  "rk-great-grade-blades": {
-    "add": [
-      "Nidai Kitetsu",
-      "Ame no Habakiri",
-      "Shusui",
-      "Enma",
-      "Wado Ichimonji"
-    ]
-  },
-  "rk-east-blue-swords": {
-    "add": [
-      "Kukri",
-      "Cat Claws",
-      "Kogatana",
-      "Shigure",
-      "Kiribachi",
-      "Yubashiri",
-      "Sandai Kitetsu",
-      "Yoru",
-      "Wado Ichimonji"
-    ]
-  },
-  "rk-devil-fruit-objects": {
-    "add": [
-      "Alpacacino",
-      "Cerberus",
-      "Bunbuku",
-      "Smiley",
-      "Lassoo",
-      "Funkfreed"
-    ]
-  },
-  "rk-soldier-dock-channels": {
-    "add": [
-      "General Franky",
-      "Shiro Mokuba I",
-      "Kurosai FR-U IV",
-      "Brachio Tank V",
-      "Shark Submerge III",
-      "Mini Merry II"
-    ]
-  },
-  "rk-government-civilian-ships": {
-    "add": [
-      "Royal Ryugu Gondola",
-      "St. Briss",
-      "Escargot Ship",
-      "Enies Lobby Judicial Ship",
-      "Puffing Ice",
-      "Ao Chari",
-      "Vegaforce-01",
-      "Buster Call Warship",
-      "Garp's Dog Warship",
-      "Rocketman",
-      "Puffing Tom",
-      "Ark Maxim",
-      "Pluton",
-      "Noah",
-      "Baratie"
-    ]
-  },
-  "rk-big-mom-fleet-ships": {
-    "add": [
-      "Smoothie's Ship",
-      "Daifuku's Lamp Ship",
-      "Perospero's Candy Ship",
-      "Tartes",
-      "Shark Superb",
-      "Nostra Castello",
-      "Queen Mama Chanter"
-    ]
-  },
-  "rk-east-blue-ships": {
-    "add": [
-      "Cooking George",
-      "Orbit",
-      "Garp's Dog Warship",
-      "Dreadnaught Sabre",
-      "Bezan Black",
-      "Big Top",
-      "Miss Love Duck",
-      "Hitsugibune",
-      "Red Force",
-      "Baratie",
-      "Going Merry"
-    ]
-  },
-  "rk-jaya-skypiea-vessels": {
-    "add": [
-      "Noland's Explorer Ship",
-      "Karasumaru",
-      "St. Briss",
-      "Utan Sonar",
-      "Victory Hunter",
-      "Blackbeard's Log Raft",
-      "Waver",
-      "Ark Maxim",
-      "Going Merry"
-    ]
-  },
-  "rk-marine-logia-eaters": {
-    "add": [
-      "Gasparde",
-      "Smoker",
-      "Ryokugyu",
-      "Kizaru",
-      "Aokiji",
-      "Akainu"
-    ]
-  },
-  "rk-pirate-mythical-zoans": {
-    "add": [
+      "Byrnndi World",
       "Patrick Redfield",
-      "Stronger",
-      "Catarina Devon",
-      "Marco",
-      "Kaido",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-emperor-admiral-logias": {
-    "add": [
-      "Ryokugyu",
-      "Kizaru",
-      "Aokiji",
-      "Akainu",
-      "Marshall D. Teach"
-    ]
-  },
-  "rk-sulong-users-shown": {
-    "add": [
-      "Giovanni",
-      "Concelot",
-      "Shishilian",
-      "Wanda",
-      "Pekoms",
-      "Bepo",
-      "Nekomamushi",
-      "Inuarashi",
-      "Carrot"
-    ]
-  },
-  "rk-fishman-karate-practitioners": {
-    "add": [
-      "Kapoty",
-      "Tansui",
-      "S-Shark",
-      "Nico Robin",
-      "Kuroobi",
-      "Hody Jones",
-      "Hack",
-      "Koala",
-      "Jinbe"
-    ]
-  },
-  "rk-multi-sword-wielders": {
-    "add": [
-      "Jigoro",
-      "Thatch",
-      "Onigumo",
-      "Inuarashi",
-      "Hyouzou",
-      "Helmeppo",
-      "Hatchan",
-      "Shiki",
-      "Killer",
-      "Kin'emon",
-      "Kaku",
-      "Vista",
-      "Kozuki Oden",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-blunt-heavy-weapon-users": {
-    "add": [
-      "Dosun",
-      "Kashii",
-      "Oimo",
-      "Brogy",
-      "Morgan",
-      "Loki",
-      "Sentomaru",
-      "Scopper Gaban",
-      "Usopp",
-      "Alvida",
-      "Yamato",
-      "Kaido"
-    ]
-  },
-  "rk-snipers-archers": {
-    "add": [
-      "Rindo",
-      "Kikyo",
-      "Aphelandra",
-      "Braham",
-      "Curiel",
-      "Vito",
-      "Daddy Masterson",
-      "Marguerite",
-      "Hibari",
-      "Izou",
-      "Benn Beckman",
-      "Van Augur",
-      "Yasopp",
-      "Usopp"
-    ]
-  },
-  "rk-kick-specialists": {
-    "add": [
-      "Tamago",
-      "Blue Gilly",
-      "Chinjao",
-      "Sai",
-      "Kaku",
-      "Kizaru",
-      "Bon Clay",
-      "Boa Hancock",
-      "Zeff",
-      "Sanji"
-    ]
-  },
-  "rk-music-combatants": {
-    "add": [
-      "Tot Musica",
-      "Charlotte Praline",
-      "Jango",
-      "Queen",
-      "Uta",
-      "Scratchmen Apoo",
-      "Brook"
-    ]
-  },
-  "rk-poison-fighters": {
-    "add": [
-      "Boa Marigold",
-      "Saint Jaygarcia Saturn",
-      "Hyouzou",
-      "Doc Q",
-      "Don Krieg",
-      "Queen",
-      "Crocodile",
-      "Vinsmoke Reiju",
-      "Caesar Clown",
-      "Magellan"
-    ]
-  },
-  "rk-cyborgs-and-androids": {
-    "add": [
-      "Galaxy",
-      "Cosmo",
-      "Spacey",
-      "Scotch",
-      "S-Shark",
-      "S-Bear",
-      "S-Hawk",
-      "S-Snake",
-      "York",
-      "Pythagoras",
-      "Edison",
-      "Atlas",
-      "Shaka",
-      "Lilith",
-      "Emet",
-      "Queen",
-      "Bartholomew Kuma",
-      "Franky"
-    ]
-  },
-  "rk-awakened-zoan-users": {
-    "add": [
-      "Minochihuahua",
-      "Minozebra",
-      "Minokoala",
-      "Minorhinoceros",
-      "Minotaurus",
-      "Saint Rimoshifu Killingham",
-      "Saint Shepherd Ju Peter",
-      "Saint Ethanbaron V. Nusjuro",
-      "Saint Topman Warcury",
-      "Saint Marcus Mars",
-      "Saint Jaygarcia Saturn",
-      "Kaku",
-      "Rob Lucci",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-wano-six-regions": {
-    "add": [
-      "Onigashima",
-      "Kibi",
-      "Hakumai",
-      "Ringo",
-      "Udon",
-      "Kuri",
-      "Flower Capital"
-    ]
-  },
-  "rk-west-blue-places": {
-    "add": [
-      "Toroa",
-      "Las Camp",
-      "Ilusia Kingdom",
-      "Kano Country",
-      "Thriller Bark",
-      "God Valley",
-      "Ohara"
-    ]
-  },
-  "rk-south-blue-places": {
-    "add": [
-      "Centaurea",
-      "Karate Island",
-      "Evil Black Drum Kingdom",
-      "Briss Kingdom",
-      "Torino Kingdom",
-      "Baterilla",
-      "Sorbet Kingdom"
-    ]
-  },
-  "rk-straw-hat-first-met-places": {
-    "add": [
-      "Impel Down",
-      "Florian Triangle",
-      "Thriller Bark",
-      "Water 7",
-      "Whisky Peak",
-      "Drum Island",
-      "Baratie",
-      "Syrup Village",
-      "Orange Town",
-      "Shells Town"
-    ]
-  },
-  "rk-totto-land-food-islands": {
-    "add": [
-      "Noko Island",
-      "Papanapple Island",
-      "Potato Island",
-      "Fudge Island",
-      "Pie Island",
-      "Liqueur Island",
-      "Milk Island",
-      "Wheat Island",
-      "Jam Island",
-      "Candy Island",
-      "Cheese Island",
-      "Nuts Island",
-      "Biscuits Island",
-      "Cacao Island"
-    ]
-  },
-  "rk-wano-towns-ports-landmarks": {
-    "add": [
-      "Rasetsu Town",
-      "Mt. Fuji",
-      "Mt. Atama",
-      "Itachi Port",
-      "Habu Port",
-      "Tokage Port",
-      "Port Mogura",
-      "Kuri Beach",
-      "Northern Cemetery",
-      "Enma Shrine",
-      "Oden Castle",
-      "Udon Prisoner Mine",
-      "Amigasa Village",
-      "Bakura Town",
-      "Okobore Town",
-      "Ebisu Town"
-    ]
-  },
-  "rk-snow-ice-places": {
-    "add": [
-      "Yukiryu Island",
-      "Jewel Ice Sheet",
-      "Minion Island",
-      "Freezing Hell",
-      "Ringo",
-      "Karakuri Island",
-      "Punk Hazard",
-      "Drum Island"
-    ]
-  },
-  "rk-giant-tree-islands": {
-    "add": [
-      "Upper Yard",
-      "Whole Cake Island",
-      "Zou",
-      "Fish-Man Island",
-      "Elbaph",
-      "Ohara",
-      "Sabaody Archipelago"
-    ]
-  },
-  "rk-famous-trees": {
-    "add": [
-      "Daft Green",
-      "Giant Jack",
-      "Yarukiman Mangrove",
-      "Whale Tree",
-      "Tree of Knowledge",
-      "Sunlight Tree Eve",
-      "Treasure Tree Adam"
-    ]
-  },
-  "rk-bars-and-restaurants": {
-    "add": [
-      "Meshi",
-      "Rain Dinners",
-      "Spiders Cafe",
-      "Shakky's Rip-Off Bar",
-      "Partys Bar",
-      "Baratie"
-    ]
-  },
-  "rk-reverie-monarchs": {
-    "add": [
-      "Matryosaka",
-      "Mororon",
-      "Tacos",
-      "Ham Burger",
-      "Beer VI",
-      "Elizabello II",
-      "Sterry",
-      "Wapol",
-      "Dalton",
-      "Riku Doldo III",
-      "Neptune",
-      "Nefertari Cobra"
-    ]
-  },
-  "rk-red-haired-characters": {
-    "add": [
-      "Figarland Shamrock",
-      "Rockstar",
-      "Vinsmoke Ichiji",
-      "Uta",
-      "Kurozumi Kanjuro",
-      "Kalgara",
-      "Eustass Kid",
-      "Shanks"
-    ]
-  },
-  "rk-green-haired-characters": {
-    "add": [
-      "Gaimon",
-      "Kozuki Toki",
-      "Makino",
-      "Vinsmoke Yonji",
-      "Boa Sandersonia",
-      "Sugar",
-      "Camie",
-      "Monet",
-      "Bartolomeo",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-white-silver-haired": {
-    "add": [
-      "Saint Jaygarcia Saturn",
-      "Hody Jones",
-      "Dr. Vegapunk",
-      "Tsuru",
-      "Carrot",
-      "Inuarashi",
-      "Dr. Kureha",
-      "Nico Olvia",
-      "Sengoku",
-      "King",
-      "Yamato",
-      "Smoker",
-      "Monkey D. Garp",
-      "Monkey D. Luffy",
-      "Silvers Rayleigh"
-    ]
-  },
-  "rk-rare-lineages": {
-    "add": [
-      "Clapp",
-      "Big Pan",
-      "S-Shark",
-      "S-Bear",
-      "S-Snake",
-      "S-Hawk",
-      "Charlotte Pudding",
-      "Bartholomew Kuma",
-      "King"
-    ]
-  },
-  "rk-longarm-longleg-snakeneck": {
-    "add": [
-      "Sancrin",
-      "Charlotte Joscarpone",
-      "Charlotte Mascarpone",
-      "Charlotte Cinnamon",
-      "Charlotte Citron",
-      "Charlotte Amande",
-      "Blue Gilly",
-      "Tamago",
-      "Ideo",
-      "Charlotte Smoothie",
-      "Scratchmen Apoo"
-    ]
-  },
-  "rk-merfolk-characters": {
-    "add": [
-      "Seira",
-      "Mero",
-      "Hiramera",
-      "Ishilly",
-      "Hyouzou",
-      "Charlotte Praline",
-      "Den",
-      "Aladdin",
-      "Manboshi",
-      "Ryuboshi",
-      "Fukaboshi",
-      "Shyarly",
-      "Kokoro",
-      "Camie",
-      "Otohime",
-      "Neptune",
-      "Shirahoshi"
-    ]
-  },
-  "rk-shark-fishmen-merfolk": {
-    "add": [
-      "Daruma",
-      "Dosun",
-      "S-Shark",
-      "Charlotte Praline",
-      "Shyarly",
-      "Hody Jones",
-      "Arlong",
-      "Jinbe"
-    ]
-  },
-  "rk-octopus-squid-fishmen": {
-    "add": [
-      "Octopako",
-      "Karma",
-      "Ikaros Much",
-      "Hyouzou",
-      "Hatchan"
-    ]
-  },
-  "rk-east-blue-five-straw-hats": {
-    "add": [
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-grand-line-recruited-straw-hats": {
-    "add": [
-      "Jinbe",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper"
-    ]
-  },
-  "rk-fruitless-straw-hats": {
-    "add": [
-      "Jinbe",
-      "Franky",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-straw-hats-under-1b": {
-    "add": [
-      "Tony Tony Chopper",
-      "Nami",
-      "Brook",
-      "Franky",
-      "Usopp",
-      "Nico Robin"
-    ]
-  },
-  "rk-straw-hats-born-outside-east-blue": {
-    "add": [
-      "Jinbe",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji"
-    ]
-  },
-  "rk-bounty-500m-to-1b": {
-    "add": [
-      "Little Oars Jr.",
-      "Charlotte Snack",
-      "Izou",
-      "Chinjao",
-      "Who's-Who",
-      "Charlotte Perospero",
-      "Charlotte Smoothie",
-      "Charlotte Cracker",
-      "Portgas D. Ace",
-      "Sabo",
-      "Usopp",
-      "Nico Robin"
-    ]
-  },
-  "rk-bounty-1b-to-2b": {
-    "add": [
-      "Jack",
-      "Sanji",
-      "Charlotte Katakuri",
-      "Jinbe",
-      "Roronoa Zoro",
-      "Queen",
-      "King",
-      "Marco",
-      "Brogy",
-      "Dorry",
-      "Boa Hancock",
-      "Crocodile"
-    ]
-  },
-  "rk-warlords-over-1b": {
-    "add": [
-      "Jinbe",
-      "Boa Hancock",
-      "Crocodile",
-      "Trafalgar Law",
-      "Buggy",
-      "Dracule Mihawk",
-      "Marshall D. Teach"
-    ]
-  },
-  "rk-cross-guild-bounty-marines": {
-    "add": [
-      "T-Bone",
-      "Ryokugyu",
-      "Fujitora",
-      "Kizaru",
-      "Koby",
-      "Monkey D. Garp",
-      "Akainu"
-    ]
-  },
-  "rk-emperor-epithets": {
-    "add": [
-      "Star Clown",
-      "Marshall D. Teach",
-      "Big Mom",
-      "King of the Beasts",
-      "Whitebeard",
-      "Red-Haired",
-      "Straw Hat"
-    ]
-  },
-  "rk-admiral-codenames": {
-    "add": [
-      "Chaton",
-      "Momousagi",
-      "Ryokugyu",
-      "Fujitora",
-      "Kizaru",
-      "Aokiji",
-      "Akainu"
-    ]
-  },
-  "rk-supernova-epithets": {
-    "add": [
-      "Mad Monk",
-      "Gang",
-      "Roar of the Sea",
-      "Red Flag",
-      "Magician",
-      "Big Eater",
-      "Massacre Soldier",
-      "Captain",
-      "Surgeon of Death",
-      "Pirate Hunter",
-      "Straw Hat"
-    ]
-  },
-  "rk-vegapunk-satellite-desires": {
-    "add": [
-      "Greed",
-      "Wrath",
-      "Wisdom",
-      "Thinking",
-      "Evil",
-      "Good"
-    ]
-  },
-  "rk-gorosei-warrior-god-titles": {
-    "add": [
-      "Agriculture",
-      "Finance",
-      "Justice",
-      "Environment",
-      "Science and Defense"
-    ]
-  },
-  "rk-cover-serial-leads": {
-    "add": [
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Vinsmoke Reiju",
-      "Vinsmoke Judge",
-      "Caesar Clown",
-      "Capone Bege",
-      "Orlumbus",
-      "Hajrudin",
-      "Leo",
-      "Ideo",
-      "Sai",
-      "Cavendish",
-      "Bartolomeo",
-      "Yamato",
-      "Jinbe",
-      "Caribou",
-      "Rob Lucci",
-      "Enel",
-      "Miss Goldenweek",
-      "Gedatsu",
-      "Portgas D. Ace",
-      "Wapol",
-      "Hatchan",
-      "Jango",
-      "Helmeppo",
-      "Koby",
-      "Buggy"
-    ]
-  },
-  "rk-ohara-natives": {
-    "add": [
-      "Hocha",
-      "Busshiri",
-      "Zadie",
-      "Rint",
-      "Roji",
-      "Oran",
-      "Professor Clover",
-      "Nico Olvia",
-      "Nico Robin"
-    ]
-  },
-  "rk-petrified-by-mero-mero": {
-    "add": [
-      "Yamakaji",
-      "Aphelandra",
-      "Sweet Pea",
-      "Marguerite",
-      "York",
-      "Lilith",
-      "Vasco Shot",
-      "Catarina Devon",
-      "Franky",
-      "Usopp"
-    ]
-  },
-  "rk-frozen-by-aokiji": {
-    "add": [
-      "Sanji",
-      "Roronoa Zoro",
-      "Hibari",
-      "Buggy",
-      "Whitebeard",
-      "Charlotte Cracker",
-      "Jozu",
-      "Donquixote Doflamingo",
-      "Jaguar D. Saul",
-      "Monkey D. Garp",
-      "Nico Robin",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-poisoned-survivors": {
-    "add": [
-      "Stronger",
-      "Laffitte",
-      "Doc Q",
-      "Van Augur",
-      "Jesus Burgess",
-      "Tama",
-      "Gin",
-      "Marshall D. Teach",
-      "Trafalgar Law",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-sent-flying-by-kuma": {
-    "add": [
-      "Bartholomew Kuma",
-      "Perona",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-operated-on-by-law": {
-    "add": [
-      "Brownbeard",
-      "Trebol",
-      "Basil Hawkins",
-      "Monet",
-      "Vergo",
-      "Kin'emon",
-      "Caesar Clown",
-      "Franky",
-      "Tony Tony Chopper",
-      "Nami",
-      "Sanji",
-      "Tashigi",
-      "Smoker",
-      "Trafalgar Law",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-shipbuilders-legendary-ships": {
-    "add": [
-      "Tilestone",
-      "Peepley Lulu",
-      "Paulie",
-      "Merry",
-      "Tom",
-      "Iceburg",
-      "Franky"
-    ]
-  },
-  "rk-met-laboon": {
-    "add": [
-      "Yorki",
-      "Mr. 9",
-      "Nefertari Vivi",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy",
-      "Crocus",
-      "Brook"
-    ]
-  },
-  "rk-rode-sea-train-enies": {
-    "add": [
-      "Corgi",
-      "Jerry",
-      "Nero",
-      "Wanze",
-      "T-Bone",
-      "Yokozuna",
-      "Tilestone",
-      "Peepley Lulu",
-      "Kiwi",
-      "Mozu",
-      "Zambai",
-      "Gonbe",
-      "Chimney",
-      "Kokoro",
-      "Paulie",
-      "Blueno",
-      "Kalifa",
-      "Kaku",
-      "Rob Lucci",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-knows-luffy-secret-dream": {
-    "add": [
-      "Silvers Rayleigh",
-      "Yamato",
-      "Shanks",
-      "Sabo",
-      "Portgas D. Ace",
-      "Jinbe",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-worst-gen-at-onigashima": {
-    "add": [
-      "X Drake",
-      "Basil Hawkins",
-      "Scratchmen Apoo",
-      "Killer",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-arcs-law-appears": {
-    "add": [
-      "Post-War Arc",
-      "Egghead Arc",
-      "Zou Arc",
-      "Marineford Arc",
-      "Sabaody Archipelago Arc",
-      "Punk Hazard Arc",
-      "Wano Country Arc",
-      "Dressrosa Arc"
-    ]
-  },
-  "rk-charlotte-fruit-users": {
-    "add": [
-      "Charlotte Newshi",
-      "Charlotte Opera",
-      "Charlotte Galette",
-      "Charlotte Mont-d'Or",
-      "Charlotte Daifuku",
-      "Charlotte Oven",
-      "Charlotte Brulee",
-      "Charlotte Pudding",
-      "Charlotte Perospero",
-      "Charlotte Cracker",
-      "Charlotte Smoothie",
-      "Charlotte Katakuri"
-    ]
-  },
-  "rk-stampede-final-coalition": {
-    "add": [
-      "Usopp",
-      "Crocodile",
-      "Rob Lucci",
-      "Buggy",
-      "Smoker",
-      "Boa Hancock",
-      "Trafalgar Law",
-      "Sabo",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-film-gold-characters": {
-    "add": [
-      "Rikka",
-      "Raise Max",
-      "Tanaka",
-      "Dice",
-      "Baccarat",
       "Carina",
-      "Akainu",
-      "Spandam",
-      "Koala",
-      "Rob Lucci",
-      "Sabo",
-      "Gild Tesoro"
-    ]
-  },
-  "rk-cipher-pol-fruit-users": {
-    "add": [
-      "Who's-Who",
-      "Stussy",
-      "Kalifa",
-      "Blueno",
-      "Jabra",
-      "Kaku",
-      "Rob Lucci"
-    ]
-  },
-  "rk-revolutionary-fruit-users": {
-    "add": [
-      "Inazuma",
-      "Belo Betty",
-      "Morley",
-      "Karasu",
-      "Emporio Ivankov",
-      "Bartholomew Kuma",
-      "Sabo"
-    ]
-  },
-  "rk-arcs-buggy-appears": {
-    "add": [
-      "Zou Arc",
-      "Jaya Arc",
-      "Post-War Arc",
-      "Egghead Arc",
-      "Wano Country Arc",
-      "Loguetown Arc",
-      "Impel Down Arc",
-      "Marineford Arc",
-      "Orange Town Arc"
-    ]
-  },
-  "rk-scabbards-stayed-behind": {
-    "add": [
-      "Shinobu",
-      "Izou",
-      "Nekomamushi",
-      "Inuarashi",
-      "Ashura Doji",
-      "Kawamatsu",
-      "Denjiro"
-    ]
-  },
-  "rk-moby-dick-and-oro-jackson": {
-    "add": [
-      "Kozuki Hiyori",
-      "Kozuki Momonosuke",
-      "Kozuki Toki",
-      "Nekomamushi",
-      "Inuarashi",
-      "Kozuki Oden"
-    ]
-  },
-  "rk-female-marine-high-officers": {
-    "add": [
-      "Kujaku",
-      "Bluegrass",
-      "Doll",
-      "Gion",
-      "Hina",
-      "Tsuru"
-    ]
-  },
-  "rk-died-by-execution": {
-    "add": [
-      "Donquixote Mjosgard",
-      "Tom",
-      "Shimotsuki Yasuie",
-      "Kozuki Oden",
-      "Portgas D. Ace",
-      "Gol D. Roger"
-    ]
-  },
-  "rk-wano-factions": {
-    "add": [
-      "Yakuza of Wano",
-      "Kyoshiro Family",
-      "Mimawarigumi",
-      "Oniwabanshu",
-      "Kurozumi Family",
-      "Shimotsuki Family",
-      "Kozuki Family",
-      "Nine Red Scabbards"
-    ]
-  },
-  "rk-alabasta-factions": {
-    "add": [
-      "Unluckies",
-      "Billions",
-      "Millions",
-      "Frontier Agents",
-      "Officer Agents",
-      "Tsumegeri Guard",
-      "Kung-Fu Dugongs",
-      "Super Spot-Billed Duck Troops",
-      "Rebel Army",
-      "Alabasta Royal Guard",
-      "Baroque Works"
-    ]
-  },
-  "rk-sky-jaya-factions": {
-    "add": [
-      "Shoujou Pirates",
-      "Masira Pirates",
-      "Saruyama Alliance",
-      "Bellamy Pirates",
-      "White Berets",
-      "God's Army",
-      "Shandia"
-    ]
-  },
-  "rk-cipher-pol-units": {
-    "add": [
-      "CP5",
-      "CP6",
-      "CP7",
-      "CP8",
-      "CP9",
-      "CP0"
-    ]
-  },
-  "rk-dressrosa-allied-crews": {
-    "add": [
-      "Chinjao Family",
-      "Riku Royal Army",
-      "Yonta Maria Grand Fleet",
-      "Ideo Pirates",
-      "New Giant Warrior Pirates",
-      "Tontatta Pirates",
-      "Happo Navy",
-      "Beautiful Pirates",
-      "Barto Club"
-    ]
-  },
-  "rk-fishman-crews": {
-    "add": [
-      "Macro Pirates",
-      "Ryugu Royal Army",
-      "Flying Pirates",
-      "New Fish-Man Pirates",
-      "Arlong Pirates",
-      "Sun Pirates"
-    ]
-  },
-  "rk-onigashima-alliance-fighter": {
-    "add": [
-      "Ikkaku",
-      "Komachiyo",
-      "Tama",
-      "Wire",
-      "Heat",
-      "Penguin",
-      "Shachi",
-      "Bepo",
-      "Wanda",
-      "Carrot",
-      "Hyogoro",
-      "Izou",
-      "Shinobu",
-      "Kozuki Momonosuke",
-      "Nekomamushi",
-      "Inuarashi",
-      "Ashura Doji",
-      "Denjiro",
-      "Kawamatsu",
-      "Raizo",
-      "Kikunojo",
-      "Kin'emon",
-      "Marco",
-      "Yamato",
-      "Killer",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Jinbe",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-whitebeard-ace-burial": {
-    "add": [
-      "Vista",
-      "Jozu",
-      "Yasopp",
-      "Lucky Roux",
-      "Benn Beckman",
-      "Marco",
-      "Shanks"
-    ]
-  },
-  "rk-fought-gol-d-roger": {
-    "add": [
-      "Sengoku",
-      "Big Mom",
-      "Kaido",
-      "Rocks D. Xebec",
-      "Shiki",
-      "Kozuki Oden",
-      "Monkey D. Garp",
-      "Whitebeard"
-    ]
-  },
-  "rk-born-raised-east-blue": {
-    "add": [
-      "Rika",
-      "Koushirou",
-      "Merry",
-      "Tamanegi",
-      "Piiman",
-      "Ninjin",
-      "Higuma",
-      "Woop Slap",
-      "Curly Dadan",
-      "Gin",
-      "Don Krieg",
-      "Jango",
-      "Kuro",
-      "Morgan",
-      "Alvida",
-      "Yasopp",
-      "Zeff",
-      "Yosaku",
-      "Johnny",
-      "Kuina",
-      "Genzo",
-      "Bell-mere",
-      "Nojiko",
-      "Kaya",
-      "Makino",
-      "Helmeppo",
-      "Koby",
-      "Monkey D. Dragon",
-      "Monkey D. Garp",
-      "Sabo",
-      "Portgas D. Ace",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-canine-characters": {
-    "add": [
-      "Chaka",
-      "Cerberus",
-      "Yamato",
-      "Jabra",
-      "Lassoo",
-      "Wanda",
-      "Inuarashi",
-      "Chouchou"
-    ]
-  },
-  "rk-feline-characters": {
-    "add": [
-      "Buchi",
-      "Sham",
-      "Holdem",
-      "Shishilian",
-      "Who's-Who",
-      "Pekoms",
-      "Pedro",
-      "Rob Lucci",
-      "Nekomamushi"
-    ]
-  },
-  "rk-bar-restaurant-owners": {
-    "add": [
-      "Gild Tesoro",
-      "Ririka",
-      "Miss Doublefinger",
-      "Crocodile",
-      "Zeff",
-      "Shakuyaku",
-      "Makino"
-    ]
-  },
-  "rk-orochi-forces": {
-    "add": [
-      "Denjiro",
-      "Fukurokuju",
-      "Kurozumi Semimaru",
-      "Kurozumi Higurashi",
-      "Kurozumi Kanjuro",
-      "Kurozumi Orochi"
-    ]
-  },
-  "rk-sailed-with-luffy-east-blue": {
-    "add": [
-      "Yosaku",
-      "Johnny",
-      "Koby",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-fought-hody-jones": {
-    "add": [
-      "Manboshi",
-      "Ryuboshi",
-      "Fukaboshi",
-      "Jinbe",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Brook",
-      "Franky",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-scar-over-eye": {
-    "add": [
-      "Fujitora",
-      "Monkey D. Garp",
-      "Sabo",
-      "Shanks",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-merry-viking-funeral": {
-    "add": [
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-met-shanks-in-foosha": {
-    "add": [
-      "Yasopp",
-      "Lucky Roux",
-      "Benn Beckman",
-      "Uta",
-      "Higuma",
-      "Woop Slap",
-      "Makino",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-knows-imu": {
-    "add": [
-      "Figarland Shamrock",
-      "Kong",
-      "Sabo",
-      "Nefertari Cobra",
-      "Saint Figarland Garling",
-      "Saint Shepherd Ju Peter",
-      "Saint Ethanbaron V. Nusjuro",
-      "Saint Topman Warcury",
-      "Saint Marcus Mars",
-      "Saint Jaygarcia Saturn"
-    ]
-  },
-  "rk-spouse-or-partner": {
-    "add": [
-      "Ginny",
-      "Bartholomew Kuma",
-      "Pound",
-      "Big Mom",
-      "Estrid",
-      "Harald",
-      "Scarlet",
-      "Kyros",
-      "Banchina",
-      "Yasopp",
-      "Nefertari Titi",
-      "Nefertari Cobra",
-      "Vinsmoke Sora",
-      "Vinsmoke Judge",
-      "Otohime",
-      "Neptune",
-      "Portgas D. Rouge",
-      "Gol D. Roger",
-      "Kozuki Toki",
-      "Kozuki Oden"
-    ]
-  },
-  "rk-grandparent-or-grandchild": {
-    "add": [
-      "Kozuki Hiyori",
-      "Kozuki Momonosuke",
-      "Kozuki Sukiyaki",
-      "Rebecca",
-      "Riku Doldo III",
-      "Chimney",
-      "Kokoro",
-      "Monkey D. Luffy",
-      "Monkey D. Garp"
-    ]
-  },
-  "rk-raised-by-non-parents": {
-    "add": [
-      "Dellinger",
-      "Buffalo",
-      "Baby 5",
-      "Tama",
-      "Uta",
-      "Shanks",
-      "Trafalgar Law",
-      "Iceburg",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Nojiko",
-      "Nami",
-      "Sabo",
-      "Portgas D. Ace",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-explosives-fighters": {
-    "add": [
-      "Zephyr",
-      "Baby 5",
-      "Don Krieg",
-      "Buggy",
-      "Mr. 5",
-      "Franky",
-      "Usopp"
-    ]
-  },
-  "rk-beam-laser-fighters": {
-    "add": [
-      "S-Shark",
-      "S-Snake",
-      "S-Hawk",
-      "S-Bear",
-      "Queen",
-      "Bartholomew Kuma",
-      "Franky",
-      "Kizaru"
-    ]
-  },
-  "rk-conqueror-without-fruit": {
-    "add": [
-      "Figarland Shamrock",
-      "Sanji",
-      "Chinjao",
-      "Kozuki Oden",
-      "Gol D. Roger",
-      "Silvers Rayleigh",
-      "Monkey D. Garp",
-      "Roronoa Zoro",
-      "Shanks"
-    ]
-  },
-  "rk-fruit-user-with-conqueror": {
-    "add": [
-      "Yamato",
-      "Trafalgar Law",
-      "Eustass Kid",
-      "Charlotte Katakuri",
-      "Boa Hancock",
-      "Donquixote Doflamingo",
-      "Big Mom",
-      "Kaido",
-      "Whitebeard",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-defeated-luffy": {
-    "add": [
-      "Monkey D. Garp",
-      "Smoker",
-      "Bartholomew Kuma",
-      "Akainu",
-      "Magellan",
-      "Aokiji",
-      "Kaido",
-      "Crocodile"
-    ]
-  },
-  "rk-defeated-zoro": {
-    "add": [
-      "Kaido",
-      "Kizaru",
-      "Bartholomew Kuma",
-      "Kuina",
-      "Dracule Mihawk"
-    ]
-  },
-  "rk-saved-luffys-life": {
-    "add": [
-      "Mansherry",
-      "Koby",
-      "Sabo",
-      "Marco",
-      "Crocodile",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Roronoa Zoro",
-      "Boa Hancock",
-      "Bon Clay",
-      "Emporio Ivankov",
-      "Trafalgar Law",
-      "Jinbe",
-      "Portgas D. Ace",
-      "Shanks"
-    ]
-  },
-  "rk-captured-a-straw-hat": {
-    "add": [
-      "Shiki",
-      "Gild Tesoro",
-      "Vinsmoke Judge",
-      "Caesar Clown",
-      "Foxy",
-      "Arlong",
-      "Kaido",
-      "Crocodile",
-      "Spandam",
-      "Rob Lucci"
-    ]
-  },
-  "rk-heavy-drinkers": {
-    "add": [
-      "Gol D. Roger",
-      "Vasco Shot",
-      "Dr. Kureha",
-      "Nami",
-      "Whitebeard",
-      "Kaido",
-      "Shanks",
-      "Roronoa Zoro"
-    ]
-  },
-  "rk-big-eaters": {
-    "add": [
-      "Monkey D. Garp",
-      "Wapol",
-      "Lucky Roux",
-      "Big Mom",
-      "Jewelry Bonney",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-sunny-guests": {
-    "add": [
-      "Jewelry Bonney",
-      "Pappag",
-      "Camie",
-      "Pedro",
-      "Carrot",
-      "Caesar Clown",
-      "Kurozumi Kanjuro",
-      "Kozuki Momonosuke",
-      "Kin'emon",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-been-to-elbaph": {
-    "add": [
-      "Colon",
-      "Ripley",
-      "Ida",
-      "Estrid",
-      "Yasopp",
-      "Lucky Roux",
-      "Benn Beckman",
-      "Saint Rimoshifu Killingham",
-      "Saint Shepherd Sommers",
-      "Gunko",
-      "Figarland Shamrock",
-      "Mother Carmel",
-      "Big Mom",
-      "Scopper Gaban",
-      "Jaguar D. Saul",
-      "Road",
-      "Stansen",
-      "Goldberg",
-      "Gerd",
-      "Kashii",
-      "Oimo",
-      "Brogy",
-      "Dorry",
-      "Hajrudin",
-      "Jorl",
-      "Jarul",
-      "Harald",
-      "Loki",
-      "Shanks",
-      "Jinbe",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-to-green-bit": {
-    "add": [
-      "Bian",
-      "Kabu",
-      "Wicca",
-      "Gancho",
-      "Mansherry",
-      "Leo",
-      "Usopp",
-      "Nico Robin",
-      "Fujitora",
-      "Donquixote Doflamingo",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-teachers-and-instructors": {
-    "add": [
-      "Hyogoro",
-      "Mother Carmel",
-      "Professor Clover",
-      "Silvers Rayleigh",
-      "Monkey D. Garp",
-      "Zephyr",
-      "Koushirou"
-    ]
-  },
-  "rk-explorers-treasure-hunters": {
-    "add": [
-      "Gaimon",
-      "Buggy",
-      "Shoujou",
-      "Masira",
-      "Mont Blanc Cricket",
-      "Mont Blanc Noland"
-    ]
-  },
-  "rk-female-with-bounty": {
-    "add": [
-      "Nico Olvia",
-      "Boa Marigold",
-      "Boa Sandersonia",
-      "Whitey Bay",
-      "Catarina Devon",
-      "Charlotte Smoothie",
-      "Ulti",
-      "Black Maria",
-      "Alvida",
-      "Jewelry Bonney",
-      "Big Mom",
-      "Boa Hancock",
-      "Nico Robin",
-      "Nami"
-    ]
-  },
-  "rk-beast-pirate-transformers": {
-    "add": [
-      "Daifugo",
-      "Babanuki",
-      "Sheepshead",
-      "Speed",
-      "Holdem",
-      "X Drake",
-      "Page One",
-      "Ulti",
-      "Sasaki",
-      "Black Maria",
-      "Who's-Who",
-      "Jack",
-      "Queen",
-      "King",
-      "Kaido"
-    ]
-  },
-  "rk-armored-fighters": {
-    "add": [
-      "Sanji",
-      "Vinsmoke Reiju",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Pica",
-      "Kyros",
-      "Charlotte Cracker",
-      "Don Krieg"
-    ]
-  },
-  "rk-fought-five-elders": {
-    "add": [
-      "Brogy",
-      "Dorry",
-      "Jewelry Bonney",
-      "Bartholomew Kuma",
-      "Sanji",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-defeated-emperor-or-admiral": {
-    "add": [
-      "Akainu",
-      "Marshall D. Teach",
-      "Eustass Kid",
-      "Trafalgar Law",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-marineford-government-side": {
-    "add": [
-      "Hina",
-      "John Giant",
-      "Tokikake",
-      "Gion",
-      "Lacroix",
-      "Comil",
-      "Dalmatian",
-      "Bastille",
-      "Yamakaji",
-      "Strawberry",
-      "Doberman",
-      "Onigumo",
-      "Momonga",
-      "Sentomaru",
-      "Bartholomew Kuma",
-      "Gecko Moria",
-      "Donquixote Doflamingo",
-      "Boa Hancock",
-      "Dracule Mihawk",
-      "Helmeppo",
-      "Koby",
-      "Tashigi",
-      "Smoker",
-      "Tsuru",
-      "Aokiji",
-      "Kizaru",
-      "Akainu",
-      "Monkey D. Garp",
-      "Sengoku"
-    ]
-  },
-  "rk-marineford-whitebeard-side": {
-    "add": [
-      "Whitey Bay",
-      "Fossa",
-      "Speed Jiru",
-      "Kingdew",
-      "Curiel",
-      "Blenheim",
-      "Namur",
-      "Rakuyo",
-      "Blamenco",
-      "Haruta",
-      "Atmos",
-      "Little Oars Jr.",
-      "Squard",
-      "Izou",
-      "Galdino",
-      "Daz Bonez",
-      "Inazuma",
-      "Buggy",
-      "Crocodile",
-      "Emporio Ivankov",
-      "Vista",
-      "Jozu",
-      "Jinbe",
-      "Monkey D. Luffy",
-      "Marco",
-      "Whitebeard"
-    ]
-  },
-  "rk-energy-steroid-rumble-ball": {
-    "add": [
-      "Hyouzou",
-      "Ikaros Much",
-      "Daruma",
-      "Zeo",
-      "Dosun",
-      "Hody Jones",
-      "Tony Tony Chopper"
-    ]
-  },
-  "rk-anime-filler-debuts": {
-    "add": [
-      "Henzo",
-      "Mobambi",
-      "Lina",
-      "Hotori",
-      "Kotori",
-      "Jonathan",
-      "Kamaitachi Eric",
-      "Nelson Royale",
-      "Bokuden",
-      "Apis",
-      "Bluejam"
-    ]
-  },
-  "rk-film-red-characters": {
-    "add": [
-      "Bartolomeo",
-      "Fujitora",
-      "Kizaru",
-      "Helmeppo",
-      "Koby",
-      "Bepo",
-      "Trafalgar Law",
-      "Howling Gab",
-      "Hongo",
-      "Building Snake",
-      "Monster",
-      "Bonk Punch",
-      "Limejuice",
-      "Yasopp",
-      "Lucky Roux",
-      "Benn Beckman",
-      "Gordon",
-      "Shanks",
-      "Uta"
-    ]
-  },
-  "rk-rode-zunesha": {
-    "add": [
-      "Pekoms",
-      "Penguin",
-      "Shachi",
-      "Kozuki Momonosuke",
-      "Raizo",
-      "Kurozumi Kanjuro",
-      "Kin'emon",
-      "Franky",
-      "Nico Robin",
-      "Usopp",
-      "Roronoa Zoro",
-      "Brook",
-      "Tony Tony Chopper",
-      "Nami",
-      "Sanji",
-      "Monkey D. Luffy",
-      "Bepo",
-      "Pedro",
-      "Wanda",
-      "Carrot",
-      "Nekomamushi",
-      "Inuarashi"
-    ]
-  },
-  "rk-whole-cake-escape": {
-    "add": [
-      "Wadatsumi",
-      "Aladdin",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Vinsmoke Judge",
-      "Vinsmoke Reiju",
-      "Gotti",
-      "Vito",
-      "Charlotte Chiffon",
-      "Capone Bege",
-      "Pedro",
-      "Jinbe",
-      "Carrot",
-      "Brook",
-      "Tony Tony Chopper",
-      "Nami",
-      "Sanji",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-kidnapped-or-held-hostage": {
-    "add": [
-      "Mansherry",
-      "Tama",
-      "Sanji",
-      "Neptune",
-      "Nefertari Cobra",
-      "Nefertari Vivi",
-      "Kozuki Momonosuke",
-      "Camie",
-      "Nico Robin"
-    ]
-  },
-  "rk-dressrosa-birdcage-fighters": {
-    "add": [
-      "Koala",
-      "Bellamy",
-      "Kin'emon",
-      "Orlumbus",
-      "Ideo",
-      "Elizabello II",
-      "Leo",
-      "Sai",
-      "Hajrudin",
-      "Cavendish",
-      "Bartolomeo",
-      "Viola",
-      "Rebecca",
-      "Kyros",
-      "Sabo",
-      "Nico Robin",
-      "Franky",
-      "Usopp",
-      "Roronoa Zoro",
-      "Trafalgar Law",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-sailed-solo": {
-    "add": [
-      "Gaimon",
-      "Jinbe",
-      "Portgas D. Ace",
-      "Brook",
-      "Dracule Mihawk",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-water-manipulators": {
-    "add": [
-      "Nami",
-      "Hack",
-      "Koala",
-      "Marshall D. Teach",
-      "Whitebeard",
-      "Jinbe"
-    ]
-  },
-  "rk-weather-controllers": {
-    "add": [
-      "Enel",
-      "Haredas",
-      "Zeus",
-      "Big Mom",
-      "Nami"
-    ]
-  },
-  "rk-teleporters-and-portals": {
-    "add": [
-      "Kozuki Toki",
-      "Charlotte Brulee",
-      "Blueno",
-      "Bartholomew Kuma",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-grows-giant": {
-    "add": [
-      "Kozuki Momonosuke",
-      "Kaido",
-      "Capone Bege",
-      "Pica",
-      "Sanjuan Wolf",
-      "Gecko Moria",
-      "Tony Tony Chopper",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-bird-names": {
-    "add": [
-      "Kotori",
-      "Kiwi",
-      "Kozuki Toki",
-      "Basil Hawkins",
-      "Dracule Mihawk",
-      "Karasu",
-      "Fukurou",
-      "Hibari",
-      "Kujaku",
-      "Tsuru",
-      "Nico Robin"
-    ]
-  },
-  "rk-japanese-animal-names": {
-    "add": [
-      "Hihimaru",
-      "Kumashi",
-      "Kumadori",
-      "Nekomamushi",
-      "Inuarashi",
-      "Ryokugyu",
-      "Fujitora",
-      "Aokiji",
-      "Kizaru",
-      "Akainu",
-      "Bartholomew Kuma"
-    ]
-  },
-  "rk-gem-metal-names": {
-    "add": [
-      "Ginrummy",
-      "Gild Tesoro",
-      "Kin'emon",
-      "Gin",
-      "Silvers Rayleigh",
-      "Pearl",
-      "Diamante",
-      "Jewelry Bonney"
-    ]
-  },
-  "rk-defeated-by-usopp": {
-    "add": [
-      "Satori",
-      "Miss Merry Christmas",
-      "Mr. 4",
-      "Chew",
-      "Sugar",
-      "Perona"
-    ]
-  },
-  "rk-fishman-merfolk-allies": {
-    "add": [
-      "Hack",
-      "Shyarly",
-      "Aladdin",
-      "Den",
-      "Otohime",
-      "Neptune",
-      "Manboshi",
-      "Ryuboshi",
-      "Fukaboshi",
-      "Shirahoshi",
-      "Camie",
-      "Hatchan",
-      "Jinbe"
-    ]
-  },
-  "rk-revolutionaries-with-luffy": {
-    "add": [
-      "Hack",
-      "Inazuma",
-      "Koala",
-      "Emporio Ivankov",
-      "Sabo"
-    ]
-  },
-  "rk-supernova-allies": {
-    "add": [
-      "Capone Bege",
-      "Jewelry Bonney",
-      "Killer",
-      "Roronoa Zoro",
-      "Eustass Kid",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-warlord-allies": {
-    "add": [
-      "Bartholomew Kuma",
-      "Buggy",
-      "Crocodile",
-      "Trafalgar Law",
-      "Boa Hancock",
-      "Jinbe"
-    ]
-  },
-  "rk-marines-who-helped": {
-    "add": [
-      "Jaguar D. Saul",
-      "Sentomaru",
-      "Aokiji",
-      "Fujitora",
-      "Monkey D. Garp",
-      "Tashigi",
-      "Smoker",
-      "Helmeppo",
-      "Koby"
-    ]
-  },
-  "rk-spies-and-double-agents": {
-    "add": [
-      "Kuro",
-      "Nico Robin",
-      "Stussy",
-      "Monet",
-      "Vergo",
-      "Donquixote Rosinante",
-      "Kurozumi Kanjuro",
-      "X Drake",
-      "Igaram",
-      "Nefertari Vivi",
-      "Blueno",
-      "Kalifa",
-      "Kaku",
-      "Rob Lucci"
-    ]
-  },
-  "rk-over-one-hundred": {
-    "add": [
-      "Emet",
-      "Kozuki Toki",
-      "Zunesha",
-      "Imu",
-      "Dr. Kureha"
-    ]
-  },
-  "rk-sabaody-residents": {
-    "add": [
-      "Disco",
-      "Duval",
-      "Pappag",
-      "Camie",
-      "Hatchan",
-      "Silvers Rayleigh",
-      "Shakuyaku"
-    ]
-  },
-  "rk-famous-duos": {
-    "add": [
-      "Jorul",
-      "Jarul",
-      "Hotori",
-      "Kotori",
-      "Jeet",
-      "Abdullah",
-      "Scotch",
-      "Rock",
-      "Bobby Funk",
-      "Kelly Funk",
-      "Gomorrah",
-      "Sodom",
-      "Kiwi",
-      "Mozu",
-      "Nekomamushi",
-      "Inuarashi",
-      "Miss Valentine",
-      "Mr. 5",
-      "Buchi",
-      "Sham",
-      "Kuromarimo",
-      "Chess",
-      "Brogy",
-      "Dorry",
-      "Helmeppo",
-      "Koby",
-      "Yosaku",
-      "Johnny"
-    ]
-  },
-  "rk-famous-trios": {
-    "add": [
-      "Magra",
-      "Dogra",
-      "Curly Dadan",
-      "Shoujou",
-      "Masira",
-      "Mont Blanc Cricket",
-      "Tamanegi",
-      "Piiman",
-      "Ninjin",
-      "Sabo",
-      "Portgas D. Ace",
-      "Sanji",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-sibling-groups": {
-    "add": [
-      "Monkey D. Luffy",
-      "Sabo",
-      "Portgas D. Ace",
-      "Shirahoshi",
-      "Manboshi",
-      "Ryuboshi",
-      "Fukaboshi",
-      "Boa Marigold",
-      "Boa Sandersonia",
-      "Boa Hancock",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Vinsmoke Reiju",
-      "Sanji"
-    ]
-  },
-  "rk-fruits-dressrosa-arc": {
-    "add": [
-      "Hana Hana no Mi",
-      "Ato Ato no Mi",
-      "Guru Guru no Mi",
-      "Ton Ton no Mi",
-      "Pamu Pamu no Mi",
-      "Jake Jake no Mi",
-      "Chiyu Chiyu no Mi",
-      "Giro Giro no Mi",
-      "Nagi Nagi no Mi",
-      "Bane Bane no Mi",
-      "Buki Buki no Mi",
-      "Sui Sui no Mi",
-      "Hira Hira no Mi",
-      "Beta Beta no Mi",
-      "Ishi Ishi no Mi",
-      "Zushi Zushi no Mi",
-      "Hobi Hobi no Mi",
-      "Bari Bari no Mi",
-      "Gomu Gomu no Mi",
-      "Mera Mera no Mi",
-      "Ope Ope no Mi",
-      "Ito Ito no Mi"
-    ]
-  },
-  "rk-fruits-wano-arc": {
-    "add": [
-      "Fuku Fuku no Mi",
-      "Mane Mane no Mi",
-      "Juku Juku no Mi",
-      "Oto Oto no Mi",
-      "Wara Wara no Mi",
-      "Ryu Ryu no Mi, Model: Allosaurus",
-      "Ryu Ryu no Mi, Model: Pachycephalosaurus",
-      "Ryu Ryu no Mi, Model: Spinosaurus",
-      "Ryu Ryu no Mi, Model: Triceratops",
-      "Kumo Kumo no Mi, Model: Rosamygale Grauvogeli",
-      "Neko Neko no Mi, Model: Saber Tiger",
-      "Kibi Kibi no Mi",
-      "Fude Fude no Mi",
-      "Tori Tori no Mi, Model: Phoenix",
-      "Toki Toki no Mi",
-      "Hebi Hebi no Mi, Model: Yamata no Orochi",
-      "Inu Inu no Mi, Model: Okuchi no Makami",
-      "Zou Zou no Mi, Model: Mammoth",
-      "Ryu Ryu no Mi, Model: Brachiosaurus",
-      "Ryu Ryu no Mi, Model: Pteranodon",
-      "Soru Soru no Mi",
-      "Jiki Jiki no Mi",
-      "Ope Ope no Mi",
-      "Gomu Gomu no Mi",
-      "Uo Uo no Mi, Model: Seiryu"
-    ]
-  },
-  "rk-fruits-alabasta-saga": {
-    "add": [
-      "Inu Inu no Mi, Model: Dachshund",
-      "Inu Inu no Mi, Model: Jackal",
-      "Tori Tori no Mi, Model: Falcon",
-      "Baku Baku no Mi",
-      "Toge Toge no Mi",
-      "Supa Supa no Mi",
-      "Kilo Kilo no Mi",
-      "Bomu Bomu no Mi",
-      "Doru Doru no Mi",
-      "Mane Mane no Mi",
-      "Hito Hito no Mi",
-      "Moku Moku no Mi",
-      "Mera Mera no Mi",
-      "Hana Hana no Mi",
-      "Gomu Gomu no Mi",
-      "Suna Suna no Mi"
-    ]
-  },
-  "rk-fruits-punk-hazard-arc": {
-    "add": [
-      "Yomi Yomi no Mi",
-      "Hito Hito no Mi",
-      "Hana Hana no Mi",
-      "Gomu Gomu no Mi",
-      "Moku Moku no Mi",
-      "Yuki Yuki no Mi",
-      "Ope Ope no Mi",
-      "Gasu Gasu no Mi"
-    ]
-  },
-  "rk-fruits-fishman-island-arc": {
-    "add": [
-      "Mato Mato no Mi",
-      "Yomi Yomi no Mi",
-      "Hito Hito no Mi",
-      "Hana Hana no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-fruits-zou-arc": {
-    "add": [
-      "Kame Kame no Mi",
-      "Yomi Yomi no Mi",
-      "Hito Hito no Mi",
-      "Hana Hana no Mi",
-      "Ope Ope no Mi",
-      "Gomu Gomu no Mi",
-      "Zou Zou no Mi, Model: Mammoth"
-    ]
-  },
-  "rk-fruits-sabaody-arc": {
-    "add": [
-      "Toshi Toshi no Mi",
-      "Oto Oto no Mi",
-      "Wara Wara no Mi",
-      "Yomi Yomi no Mi",
-      "Hito Hito no Mi",
-      "Hana Hana no Mi",
-      "Jiki Jiki no Mi",
-      "Ope Ope no Mi",
-      "Gomu Gomu no Mi",
-      "Nikyu Nikyu no Mi",
-      "Pika Pika no Mi"
-    ]
-  },
-  "rk-fruits-marineford-battle": {
-    "add": [
-      "Ope Ope no Mi",
-      "Woshu Woshu no Mi",
-      "Moku Moku no Mi",
-      "Doru Doru no Mi",
-      "Supa Supa no Mi",
-      "Choki Choki no Mi",
-      "Horu Horu no Mi",
-      "Kira Kira no Mi",
-      "Bara Bara no Mi",
-      "Nikyu Nikyu no Mi",
-      "Kage Kage no Mi",
-      "Mero Mero no Mi",
-      "Ito Ito no Mi",
-      "Suna Suna no Mi",
-      "Hito Hito no Mi, Model: Daibutsu",
-      "Tori Tori no Mi, Model: Phoenix",
-      "Gomu Gomu no Mi",
-      "Yami Yami no Mi",
-      "Hie Hie no Mi",
-      "Pika Pika no Mi",
-      "Magu Magu no Mi",
-      "Mera Mera no Mi",
-      "Gura Gura no Mi"
-    ]
-  },
-  "rk-fruits-long-ring-arc": {
-    "add": [
-      "Hito Hito no Mi",
-      "Hana Hana no Mi",
-      "Gomu Gomu no Mi",
-      "Hie Hie no Mi",
-      "Noro Noro no Mi"
-    ]
-  },
-  "rk-fruits-female-users": {
-    "add": [
-      "Inu Inu no Mi, Model: Kyubi no Kitsune",
-      "Kumo Kumo no Mi, Model: Rosamygale Grauvogeli",
-      "Shibo Shibo no Mi",
-      "Sube Sube no Mi",
-      "Giro Giro no Mi",
-      "Woshu Woshu no Mi",
-      "Chiyu Chiyu no Mi",
-      "Buki Buki no Mi",
-      "Awa Awa no Mi",
-      "Ori Ori no Mi",
-      "Toge Toge no Mi",
-      "Kilo Kilo no Mi",
-      "Hebi Hebi no Mi, Model: King Cobra",
-      "Hebi Hebi no Mi, Model: Anaconda",
-      "Memo Memo no Mi",
-      "Mira Mira no Mi",
-      "Kibi Kibi no Mi",
-      "Toki Toki no Mi",
-      "Yuki Yuki no Mi",
-      "Hobi Hobi no Mi",
-      "Inu Inu no Mi, Model: Okuchi no Makami",
-      "Horo Horo no Mi",
-      "Toshi Toshi no Mi",
-      "Uta Uta no Mi",
-      "Soru Soru no Mi",
-      "Mero Mero no Mi",
-      "Hana Hana no Mi"
-    ]
-  },
-  "rk-fruits-sticky-liquid": {
-    "add": [
-      "Toro Toro no Mi",
-      "Ame Ame no Mi",
-      "Bata Bata no Mi",
-      "Kuri Kuri no Mi",
-      "Pero Pero no Mi",
-      "Numa Numa no Mi",
-      "Beta Beta no Mi",
-      "Doru Doru no Mi",
-      "Mochi Mochi no Mi"
-    ]
-  },
-  "rk-fruits-sound-voice": {
-    "add": [
-      "Goe Goe no Mi",
-      "Hiso Hiso no Mi",
-      "Oto Oto no Mi",
-      "Nagi Nagi no Mi",
-      "Uta Uta no Mi"
-    ]
-  },
-  "rk-fruits-defensive": {
-    "add": [
-      "Toge Toge no Mi",
-      "Kachi Kachi no Mi",
-      "Ishi Ishi no Mi",
-      "Nikyu Nikyu no Mi",
-      "Sube Sube no Mi",
-      "Doru Doru no Mi",
-      "Supa Supa no Mi",
-      "Bisu Bisu no Mi",
-      "Bari Bari no Mi"
-    ]
-  },
-  "rk-fruits-cross-guild": {
-    "add": [
-      "Sube Sube no Mi",
-      "Doru Doru no Mi",
-      "Supa Supa no Mi",
-      "Suna Suna no Mi",
-      "Bara Bara no Mi"
-    ]
-  },
-  "rk-fruits-noble-born": {
-    "add": [
-      "Sandworm",
-      "Bakotsu",
-      "Fengxi",
-      "Itsumade",
-      "Gyuki",
-      "Nagi Nagi no Mi",
-      "Ito Ito no Mi"
-    ]
-  },
-  "rk-fruits-luffy-defeated": {
-    "add": [
-      "Sube Sube no Mi",
-      "Bane Bane no Mi",
-      "Doru Doru no Mi",
-      "Baku Baku no Mi",
-      "Noro Noro no Mi",
-      "Bisu Bisu no Mi",
-      "Gasu Gasu no Mi",
-      "Bara Bara no Mi",
-      "Neko Neko no Mi, Model: Leopard",
-      "Mochi Mochi no Mi",
-      "Uo Uo no Mi, Model: Seiryu",
-      "Ito Ito no Mi",
-      "Kage Kage no Mi",
-      "Goro Goro no Mi",
-      "Suna Suna no Mi"
-    ]
-  },
-  "rk-fruits-zoro-sanji-defeated": {
-    "add": [
-      "Inu Inu no Mi, Model: Wolf",
-      "Mane Mane no Mi",
-      "Suke Suke no Mi",
-      "Yuki Yuki no Mi",
-      "Ishi Ishi no Mi",
-      "Ushi Ushi no Mi, Model: Giraffe",
-      "Supa Supa no Mi",
-      "Ryu Ryu no Mi, Model: Brachiosaurus",
-      "Ryu Ryu no Mi, Model: Pteranodon"
-    ]
-  },
-  "rk-drum-island-places": {
-    "add": [
-      "Robelle",
-      "Gyasta",
-      "Cocoa Weed",
-      "Bighorn",
-      "Drum Rockies",
-      "Drum Castle"
-    ]
-  },
-  "rk-food-named-places": {
-    "add": [
-      "Tajine Kingdom",
-      "Applenine Island",
-      "Broc Coli Island",
-      "Vodka Kingdom",
-      "Tequila Wolf",
-      "Sorbet Kingdom",
-      "Cocoyasi Village",
-      "Orange Town",
-      "Syrup Village",
-      "Kibi",
-      "Hakumai",
-      "Ringo",
-      "Kuri",
-      "Udon"
-    ]
-  },
-  "rk-animal-named-places": {
-    "add": [
-      "Yukiryu Island",
-      "Habu Port",
-      "Tokage Port",
-      "Itachi Port",
-      "Island of Rare Animals",
-      "Whale Forest",
-      "Gecko Islands",
-      "Goat Island",
-      "Tequila Wolf",
-      "Zou"
-    ]
-  },
-  "rk-body-part-places": {
-    "add": [
-      "Kumate Island",
-      "Organ Islands",
-      "Right Belly Fortress",
-      "Hand Island",
-      "Mt. Atama"
-    ]
-  },
-  "rk-luffy-imprisoned-places": {
-    "add": [
-      "Whole Cake Chateau",
-      "Punk Hazard",
-      "Rainbase",
-      "Udon Prisoner Mine",
-      "Impel Down"
-    ]
-  },
-  "rk-castles-and-palaces": {
-    "add": [
-      "Flower Capital Castle",
-      "Alubarna Palace",
-      "Kuraigana Castle",
-      "Ryugu Palace",
-      "Oden Castle",
-      "Royal Palace of Dressrosa",
-      "Whole Cake Chateau",
-      "Drum Castle",
-      "Pangaea Castle"
-    ]
-  },
-  "rk-warlord-territories": {
-    "add": [
-      "Karai Bari Island",
-      "Fish-Man Island",
-      "Rainbase",
-      "Kuraigana Island",
-      "Thriller Bark",
-      "Amazon Lily",
-      "Dressrosa"
-    ]
-  },
-  "rk-shaped-islands": {
-    "add": [
-      "Thriller Bark",
-      "Hand Island",
-      "Egghead",
-      "Zou",
-      "Onigashima"
-    ]
-  },
-  "rk-arcs-fruit-user-villain": {
-    "add": [
-      "Zou Arc",
-      "Egghead Arc",
-      "Jaya Arc",
-      "Whisky Peak Arc",
-      "Little Garden Arc",
-      "Impel Down Arc",
-      "Long Ring Long Land Arc",
-      "Drum Island Arc",
-      "Orange Town Arc",
-      "Water 7 Arc",
-      "Enies Lobby Arc",
-      "Punk Hazard Arc",
-      "Wano Country Arc",
-      "Whole Cake Island Arc",
-      "Dressrosa Arc",
-      "Thriller Bark Arc",
-      "Skypiea Arc",
-      "Alabasta Arc"
-    ]
-  },
-  "rk-arcs-luffy-vs-top-tier": {
-    "add": [
-      "Dressrosa Arc",
-      "Long Ring Long Land Arc",
-      "Egghead Arc",
-      "Marineford Arc",
-      "Whole Cake Island Arc",
-      "Wano Country Arc"
-    ]
-  },
-  "rk-arcs-crewmate-left": {
-    "add": [
-      "Zou Arc",
-      "Long Ring Long Land Arc",
-      "Sabaody Archipelago Arc",
-      "Enies Lobby Arc",
-      "Arlong Park Arc",
-      "Whole Cake Island Arc",
-      "Water 7 Arc"
-    ]
-  },
-  "rk-ships-destroyed": {
-    "add": [
-      "Dreadnaught Sabre",
-      "Ark Maxim",
-      "Victoria Punk",
-      "Moby Dick",
-      "Going Merry"
-    ]
-  },
-  "rk-ships-summit-war-saga": {
-    "add": [
-      "Buster Call Warship",
-      "Whitey Bay's Icebreaker",
-      "Perfume Yuda",
-      "Red Force",
-      "Polar Tang",
-      "Thousand Sunny",
-      "Moby Dick"
-    ]
-  },
-  "rk-ships-water-7-saga": {
-    "add": [
-      "Battle Franky",
-      "Enies Lobby Judicial Ship",
-      "Buster Call Warship",
-      "Garp's Dog Warship",
-      "Rocketman",
-      "Puffing Tom",
-      "Thousand Sunny",
-      "Going Merry"
-    ]
-  },
-  "rk-vehicles-not-ships": {
-    "add": [
-      "Sand Sled",
-      "Puffing Ice",
-      "Billower Bike",
-      "Brachio Tank V",
-      "Shiro Mokuba I",
-      "Bon Chari",
-      "Ao Chari",
-      "Kurosai FR-U IV",
-      "Waver",
-      "Rocketman",
-      "Puffing Tom"
-    ]
-  },
-  "rk-moves-smoker": {
-    "add": [
-      "White Vine Gun",
-      "White Snake",
-      "White Launcher",
-      "White Out",
-      "White Blow"
-    ]
-  },
-  "rk-epithets-warlords": {
-    "add": [
-      "Star Clown",
-      "Marshall D. Teach",
-      "Tyrant",
-      "Knight of the Sea",
-      "Surgeon of Death",
-      "Heavenly Yaksha",
-      "Pirate Empress",
-      "Hawk-Eyes"
-    ]
-  },
-  "rk-epithets-blackbeard-pirates": {
-    "add": [
-      "Colossal Battleship",
-      "Heavy Drinker",
-      "Corrupt King",
-      "Crescent Moon Hunter",
-      "of the Rain",
-      "Demon Sheriff",
-      "Death God",
-      "The Supersonic",
-      "Champion",
-      "Marshall D. Teach"
-    ]
-  },
-  "rk-epithets-marines": {
-    "add": [
-      "Ironfist",
-      "Axe-Hand",
-      "Black Cage",
-      "Black Arm",
-      "Great Staff Officer",
-      "White Hunter",
-      "The Buddha",
-      "Hero of the Marines"
-    ]
-  },
-  "rk-epithets-whitebeard-pirates": {
-    "add": [
-      "Flower Sword",
-      "Diamond",
-      "Fire Fist",
-      "Phoenix",
-      "Strongest Man in the World"
-    ]
-  },
-  "rk-anime-ending-themes": {
-    "add": [
-      "Before Dawn",
-      "Shouchi no Suke",
-      "Glory",
-      "Fish",
-      "Shining Ray",
-      "Watashi ga Iru Yo",
-      "RUN! RUN! RUN!",
-      "Memories"
-    ]
-  },
-  "rk-video-games": {
-    "add": [
-      "Fighting Path",
-      "Thousand Storm",
-      "Gigant Battle",
-      "Unlimited Adventure",
-      "Grand Adventure",
-      "Grand Battle",
-      "Unlimited World Red",
-      "Treasure Cruise",
-      "Bounty Rush",
-      "Burning Blood",
-      "World Seeker",
-      "Pirate Warriors 4",
-      "Pirate Warriors 3",
-      "Pirate Warriors 2",
-      "Pirate Warriors",
-      "One Piece Odyssey"
-    ]
-  },
-  "rk-japanese-voice-actors": {
-    "add": [
-      "Katsuhisa Hoki",
-      "Cho",
-      "Kazuki Yao",
-      "Yuriko Yamaguchi",
-      "Ikue Otani",
-      "Hiroaki Hirata",
-      "Kappei Yamaguchi",
-      "Akemi Okamura",
-      "Kazuya Nakai",
-      "Mayumi Tanaka"
-    ]
-  },
-  "rk-english-voice-actors": {
-    "add": [
-      "Daniel Baugh",
-      "Ian Sinclair",
-      "Patrick Seitz",
-      "Stephanie Young",
-      "Brina Palencia",
-      "Eric Vale",
-      "Sonny Strait",
-      "Luci Christian",
-      "Christopher Sabat",
-      "Colleen Clinkenbeard"
-    ]
-  },
-  "rk-netflix-season-one-cast": {
-    "add": [
-      "Chioma Umeala",
-      "Alexander Maniatis",
-      "Celeste Loots",
-      "Steven Ward",
-      "Craig Fairbrass",
-      "Langley Kirkwood",
-      "Aidan Scott",
-      "Ilia Isorelys Paulino",
-      "McKinley Belcher III",
-      "Peter Gadiot",
-      "Jeff Ward",
-      "Morgan Davies",
-      "Vincent Regan",
-      "Taz Skylar",
-      "Jacob Romero Gibson",
-      "Emily Rudd",
-      "Mackenyu",
-      "Inaki Godoy"
-    ]
-  },
-  "rk-tv-specials": {
-    "add": [
-      "The Detective Memoirs of Chief Straw Hat Luffy",
-      "Protect! The Last Great Performance",
-      "Open Upon the Great Sea",
-      "Romance Dawn Story",
-      "Glorious Island",
-      "3D2Y",
-      "Adventure of Nebulandia",
-      "Heart of Gold",
-      "Episode of Luffy",
-      "Episode of Skypiea",
-      "Episode of East Blue",
-      "Episode of Sabo",
-      "Episode of Merry",
-      "Episode of Nami"
-    ]
-  },
-  "rk-oda-other-works": {
-    "add": [
-      "Cross Epoch",
-      "Kami Kara Mirai no Present",
-      "Ikki Yako",
-      "Monsters",
-      "Wanted!",
-      "Romance Dawn"
-    ]
-  },
-  "rk-crossover-games-specials": {
-    "add": [
-      "Dream 9 Toriko & One Piece & Dragon Ball Z Super Collaboration Special",
-      "Cross Epoch",
-      "Battle Stadium D.O.N",
-      "Jump Ultimate Stars",
-      "Jump Super Stars",
-      "J-Stars Victory VS",
-      "Jump Force"
-    ]
-  },
-  "rk-anime-staff": {
-    "add": [
-      "Hiroaki Miyamoto",
-      "Tatsuya Nagamine",
-      "Munehisa Sakai",
-      "Konosuke Uda",
-      "Shiro Hamaguchi",
-      "Kohei Tanaka",
-      "Eiichiro Oda",
-      "Toei Animation"
-    ]
-  },
-  "rk-diseases": {
-    "add": [
-      "Mummy",
-      "Ice Oni",
-      "Scurvy",
-      "Sapphire Scales",
-      "Kestia",
-      "Amber Lead Syndrome"
-    ]
-  },
-  "rk-drugs-and-chemical-weapons": {
-    "add": [
-      "MH5",
-      "Ice Oni",
-      "Mummy",
-      "Shinokuni",
-      "SAD",
-      "SMILE",
-      "Energy Steroid",
-      "Rumble Ball"
-    ]
-  },
-  "rk-competitions-and-games": {
-    "add": [
-      "Groggy Ring",
-      "Donut Race",
-      "Sumo Inferno",
-      "Survival Game",
-      "Pirate Festival",
-      "Corrida Colosseum",
-      "Davy Back Fight"
-    ]
-  },
-  "rk-film-stampede-characters": {
-    "add": [
-      "Kizaru",
-      "Fujitora",
-      "Smoker",
-      "Rob Lucci",
-      "Sabo",
-      "Boa Hancock",
-      "Crocodile",
-      "Buggy",
-      "Eustass Kid",
-      "Trafalgar Law",
+      "Baccarat",
+      "Dice",
+      "Tanaka",
       "Buena Festa",
-      "Douglas Bullet"
+      "Ann",
+      "Gordon",
+      "Tot Musica",
+      "Jonathan",
+      "Jessica",
+      "Apis",
+      "Nelson Royale",
+      "Eric",
+      "Breed",
+      "Bill",
+      "Mad Treasure",
+      "Cidre",
+      "Don Accino"
     ]
   },
-  "rk-film-z-characters": {
-    "add": [
+  "swords": {
+    "hint": "Any named blade, katana, saber, or graded Meito from the manga, SBS, or Vivre Cards."
+  },
+  "arcs": {
+    "hint": "Canon and filler arcs, sagas, and manga cover stories — with or without 'Arc'.",
+    "remove": [
+      "G-8 Arc",
+      "Post-Alabasta Arc",
+      "Warship Island Arc",
+      "Goat Island Arc",
+      "Ocean's Dream Arc",
+      "Foxy's Return Arc",
+      "Ice Hunter Arc",
+      "Spa Island Arc",
+      "Little East Blue Arc",
+      "Z's Ambition Arc",
+      "Caesar Retrieval Arc",
+      "Silver Mine Arc",
+      "Marine Rookie Arc",
+      "Cidre Guild Arc",
+      "Baron Omatsuri and the Secret Island",
+      "Ruluka Island Arc"
+    ]
+  },
+  "locations": {
+    "remove": [
+      "Navarone",
+      "Gran Tesoro",
+      "Crown Island",
+      "Asuka Island",
+      "Mecha Island",
+      "Omatsuri Island",
+      "Silver Mine"
+    ]
+  },
+  "ships": {
+    "remove": [
+      "Gran Tesoro"
+    ]
+  },
+  "crews": {
+    "remove": [
+      "Neo Marines",
+      "G-8 Marines",
+      "Gasparde Pirates",
+      "Trump Pirates",
+      "Silver Mine Alliance",
+      "Cidre Guild",
+      "Crown Island Animals",
+      "Treasure Pirates",
+      "Gran Tesoro Security"
+    ]
+  },
+  "logia": {
+    "remove": [
+      "Toro Toro no Mi",
+      "Ame Ame no Mi"
+    ]
+  },
+  "q-no-bounty": {
+    "remove": [
+      "Daddy Masterson",
+      "Jonathan",
+      "Gordon",
+      "Apis",
+      "Jessica",
+      "Akainu",
+      "Monkey D. Garp",
+      "Koby",
       "Kizaru",
-      "Aokiji",
-      "Binz",
-      "Ain",
+      "Fujitora",
+      "Ryokugyu"
+    ]
+  },
+  "q-died": {
+    "remove": [
       "Zephyr"
     ]
   },
-  "rk-fought-black-cat-pirates": {
-    "add": [
-      "Tamanegi",
-      "Piiman",
-      "Ninjin",
-      "Nami",
-      "Usopp",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-krieg-pirates": {
-    "add": [
-      "Dracule Mihawk",
-      "Fullbody",
-      "Carne",
-      "Patty",
-      "Zeff",
-      "Sanji",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-sengoku": {
-    "add": [
-      "Gol D. Roger",
-      "Shiki",
-      "Monkey D. Luffy",
-      "Marshall D. Teach",
-      "Whitebeard"
-    ]
-  },
-  "rk-gear-fifth-opponents": {
-    "add": [
-      "Saint Jaygarcia Saturn",
-      "Kizaru",
-      "Rob Lucci",
-      "Kaido",
-      "Charlotte Katakuri",
-      "Charlotte Cracker",
-      "Donquixote Doflamingo"
-    ]
-  },
-  "rk-survived-enies-buster-call": {
-    "add": [
-      "Yokozuna",
-      "Kashii",
-      "Oimo",
-      "Mozu",
-      "Kiwi",
-      "Zambai",
-      "Spandam",
-      "Fukurou",
-      "Kumadori",
-      "Blueno",
-      "Jabra",
-      "Kalifa",
-      "Kaku",
-      "Rob Lucci",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-cabin-and-chore-boys": {
-    "add": [
-      "Sanji",
-      "Helmeppo",
-      "Koby",
-      "Buggy",
-      "Shanks"
-    ]
-  },
-  "rk-horned-characters": {
-    "add": [
-      "Kozuki Momonosuke",
-      "Black Maria",
-      "Ulti",
-      "Tony Tony Chopper",
-      "Yamato",
-      "Kaido"
-    ]
-  },
-  "rk-animal-riders": {
-    "add": [
-      "Shirahoshi",
-      "Big Mom",
-      "Tama",
-      "Mohji",
-      "Gan Fall",
-      "Nefertari Vivi"
-    ]
-  },
-  "rk-film-strong-world-characters": {
-    "add": [
-      "Monkey D. Garp",
-      "Sengoku",
-      "Billy",
-      "Scarlet",
-      "Xiao",
-      "Dr. Indigo",
-      "Shiki"
-    ]
-  },
-  "rk-fought-mr-3": {
-    "add": [
-      "Magellan",
-      "Brogy",
-      "Tony Tony Chopper",
-      "Nefertari Vivi",
-      "Nami",
-      "Roronoa Zoro",
-      "Usopp",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-thriller-bark-officers": {
-    "add": [
-      "Roronoa Zoro",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Nami",
-      "Usopp",
-      "Sanji",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-enel-priests": {
-    "add": [
-      "Wyper",
-      "Gan Fall",
-      "Tony Tony Chopper",
-      "Roronoa Zoro",
-      "Sanji",
-      "Usopp",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-claw-and-hook-fighters": {
-    "add": [
-      "Who's-Who",
-      "Pekoms",
-      "Nekomamushi",
-      "Jabra",
-      "Rob Lucci",
-      "Crocodile",
-      "Kuro"
-    ]
-  },
-  "rk-been-to-shells-town": {
-    "add": [
-      "Ripper",
-      "Ririka",
-      "Rika",
-      "Morgan",
-      "Helmeppo",
-      "Koby",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-met-gol-d-roger": {
-    "add": [
-      "Portgas D. Rouge",
-      "Franky",
-      "Iceburg",
-      "Tom",
-      "Nekomamushi",
-      "Inuarashi",
-      "Rocks D. Xebec",
-      "Big Mom",
-      "Shiki",
-      "Kozuki Toki",
-      "Kozuki Oden",
-      "Sengoku",
-      "Monkey D. Garp",
-      "Marco",
-      "Whitebeard",
-      "Scopper Gaban",
-      "Crocus",
-      "Buggy",
-      "Shanks",
-      "Silvers Rayleigh"
-    ]
-  },
-  "rk-rainbase-seastone-cage": {
-    "add": [
-      "Smoker",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-to-cacao-island": {
-    "add": [
-      "Charlotte Smoothie",
-      "Charlotte Flampe",
-      "Charlotte Brulee",
-      "Charlotte Katakuri",
-      "Charlotte Pudding",
-      "Carrot",
-      "Jinbe",
-      "Brook",
-      "Tony Tony Chopper",
-      "Nami",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-betrayed-big-mom": {
-    "add": [
-      "Charlotte Lola",
-      "Charlotte Pudding",
-      "Jinbe",
-      "Charlotte Chiffon",
-      "Capone Bege"
-    ]
-  },
-  "rk-gravity-magnetism-telekinesis": {
-    "add": [
-      "Trafalgar Law",
-      "Marshall D. Teach",
-      "Shiki",
-      "Eustass Kid",
-      "Fujitora"
-    ]
-  },
-  "rk-clones-and-copies": {
-    "add": [
-      "Kurozumi Kanjuro",
-      "Charlotte Brulee",
-      "Bon Clay",
-      "Gecko Moria",
-      "Donquixote Doflamingo"
-    ]
-  },
-  "rk-mirror-world-visitors": {
-    "add": [
-      "Carrot",
-      "Tony Tony Chopper",
-      "Charlotte Brulee",
-      "Charlotte Katakuri",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-raised-by-pirates": {
-    "add": [
-      "Uta",
-      "Buffalo",
-      "Baby 5",
-      "Trafalgar Law",
-      "Sanji",
-      "Buggy",
-      "Shanks"
-    ]
-  },
-  "rk-film-dead-end-characters": {
-    "add": [
-      "Anne",
-      "Bigalo",
-      "Shuzo",
-      "Needles",
+  "q-logia-user": {
+    "remove": [
       "Gasparde"
     ]
   },
-  "rk-film-clockwork-characters": {
-    "add": [
-      "Borodo",
-      "Skunk One",
-      "Honey Queen",
-      "Pin Joker",
-      "Bear King"
+  "q-paramecia-user": {
+    "remove": [
+      "Ain",
+      "Binz",
+      "Baccarat",
+      "Tanaka",
+      "Byrnndi World",
+      "Mad Treasure",
+      "Gild Tesoro",
+      "Douglas Bullet",
+      "Bill",
+      "El Drago",
+      "Musshuru",
+      "Eric",
+      "Apis",
+      "Lily Enstomach",
+      "Breed",
+      "Ann",
+      "Aveyron",
+      "Bear King",
+      "Blyue",
+      "Don Accino",
+      "Largo",
+      "Psycho P",
+      "Chameleone",
+      "Noko",
+      "Gairam",
+      "Bildy",
+      "Charlotte Moscato"
     ]
   },
-  "rk-seastone-cuffed": {
-    "add": [
-      "Marco",
-      "Donquixote Doflamingo",
-      "Monkey D. Luffy",
-      "Trafalgar Law",
-      "Nico Robin",
-      "Portgas D. Ace"
+  "q-awakened": {
+    "remove": [
+      "Gild Tesoro",
+      "Douglas Bullet"
     ]
   },
-  "rk-big-mom-prisoners": {
-    "add": [
-      "Caesar Clown",
-      "Vinsmoke Reiju",
-      "Vinsmoke Yonji",
-      "Vinsmoke Niji",
-      "Vinsmoke Ichiji",
-      "Vinsmoke Judge",
-      "Brook",
-      "Nami",
-      "Monkey D. Luffy"
+  "q-admirals": {
+    "remove": [
+      "Nelson Royale",
+      "Zephyr"
     ]
   },
-  "rk-beasts-pirates-captives": {
-    "add": [
-      "Hyogoro",
-      "Tama",
-      "Yamato",
-      "Kozuki Momonosuke",
-      "Kawamatsu",
-      "Killer",
-      "Eustass Kid",
-      "Monkey D. Luffy",
-      "Kozuki Oden"
+  "q28-armament": {
+    "remove": [
+      "Zephyr"
     ]
   },
-  "rk-impel-down-after-straw-hats": {
+  "q-lightning": {
     "add": [
-      "Pica",
-      "Diamante",
-      "Trebol",
-      "Donquixote Doflamingo",
-      "Galdino",
-      "Daz Bonez",
-      "Crocodile"
-    ]
-  },
-  "rk-geppo-sky-walk-users": {
-    "add": [
-      "Who's-Who",
-      "Fukurou",
-      "Kumadori",
-      "Kalifa",
-      "Blueno",
-      "Jabra",
-      "Kaku",
-      "Rob Lucci",
-      "Koby",
-      "Sanji"
-    ]
-  },
-  "rk-straw-hat-dreams": {
-    "add": [
-      "See Laboon Again",
-      "Dream Ship",
-      "True History",
-      "Cure Any Disease",
-      "All Blue",
-      "Brave Warrior of the Sea",
-      "Map of the World",
-      "World's Greatest Swordsman",
-      "Pirate King"
-    ]
-  },
-  "rk-straw-hat-loved-foods": {
-    "add": [
-      "Spicy Seafood Pasta",
-      "Sandwiches",
-      "Sea King Meat",
-      "Milk",
-      "Cola",
-      "Cotton Candy",
-      "Sake",
-      "Tangerines",
-      "Meat"
-    ]
-  },
-  "rk-japanese-terms": {
-    "add": [
-      "Ryuo",
-      "Shinsekai",
-      "Tenryubito",
-      "Gorosei",
-      "Kairoseki",
-      "Rokushiki",
-      "Busoshoku",
-      "Kenbunshoku",
-      "Haoshoku",
-      "Akuma no Mi",
-      "Shichibukai",
-      "Yonko",
-      "Haki"
-    ]
-  },
-  "rk-unique-materials": {
-    "add": [
-      "Dial",
-      "Vivre Card",
-      "Pop Green",
-      "Island Cloud",
-      "Sea Cloud",
-      "Wapometal",
-      "Adam Wood",
-      "Seastone"
-    ]
-  },
-  "rk-wars-and-incidents": {
-    "add": [
-      "Great Kingdom War",
-      "Lulusia Destruction",
-      "Fish-Man Island Battle",
-      "Levely Incident",
-      "Dressrosa Incident",
-      "Banaro Island Incident",
-      "Egghead Incident",
-      "Enies Lobby Incident",
-      "Alabasta Civil War",
-      "Raid on Onigashima",
-      "Edd War",
-      "Ohara Incident",
-      "God Valley Incident",
-      "Battle of Marineford"
-    ]
-  },
-  "rk-uta-songs": {
-    "add": [
-      "The World's Continuation",
-      "Where the Wind Blows",
-      "Fleeting Lullaby",
-      "Tot Musica",
-      "Backlight",
-      "I'm Invincible",
-      "New Genesis",
-      "Binks' Sake"
-    ]
-  },
-  "rk-theme-song-artists": {
-    "add": [
-      "Kishidan",
-      "Kota Shinzato",
-      "Da-ice",
-      "Generations",
-      "AAA",
-      "D-51",
-      "Bon-Bon Blanco",
-      "BoyStyle",
-      "Folder5",
-      "TVXQ",
-      "Namie Amuro",
-      "Ado",
-      "Hiroshi Kitadani"
-    ]
-  },
-  "rk-databooks-artbooks": {
-    "add": [
-      "Color Walk",
-      "Vivre Card",
-      "One Piece Blue Deep",
-      "One Piece Green",
-      "One Piece Yellow",
-      "One Piece Red",
-      "One Piece Blue"
-    ]
-  },
-  "rk-netflix-season-two-cast": {
-    "add": [
-      "Ty Keogh",
-      "Yonda Thomas",
-      "Werner Coetser",
-      "Brendan Murray",
-      "Sophia Anne Caruso",
-      "Daniel Lasker",
-      "Jazzara Jaslyn",
-      "Camrus Johnson",
-      "Clive Russell",
-      "Rob Colletti",
-      "Mark Harelik",
-      "David Dastmalchian",
-      "Sendhil Ramamurthy",
-      "Julia Rehwald",
-      "Callum Kerr",
-      "Katey Sagal",
-      "Mikaela Hoover",
-      "Charithra Chandran",
-      "Lera Abova",
-      "Joe Manganiello"
-    ]
-  },
-  "rk-fruits-whisky-peak-little-garden": {
-    "add": [
-      "Hana Hana no Mi",
-      "Doru Doru no Mi",
-      "Kilo Kilo no Mi",
-      "Bomu Bomu no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-egghead-places": {
-    "add": [
-      "Fault",
-      "Punk Records",
-      "Frontier Dome",
-      "Fabriophase",
-      "Labophase"
-    ]
-  },
-  "rk-zou-places": {
-    "add": [
-      "Whale Forest",
-      "Whale Tree",
-      "Right Belly Fortress",
-      "Kurau City",
-      "Mokomo Dukedom"
-    ]
-  },
-  "rk-arcs-celestial-dragons": {
-    "add": [
-      "Fisher Tiger Flashback",
-      "Elbaph Arc",
-      "God Valley Incident",
-      "Egghead Arc",
-      "Fish-Man Island Arc",
-      "Dressrosa Arc",
-      "Levely Arc",
-      "Sabaody Archipelago Arc"
-    ]
-  },
-  "rk-wano-foods": {
-    "add": [
-      "Soba",
-      "Tempura",
-      "Sake",
-      "Onigiri",
-      "Shiruko",
-      "Kibi Dango",
-      "Kozuki Oden"
-    ]
-  },
-  "rk-big-mom-cravings": {
-    "add": [
-      "Chiffon Cake",
-      "Fish-Man Island Candy",
-      "Semla",
-      "Shiruko",
-      "Croquembouche",
-      "Wedding Cake"
-    ]
-  },
-  "rk-arcs-straw-hat-backstories": {
-    "add": [
-      "Romance Dawn Arc",
-      "Post-War Arc",
-      "Wano Country Arc",
-      "Whole Cake Island Arc",
-      "Fish-Man Island Arc",
-      "Thriller Bark Arc",
-      "Water 7 Arc",
-      "Enies Lobby Arc",
-      "Drum Island Arc",
-      "Syrup Village Arc",
-      "Baratie Arc",
-      "Arlong Park Arc"
-    ]
-  },
-  "rk-arcs-revolutionaries": {
-    "add": [
-      "Post-War Arc",
-      "Egghead Arc",
-      "Levely Arc",
-      "Dressrosa Arc",
-      "Marineford Arc",
-      "Impel Down Arc",
-      "Loguetown Arc"
-    ]
-  },
-  "rk-arcs-zoro-big-wins": {
-    "add": [
-      "Egghead Arc",
-      "Wano Country Arc",
-      "Dressrosa Arc",
-      "Punk Hazard Arc",
-      "Fish-Man Island Arc",
-      "Thriller Bark Arc",
-      "Enies Lobby Arc",
-      "Skypiea Arc",
-      "Alabasta Arc",
-      "Arlong Park Arc",
-      "Syrup Village Arc"
-    ]
-  },
-  "rk-fruits-space-travel": {
-    "add": [
-      "Ope Ope no Mi",
-      "Nikyu Nikyu no Mi",
-      "Wapu Wapu no Mi",
-      "Mira Mira no Mi",
-      "Doa Doa no Mi",
-      "Toki Toki no Mi"
-    ]
-  },
-  "rk-fruits-mind-soul": {
-    "add": [
-      "Yomi Yomi no Mi",
-      "Soru Soru no Mi",
-      "Horo Horo no Mi",
-      "Uta Uta no Mi",
-      "Hobi Hobi no Mi",
-      "Memo Memo no Mi"
-    ]
-  },
-  "rk-fruits-serpent-dragon": {
-    "add": [
-      "Sandworm",
-      "Uo Uo no Mi, Model: Seiryu",
-      "Hebi Hebi no Mi, Model: Yamata no Orochi",
-      "Hebi Hebi no Mi, Model: King Cobra",
-      "Hebi Hebi no Mi, Model: Anaconda"
-    ]
-  },
-  "rk-fruits-hoofed": {
-    "add": [
-      "Gyuki",
-      "Uma Uma no Mi, Model: Zebra",
-      "Uma Uma no Mi, Model: Pegasus",
-      "Ushi Ushi no Mi, Model: Cow",
-      "Ushi Ushi no Mi, Model: Giraffe",
-      "Ushi Ushi no Mi, Model: Bison"
-    ]
-  },
-  "rk-fruits-fire-heat": {
-    "add": [
-      "Tori Tori no Mi, Model: Phoenix",
-      "Atsu Atsu no Mi",
-      "Netsu Netsu no Mi",
-      "Magu Magu no Mi",
-      "Mera Mera no Mi"
-    ]
-  },
-  "rk-fruits-eaten-as-children": {
-    "add": [
-      "Soru Soru no Mi",
-      "Bara Bara no Mi",
-      "Ope Ope no Mi",
-      "Kibi Kibi no Mi",
-      "Hobi Hobi no Mi",
-      "Hito Hito no Mi",
-      "Hana Hana no Mi",
-      "Gomu Gomu no Mi"
-    ]
-  },
-  "rk-arcs-shanks": {
-    "add": [
-      "Elbaph Arc",
-      "Egghead Arc",
-      "Wano Country Arc",
-      "Levely Arc",
-      "Marineford Arc",
-      "Post-Enies Lobby Arc",
-      "Romance Dawn Arc"
-    ]
-  },
-  "rk-arcs-giants": {
-    "add": [
-      "Elbaph Arc",
-      "Egghead Arc",
-      "Whole Cake Island Arc",
-      "Dressrosa Arc",
-      "Marineford Arc",
-      "Thriller Bark Arc",
-      "Enies Lobby Arc",
-      "Little Garden Arc"
-    ]
-  },
-  "rk-netflix-season-one-arcs": {
-    "add": [
-      "Arlong Park Arc",
-      "Baratie Arc",
-      "Syrup Village Arc",
-      "Orange Town Arc",
-      "Shells Town Arc",
-      "Romance Dawn Arc"
-    ]
-  },
-  "rk-netflix-season-two-arcs": {
-    "add": [
-      "Drum Island Arc",
-      "Little Garden Arc",
-      "Whisky Peak Arc",
-      "Reverse Mountain Arc",
-      "Loguetown Arc"
-    ]
-  },
-  "rk-netflix-producers": {
-    "add": [
-      "Tomorrow Studios",
-      "Becky Clements",
-      "Marty Adelstein",
-      "Eiichiro Oda",
-      "Joe Tracz",
-      "Steven Maeda",
-      "Matt Owens"
-    ]
-  },
-  "rk-film-red-songwriters": {
-    "add": [
-      "Hiroyuki Sawano",
-      "Fake Type.",
-      "Yuta Orisaka",
-      "Vaundy",
-      "Mrs. Green Apple",
-      "Yasutaka Nakata"
-    ]
-  },
-  "rk-film-directors": {
-    "add": [
-      "Takahiro Imamura",
-      "Kazuhisa Takenouchi",
-      "Junji Shimizu",
-      "Mamoru Hosoda",
-      "Takashi Otsuka",
-      "Hiroaki Miyamoto",
-      "Tatsuya Nagamine",
-      "Munehisa Sakai",
-      "Goro Taniguchi"
-    ]
-  },
-  "rk-game-developers": {
-    "add": [
-      "ILCA",
-      "Spike Chunsoft",
-      "Ganbarion",
-      "Omega Force",
-      "Bandai Namco"
-    ]
-  },
-  "rk-spin-offs-novels": {
-    "add": [
-      "One Piece Magazine",
-      "One Piece Party",
-      "One Piece Episode A",
-      "Novel A",
-      "Novel Law",
-      "Novel Heroines"
-    ]
-  },
-  "rk-been-amazon-lily-and-marineford": {
-    "add": [
-      "Marshall D. Teach",
-      "Momonga",
-      "Koby",
-      "Jean Bart",
-      "Penguin",
-      "Shachi",
+      "Hera",
       "Bepo",
-      "Trafalgar Law",
-      "Inazuma",
-      "Emporio Ivankov",
-      "Jinbe",
-      "Monkey D. Luffy",
-      "Boa Marigold",
-      "Boa Sandersonia",
-      "Boa Hancock"
-    ]
-  },
-  "rk-been-skypiea-and-wano": {
-    "add": [
-      "Nekomamushi",
-      "Inuarashi",
-      "Kozuki Toki",
-      "Kozuki Oden",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-zou-and-whole-cake": {
-    "add": [
-      "Gotti",
-      "Vito",
-      "Capone Bege",
       "Pekoms",
-      "Pedro",
-      "Carrot",
-      "Brook",
-      "Sanji",
-      "Tony Tony Chopper",
-      "Nami",
-      "Monkey D. Luffy"
+      "Roddy",
+      "Giovanni",
+      "Concelot"
     ]
   },
-  "rk-been-alabasta-and-marineford": {
+  "q-been-fishman": {
     "add": [
-      "Tashigi",
-      "Smoker",
-      "Galdino",
-      "Daz Bonez",
-      "Crocodile",
-      "Portgas D. Ace",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-sabaody-and-egghead": {
-    "add": [
-      "Caribou",
-      "Sentomaru",
-      "Jewelry Bonney",
-      "Bartholomew Kuma",
-      "Kizaru",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-whole-cake-and-wano": {
-    "add": [
-      "Charlotte Perospero",
-      "Big Mom",
-      "Carrot",
-      "Jinbe",
-      "Brook",
-      "Tony Tony Chopper",
-      "Nami",
-      "Sanji",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-sabaody-and-fishman-island": {
-    "add": [
-      "Gol D. Roger",
-      "Silvers Rayleigh",
-      "Coribou",
-      "Caribou",
-      "Hatchan",
-      "Pappag",
-      "Camie",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-dressrosa-and-punk-hazard": {
-    "add": [
-      "Buffalo",
-      "Baby 5",
-      "Kozuki Momonosuke",
-      "Kin'emon",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy",
-      "Trafalgar Law"
-    ]
-  },
-  "rk-been-marineford-and-wano": {
-    "add": [
-      "Shachi",
-      "Penguin",
-      "Jean Bart",
-      "Bepo",
-      "Trafalgar Law",
-      "Izou",
-      "Gecko Moria",
-      "Jinbe",
-      "Marco",
-      "Monkey D. Luffy",
-      "Portgas D. Ace",
-      "Whitebeard"
-    ]
-  },
-  "rk-been-thriller-bark-and-wano": {
-    "add": [
-      "Shimotsuki Ryuma",
-      "Gecko Moria",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-arlong-park-and-fishman-island": {
-    "add": [
-      "Chew",
-      "Kuroobi",
-      "Arlong",
-      "Hatchan",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-amazon-lily-and-impel-down": {
-    "add": [
-      "Marshall D. Teach",
-      "Momonga",
-      "Jinbe",
-      "Inazuma",
-      "Emporio Ivankov",
-      "Boa Hancock",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fought-luffy-and-zoro": {
-    "add": [
-      "S-Hawk",
-      "Saint Ethanbaron V. Nusjuro",
-      "Saint Marcus Mars",
-      "Morgan",
-      "Galdino",
-      "Oars",
-      "Hody Jones",
-      "Fujitora",
-      "Kizaru",
-      "Enel",
-      "Rob Lucci",
-      "Donquixote Doflamingo",
-      "Big Mom",
-      "Kaido"
-    ]
-  },
-  "rk-fought-emperor-and-admiral": {
-    "add": [
-      "Silvers Rayleigh",
-      "Marshall D. Teach",
-      "Kizaru",
-      "Aokiji",
-      "Akainu",
-      "Shanks",
-      "Marco",
-      "Trafalgar Law",
-      "Jinbe",
-      "Sanji",
-      "Roronoa Zoro",
-      "Portgas D. Ace",
-      "Monkey D. Garp",
-      "Whitebeard",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-fruit-user-swordsmen": {
-    "add": [
-      "X Drake",
-      "Shiki",
-      "Saint Ethanbaron V. Nusjuro",
-      "Shiryu",
-      "Pica",
-      "Diamante",
-      "Basil Hawkins",
-      "Kurozumi Kanjuro",
-      "Kin'emon",
-      "Charlotte Smoothie",
-      "Charlotte Cracker",
-      "Kaku",
-      "Fujitora",
-      "Kizaru",
-      "Big Mom",
-      "Trafalgar Law",
-      "Brook"
-    ]
-  },
-  "rk-logia-users-fought-luffy": {
-    "add": [
-      "Caesar Clown",
-      "Kizaru",
-      "Akainu",
-      "Aokiji",
-      "Enel",
-      "Crocodile",
-      "Smoker"
-    ]
-  },
-  "rk-fought-luffy-and-sanji": {
-    "add": [
-      "Saint Jaygarcia Saturn",
-      "Kizaru",
-      "Donquixote Doflamingo",
-      "Satori",
-      "Gin"
-    ]
-  },
-  "rk-been-water-7-and-marineford": {
-    "add": [
-      "Bogard",
-      "Helmeppo",
-      "Koby",
-      "Monkey D. Garp",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-dressrosa-and-elbaph": {
-    "add": [
-      "Goldberg",
-      "Road",
-      "Stansen",
-      "Hajrudin",
-      "Brook",
-      "Franky",
-      "Nico Robin",
-      "Tony Tony Chopper",
-      "Sanji",
-      "Usopp",
-      "Nami",
-      "Roronoa Zoro",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-amazon-lily-and-sabaody": {
-    "add": [
-      "Penguin",
-      "Shachi",
-      "Jean Bart",
-      "Bepo",
-      "Trafalgar Law",
-      "Silvers Rayleigh",
-      "Monkey D. Luffy"
-    ]
-  },
-  "rk-been-punk-hazard-and-whole-cake": {
-    "add": [
-      "Caesar Clown",
-      "Sanji",
-      "Brook",
-      "Tony Tony Chopper",
-      "Nami",
-      "Monkey D. Luffy"
+      "Scopper Gaban",
+      "Koala",
+      "Momoo",
+      "Pisaro",
+      "Kaneshiro",
+      "Take",
+      "Shioyaki"
     ]
   }
 };
@@ -15054,5 +4665,5 @@ export function applyRankedCorrection(q: Question, known: Map<string, string>): 
     }
     if (!moved) break;
   }
-  return { ...q, prompt: fix.prompt ?? q.prompt, tiers };
+  return { ...q, prompt: fix.prompt ?? q.prompt, hint: fix.hint ?? q.hint, tiers };
 }
