@@ -815,7 +815,7 @@ export default function RankedLobby({
                     <span className="rk-podium-char">
                       <CharacterPortrait characterId={entry.characterId} size={place === 1 ? 64 : 50} frame={entry.cosmetics?.frame} />
                     </span>
-                    <span className="rk-podium-name"><RankedUsername username={entry.username} cosmetics={entry.cosmetics} />{entry.winStreak > 1 && <StreakFlame streak={entry.winStreak} size={20} className="ml-1" />}</span>
+                    <span className="rk-podium-name"><RankedUsername username={entry.username} cosmetics={entry.cosmetics} kingOnly />{entry.winStreak > 1 && <StreakFlame streak={entry.winStreak} size={20} className="ml-1" />}</span>
                     <span className="rk-podium-rp" style={{ color: rankTierFor(entry.rankPoints).color }}>{entry.rankPoints} RP</span>
                     <span className="rk-podium-block">{place}</span>
                   </button>
@@ -862,7 +862,7 @@ export default function RankedLobby({
                       <CharacterPortrait characterId={entry.characterId} size={30} frame={entry.cosmetics?.frame} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-base text-white">
-                          <RankedUsername username={entry.username} cosmetics={entry.cosmetics} /> {entry.winStreak > 1 && <StreakFlame streak={entry.winStreak} size={20} />} {entry.isYou && <span className="text-xs text-amber-300">YOU</span>}
+                          <RankedUsername username={entry.username} cosmetics={entry.cosmetics} kingOnly /> {entry.winStreak > 1 && <StreakFlame streak={entry.winStreak} size={20} />} {entry.isYou && <span className="text-xs text-amber-300">YOU</span>}
                         </p>
                         <p className="truncate text-xs text-slate-400">
                           {entry.rankName} · {entry.wins}W-{entry.losses}L
