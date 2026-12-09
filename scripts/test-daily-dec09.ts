@@ -15,6 +15,7 @@ assert.equal(run[0].matchAs, "arcs");
 for (const q of run.slice(1)) {
   assert.equal(q.matchAs, "characters", `${q.id}: matchAs should be characters`);
 }
+assert.equal(run[4].prompt, "Name a character who has the Will of D.");
 
 for (const pool of [ORIGINAL_QUESTIONS, RANKED_QUESTIONS]) {
   for (const id of expectedIds) {
@@ -66,7 +67,7 @@ const rosters = [
   "Tony Tony Chopper;Karoo;Laboon;Zunesha;Chouchou;Richie;Momoo;Hattori;Megalo;Pappag;Surume;Stronger;Pierre;Salome;Ucy;Gonbe;Lord of the Coast;Matsuge;Scissors;Banchi;Mr. 13;Miss Friday;Robson;Su;Nola;Kashigami;Holy;Fuza;Shelly;Monda;Yokozuna;Sodom;Gomorrah;Tyrannosaurus;Motobaro;Bacura;Sphinx;Basilisk;Hoe;Ankoro;Monster;Camel;Farul;Randolph;Noble Croc;Komachiyo;Hihimaru;Onimaru;Mountain God;Iscat;Stomp;Ivan X;Cowboy;Bourbon Jr.;Kentauros;Hikoichi;Chuchun;Agyo;Wany;Chuji;Buhihomaru;Nora Gitsune;Taroimo;Batchee;Kotatsu;Muginn;Piper;Biblo;Hilmgard;Sabagashira I;Birdy;Mottled;Stefan",
   "Sanji;Rob Lucci;Borsalino;Sakazuki;Crocodile;Monkey D. Luffy;Roronoa Zoro;Franky;Brook;Tony Tony Chopper;Kuzan;Monkey D. Garp;Kaku;Blueno;Jabra;Capone Bege;Sabo;Kuro;Gild Tesoro;Donquixote Doflamingo;Iceburg;Saint Jaygarcia Saturn;Saint Topman Warcury;Saint Marcus Mars;Saint Shepherd Ju Peter;Saint Figarland Garling;Spandam;Hattori;Guernica;Hina;Helmeppo;Jango;Fullbody;Bogard;Momonga;Onigumo;Vito;Caesar Clown;Pedro;Charlotte Mont-d'Or;Tamago;Pekoms;Morgans;Vergo;Senor Pink;Vinsmoke Judge;Vinsmoke Ichiji;Vinsmoke Niji;Vinsmoke Yonji;Absalom;Zephyr;Igaram;Leo;Wicca;Spandine;Nero;Corgi;Maha;Joseph;Doberman;Strawberry;Yamakaji;Dalmatian;Stainless;Tokikake;Brannew;Tensei;Du Feld;Giberson;Merry;Hippo Gentleman;Disco;Sterry;Outlook III;Ham Burger;Tanaka;Count Butler;Mihar;Laskey",
   "Monkey D. Luffy;Gol D. Roger;Portgas D. Ace;Marshall D. Teach;Trafalgar D. Water Law;Monkey D. Garp;Monkey D. Dragon;Rocks D. Xebec;Jaguar D. Saul;Nefertari D. Vivi;Portgas D. Rouge;Nefertari D. Lili;Nefertari D. Cobra;Clou D. Clover;Trafalgar D. Water Lami;Davy D. Jones;Davy D. Eris",
-  "Roronoa Zoro;Silvers Rayleigh;Benn Beckman;Killer;King;Charlotte Katakuri;Marco;Shiryu;Bepo;Jango;Mohji;Gin;Aladine;Sarquiss;Shakuyaku;Boo;Gambia;Vito;Masked Deuce;Dr. Indigo;Columbus;Bomba;Rampo;Manjaro;Okome",
+  "Roronoa Zoro;Silvers Rayleigh;Benn Beckman;Killer;King;Charlotte Katakuri;Marco;Shiryu;Bepo;Jinbe;Jango;Mohji;Gin;Aladine;Sarquiss;Shakuyaku;Boa Sandersonia;Boa Marigold;Boo;Gambia;Vito;Suleiman;Blue Gilly;Porche;Masked Deuce;Dr. Indigo;Columbus;Bomba;Rampo;Faust;Coribou;Gyogyo;Chess;Zepo;Porchemy;Manjaro;Byrnndi Pojio;Jiro;Vigor;Corto;Ian;Needless;Okome",
   "Monkey D. Luffy;Sabo;Bartolomeo;Rebecca;Cavendish;Jesus Burgess;Diamante;Bellamy;Don Chinjao;Sai;Hajrudin;Ideo;Orlumbus;Boo;Blue Gilly;Suleiman;Elizabello II;Dagama;Abdullah;Jeet;Hack;Riku Doldo III;Maynard;Gambia;Ucy;Tank Lepanto;Kelly Funk;Bobby Funk;Jean Ango;Spartan;Acilia;Rolling Logan;Damask;Mummy;Agyo;Meadows",
 ];
 
@@ -244,7 +245,6 @@ for (const [index, outOfScope] of [
   [5, "Scopper Gaban"],
   [5, "Queen"],
   [5, "Nami"],
-  [5, "Jinbe"],
   [5, "Brook"],
   [5, "Edward Newgate"],
   [5, "Dracule Mihawk"],
@@ -261,25 +261,18 @@ for (const [index, outOfScope] of [
   [5, "Vergo"],
   [5, "Trebol"],
   [5, "Gotti"],
-  [5, "Boa Sandersonia"],
-  [5, "Boa Marigold"],
   [5, "Empress Tritoma"],
   [5, "Sai"],
-  [5, "Suleiman"],
-  [5, "Blue Gilly"],
   [5, "Stansen"],
   [5, "Kuroobi"],
   [5, "Hatchan"],
-  [5, "Porche"],
   [5, "Hamburg"],
-  [5, "Coribou"],
   [5, "Alvida"],
   [5, "Masira"],
   [5, "Shoujou"],
   [5, "Heat"],
   [5, "Wire"],
   [5, "Pearl"],
-  [5, "Porchemy"],
   [5, "Ninjin"],
   // Q7: non-tournament observers, withdrawn Donquixote officers, and moat hazards
   [6, "Gatz"],

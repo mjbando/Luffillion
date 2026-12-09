@@ -333,8 +333,8 @@
   },
   {
     "id": "daily-dec09-05",
-    "prompt": "Name a character with 'D.' in their name.",
-    "hint": "Any known bearer of the middle initial in One Piece lore.",
+    "prompt": "Name a character who has the Will of D.",
+    "hint": "Any known bearer of the D. initial in One Piece lore.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -369,7 +369,7 @@
   {
     "id": "daily-dec09-06",
     "prompt": "Name a pirate crew's first mate or vice-captain.",
-    "hint": "Includes official first mates, vice-captains, and Oda's confirmed crew number-twos.",
+    "hint": "Includes official first mates, vice-captains, and obvious crew number-twos.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -384,6 +384,7 @@
         "Marco|Marco the Phoenix|Polo Marco|Phoenix Marco",
         "Shiryu|Shiliew|Shiryu of the Rain|Shiliew of the Rain|Rain Shiryu",
         "Bepo",
+        "Jinbe|Jinbei|Jimbei|Jimbe|Knight of the Sea|First Son of the Sea",
         "Jango|Django|One-Two Jango",
         "Mohji|Beast Tamer Mohji",
         "Gin|Man-Demon Gin"
@@ -392,9 +393,14 @@
         "Aladine|Aladdin",
         "Sarquiss|Sarkies|Big Knife Sarquiss",
         "Shakuyaku|Shakky",
+        "Boa Sandersonia|Sandersonia",
+        "Boa Marigold|Marigold",
         "Boo",
         "Gambia|Gambia the Missionary|Missionary Gambia",
         "Vito|Monster Gun Vito",
+        "Suleiman|Suleiman the Beheader",
+        "Blue Gilly|Gilly",
+        "Porche",
         "Masked Deuce|Deuce",
         "Dr. Indigo|Doctor Indigo|Indigo"
       ],
@@ -402,7 +408,19 @@
         "Columbus|Colonbus",
         "Bomba|Bonba",
         "Rampo|Ranpo",
-        "Manjaro|Fake Zoro"
+        "Faust",
+        "Coribou|Blood-Splatterer Coribou",
+        "Gyogyo",
+        "Chess",
+        "Zepo|Zeppo",
+        "Porchemy",
+        "Manjaro|Fake Zoro",
+        "Byrnndi Pojio|Pojio",
+        "Jiro",
+        "Vigor",
+        "Corto",
+        "Ian",
+        "Needless"
       ],
       "luffillion": [
         "Okome"
