@@ -28,7 +28,7 @@
         "Fish-Man Island Arc|Fishman Island Arc|Fish-Man Island|Fishman Island|Fishman Arc|Fish-Man Arc",
         "Punk Hazard Arc|Punk Hazard",
         "Zou Arc|Zou|Mokomo Dukedom Arc",
-        "Whole Cake Island Arc|Whole Cake Island|Whole Cake Arc|Whole Cake|Totto Land Arc|Totto Land",
+        "Whole Cake Island Arc|Whole Cake Island|Whole Cake Arc|Whole Cake|Totto Land Arc|Totto Land|Tea Party from Hell|Tea Party Arc",
         "Egghead Arc|Egghead|Egghead Island Arc|Future Island Egghead Arc|Future Island Egghead|Egghead Incident",
         "Elbaph Arc|Elbaf Arc|Elbaph|Elbaf|Warland Arc"
       ],
@@ -54,7 +54,7 @@
         "Thriller Bark Saga",
         "Summit War Saga|Paramount War Saga|Marineford Saga|Whitebeard War Saga",
         "Fish-Man Island Saga|Fishman Island Saga",
-        "Dressrosa Saga|Pirate Alliance Saga",
+        "Dressrosa Saga",
         "Whole Cake Island Saga|Whole Cake Saga|Totto Land Saga",
         "Wano Country Saga|Wano Saga",
         "Final Saga|Final War Saga",
@@ -64,7 +64,8 @@
         "Enel's Great Space Operations|Enel's Cover Story|Enel Space Operations",
         "Oden Flashback|Kozuki Oden Flashback|Roger Flashback",
         "God Valley Incident|God Valley Flashback|God Valley Arc",
-        "Four Emperors Saga|Yonko Saga|Vs. Four Emperors Saga|Emperors Saga"
+        "Four Emperors Saga|Yonko Saga|Vs. Four Emperors Saga|Emperors Saga",
+        "Pirate Alliance Saga"
       ],
       "epic": [
         "Post-Alabasta Arc|Post-Alabasta|Post Alabasta Arc|Post Alabasta",
@@ -197,10 +198,18 @@
         "One Piece novel Law|Novel Law",
         "One Piece novel Heroines|One Piece: Heroines|Heroines",
         "One Piece novel Straw Hat Stories|Straw Hat Stories",
-        "One Piece x Kyoto|Straw Hat Chase in Kyoto|Kyoto Arc"
+        "One Piece x Kyoto|Straw Hat Chase in Kyoto|Kyoto Arc",
+        "Corrida Colosseum Arc|Colosseum Arc",
+        "Green Bit Arc",
+        "Seducing Woods Arc",
+        "Hachinosu Raid|Pirate Island Raid|Pirate Island Arc",
+        "Lulusia Incident|Lulusia Kingdom Incident",
+        "Bellamy's Arc|Bellamy Cover Story",
+        "Cross Epoch",
+        "One Piece in Love|Koisuru One Piece"
       ],
       "luffillion": [
-        "Where They Are Now|Where They Are Now Cover Story"
+        "Where They Are Now|Where They Are Now Cover Story|Where They Are Now Arc"
       ]
     }
   },
@@ -279,7 +288,7 @@
         "Eric|Eric the Whirlwind",
         "Ryu|Grandpa Ryu|Sennenryu",
         "Bokuden",
-        "Rice-Rice",
+        "Rice-Rice|Denny",
         "Zenny",
         "Minchey",
         "Henzo",
@@ -348,7 +357,8 @@
         "Gonzo",
         "Holy|Holi",
         "Tyrannosaurus",
-        "Klabautermann|Klabauterman|Clabautermann|Clabauterman|Klaubautermann|Klaubauterman|Klauberbatterman|Klauberbattermann|Klabattermann|Klabatterman|Merry's Klabautermann|Going Merry's Spirit|Spirit of the Going Merry|Going Merry|Merry Go|Going Merry Go"
+        "Klabautermann|Klabauterman|Clabautermann|Clabauterman|Klaubautermann|Klaubauterman|Klauberbatterman|Klauberbattermann|Klabattermann|Klabatterman|Merry's Klabautermann|Going Merry's Spirit|Spirit of the Going Merry|Going Merry|Merry Go|Going Merry Go",
+        "Tajio"
       ],
       "luffillion": [
         "Fuza"
@@ -537,7 +547,11 @@
         "Zenny's Goats|Mountain Goat",
         "Brontosaurus",
         "Triceratops",
-        "Kabuki Octopus|Wano Octopus"
+        "Kabuki Octopus|Wano Octopus",
+        "Pansy",
+        "Hoisassa",
+        "Birdy",
+        "Mottled"
       ],
       "luffillion": [
         "Stefan|Stephen"
@@ -650,7 +664,8 @@
         "Leo",
         "Neptune|King Neptune",
         "Uta",
-        "Emporio Ivankov|Ivankov|Iva"
+        "Emporio Ivankov|Ivankov|Iva",
+        "Wicca|Wicka"
       ],
       "epic": [
         "Spandine",
@@ -727,7 +742,7 @@
         "Queen|Queen the Plague|Scien",
         "X Drake|Diez Drake|Drake",
         "Scopper Gaban|Gaban|Gyaban|Ya-san",
-        "Shanks|Red-Haired Shanks|Red Hair Shanks",
+        "Shanks|Red-Haired Shanks|Red Hair Shanks|Figarland Shanks|Saint Figarland Shanks",
         "Benn Beckman|Ben Beckman|Beckman",
         "Buggy|Buggy the Clown|Buggy the Star Clown|Star Clown Buggy|Genius Jester|Emperor Buggy",
         "Van Augur|Augur|Van Auger|Auger|Van Ogre|Supersonic Van Augur",
@@ -882,7 +897,13 @@
         "Sancrin",
         "Mozu",
         "Kiwi",
-        "Oran"
+        "Oran",
+        "Inhel",
+        "Mihar|Miharu",
+        "Lambor Bukini|Bukini",
+        "Tsumonsieur Kamaya|Kamaya",
+        "Nako|Dr. Nako|Doctor Nako",
+        "Dr. Kurotsuru|Doctor Kurotsuru|Kurotsuru"
       ],
       "luffillion": [
         "Laskey|Laski"
@@ -1070,7 +1091,7 @@
         "Suleiman|Suleiman the Beheader",
         "Elizabello II|Elizabello|King Elizabello II|Fighting King Elizabello II",
         "Dagama",
-        "Abdullah",
+        "Abdullah|Abdullah & Jeet|Jeet & Abdullah",
         "Jeet",
         "Hack|Hundred-Dan Hack|Master Hack",
         "Riku Doldo III|King Riku|Ricky|Gladiator Ricky|Riku",
@@ -1084,7 +1105,7 @@
       ],
       "epic": [
         "Tank Lepanto|Lepanto",
-        "Kelly Funk",
+        "Kelly Funk|Funk Brothers",
         "Bobby Funk",
         "Jean Ango|Jean Ango the Bandit",
         "Spartan",
