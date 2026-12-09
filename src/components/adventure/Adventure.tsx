@@ -60,9 +60,9 @@ export default function Adventure(){
     }catch{ /* Sign-in remains available if the daily metadata is offline. */ }
     if(version===scope.current)setAccountOpen(true);
   }
-  async function sessionChanged(captain:Captain|null,linkedGuest:boolean){
+  async function sessionChanged(captain:Captain|null,linkedGuest:boolean,keepLogOpen=false){
     const prior=data?.captain?.id;
-    await load();setView('map');setUnlockedSaga(null);setMysteryError('');autoOpened.current=null;setAccountOpen(false);
+    await load();setView('map');setUnlockedSaga(null);setMysteryError('');autoOpened.current=null;if(!keepLogOpen)setAccountOpen(false);
     if(prior&&prior!==captain?.id)clearCaptainCache(prior);
     if(linkedGuest&&authProgress)clearLinkedGuest(authProgress.day);
     try{localStorage.setItem('luffillion:session-changed',String(Date.now()));}catch{}

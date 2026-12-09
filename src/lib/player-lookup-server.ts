@@ -33,6 +33,7 @@ import {
 import { computeLevelProgress } from "@/data/battle-pass";
 import type { Tier } from "@/data/tiers";
 import { RequestProblem } from "./account-server";
+import { getAdminRecoveryInspect, type AdminRecoveryInspect } from "./account-recovery-server";
 import { getQuestionById } from "./daily";
 import { getRankedQuestion } from "./ranked-questions";
 import { peekRankedBanInfo, type RankedBanInfo } from "./ranked-moderation-server";
@@ -694,6 +695,7 @@ export async function inspectPlayer(id: string) {
     dailyBountyGains,
     activeCheckpoints,
     recentAdventureAttempts,
+    recovery,
   ] = await Promise.all([
     db.select({
       xp: captainProgression.xp,
@@ -961,6 +963,16 @@ export async function inspectPlayer(id: string) {
           .limit(20),
       [],
     ),
+    safe<AdminRecoveryInspect>(
+      () => getAdminRecoveryInspect(id),
+      {
+        hasPersonalKey: false,
+        personalKeyHint: null,
+        personalKeyUpdatedAt: null,
+        activeAdminCodeHint: null,
+        activeAdminCodeExpiresAt: null,
+      },
+    ),
   ]);
 
   // Batch-resolve usernames for all referenced peer accounts (opponents, friends, challenges)
@@ -1036,6 +1048,7 @@ export async function inspectPlayer(id: string) {
       ...account,
       activeSessionsCount,
     },
+    recovery,
     progression: progress ?? null,
     levels: computeLevelProgress(progress?.xp ?? 0, Boolean(progress?.premiumS1)),
     ranked: ranked ?? null,

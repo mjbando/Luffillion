@@ -35,6 +35,25 @@ export const authWindows = pgTable("captain_auth_windows", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 }, (t) => [index("captain_auth_window_expiry_idx").on(t.expiresAt)]);
 
+export const recoveryKeys = pgTable("captain_recovery_keys", {
+  accountId: uuid("account_id").primaryKey().references(() => accounts.id, { onDelete: "cascade" }),
+  keySalt: varchar("key_salt", { length: 64 }).notNull(),
+  keyHash: varchar("key_hash", { length: 64 }).notNull(),
+  keyHint: text("key_hint").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const recoveryCodes = pgTable("captain_recovery_codes", {
+  accountId: uuid("account_id").primaryKey().references(() => accounts.id, { onDelete: "cascade" }),
+  codeSalt: varchar("code_salt", { length: 64 }).notNull(),
+  codeHash: varchar("code_hash", { length: 64 }).notNull(),
+  codeHint: text("code_hint").notNull(),
+  issuedBy: uuid("issued_by").references(() => accounts.id, { onDelete: "set null" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const checkpoints = pgTable("voyage_checkpoints", {
   accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
   dayKey: varchar("day_key", { length: 10 }).notNull(),

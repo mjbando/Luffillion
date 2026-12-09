@@ -53,6 +53,25 @@ CREATE TABLE IF NOT EXISTS captain_auth_windows (
 );
 CREATE INDEX IF NOT EXISTS captain_auth_window_expiry_idx ON captain_auth_windows(expires_at);
 
+CREATE TABLE IF NOT EXISTS captain_recovery_keys (
+  account_id uuid PRIMARY KEY REFERENCES captain_accounts(id) ON DELETE CASCADE,
+  key_salt varchar(64) NOT NULL,
+  key_hash varchar(64) NOT NULL,
+  key_hint text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS captain_recovery_codes (
+  account_id uuid PRIMARY KEY REFERENCES captain_accounts(id) ON DELETE CASCADE,
+  code_salt varchar(64) NOT NULL,
+  code_hash varchar(64) NOT NULL,
+  code_hint text NOT NULL,
+  issued_by uuid REFERENCES captain_accounts(id) ON DELETE SET NULL,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- 3. Daily Voyage checkpoints, completed runs & Archive replays
 CREATE TABLE IF NOT EXISTS voyage_checkpoints (
   account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,

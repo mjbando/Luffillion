@@ -344,13 +344,13 @@ export default function Ranked() {
     setAccountOpen(true);
   }
 
-  async function sessionChanged(captain: Captain | null, linkedGuest: boolean) {
+  async function sessionChanged(captain: Captain | null, linkedGuest: boolean, keepLogOpen = false) {
     const prior = data?.captain?.id;
     scope.current++;
     setInspectingMatchId(null);
     lastFeedbackRef.current = null;
     await poll(search, null, true);
-    setAccountOpen(false);
+    if (!keepLogOpen) setAccountOpen(false);
     if (prior && prior !== captain?.id) clearCaptainCache(prior);
     if (linkedGuest && authProgress) clearLinkedGuest(authProgress.day);
     try {
