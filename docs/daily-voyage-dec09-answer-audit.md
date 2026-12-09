@@ -16,7 +16,7 @@ Isolated day-specific pools (`daily-dec09-01`..`daily-dec09-07`, 997 distinct sc
 
 ### 1. Name an arc in One Piece.
 
-_Includes canon story arcs, sagas, serialized manga cover stories, flashback sub-arcs, anime filler arcs, specials, and films._
+_Includes story arcs, sagas, cover stories, filler, and specials._
 
 - **Common (5):** `Marineford Arc|Marineford|Summit War of Marineford|Paramount War Arc|Paramount War|Battle of Marineford`; `Wano Country Arc|Wano Arc|Wano Country|Wano|Land of Wano Arc|Land of Wano`; `Enies Lobby Arc|Enies Lobby|Ennies Lobby|Ennies Lobby Arc`; `Alabasta Arc|Arabasta Arc|Alabasta|Arabasta`; `Dressrosa Arc|Dressrosa`
 - **Uncommon (18):** `Romance Dawn Arc|Romance Dawn|Captain Morgan Arc|Dawn Island Arc|Foosha Village Arc|Fuschia Village Arc|Windmill Village Arc`; `Orange Town Arc|Orange Town|Buggy the Clown Arc`; `Syrup Village Arc|Syrup Village|Captain Kuro Arc|Kuro Arc`; `Baratie Arc|Baratie|Don Krieg Arc`; `Arlong Park Arc|Arlong Park|Arlong Arc|Cocoyasi Village Arc`; `Loguetown Arc|Loguetown|Logue Town Arc|Logue Town|Lougetown|Lougetown Arc`; `Drum Island Arc|Drum Island|Drum Kingdom Arc|Drum Kingdom|Drum Arc|Drum|Sakura Kingdom Arc`; `Skypiea Arc|Skypiea|Sky Island Arc|Sky Island|Skypia|Skypia Arc`; `Water 7 Arc|Water 7|Water Seven Arc|Water Seven`; `Thriller Bark Arc|Thriller Bark|Florian Triangle Arc`; `Sabaody Archipelago Arc|Sabaody Archipelago|Sabaody Arc|Sabaody|Shabondy Archipelago|Shabondy|Saboady|Saboady Arc`; `Impel Down Arc|Impel Down`; `Fish-Man Island Arc|Fishman Island Arc|Fish-Man Island|Fishman Island|Fishman Arc|Fish-Man Arc`; `Punk Hazard Arc|Punk Hazard`; `Zou Arc|Zou|Mokomo Dukedom Arc`; `Whole Cake Island Arc|Whole Cake Island|Whole Cake Arc|Whole Cake|Totto Land Arc|Totto Land|Tea Party from Hell|Tea Party Arc`; `Egghead Arc|Egghead|Egghead Island Arc|Future Island Egghead Arc|Future Island Egghead|Egghead Incident`; `Elbaph Arc|Elbaf Arc|Elbaph|Elbaf|Warland Arc`
@@ -26,7 +26,7 @@ _Includes canon story arcs, sagas, serialized manga cover stories, flashback sub
 
 ### 2. Name a character who has ever been aboard the Going Merry.
 
-_Includes crewmates, guests, stowaways, shipwrights, animals, and enemies who ever set foot or perched aboard the Straw Hats' first ship across the manga, filler, specials, and films._
+_Crewmates, guests, stowaways, animals, and enemies all count._
 
 - **Common (5):** `Monkey D. Luffy|Luffy|Straw Hat Luffy|Straw Hat|Mugiwara|Luffytaro|Luffyland|Lucy`; `Roronoa Zoro|Zoro|Roronoa Zolo|Zolo|Pirate Hunter Zoro|Zorojuro|Zoroland`; `Nami|Cat Burglar Nami|Onami`; `Usopp|Sogeking|Soge King|Sniper King|God Usopp|Usohachi|Usoland`; `Sanji|Vinsmoke Sanji|Black Leg Sanji|Mr. Prince|Sangoro|O-Soba Mask|Soba Mask|Stealth Black`
 - **Uncommon (7):** `Tony Tony Chopper|Chopper|Tony Chopper|Choppemon|Cotton Candy Lover Chopper|Chobro|Bropper`; `Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child|Devil Child Robin|Robiland`; `Franky|Cutty Flam|Franosuke|Iron Man Franky|Cyborg Franky|Fraland`; `Nefertari Vivi|Vivi|Nefertari D. Vivi|Miss Wednesday|Ms. Wednesday|Princess Vivi`; `Karoo|Karou|Carue`; `Portgas D. Ace|Ace|Gol D. Ace|Fire Fist Ace`; `Bentham|Bon Clay|Mr. 2|Mr 2|Mr. 2 Bon Kurei|Bon Kurei`
@@ -36,7 +36,7 @@ _Includes crewmates, guests, stowaways, shipwrights, animals, and enemies who ev
 
 ### 3. Name a character who was born an animal.
 
-_Only characters born as real animals count (including animals that later ate a Devil Fruit or received a soul). Humans, Minks, Fish-Men, Merfolk, Zoan-transformed people, and Zoan-infused objects do not count._
+_Real animals only — excludes humans, Minks, Fish-Men, and Zoan users._
 
 - **Common (4):** `Tony Tony Chopper|Chopper|Tony Chopper|Choppemon|Cotton Candy Lover Chopper|Chobro|Bropper`; `Karoo|Karou|Carue|Karuh`; `Laboon`; `Zunesha|Zunisha`
 - **Uncommon (13):** `Chouchou|ChouChou|Shushu`; `Richie|Ritchie`; `Momoo|Mohmoo`; `Hattori`; `Megalo`; `Pappag|Pappagu`; `Surume|Kraken`; `Stronger`; `Pierre`; `Salome`; `Ucy|Moocy|Fighting Bull|Brutal Bull|Moo-cy`; `Gonbe|Gombe`; `Lord of the Coast|Master of the Near Sea|Master of the Waters|Nearshore Lord|Lord of the Near Sea`
@@ -46,7 +46,7 @@ _Only characters born as real animals count (including animals that later ate a 
 
 ### 4. Name a character who has worn a suit.
 
-_Includes characters whose signature attire is a tailored suit or tuxedo, as well as characters who wore a formal suit in story arcs, cover serials, specials, or films._
+_Includes suits or tuxedos in the main story, cover art, or specials._
 
 - **Common (5):** `Sanji|Vinsmoke Sanji|Black Leg Sanji|Mr. Prince|Sangoro|O-Soba Mask|Soba Mask|Stealth Black`; `Rob Lucci|Lucci|Pigeon Guy`; `Borsalino|Kizaru|Admiral Kizaru|Admiral Borsalino|Yellow Monkey`; `Sakazuki|Akainu|Fleet Admiral Sakazuki|Fleet Admiral Akainu|Admiral Akainu|Red Dog`; `Crocodile|Sir Crocodile|Mr. 0|Mr 0`
 - **Uncommon (25):** `Monkey D. Luffy|Luffy|Straw Hat Luffy|Straw Hat|Mugiwara|Luffytaro|Luffyland|Lucy`; `Roronoa Zoro|Zoro|Roronoa Zolo|Zolo|Pirate Hunter Zoro|Zorojuro|Zoroland`; `Nami|Cat Burglar Nami|Onami`; `Usopp|Sogeking|Soge King|Sniper King|God Usopp|Usohachi|Usoland`; `Tony Tony Chopper|Chopper|Tony Chopper|Choppemon|Cotton Candy Lover Chopper|Chobro|Bropper`; `Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child|Devil Child Robin|Robiland`; `Franky|Cutty Flam|Franosuke|Iron Man Franky|Cyborg Franky|Fraland`; `Brook|Soul King|Soul King Brook|Bonekichi|Dead Bones Brook|Humming Brook`; `Jinbe|Jinbei|Jimbei|Jimbe|Knight of the Sea|First Son of the Sea`; `Kuzan|Aokiji|Admiral Aokiji|Admiral Kuzan|Blue Pheasant`; `Monkey D. Garp|Garp|Garp the Fist|Hero of the Marines|Vice Admiral Garp`; `Sengoku|Sengoku the Buddha|Fleet Admiral Sengoku`; `Kaku|Mountain Wind Kaku`; `Kalifa|Califa`; `Blueno`; `Jabra|Jyabura`; `Stussy|Miss Buckingham Stussy Clone`; `Capone Bege|Bege|Capone Gang Bege|Gang Bege`; `Sabo|Flame Emperor Sabo|Chief of Staff Sabo`; `Donquixote Doflamingo|Doflamingo|Doffy|Mingo|Joker|Heavenly Yaksha|Young Master`; `Trafalgar D. Water Law|Trafalgar Law|Law|Traffy|Torao|Tra-guy|Surgeon of Death`; `Kuro|Captain Kuro|Klahadore|Kuro of a Hundred Plans`; `Iceburg|Iceberg|Mayor Iceburg`; `Paulie`; `Gild Tesoro|Tesoro|Monster of the New World`
@@ -56,7 +56,7 @@ _Includes characters whose signature attire is a tailored suit or tuxedo, as wel
 
 ### 5. Name a character with 'D.' in their name.
 
-_Includes every known bearer of the middle initial across the present story, flashbacks, ancient history, family bloodlines, and official databooks._
+_Any known bearer of the middle initial in One Piece lore._
 
 - **Common (5):** `Monkey D. Luffy|Luffy|Straw Hat Luffy|Straw Hat|Mugiwara|Luffytaro|Luffyland|Lucy`; `Gol D. Roger|Gold Roger|Roger|Pirate King Roger`; `Portgas D. Ace|Ace|Gol D. Ace|Fire Fist Ace`; `Marshall D. Teach|Blackbeard|Teach|Kurohige|Davy D. Teach|Admiral Teach|Emperor Blackbeard`; `Trafalgar D. Water Law|Trafalgar Law|Law|Traffy|Torao|Tra-guy|Surgeon of Death`
 - **Uncommon (5):** `Monkey D. Garp|Garp|Garp the Fist|Hero of the Marines|Vice Admiral Garp`; `Monkey D. Dragon|Dragon|Revolutionary Dragon|World's Worst Criminal`; `Rocks D. Xebec|Davy D. Xebec|Xebec|Rocks`; `Jaguar D. Saul|Saul|Hagwar D. Saul|Vice Admiral Saul|Jaggy`; `Nefertari D. Vivi|Nefertari Vivi|Vivi|Miss Wednesday|Ms. Wednesday|Princess Vivi`
@@ -66,7 +66,7 @@ _Includes every known bearer of the middle initial across the present story, fla
 
 ### 6. Name a pirate crew's first mate or right-hand partner.
 
-_Includes official first mates, vice-captains, chiefs of staff, and recognized right-hand number-twos of pirate crews across canon and noncanon stories._
+_Includes official first mates, vice-captains, and crew number-twos._
 
 - **Common (5):** `Roronoa Zoro|Zoro|Roronoa Zolo|Zolo|Pirate Hunter Zoro|Zorojuro|Zoroland`; `Silvers Rayleigh|Rayleigh|Dark King|Dark King Rayleigh`; `Benn Beckman|Ben Beckman|Beckman`; `Killer|Kamazo|Kamazo the Manslayer|Massacre Soldier Killer`; `King|Alber|King the Wildfire|King the Conflagration`
 - **Uncommon (11):** `Charlotte Katakuri|Katakuri|Dogtooth`; `Marco|Marco the Phoenix|Polo Marco|Phoenix Marco`; `Shiryu|Shiliew|Shiryu of the Rain|Shiliew of the Rain|Rain Shiryu`; `Bepo`; `Dracule Mihawk|Mihawk|Hawk-Eyes|Hawkeyes|Hawk Eyes Mihawk`; `Crocodile|Sir Crocodile|Mr. 0|Mr 0`; `Edward Newgate|Whitebeard|Newgate|Shirohige`; `Jinbe|Jinbei|Jimbei|Jimbe|Knight of the Sea|First Son of the Sea`; `Brook|Soul King|Soul King Brook|Bonekichi|Dead Bones Brook|Humming Brook`; `Jango|Django|One-Two Jango`; `Gin|Man-Demon Gin`
@@ -76,7 +76,7 @@ _Includes official first mates, vice-captains, chiefs of staff, and recognized r
 
 ### 7. Name a character who participated in the Corrida Colosseum tournament in Dressrosa.
 
-_Includes every named gladiator, disguised contender, seeded Donquixote finalist, and fighting beast entered in the tournament across Blocks A, B, C, D, and the Finals (excluding announcers like Gatz and retired gladiators like Kyros)._
+_Includes Blocks A–D, disguised entrants, finalists, and arena beasts._
 
 - **Common (5):** `Monkey D. Luffy|Luffy|Straw Hat Luffy|Straw Hat|Mugiwara|Luffytaro|Luffyland|Lucy|Gladiator Lucy`; `Sabo|Flame Emperor Sabo|Chief of Staff Sabo`; `Bartolomeo|Barto|Bartolomeo the Cannibal`; `Rebecca|Undefeated Woman Rebecca`; `Cavendish|Hakuba|Cavendish of the White Horse|White Horse Cavendish|Pirate Prince Cavendish`
 - **Uncommon (8):** `Jesus Burgess|Burgess|Champion Burgess|Mr. Store|Helmsman Burgess`; `Diamante|Hero of the Colosseum`; `Bellamy|Bellamy the Hyena`; `Don Chinjao|Chinjao|Chin Jao|Qing Jiao`; `Sai|Don Sai`; `Hajrudin|Mercenary Hajrudin|Hajrudin the New Giant`; `Ideo|Destruction Cannon Ideo`; `Orlumbus|Massacre Ruler Orlumbus|Admiral Orlumbus`
