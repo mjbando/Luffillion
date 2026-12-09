@@ -22,7 +22,7 @@ import { RequestProblem } from "./account-server";
 import { COINS_PER_RANKED_WIN } from "./coins";
 import { cosmeticsForAccount, cosmeticsForAccounts, ensureBattlePassTables, hintTokensForAccounts, invalidateCosmeticCache, type XpAward } from "./battle-pass-server";
 import { DEFAULT_EQUIPPED_COSMETICS, rankedXpFactor, XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
-import { equippedCharacterFor } from "./crew-server";
+import { ensureScheduledCharacterGrants, equippedCharacterFor } from "./crew-server";
 import { RANKED_ACHIEVEMENTS, RANKED_BERRY_ACHIEVEMENTS, RANK_CHEST_SOURCE } from "./ranked-achievements";
 import { recordRankedAnswer, recordShowdownResult, resetRankedAnswerStreaks, unlockRankedBerryAchievement, unlockRankedBerryAchievements } from "./berries-server";
 import {
@@ -1853,7 +1853,7 @@ export async function readRankedLobby(
   matchId?: string | null,
   queuePoll = false,
 ): Promise<Omit<RankedLobbyResponse, "captain" | "feedback">> {
-  await ensureBattlePassTables();
+  await Promise.all([ensureBattlePassTables(), ensureScheduledCharacterGrants()]);
   // Fast lock-free path while polling an active battle every 800ms: only open a FOR UPDATE
   // transaction when a round deadline or bot pick actually needs advancing.
   if (accountId && isUuid(matchId) && !searchQuery.trim()) {

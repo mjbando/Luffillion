@@ -123,6 +123,7 @@ export async function GET(req: NextRequest) {
         luffy_1110_s4_applied: boolean;
         luffy_1165_s2_applied: boolean;
         luffy_1239_s2_applied: boolean;
+        luffy_2950_s11_applied: boolean;
         downtime_chests: number;
       }>(sql`
         SELECT
@@ -162,6 +163,11 @@ export async function GET(req: NextRequest) {
             FROM coin_backfill_migrations
             WHERE migration_key = 'set_luffy_rp_1239_streak_2_v1'
           ) AS luffy_1239_s2_applied,
+          EXISTS (
+            SELECT 1
+            FROM coin_backfill_migrations
+            WHERE migration_key = 'luffy_rp_2950_streak_11_plus11wins_v1'
+          ) AS luffy_2950_s11_applied,
           (
             SELECT count(*)::int
             FROM reward_chests
@@ -177,6 +183,7 @@ export async function GET(req: NextRequest) {
         luffy1110Streak4Applied: Boolean(check.rows[0]?.luffy_1110_s4_applied),
         luffy1165Streak2Applied: Boolean(check.rows[0]?.luffy_1165_s2_applied),
         luffy1239Streak2Applied: Boolean(check.rows[0]?.luffy_1239_s2_applied),
+        luffy2950Streak11Applied: Boolean(check.rows[0]?.luffy_2950_s11_applied),
         downtimeChestsGranted: check.rows[0]?.downtime_chests ?? 0,
       });
     }
