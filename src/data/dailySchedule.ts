@@ -15,7 +15,7 @@ export const DAILY_SCHEDULE: Record<string, string[]> = {
   "2026-12-06": ["daily-dec06-01","daily-dec06-02","daily-dec06-03","daily-dec06-04","daily-dec06-05","daily-dec06-06","daily-dec06-07"],
   "2026-12-07": ["daily-dec07-01","daily-dec07-02","daily-dec07-03","daily-dec07-04","daily-dec07-05","daily-dec07-06","daily-dec07-07"],
   "2026-12-08": ["daily-dec08-01","daily-dec08-02","daily-dec08-03","daily-dec08-04","daily-dec08-05","daily-dec08-06","daily-dec08-07"],
-  "2026-12-09": ["q-arc-orange-town","q-water7-saga-loc","q-fists","q-new-fishman-pirates","q-arc-fishman","q-observation","q-ancient-zoan-user"],
+  "2026-12-09": ["daily-dec09-01","daily-dec09-02","daily-dec09-03","daily-dec09-04","daily-dec09-05","daily-dec09-06","daily-dec09-07"],
   "2026-12-10": ["q-arc-loguetown","q-kingdoms-nations","q-gun","q-straw-hat-fleet","q-missing-limb","q-admiral-fruits","q-enslaved"],
   "2026-12-11": ["wano-characters","q-villain-ruled","q-roger-objects","q-foxy-buggy-pirates","q-fought-alongside","q-arc-little-garden","q-robin-franky-brook-jinbe-moves"],
   "2026-12-12": ["q-arc-amazon-lily","q-marine-encounter-loc","ships","q-vegapunk-mads","q-main-antagonists","q-yonko-fruits","q-signature-laugh"],
