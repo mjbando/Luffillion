@@ -2,7 +2,7 @@
   {
     "id": "daily-dec09-01",
     "prompt": "Name an arc in One Piece.",
-    "hint": "Includes canon story arcs, sagas, serialized manga cover stories, flashback sub-arcs, anime filler arcs, specials, and films.",
+    "hint": "Includes story arcs, sagas, cover stories, filler, and specials.",
     "matchAs": "arcs",
     "tiers": {
       "common": [
@@ -216,7 +216,7 @@
   {
     "id": "daily-dec09-02",
     "prompt": "Name a character who has ever been aboard the Going Merry.",
-    "hint": "Includes crewmates, guests, stowaways, shipwrights, animals, and enemies who ever set foot or perched aboard the Straw Hats' first ship across the manga, filler, specials, and films.",
+    "hint": "Crewmates, guests, stowaways, animals, and enemies all count.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -368,7 +368,7 @@
   {
     "id": "daily-dec09-03",
     "prompt": "Name a character who was born an animal.",
-    "hint": "Only characters born as real animals count (including animals that later ate a Devil Fruit or received a soul). Humans, Minks, Fish-Men, Merfolk, Zoan-transformed people, and Zoan-infused objects do not count.",
+    "hint": "Real animals only — excludes humans, Minks, Fish-Men, and Zoan users.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -561,7 +561,7 @@
   {
     "id": "daily-dec09-04",
     "prompt": "Name a character who has worn a suit.",
-    "hint": "Includes characters whose signature attire is a tailored suit or tuxedo, as well as characters who wore a formal suit in story arcs, cover serials, specials, or films.",
+    "hint": "Includes suits or tuxedos in the main story, cover art, or specials.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -913,7 +913,7 @@
   {
     "id": "daily-dec09-05",
     "prompt": "Name a character with 'D.' in their name.",
-    "hint": "Includes every known bearer of the middle initial across the present story, flashbacks, ancient history, family bloodlines, and official databooks.",
+    "hint": "Any known bearer of the middle initial in One Piece lore.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -950,7 +950,7 @@
   {
     "id": "daily-dec09-06",
     "prompt": "Name a pirate crew's first mate or right-hand partner.",
-    "hint": "Includes official first mates, vice-captains, chiefs of staff, and recognized right-hand number-twos of pirate crews across canon and noncanon stories.",
+    "hint": "Includes official first mates, vice-captains, and crew number-twos.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -1065,7 +1065,7 @@
   {
     "id": "daily-dec09-07",
     "prompt": "Name a character who participated in the Corrida Colosseum tournament in Dressrosa.",
-    "hint": "Includes every named gladiator, disguised contender, seeded Donquixote finalist, and fighting beast entered in the tournament across Blocks A, B, C, D, and the Finals (excluding announcers like Gatz and retired gladiators like Kyros).",
+    "hint": "Includes Blocks A–D, disguised entrants, finalists, and arena beasts.",
     "matchAs": "characters",
     "tiers": {
       "common": [
