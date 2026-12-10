@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { ADVENTURE_LEVELS, ADVENTURE_QUESTIONS } from '../src/data/adventure/levels';
-import { ADVENTURE_FACTS, adventureFact, answerAdventure, levelQuestions } from '../src/data/adventure/questions';
+import { ADVENTURE_LEVELS, ADVENTURE_QUESTIONS, ARC_NAMES, type AdventureArc } from '../src/data/adventure/levels';
+import { ADVENTURE_FACTS, adventureFact, answerAdventure, arcReserveQuestions, levelQuestions } from '../src/data/adventure/questions';
+import { EASY_ARC_QUESTIONS } from '../src/data/adventure/easy-questions';
 import { BOSS_QUESTIONS, bossQuestion, bossQuestionsForLevel } from '../src/data/adventure/boss-questions';
 import { checkGuess } from '../src/lib/daily';
 import type { Question } from '../src/data/questions';
@@ -104,3 +105,73 @@ for (const [id, guess, expected] of [
   assert.equal(checkGuess(match,guess)?.name,expected);
 }
 console.log('Boss answer-set and alternate-name regression checks passed.');
+
+// Global zero-repeat & retry-reserve invariants across all 90 regular levels (630 slots).
+const regularLevels = ADVENTURE_LEVELS.filter(l => !l.boss);
+assert.equal(regularLevels.length, 90);
+const primaryIds = new Set<string>();
+const primaryPrompts = new Set<string>();
+for (const level of regularLevels) {
+  for (const q of levelQuestions(level, 'first')) {
+    assert.ok(!primaryIds.has(q.id), `Repeated primary question ID ${q.id} on level ${level.number}`);
+    primaryIds.add(q.id);
+    const normPrompt = q.prompt.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    assert.ok(!primaryPrompts.has(normPrompt), `Repeated primary prompt on level ${level.number}: ${q.prompt}`);
+    primaryPrompts.add(normPrompt);
+  }
+}
+assert.equal(primaryIds.size, 630);
+assert.equal(primaryPrompts.size, 630);
+
+for (const arc of Object.keys(ARC_NAMES) as AdventureArc[]) {
+  const arcLevels = regularLevels.filter(l => l.arc === arc);
+  if (!arcLevels.length) continue;
+  const reserve = arcReserveQuestions(arc);
+  assert.ok(reserve.length >= ADVENTURE_QUESTIONS, `${arc} reserve needs >= ${ADVENTURE_QUESTIONS} questions, got ${reserve.length}`);
+  for (const r of reserve) {
+    assert.ok(!primaryIds.has(r.id), `Reserve question ${r.id} overlaps primary campaign`);
+  }
+  const curated = (EASY_ARC_QUESTIONS[arc] ?? []).map(s => adventureFact(`adv-${arc}-${s}`));
+  const seenPrimaryAnswers = new Set<string>();
+  for (const fact of curated) {
+    const normAns = fact.answers.split('|')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    assert.ok(!seenPrimaryAnswers.has(normAns), `Duplicate primary answer "${normAns}" in ${arc} (${fact.id})`);
+    seenPrimaryAnswers.add(normAns);
+  }
+}
+
+for (const level of regularLevels) {
+  const firstRun = levelQuestions(level, 'run-1');
+  const seen = firstRun.map(q => q.id);
+  const retryRun = levelQuestions(level, 'run-2', new Set(seen), seen);
+  assert.equal(retryRun.length, ADVENTURE_QUESTIONS);
+  for (const q of retryRun) {
+    assert.ok(!seen.includes(q.id), `Retry on level ${level.number} repeated ${q.id}`);
+    assert.ok(!primaryIds.has(q.id), `Retry on level ${level.number} collided with campaign question ${q.id}`);
+  }
+}
+
+for (const fact of ADVENTURE_FACTS) {
+  for (const alias of fact.answers.split('|').map(a => a.trim()).filter(Boolean)) {
+    assert.ok(answerAdventure(fact, alias), `${fact.id} failed own alias "${alias}"`);
+  }
+}
+
+for (const [id, guess] of [
+  ['adv-skypiea-core-13', 'Vearth'],
+  ['adv-water-7-core-7', 'Tom'],
+  ['adv-thriller-bark-lore-8', 'Lola'],
+  ['adv-thriller-bark-lore-19', 'Nothing happened'],
+  ['adv-thriller-bark-deep-33', 'Franky & Nico Robin'],
+  ['adv-fishman-island-deep-25', 'Type F'],
+  ['adv-dressrosa-deep-14', 'Diamante'],
+  ['adv-whole-cake-deep-17', 'Napoleon, Zeus, and Prometheus'],
+  ['adv-whole-cake-deep-29', 'Reiju'],
+  ['adv-wano-deep-21', 'Queen, Jack, and King'],
+  ['adv-wano-easy-0', 'Gear 5'],
+  ['adv-wano-easy-4', 'Kid & Law'],
+] as const) {
+  assert.ok(answerAdventure(adventureFact(id), guess), `${id} must accept ${guess}`);
+}
+console.log('Zero-repeat 630-question campaign, disjoint retry reserves, and canon-accuracy checks passed.');
+
