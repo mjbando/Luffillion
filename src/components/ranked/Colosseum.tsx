@@ -1,14 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Crown, Sparkles, Swords, Trophy } from "lucide-react";
+import { Swords, Trophy } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
 import BerryMark from "../BerryMark";
 import PixelChest from "../PixelChest";
 import { ColosseumChampionMedallion } from "./ColosseumChampionBadge";
-import ColosseumCeremony from "./ColosseumCeremony";
 import { colosseumRewardForPlace, type ColosseumView, type ColosseumViewerResult } from "@/lib/colosseum";
 import { voyageRequest } from "@/lib/voyage-client";
-import { playClick } from "@/lib/sound";
 
 export function ColosseumCountdown({
   endsAt,
@@ -43,14 +41,6 @@ export function ColosseumCountdown({
     <span className="cr-countdown-label"><i /> {label}</span>
     <div className="cr-clock-digits">{units.map(([value, unit], i) => <span key={unit} className="cr-clock-part"><b>{value}</b><small>{unit}</small>{i < units.length - 1 && <em>:</em>}</span>)}</div>
   </div>;
-}
-
-function summarizeReward(place: number): string {
-  const r = colosseumRewardForPlace(place);
-  if (!r) return "Gladiator Honor Record";
-  if (r.tier === "top3") return "Afro Luffy + K.O. + Champion Badge + 1,000 Berries";
-  if (r.tier === "top10") return "1× Legendary Chest + 500 Berries";
-  return "1× Epic Chest + 500 Berries";
 }
 
 function GladiatorStandingHud({
@@ -152,7 +142,6 @@ export default function Colosseum({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [ceremonyOpen, setCeremonyOpen] = useState(false);
 
   const resolvedYourResult = useMemo<ColosseumViewerResult | null>(() => {
     if (event.yourResult) return event.yourResult;
@@ -166,31 +155,7 @@ export default function Colosseum({
     };
   }, [event.yourResult, event.entries]);
 
-  // Auto-open the placement & prize ceremony once when the tournament finishes for participating captains.
-  useEffect(() => {
-    if (event.status !== "finished") return;
-    let forcePreview = false;
-    try {
-      forcePreview = new URLSearchParams(window.location.search).has("ceremony");
-    } catch {
-      // ignore
-    }
-    if (!resolvedYourResult && !forcePreview) return;
-    const storageKey = `luffillion:colosseum-ceremony:v1:${event.endsAt ?? "settled"}:${resolvedYourResult?.username ?? "viewer"}`;
-    try {
-      if (!forcePreview && localStorage.getItem(storageKey) === "1") return;
-      if (!forcePreview) localStorage.setItem(storageKey, "1");
-    } catch {
-      // ignore storage restrictions
-    }
-    const frame = requestAnimationFrame(() => {
-      setCeremonyOpen(true);
-      window.dispatchEvent(new Event("luffillion:pass-updated"));
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [event.status, event.endsAt, resolvedYourResult]);
-
-  if (event.status === "unavailable" || (event.status === "active" && !active)) return null;
+  if (event.status === "unavailable" || event.status === "finished" || (event.status === "active" && !active)) return null;
   if (event.status === "waiting") {
     if (event.startsAt) {
       return (
@@ -222,77 +187,6 @@ export default function Colosseum({
   }
 
   const podium = [2, 1, 3].map(place => ({ place, entry: event.entries.find(e => e.place === place) }));
-
-  if (event.status === "finished") {
-    const isTop3 = Boolean(resolvedYourResult && resolvedYourResult.place <= 3);
-    return (
-      <section className="cr-final-banner" aria-label="Dressrosa tournament final results">
-        <div className="cr-final-top">
-          <div>
-            <span className="cr-final-kicker">⚔ DRESSROSA 24-HOUR TOURNAMENT · CONCLUDED ⚔</span>
-            <h2 className="cr-final-heading">FINAL COLOSSEUM <span>STANDINGS &amp; PRIZES</span></h2>
-          </div>
-          <button
-            type="button"
-            className={`cr-ceremony-trigger ${isTop3 ? "is-top3" : ""}`}
-            onClick={() => {
-              playClick();
-              setCeremonyOpen(true);
-            }}
-          >
-            {isTop3 ? <Swords size={16} /> : <Sparkles size={16} />}
-            {resolvedYourResult
-              ? isTop3
-                ? "WATCH CHAMPION BOXING & PRIZES"
-                : "WATCH YOUR PRIZE CEREMONY"
-              : "VIEW CHAMPIONS CEREMONY"}
-          </button>
-        </div>
-
-        {resolvedYourResult && (
-          <div className={`cr-your-placement ${isTop3 ? "is-top3" : resolvedYourResult.place <= 10 ? "is-top10" : resolvedYourResult.place <= 25 ? "is-top25" : ""}`}>
-            <div className="cr-your-rank-badge">#{resolvedYourResult.place}</div>
-            <div className="min-w-0 flex-1">
-              <strong>
-                YOU PLACED #{resolvedYourResult.place} · {resolvedYourResult.wins} {resolvedYourResult.wins === 1 ? "WIN" : "WINS"}
-              </strong>
-              <small>
-                {resolvedYourResult.reward
-                  ? `Delivered: ${summarizeReward(resolvedYourResult.place)}`
-                  : "Official Dressrosa Colosseum Contender"}
-              </small>
-            </div>
-          </div>
-        )}
-
-        {event.entries.length > 0 && (
-          <div className="cr-final-podium">
-            {podium.map(({ place, entry }) => (
-              <div key={place} className={`cr-final-podium-card is-p${place} ${entry?.isYou ? "is-you" : ""}`}>
-                <span className="cr-final-medal">{place === 1 ? <Crown size={16} /> : `#${place}`}</span>
-                <strong>{entry?.username ?? "—"}</strong>
-                <small>{entry ? `${entry.wins} wins` : "—"}</small>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <details className="cr-final-results">
-          <summary>Dressrosa tournament · Full Top 25 standings &amp; prize breakdown</summary>
-          <p>Top 3: limited Mythic Afro Luffy, K.O. victory animation, Colosseum Champion profile badge, and 1,000 berries each. Places 4–10: 1× Legendary Chest and 500 berries. Places 11–25: 1× Epic Chest and 500 berries.</p>
-          <ol>{event.entries.map(e => <li key={e.place}>#{e.place} · {e.username}{e.isYou ? " (you)" : ""} · {e.wins} wins</li>)}</ol>
-        </details>
-
-        {ceremonyOpen && (
-          <ColosseumCeremony
-            entries={event.entries}
-            yourResult={resolvedYourResult}
-            onClose={() => setCeremonyOpen(false)}
-          />
-        )}
-      </section>
-    );
-  }
 
   return <section className="cr-event" aria-label="Dressrosa tournament leaderboard and rewards">
     <div className="cr-section-heading"><div><span className="cr-kicker">THE ROAD TO GLORY</span><h2>THE COLOSSEUM <span>RANKINGS</span></h2></div><span className="cr-live"><i /> LIVE STANDINGS</span></div>
