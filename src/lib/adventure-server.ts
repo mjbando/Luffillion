@@ -219,14 +219,25 @@ export async function adventureAction(accountId: string, body: Record<string,unk
         return {profile,attempt:serialize(active)};
       }
       const id=randomUUID();
+      const priorAttempts=await tx.select().from(adventureAttempts).where(and(eq(adventureAttempts.accountId,accountId),eq(adventureAttempts.level,level.number))).orderBy(asc(adventureAttempts.createdAt));
+      const seenOrder:string[]=[];
+      for (const prior of priorAttempts) {
+        prior.state.questionIds.forEach((qId,idx)=>{
+          if (prior.status!=="abandoned" || prior.state.rounds[idx]?.startedAt) seenOrder.push(qId);
+        });
+      }
+      const seenSet=new Set(seenOrder);
       let ids:string[];
       if(level.boss) {
-        // Exclude the previous attempt, so a retry always changes the question.
-        const [previous]=await tx.select().from(adventureAttempts).where(and(eq(adventureAttempts.accountId,accountId),eq(adventureAttempts.level,level.number))).orderBy(desc(adventureAttempts.createdAt)).limit(1);
-        const options=bossQuestionsForLevel(level.number).filter(q=>q.id!==previous?.state.questionIds[0]);
-        ids=[options[randomInt(options.length)].id];
+        // Prefer unseen boss questions; if all have been seen, avoid the most recent one.
+        const allBoss=bossQuestionsForLevel(level.number);
+        const unseenBoss=allBoss.filter(q=>!seenSet.has(q.id));
+        const lastBossId=seenOrder[seenOrder.length-1];
+        const options=unseenBoss.length?unseenBoss:allBoss.filter(q=>q.id!==lastBossId);
+        const pool=options.length?options:allBoss;
+        ids=[pool[randomInt(pool.length)].id];
       } else {
-        const selected=levelQuestions(level,id);
+        const selected=levelQuestions(level,id,seenSet,seenOrder);
         if (selected.length!==ADVENTURE_QUESTIONS) throw new RequestProblem(500,"This level's question chart is incomplete.");
         ids=selected.map(q=>q.id);
       }
