@@ -1,0 +1,420 @@
+[
+  {
+    "id": "daily-dec10-01",
+    "prompt": "Name a character who appears in the Loguetown Arc.",
+    "hint": "Characters shown during the Loguetown chapters and episodes, including Chapter 96's bounty reactions.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Straw Hat|Mugiwara|Luffytaro|Luffyland|Lucy",
+        "Roronoa Zoro|Zoro|Roronoa Zolo|Zolo|Pirate Hunter Zoro|Zorojuro|Zoroland",
+        "Nami|Cat Burglar Nami|Onami",
+        "Usopp|Sogeking|Soge King|Sniper King|God Usopp|Usohachi|Usoland",
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji|Mr. Prince|Sangoro|O-Soba Mask|Soba Mask|Stealth Black"
+      ],
+      "uncommon": [
+        "Smoker|White Hunter|Captain Smoker|Vice Admiral Smoker|Smoker the White Hunter",
+        "Tashigi|Captain Tashigi|Ensign Tashigi|Chief Petty Officer Tashigi",
+        "Buggy|Buggy the Clown|Buggy the Star Clown|Genius Jester|Captain Buggy",
+        "Monkey D. Dragon|Dragon|Revolutionary Dragon|World's Worst Criminal",
+        "Gol D. Roger|Gold Roger|Roger|Pirate King Roger",
+        "Alvida|Iron Mace Alvida|Lady Alvida",
+        "Shanks|Red-Haired Shanks|Red Hair Shanks",
+        "Dracule Mihawk|Mihawk|Hawk-Eyes|Hawkeyes|Hawk Eyes Mihawk"
+      ],
+      "rare": [
+        "Mohji|Beast Tamer Mohji",
+        "Cabaji|Cabaji the Acrobat",
+        "Richie|Ritchie",
+        "Ipponmatsu",
+        "Daddy Masterson|Daddy the Father",
+        "Benn Beckman|Ben Beckman|Beckman",
+        "Lucky Roux|Lucky Roo",
+        "Yasopp|Chaser Yasopp",
+        "Zeff|Red-Leg Zeff",
+        "Kaya",
+        "Makino",
+        "Nojiko",
+        "Genzo"
+      ],
+      "epic": [
+        "Woop Slap",
+        "Brannew|Commodore Brannew",
+        "John Giant|Vice Admiral John Giant",
+        "Nezumi|Captain Nezumi",
+        "Mashikaku",
+        "Ipponume|Ume",
+        "Yu",
+        "Sapi",
+        "Patty",
+        "Carne",
+        "Merry",
+        "Ninjin",
+        "Piiman",
+        "Tamanegi",
+        "Nako",
+        "News Coo|Newspaper Gull",
+        "Carmen|Fiery Carmen",
+        "Carol|Carol Masterson",
+        "Raoul"
+      ],
+      "luffillion": [
+        "Hanger"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec10-02",
+    "prompt": "Name a kingdom in One Piece.",
+    "hint": "Named kingdoms and monarchies across the One Piece world.",
+    "matchAs": "locations",
+    "tiers": {
+      "common": [
+        "Alabasta Kingdom|Alabasta|Arabasta|Arabasta Kingdom|Kingdom of Alabasta|Kingdom of Arabasta|Sandy Kingdom",
+        "Dressrosa|Dressrosa Kingdom|Kingdom of Dressrosa",
+        "Drum Kingdom|Drum Island|Drum",
+        "Goa Kingdom|Goa",
+        "Ryugu Kingdom|Dragon Palace Kingdom|Fish-Man Island|Fishman Island"
+      ],
+      "uncommon": [
+        "Sakura Kingdom|Cherry Blossom Kingdom",
+        "Germa Kingdom|Germa",
+        "Tontatta Kingdom|Tontatta|Dwarf Kingdom",
+        "Sorbet Kingdom|Sorbet",
+        "Lulusia Kingdom|Lulusia",
+        "Kamabakka Kingdom|Kamabakka Queendom|Kamabakka|Momoiro Island",
+        "Prodence Kingdom|Prodence",
+        "Warland Kingdom|Elbaph|Elbaf|Warland|Kingdom of Elbaph|Kingdom of Elbaf",
+        "Great Kingdom|Ancient Kingdom"
+      ],
+      "rare": [
+        "Evil Black Drum Kingdom|Black Drum Kingdom",
+        "Lvneel Kingdom|Lvneel",
+        "Briss Kingdom|Briss",
+        "Ilusia Kingdom|Illusia Kingdom|Ilusia|Illusia",
+        "Vodka Kingdom|Vodka",
+        "Ballywood Kingdom|Ballywood",
+        "Rommel Kingdom|Rommel",
+        "Oykot Kingdom|Oykot",
+        "Torino Kingdom|Torino",
+        "Tehna Gehna Kingdom|Tehna Gehna|Kenzan Island",
+        "Bourgeois Kingdom|Bourgeois",
+        "Elegia|Elegia Kingdom|Kingdom of Elegia"
+      ],
+      "epic": [
+        "Roshwan Kingdom|Roshwan",
+        "Shishano Kingdom|Shishano",
+        "Tajine Kingdom|Tajine",
+        "Mogaro Kingdom|Mogaro",
+        "Standing Kingdom|Standing",
+        "Doerena Kingdom|Doerena",
+        "Majiatsuka Kingdom|Majiatsuka",
+        "Eigis Kingdom|Eigis",
+        "Sankan Kingdom|Sankan",
+        "Frauce Kingdom|Frauce",
+        "Nagagutsu Kingdom|Nagagutsu",
+        "Satsuruzo Kingdom|Satsuruzo",
+        "Deul Kingdom|Deul",
+        "Whiteland Kingdom|Whiteland",
+        "Aoi Kingdom|Aoi",
+        "Porco Kingdom|Porco",
+        "Bunt Kingdom|Bunt",
+        "Bestland Kingdom|Bestland",
+        "South Fire Kingdom|South Fire",
+        "Chaco Kingdom|Chaco",
+        "Jambalaya Kingdom|Jambalaya",
+        "Gingapore Kingdom|Gingapore",
+        "Cameron Kingdom|Cameron",
+        "Beef Kingdom|Beef",
+        "Pepe Kingdom|Pepe"
+      ],
+      "luffillion": [
+        "Shikkearu Kingdom|Muggy Kingdom|Shikkearu"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec10-03",
+    "prompt": "Name a character who fights with a gun.",
+    "hint": "Pistols, rifles, flintlocks, muskets, gatling guns, bazookas, and built-in firearms.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Yasopp|Chaser Yasopp",
+        "Benn Beckman|Ben Beckman|Beckman",
+        "Van Augur|Augur|Van Ogre|Supersonic Van Augur",
+        "Lucky Roux|Lucky Roo"
+      ],
+      "uncommon": [
+        "Marshall D. Teach|Blackbeard|Teach|Kurohige|Emperor Blackbeard",
+        "Donquixote Doflamingo|Doflamingo|Doffy|Mingo|Joker|Heavenly Yaksha",
+        "Capone Bege|Bege|Capone Gang Bege|Gang Bege",
+        "Franky|Cutty Flam|Franosuke|Iron Man Franky|Cyborg Franky",
+        "Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid",
+        "Izou|Izo",
+        "Baby 5|Baby Five",
+        "Don Krieg|Krieg|Foul Play Krieg",
+        "Queen|Queen the Plague"
+      ],
+      "rare": [
+        "Vito|Monster Gun Vito",
+        "Gotti",
+        "Gin|Man-Demon Gin",
+        "Absalom|Graveyard Absalom",
+        "Gladius",
+        "Donquixote Rosinante|Rosinante|Corazon|Commander Corazon",
+        "Charlotte Pudding|Pudding",
+        "Nekomamushi|Master Cat Viper|Cat Viper",
+        "Caribou|Wet-Haired Caribou",
+        "Curiel",
+        "Wyper|Wiper|Berserker Wyper",
+        "Braham",
+        "Bell-mere|Bell-mère|Bellemere",
+        "Igaram|Igarappoi|Mr. 8|Mr 8",
+        "Mr. 5|Mr 5|Gem",
+        "Lilith|Vegapunk Lilith",
+        "Hibari",
+        "Lindbergh"
+      ],
+      "epic": [
+        "Gol D. Roger|Gold Roger|Roger|Pirate King Roger",
+        "Viola|Violet",
+        "Laffitte|Lafitte|Demon Sheriff Laffitte",
+        "Tamago|Baron Tamago|Viscount Hiyoko|Count Niwatori",
+        "Charlotte Mont-d'Or|Mont-d'Or|Mont d'Or",
+        "Babanuki",
+        "Daifugo",
+        "Scotch|Iron Boy Scotch",
+        "Rock",
+        "York|Vegapunk York",
+        "Ginny",
+        "Daddy Masterson|Daddy the Father",
+        "Wapol|Tin-Plate Wapol",
+        "Lassoo|Lasso",
+        "Mr. 4|Mr 4|Babe",
+        "Mr. 7|Mr 7",
+        "Miss Father's Day|Ms. Father's Day|Miss Fathers Day",
+        "Genbo",
+        "Raki|Laki",
+        "Nero",
+        "Tilestone",
+        "Peepley Lulu",
+        "Spandam",
+        "Spandine",
+        "Saint Charlos|Charlos",
+        "Saint Rosward|Rosward",
+        "Saint Shalria|Shalria",
+        "Demaro Black|Fake Luffy",
+        "Duval|Iron Mask Duval",
+        "Bluejam|Captain Bluejam",
+        "Mont Blanc Cricket|Cricket",
+        "Zambai|Zanbai",
+        "Rindo",
+        "Koza|Kohza",
+        "Byrnndi World|World",
+        "Patty",
+        "Nezumi|Captain Nezumi",
+        "Shiki|Golden Lion Shiki|Gold Lion Shiki",
+        "Zephyr|Z|Black Arm Zephyr"
+      ],
+      "luffillion": [
+        "Gill Bastar"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec10-04",
+    "prompt": "Name a character who has a grandparent alive in the story.",
+    "hint": "Name the grandchild — characters whose grandfather or grandmother appears alive in the story.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Straw Hat|Mugiwara|Luffytaro|Luffyland|Lucy",
+        "Portgas D. Ace|Ace|Gol D. Ace|Fire Fist Ace",
+        "Kozuki Momonosuke|Momonosuke|Momo|Shogun Momonosuke",
+        "Rebecca|Undefeated Woman Rebecca"
+      ],
+      "uncommon": [
+        "Kozuki Hiyori|Hiyori|Komurasaki|Oiran Komurasaki",
+        "Sai|Don Sai",
+        "Chimney"
+      ],
+      "rare": [
+        "Kujaku|Rear Admiral Kujaku",
+        "Boo",
+        "Uta|Diva Uta"
+      ],
+      "epic": [
+        "Xiao",
+        "Tobio",
+        "Maya",
+        "Kodama"
+      ],
+      "luffillion": [
+        "Capone Pez|Pez"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec10-05",
+    "prompt": "Name a character missing an arm, hand, or leg.",
+    "hint": "Characters who lost an arm, hand, or leg — including those with prosthetics.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Shanks|Red-Haired Shanks|Red Hair Shanks",
+        "Crocodile|Sir Crocodile|Mr. 0|Mr 0",
+        "Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid",
+        "Zeff|Red-Leg Zeff"
+      ],
+      "uncommon": [
+        "Kuzan|Aokiji|Admiral Aokiji|Admiral Kuzan|Blue Pheasant",
+        "Kyros|Thunder Soldier|Toy Soldier",
+        "Charlotte Perospero|Perospero",
+        "Kikunojo|O-Kiku|Kiku|Lingering Snow Kikunojo"
+      ],
+      "rare": [
+        "Inuarashi|Duke Dogstorm|Dogstorm",
+        "Nekomamushi|Master Cat Viper|Cat Viper",
+        "Jozu|Diamond Jozu",
+        "Basil Hawkins|Hawkins|Magician Hawkins",
+        "Shiki|Golden Lion Shiki|Gold Lion Shiki"
+      ],
+      "epic": [
+        "Jaguar D. Saul|Saul|Hagwar D. Saul|Vice Admiral Saul",
+        "Morgan|Axe-Hand Morgan|Captain Morgan",
+        "Queen|Queen the Plague",
+        "Gotti",
+        "Scotch|Iron Boy Scotch",
+        "Little Oars Jr.|Oars Jr.|Little Oars Junior",
+        "Zephyr|Z|Black Arm Zephyr"
+      ],
+      "luffillion": [
+        "Gyro|Crab-Hand Gyro"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec10-06",
+    "prompt": "Name any food shown in Whole Cake Island.",
+    "hint": "Includes desserts, meals, drinks, ingredients, and edible scenery from Totto Land.",
+    "tiers": {
+      "common": [
+        "Wedding Cake|Cake|Cakes|Sponge Cake|Chiffon Cake|Shortcake|Strawberry Cake|Cupcake|Cupcakes|Muffin|Muffins|Opera Cake|Big Mom's Wedding Cake|Replacement Wedding Cake",
+        "Mochi|Rice Cake|Rice Cakes|Daifuku",
+        "Donuts|Donut|Doughnuts|Doughnut",
+        "Biscuits|Biscuit|Cookies|Cookie|Crackers|Cracker|Wafers|Wafer|Rice Crackers|Senbei|Biscuit Soldiers|Biscuit Soldier",
+        "Candy|Candies|Sweets|Sweet|Lollipop|Lollipops|Candy Cane|Candy Canes|Hard Candy|Candy Apple|Candy Apples|Candy Escalator"
+      ],
+      "uncommon": [
+        "Chocolate|Chocolates|Chocolat|Dark Chocolate|Milk Chocolate|White Chocolate|Cacao|Cocoa|Hot Chocolate|Chocolate Bar|Brownies|Brownie|Truffles|Truffle",
+        "Croquembouche|Croque-en-bouche|Cream Puffs|Cream Puff|Profiteroles|Profiterole|Eclairs|Eclair",
+        "Semla|Semlor",
+        "Cotton Candy|Candy Floss|Cotton Candy Snow",
+        "Whipped Cream|Cream|Heavy Cream",
+        "Milk|Non-Homogenized Milk",
+        "Meat|Meat on the Bone|Steak|Roast Meat|Roast Pork|Pork|Ham|Bacon|Sausage|Sausages|Hamburgers|Hamburger|Burger|Burgers",
+        "Pudding|Custard Pudding|Caramel Pudding|Flan|Custard|Bavarois|Bavarian Cream|Creme Brulee|Crème Brûlée"
+      ],
+      "rare": [
+        "Butter",
+        "Cheese|Mascarpone",
+        "Ice Cream|Gelato|Parfait|Sundae|Milkshake",
+        "Juice|Melon Juice|Fruit Juice|Smoothie|Smoothies",
+        "Strawberries|Strawberry",
+        "Bananas|Banana",
+        "Sanji's Bento|Bento|Bento Box|Pirate Bento|Lunchbox",
+        "Onigiri|Rice Balls|Rice Ball|Rice",
+        "Sandwiches|Sandwich",
+        "Pasta|Spaghetti|Seafood Pasta|Spicy Seafood Pasta|Noodles",
+        "Bread|Croissant|Croissants|Brioche|Toast|French Toast|Pretzels|Pretzel|Galette",
+        "Pancakes|Pancake",
+        "Waffles|Waffle",
+        "Pie|Pies|Apple Pie|Tart|Tarts|Fruit Tart"
+      ],
+      "epic": [
+        "Simsim Cream|Simsim Whip",
+        "Meringue",
+        "Macarons|Macaron|Macaroons|Macaroon",
+        "Crepes|Crepe",
+        "Gingerbread|Gingerbread House",
+        "Marshmallows|Marshmallow",
+        "Jelly|Jello|Jellybeans|Jellybean|Gumdrops|Gumdrop|Gummies|Gummy",
+        "Jam|Marmalade|Fruit Compote|Compote",
+        "Fudge|Caramel",
+        "Sherbet|Sorbet",
+        "Potato Chips|Potato Chip|Chips|Crisps|French Fries|Fries|Potatoes|Potato",
+        "Peanuts|Peanut|Nuts|Almonds|Almond|Chestnuts|Chestnut|Pralines|Praline|Mont Blanc",
+        "Coconut|Coconuts",
+        "Cinnamon",
+        "Mushrooms|Mushroom",
+        "Broccoli",
+        "Eggs|Egg",
+        "Wheat|Flour",
+        "Sugar|Sugar Beets|Sugar Beet",
+        "Yogurt|Yoghurt",
+        "Black Sesame|Sesame|Sesame Seeds",
+        "Red Bean Paste|Anko|Beans",
+        "Honey|Syrup|Maple Syrup",
+        "Tea|Black Tea|Iced Tea",
+        "Coffee|Espresso",
+        "Cola|Soda",
+        "Wine|Liqueur|Alcohol|Rum",
+        "Soup",
+        "Salad",
+        "Curry",
+        "Takoyaki|Octopus Balls",
+        "Tangerines|Tangerine|Mikan|Oranges|Orange|Lemon|Lemons|Citrus",
+        "Apples|Apple|Fruit|Fruits|Melon|Melons|Watermelon|Grapes|Grape|Cherries|Cherry|Blueberries|Blueberry|Berries|Pineapple|Pineapples",
+        "Carrots|Carrot",
+        "Armored Stonefish|Giant Armored Stonefish|Poisoned Fish|Stonefish|Fish|Seafood"
+      ],
+      "luffillion": [
+        "Soybean Flour|Kinako|Roasted Soybean Powder"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec10-07",
+    "prompt": "Name a character who has been enslaved.",
+    "hint": "Characters held as slaves or sold into slavery at some point in the story.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Boa Hancock|Hancock|Pirate Empress|Snake Princess",
+        "Bartholomew Kuma|Kuma|Tyrant Kuma|PX-0",
+        "Fisher Tiger|Tiger",
+        "Koala"
+      ],
+      "uncommon": [
+        "Emporio Ivankov|Ivankov|Iva|Miracle Person",
+        "Ginny",
+        "Boa Sandersonia|Sandersonia",
+        "Boa Marigold|Marigold",
+        "Silvers Rayleigh|Rayleigh|Dark King|Dark King Rayleigh",
+        "Camie|Keimi"
+      ],
+      "rare": [
+        "Jean Bart",
+        "Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|Devil Child|O-Robi",
+        "Aladine|Aladdin",
+        "Stansen",
+        "Mansherry|Princess Mansherry"
+      ],
+      "epic": [
+        "Gild Tesoro|Tesoro|Monster of the New World",
+        "Stella",
+        "Devil Dias|Dias",
+        "Lacuba",
+        "Marie",
+        "Maujii",
+        "Baxcon",
+        "Daikon",
+        "Soran"
+      ],
+      "luffillion": [
+        "Clapp"
+      ]
+    }
+  }
+]
