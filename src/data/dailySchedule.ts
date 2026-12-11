@@ -17,7 +17,7 @@ export const DAILY_SCHEDULE: Record<string, string[]> = {
   "2026-12-08": ["daily-dec08-01","daily-dec08-02","daily-dec08-03","daily-dec08-04","daily-dec08-05","daily-dec08-06","daily-dec08-07"],
   "2026-12-09": ["daily-dec09-01","daily-dec09-02","daily-dec09-03","daily-dec09-04","daily-dec09-05","daily-dec09-06","daily-dec09-07"],
   "2026-12-10": ["daily-dec10-01","daily-dec10-02","daily-dec10-03","daily-dec10-04","daily-dec10-05","daily-dec10-06","daily-dec10-07"],
-  "2026-12-11": ["wano-characters","q-villain-ruled","q-roger-objects","q-foxy-buggy-pirates","q-fought-alongside","q-arc-little-garden","q-robin-franky-brook-jinbe-moves"],
+  "2026-12-11": ["daily-dec11-01","daily-dec11-02","daily-dec11-03","daily-dec11-04","daily-dec11-05","daily-dec11-06","daily-dec11-07"],
   "2026-12-12": ["q-arc-amazon-lily","q-marine-encounter-loc","ships","q-vegapunk-mads","q-main-antagonists","q-yonko-fruits","q-signature-laugh"],
   "2026-12-13": ["q-arc-baratie","q-seas-waterways","q-spear","q-tontatta","q-marine-wg-swordsmen","q-conqueror","q-black-cat-krieg"],
   "2026-12-14": ["q-arc-sabaody","q-straw-hat-homelands","q-martial-arts","q-big-mom-pirates","q-straw-hat-allies","q-lightning","q-film-special-chars"],
