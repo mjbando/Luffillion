@@ -1,0 +1,294 @@
+[
+  {
+    "id": "daily-dec11-01",
+    "prompt": "Name a character who can teleport or instantaneously travel between locations.",
+    "hint": "Includes Paw-Paw transport, portals, spatial swaps, Abyss circles, and game characters.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Trafalgar D. Water Law|Trafalgar Law|Trafalgar D Law|Law|Surgeon of Death",
+        "Bartholomew Kuma|Kuma|Tyrant Kuma|PX-0|PX0",
+        "Gecko Moria|Moria|Gecko Moriah|Moriah",
+        "Blueno"
+      ],
+      "uncommon": [
+        "Van Augur|Augur|Van Auger|Auger|The Supersonic",
+        "Charlotte Brûlée|Charlotte Brulee|Brûlée|Brulee|Brule",
+        "Nerona Imu|Imu|Im|Imu Sama"
+      ],
+      "rare": [
+        "S-Bear|S Bear|SBear|Seraphim Kuma",
+        "Figarland Shamrock|Shamrock|Saint Shamrock",
+        "Manmayer Gunko|Gunko|Saint Gunko|Princess Shuri",
+        "Jaygarcia Saturn|Saint Saturn|Saturn",
+        "Ethanbaron V. Nusjuro|Ethanbaron Nusjuro|Saint Nusjuro|Nusjuro|V Nusjuro",
+        "Figarland Garling|Garling|Saint Garling"
+      ],
+      "epic": [
+        "Marcus Mars|Saint Mars|Mars",
+        "Topman Warcury|Saint Warcury|Warcury",
+        "Shepherd Ju Peter|Saint Ju Peter|Ju Peter|Jupiter",
+        "Shepherd Sommers|Saint Sommers|Sommers|Somers",
+        "Rimoshifu Killingham|Saint Killingham|Killingham|Gillingham|Rimoshifu Gillingham",
+        "Satchels Maffey|Saint Maffey|Maffey",
+        "Manmayer Gurou|Manmayer Grow|Saint Gurou|Gurou|Grow",
+        "Patrick Redfield|Redfield|Red the Aloof|The Red Count"
+      ],
+      "luffillion": [
+        "Harald|King Harald|Harald of Elbaf"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec11-02",
+    "prompt": "Name a nickname or alias Luffy has had.",
+    "hint": "Includes aliases, epithets, and forms of address used for him; related translations count as one answer.",
+    "tiers": {
+      "common": [
+        "Straw Hat|Straw Hat Luffy|Mugiwara|Mugiwara no Luffy|Mugiwara no Rufi|Strawhat|Mugiwara-ya|Mugiwara ya|Straw Hat-ya|Straw Hat ya|Straw Hat Guy|Mugiwara no hito|Straw Hat Man|Straw Hat Person|Strawhat Man|Mugiwara no otoko|Straw Hat Luffy Monkey D Luffy"
+      ],
+      "uncommon": [
+        "Lucy|Lucy the Gladiator|Luci",
+        "Luffytaro|Luffy Taro|Luffy Tarou|Luffy-tarou",
+        "Joy Boy|Joyboy",
+        "Sun God Nika|Nika|Sun God|Warrior of Liberation",
+        "Afro Luffy",
+        "Captain|Captain Luffy|Captain of the Straw Hats|Sencho|Sencho-san",
+        "Pirate King|King of the Pirates|King of Pirates|Kaizoku Ou|Kaizoku O"
+      ],
+      "rare": [
+        "Luffyland|Luffy Land",
+        "Straw Boy|Strawboy|Mugiwara Boy|Mugiwara-boy|Straw Hat Boy|Strawhat Boy|Mugi Boy|Mugiboy",
+        "Monkey-chan|Monkey Chan|Monkey Boy",
+        "Fifth Emperor|Fifth Emperor of the Sea|Fifth Yonko",
+        "Luffy-senpai|Luffy senpai|Straw Hat senpai|Mugiwara senpai",
+        "Rubber Man|Rubber Boy|Gum Gum Man|Gum Gum Boy|Rubber Guy|Rubber Human|Gum Gum Guy|Gomu Ningen",
+        "Dragon's Son|Son of Dragon|Dragon no musuko",
+        "Big Bro Luffy|Big Brother Luffy|Luffy Aniki|Aniki",
+        "Garp's Grandson|Garps Grandson|Grandson of Garp|Garp no mago|Hero Garp's Grandson",
+        "Ace's Brother|Aces Brother|Brother of Ace|Ace no otouto"
+      ],
+      "epic": [
+        "Luffy-no-Umi|Luffy no Umi|Luffynoumi|Luffy's Sea|Luffys Sea|Sea of Luffy",
+        "Mugi-chan|Mugi Chan",
+        "Luffy-chin|Luffy Chin|Luffy-chin-sama|Luffy chin sama",
+        "Nightmare Luffy",
+        "Luffy-dono|Luffy dono|Lord Luffy|Luffy Dono"
+      ],
+      "luffillion": [
+        "Water Luffy|Mizu Luffy|Mizu Rufi"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec11-03",
+    "prompt": "Name a character who can hear the Voice of All Things.",
+    "hint": "Manga portrayals, including beings who converse through this unusual voice; ordinary animal communication does not count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy"
+      ],
+      "uncommon": [
+        "Gol D. Roger|Roger|Gold Roger",
+        "Kozuki Momonosuke|Momonosuke|Momo"
+      ],
+      "rare": [
+        "Kozuki Oden|Kouzuki Oden|Oden",
+        "Zunesha|Zunisha"
+      ],
+      "epic": [
+        "Emet|Emeth|Iron Giant|Ancient Robot",
+        "Joy Boy|Joyboy"
+      ],
+      "luffillion": [
+        "Monkey D. Garp|Garp|Hero of the Marines"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec11-04",
+    "prompt": "Name a hairstyle Franky has had.",
+    "hint": "Shown hairstyles in the manga, anime, and official media; descriptive names count.",
+    "tiers": {
+      "common": [
+        "Pompadour|Regent|Original hairstyle|Classic Franky hair|Cola hair",
+        "Buzz cut|Shaved head|Shaved|Bald|Bald head"
+      ],
+      "uncommon": [
+        "Braided pigtails|Pigtails|Braids|Braided hair",
+        "Battle Hair|Cannon hair|Cannon|Gun hair|Gun",
+        "Afro|Kung fu afro|Small afro|Smaller afro",
+        "Flat top|Flat-top hair|Flat top hair|Long flat top|Long flat top hair",
+        "Ponytail|Pony tail"
+      ],
+      "rare": [
+        "Mohawk|Mohican",
+        "Cat ears|Cat ear hair|Cat hair",
+        "Bear head|Bear hair|Bear|Bear ears|Bear ear hair",
+        "Whale hair|Whale",
+        "Hammer hair|Hammer",
+        "Horns|Horn hair|Beast pirate hair|Beast pirates disguise",
+        "Topknot|Top knot|Chonmage",
+        "Dreadlocks|Dreads",
+        "Slicked back hair|Gentleman hairstyle|Gentleman hair|Darjeeling hairstyle"
+      ],
+      "epic": [
+        "Stag beetle jaws|Stag beetle hair|Beetle jaws|Insect jaws",
+        "Sidecut|Side cut|Undercut|Half shaved|Iceburg hair",
+        "Spiky hair|Spikes|Spike hair|Pointy hair",
+        "Usopp hat hair|Usopp hat|Usopps hat",
+        "Shaggy bob|Bob cut|Shaggy hair",
+        "Rhinoceros beetle|Rhino beetle hair|Rhino beetle",
+        "Hercules beetle|Hercules beetle hair",
+        "Cherry blossom tree|Sakura tree|Cherry blossom hair|Sakura hair",
+        "Wing hair|Wings|Wings hair",
+        "Ice cream hair|Ice cream",
+        "Whale shark hair|Whale shark",
+        "Dragon hair|Azure dragon hair|Azure dragon",
+        "Umbrella hair|Umbrella",
+        "Fish hair|Fish hairstyle",
+        "Star hair|Star hairstyle|Stars hair",
+        "Antenna hair|Antenna hairstyle",
+        "Hair over face|Face covering hair|Masked hair",
+        "Mullet",
+        "Updo|Up do",
+        "Chinese braid|Queue hairstyle|Queue braid",
+        "Dango hair|Dango",
+        "Bonsai hair|Bonsai",
+        "Arashi hair|Arashi hairstyle",
+        "Tall hair|Tall hairstyle",
+        "Saul hairstyle|Saul hair|Jaguar D Saul hair",
+        "Drooping hair|Droopy hair|Flat hair|Out of cola hair",
+        "Vegetable juice hair|Vegetable hair|Tomato|Tomato hair|Tomato hairstyle",
+        "Green tea hair|Tea hair|Onsen|Onsen hair|Hot spring hair",
+        "Egghead hair|Egghead hairstyle|First Egghead hairstyle",
+        "Germa hair|Germa hairstyle|Mugiwara 56 hair|Mugiwara 56 hairstyle",
+        "Film Gold hair|Film Gold hairstyle|One Piece Film Gold hair",
+        "Heart of Gold hair|Heart of Gold hairstyle",
+        "Film Red hair|Film Red hairstyle|One Piece Film Red hair"
+      ],
+      "luffillion": [
+        "Tokyo Tower hair|Tokyo Tower hairstyle"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec11-05",
+    "prompt": "Name a character who has mentioned the name “Joy Boy.”",
+    "hint": "Named characters who say or write the name in the manga or anime, including thoughts and telepathic speech.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Nico Robin|Robin",
+        "Kaido|Kaidou",
+        "Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo",
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy"
+      ],
+      "uncommon": [
+        "Gol D. Roger|Roger|Gold Roger",
+        "Kozuki Oden|Kouzuki Oden|Oden",
+        "Neptune|King Neptune",
+        "Zunesha|Zunisha"
+      ],
+      "rare": [
+        "Yamato",
+        "Dr. Vegapunk|Vegapunk|Stella",
+        "Emet|Emeth|Iron Giant|Ancient Robot",
+        "Imu|Nerona Imu",
+        "King|Alber|Arber|King the Wildfire|King the Conflagration",
+        "Joy Boy|Joyboy|Original Joy Boy|First Joy Boy"
+      ],
+      "epic": [
+        "Rocks D. Xebec|Rocks|Xebec"
+      ],
+      "luffillion": [
+        "Scopper Gaban|Gaban"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec11-06",
+    "prompt": "Name a place where a Poneglyph has been found or reported.",
+    "hint": "Original stones, including past and reported locations from official material; rubbings do not count.",
+    "matchAs": "locations",
+    "tiers": {
+      "common": [
+        "Alabasta|Arabasta|Alabasta Kingdom|Arabasta Kingdom",
+        "Skypiea|Sky Island",
+        "Fish-Man Island|Fishman Island",
+        "Zou",
+        "Wano|Wano Country"
+      ],
+      "uncommon": [
+        "Ohara",
+        "Whole Cake Island",
+        "Onigashima|Onigashima Island",
+        "Sea Forest|Forest of the Sea",
+        "Tomb of the Kings|Royal Tomb|Tomb of Kings"
+      ],
+      "rare": [
+        "Shandora|City of Gold",
+        "Golden Belfry|Great Belfry|Golden Bell|Shandorian Golden Belfry",
+        "Whale Tree",
+        "Whole Cake Chateau|Whole Cake Castle",
+        "Flower Capital|Capital of Flowers",
+        "Old Wano|Ancient Wano",
+        "Ryugu Kingdom|Ryugu",
+        "Whale Forest|Whale Tree Forest",
+        "Mokomo Dukedom|Mokomo Kingdom|Mokomo|Mink Dukedom"
+      ],
+      "epic": [
+        "Tree of Knowledge|Tree of Knowledge Basement",
+        "Alubarna",
+        "Upper Yard",
+        "Jaya",
+        "Totto Land",
+        "Room of Treasure|Treasure Room",
+        "Orochi Castle|Shogun Castle|Shoguns Castle",
+        "Mount Fuji|Mt Fuji|Mount Fuji Cavern",
+        "Alabasta Desert|Arabasta Desert|Desert of Alabasta|Desert of Arabasta|Desert ruins",
+        "Grand Line",
+        "Skull Dome|Skull Dome basement|Skull Dome second basement",
+        "Sukiyaki secret chamber|Sukiyakis secret chamber|Shogun castle basement",
+        "Blue Sea|Blue Seas",
+        "New World",
+        "Coastal Ruins|Underwater Ruins|Jinbe Cover Story Ruins",
+        "West Blue"
+      ],
+      "luffillion": [
+        "Hachinosu|Fullalead|Pirate Island|Beehive Island"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec11-07",
+    "prompt": "Name a character who has used a two-sword fighting style or technique.",
+    "hint": "Named two-sword styles or techniques in official media, including joint imitations and leg-swords; carrying swords alone does not count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Roronoa Zoro|Zoro|Roronoa Zolo|Zolo"
+      ],
+      "uncommon": [
+        "Kozuki Oden|Kouzuki Oden|Oden"
+      ],
+      "rare": [
+        "Kinemon|Kin’emon|Foxfire Kinemon",
+        "Denjiro|Kyoshiro",
+        "Vista|Flower Sword Vista|Flower Swords Vista|Flower Sword"
+      ],
+      "epic": [
+        "Inuarashi|Dogstorm",
+        "Ashura Doji|Ashura Douji|Shutenmaru",
+        "Shiki|Golden Lion Shiki|Shiki the Golden Lion|Golden Lion",
+        "Doma|Domah|Bohemian Knight|Bohemian Knight Doma",
+        "Thatch|Twin Blade Thatch|Twin-Blade Thatch|Thatch of the Twin Blades",
+        "Mugon|Two Sword Style Swordsman Mugon|Mugon the Two Sword Style Swordsman"
+      ],
+      "luffillion": [
+        "Building Snake|Snake"
+      ]
+    }
+  }
+]
