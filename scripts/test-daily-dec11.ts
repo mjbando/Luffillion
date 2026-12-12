@@ -7,7 +7,7 @@ import { TIER_ORDER } from '../src/data/tiers';
 
 const ids = Array.from({ length: 7 }, (_, i) => `daily-dec11-0${i + 1}`);
 const run = getDailyRun('2026-12-11');
-const dec12Ids = ['q-arc-amazon-lily','q-marine-encounter-loc','ships','q-vegapunk-mads','q-main-antagonists','q-yonko-fruits','q-signature-laugh'];
+const dec12Ids = Array.from({ length: 7 }, (_, i) => `daily-dec12-0${i + 1}`);
 assert.deepEqual(DAILY_SCHEDULE['2026-12-12'], dec12Ids);
 assert.deepEqual(getDailyRun('2026-12-12').map(q => q.id), dec12Ids);
 assert.deepEqual(DAILY_SCHEDULE['2026-12-11'], ids);
