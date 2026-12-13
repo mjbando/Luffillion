@@ -1,0 +1,382 @@
+[
+  {
+    "id": "daily-dec13-01",
+    "prompt": "Name a character who appears in the Baratie Arc.",
+    "hint": "Chapters 42–68 and episodes 19–30: appearances include flashbacks, covers, and posters.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro",
+        "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro"
+      ],
+      "uncommon": [
+        "Nami|Cat Burglar Nami|Onami",
+        "Usopp|Sogeking|Sniper King|God Usopp|Usohachi"
+      ],
+      "rare": [
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji|Sangoro|O-Soba Mask|Soba Mask|Stealth Black",
+        "Zeff|Red-Leg Zeff",
+        "Dracule Mihawk|Mihawk|Hawk-Eyes|Hawkeyes|Hawk Eyes Mihawk",
+        "Don Krieg|Krieg",
+        "Gin",
+        "Buggy|Buggy the Clown",
+        "Alvida",
+        "Gaimon",
+        "Shimotsuki Kuina|Kuina",
+        "Shimotsuki Koushirou|Koushirou|Koshiro"
+      ],
+      "epic": [
+        "Pearl",
+        "Fullbody",
+        "Patty",
+        "Carne",
+        "Johnny",
+        "Yosaku",
+        "Mohji|Moji",
+        "Cabaji",
+        "Richie",
+        "Ideaman|Idea Man",
+        "Hustle",
+        "Kagikko|Kagiko",
+        "Motzel",
+        "Roxanne",
+        "Batchee",
+        "Cocox",
+        "Usagihebi",
+        "Lionbuta",
+        "Kirinkodanuki",
+        "Arlong",
+        "Mikio Itoo|Mikio Ito"
+      ],
+      "luffillion": [
+        "Moodie"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec13-02",
+    "prompt": "Name a sea, ocean, current, or body of water in One Piece.",
+    "hint": "Named seas, rivers, currents and bodies of water; sky seas, anime and films count.",
+    "matchAs": "locations",
+    "tiers": {
+      "common": [
+        "East Blue",
+        "West Blue"
+      ],
+      "uncommon": [
+        "North Blue",
+        "South Blue"
+      ],
+      "rare": [
+        "Grand Line",
+        "Paradise",
+        "New World",
+        "Calm Belt",
+        "All Blue",
+        "White Sea|Sky Ocean|Sky Sea",
+        "Blue Sea|Blue Ocean",
+        "Milky Road|Milky Roads|Cloud River",
+        "Serpent Currents|Serpent Current|Sea Snake Currents|Sea Snake Current"
+      ],
+      "epic": [
+        "White-White Sea",
+        "Florian Triangle",
+        "Knock Up Stream",
+        "Tarai Current",
+        "Sandora River",
+        "Maubeugemour Sea",
+        "Downward Plume|Downwelling Current Plume",
+        "Long Ring Whirlpool|Long Ring Current",
+        "Sea Slope|Sea Hill",
+        "Climbing-Koi Waterfall|Climbing Koi Waterfall|Koi Waterfall",
+        "Warm Eddy",
+        "Thrust Up Stream|Thrust-Up Stream",
+        "White Strom|White Stream",
+        "Grand Fall"
+      ],
+      "luffillion": [
+        "Mixed Juice Current|Mixed Juice Sea Current"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec13-03",
+    "prompt": "Name a character who uses a spear, trident, lance, or bladed polearm.",
+    "hint": "Includes naginata, halberds, glaives, and weapons made with Devil Fruit powers.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Whitebeard|Edward Newgate|Newgate",
+        "Charlotte Katakuri|Katakuri"
+      ],
+      "uncommon": [
+        "Neptune|King Neptune",
+        "Fukaboshi"
+      ],
+      "rare": [
+        "Gan Fall",
+        "Don Krieg|Krieg",
+        "Shura",
+        "Hannyabal",
+        "Sai|Don Sai",
+        "Jinbe|Jimbei",
+        "Vinsmoke Judge|Judge",
+        "Edward Weevil|Weevil",
+        "Morley",
+        "Nekomamushi|Cat Viper",
+        "Boa Marigold|Marigold",
+        "Saldeath",
+        "Aladine|Aladdin",
+        "Randolph",
+        "Ikaros Much|Ikaros"
+      ],
+      "epic": [
+        "Enel|Eneru|God Enel",
+        "Hody Jones|Hody",
+        "Charlotte Oven|Oven",
+        "Speed Jiru",
+        "Aokiji|Kuzan|Admiral Aokiji",
+        "Patty",
+        "Carne",
+        "Boodle",
+        "Nako",
+        "Crocus",
+        "Kamakiri",
+        "Kalgara|Calgara",
+        "Seto",
+        "Footbianco",
+        "Seamars",
+        "Penguin",
+        "Shanba",
+        "Catarina Devon|Devon",
+        "Kasagoba",
+        "Charlotte Saint-Marc|Saint Marc",
+        "Heracles|Heraclesn",
+        "Epoida",
+        "Kabu",
+        "Bian",
+        "Bomba",
+        "Rampo",
+        "Flapper",
+        "Bobomba",
+        "Baxcon",
+        "Daikon",
+        "Pellini",
+        "Inhel",
+        "Cotton",
+        "Eggplant Soldier",
+        "Charlotte Joconde|Joconde",
+        "Wire",
+        "Pekkori",
+        "Leonero",
+        "Sunbell",
+        "Minister of the Right",
+        "Abdullah",
+        "Charlotte Prim|Prim",
+        "Rimoshifu Killingham|Killingham",
+        "Brahm",
+        "Finamore",
+        "Choi",
+        "Cands",
+        "Charlotte Mascarpone|Mascarpone",
+        "Charlotte Joscarpone|Joscarpone",
+        "Onimaru|Gyukimaru",
+        "Fourtricks",
+        "Kakunoshin",
+        "Sandayu",
+        "Taro",
+        "Hatchan|Hachi",
+        "Lily Enstomach|Lily",
+        "Nerona Imu|Imu",
+        "Yamon",
+        "Hikkomitsukumai",
+        "Dashiteyaro",
+        "Gurutaro",
+        "Tsurube",
+        "Nika",
+        "Alto"
+      ],
+      "luffillion": [
+        "Sadie|Sadi"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec13-04",
+    "prompt": "Name a Tontatta dwarf.",
+    "hint": "Named members of the Tontatta tribe, including noncombatants.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Leo",
+        "Mansherry|Princess Mansherry"
+      ],
+      "uncommon": [
+        "Kabu",
+        "Bian"
+      ],
+      "rare": [
+        "Wicca",
+        "Gancho",
+        "Rampo",
+        "Flapper"
+      ],
+      "epic": [
+        "Bomba",
+        "Bobomba",
+        "Cotton",
+        "Inhel",
+        "Chao",
+        "Maujii",
+        "Pellini",
+        "Baxcon",
+        "Daikon",
+        "Eikon",
+        "Chicory",
+        "Grabar|Grabba",
+        "Tarara"
+      ],
+      "luffillion": [
+        "Nubon"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec13-05",
+    "prompt": "Name a Marine or World Government character who uses a sword.",
+    "hint": "Current or former Marines, World Government agents and affiliates with swords; anime and films count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Fujitora|Issho|Admiral Fujitora",
+        "Tashigi"
+      ],
+      "uncommon": [
+        "Kizaru|Borsalino|Admiral Kizaru",
+        "Aokiji|Kuzan|Admiral Aokiji",
+        "Momonga"
+      ],
+      "rare": [
+        "Onigumo",
+        "Bastille",
+        "T-Bone|T Bone|TBone",
+        "Helmeppo",
+        "Bogard",
+        "Kaku",
+        "Spandam",
+        "Saint Ethanbaron V. Nusjuro|Nusjuro|Ethanbaron V. Nusjuro",
+        "Strawberry",
+        "Doberman",
+        "Yamakaji",
+        "John Giant",
+        "X Drake|Drake",
+        "Dracule Mihawk|Mihawk",
+        "Trafalgar D. Water Law|Trafalgar Law|Law",
+        "Buggy|Buggy the Clown"
+      ],
+      "epic": [
+        "Figarland Shamrock|Shamrock|Saint Figarland Shamrock",
+        "Shiryu|Shiliew|Shiryu of the Rain",
+        "Gion|Momousagi",
+        "Stainless",
+        "Nero",
+        "S-Hawk|S Hawk",
+        "Brannew",
+        "Mozambia",
+        "Lacroix",
+        "Yarisugi",
+        "Bakezo",
+        "Jero",
+        "Isuka",
+        "Kadar",
+        "Comil",
+        "Sharinguru",
+        "Kerville",
+        "Koby|Coby",
+        "Saga",
+        "Imu|Nerona Imu"
+      ],
+      "luffillion": [
+        "Ryokugyu|Aramaki|Green Bull|Greenbull|Admiral Ryokugyu"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec13-06",
+    "prompt": "Name a character who can use Conqueror's Haki.",
+    "hint": "Confirmed users, including manga, official material, anime and films.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro",
+        "Shanks|Red-Haired Shanks|Red Hair Shanks"
+      ],
+      "uncommon": [
+        "Kaido|Kaidou|Kaido of the Beasts",
+        "Big Mom|Charlotte Linlin|Linlin",
+        "Whitebeard|Edward Newgate|Newgate",
+        "Gol D. Roger|Roger|Gold Roger"
+      ],
+      "rare": [
+        "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro",
+        "Boa Hancock|Hancock|Pirate Empress",
+        "Charlotte Katakuri|Katakuri",
+        "Donquixote Doflamingo|Doflamingo|Doffy|Joker",
+        "Yamato|Yamato Kozuki",
+        "Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid",
+        "Portgas D. Ace|Ace|Gol D. Ace|Fire Fist Ace",
+        "Kozuki Oden|Oden",
+        "Silvers Rayleigh|Rayleigh|Dark King|Dark King Rayleigh",
+        "Joy Boy|Joyboy",
+        "Sanji|Vinsmoke Sanji",
+        "Rocks D. Xebec|Rocks|Xebec",
+        "Harald|King Harald"
+      ],
+      "epic": [
+        "Scopper Gaban|Gaban|Gyaban|Ya-san",
+        "Monkey D. Garp|Garp|Garp the Fist|Hero of the Marines",
+        "Sengoku|Sengoku the Buddha|Fleet Admiral Sengoku",
+        "Saint Jaygarcia Saturn|Saturn|Jaygarcia Saturn",
+        "Saint Marcus Mars|Mars|Marcus Mars",
+        "Saint Topman Warcury|Warcury|Topman Warcury",
+        "Saint Ethanbaron V. Nusjuro|Nusjuro|Ethanbaron V. Nusjuro",
+        "Imu|Im|Im-sama|Nerona Imu|Saint Nerona Imu",
+        "Loki|Prince Loki",
+        "Naguri",
+        "Douglas Bullet|Bullet"
+      ],
+      "luffillion": [
+        "Chinjao|Don Chinjao"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec13-07",
+    "prompt": "Name a member of the Black Cat Pirates or Krieg Pirates.",
+    "hint": "Named current or former members of either East Blue crew.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Kuro|Captain Kuro|Klahadore",
+        "Don Krieg|Krieg"
+      ],
+      "uncommon": [
+        "Gin"
+      ],
+      "rare": [
+        "Jango|Django",
+        "Pearl",
+        "Sham"
+      ],
+      "epic": [
+        "Buchi",
+        "Nugire Yainu",
+        "Ideaman",
+        "Kagikko|Kagiko"
+      ],
+      "luffillion": [
+        "Hustle"
+      ]
+    }
+  }
+]
