@@ -221,7 +221,7 @@ export function KrakenTentacle({ side, variant = "a" }: { side: "left" | "right"
 export function DeadMansChest() {
   return (
     <a className="dj-chest" href={DONATION_URL} target="_blank" rel="noopener noreferrer"
-      aria-label="Donate (opens PayPal in a new tab)">
+      aria-label="Donate on Ko-fi (opens in a new tab)">
       <PixelHeart size={22} className="dj-heart" />
       <svg className="dj-chest-box" viewBox="0 0 18 13" shapeRendering="crispEdges" aria-hidden="true">{CHEST_RECTS}</svg>
       <strong>DONATE</strong>
