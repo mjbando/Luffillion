@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 import { playClick } from "@/lib/sound";
 
-/** The public PayPal donation page shared by the Daily Voyage and Ranked lobby. */
-export const DONATION_URL = "https://www.paypal.com/donate/?hosted_button_id=ZTRQMLTUDVMC2";
+/** The public Ko-fi donation page shared across the game. */
+export const DONATION_URL = "https://ko-fi.com/luffillion";
 
 /** Small, deliberately pixelated heart to match the rest of the game's art. */
 export function PixelHeart({ size = 24, className }: { size?: number; className?: string }) {
