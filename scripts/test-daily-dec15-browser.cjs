@@ -12,8 +12,30 @@ const day='2026-12-15', questions=getDailyRun(day);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/tmp/chromium',args:['--no-sandbox']});
  try {
-  for (const [answer,expected,points,viewport] of [['Noland','NOT ONE IN A LUFFILLION',20,{width:375,height:812}],['Demalo Black','ONE IN A LUFFILLION',100,{width:1440,height:900}]]) {
-   const page=await browser.newPage({viewport}); const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+  for (const [answer,expected,points,viewport,reduce] of [['Noland','NOT ONE IN A LUFFILLION',20,{width:375,height:812},false],['Demalo Black','ONE IN A LUFFILLION',100,{width:1440,height:900},false],['Noland','NOT ONE IN A LUFFILLION',20,{width:390,height:844},true]]) {
+   const page=await browser.newPage({viewport,reducedMotion:reduce?'reduce':'no-preference'}); const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+   await page.addInitScript(()=>{
+    window.__confetti={whole:0,frayed:0,dust:0,darkLarge:0,shrunk:0};
+    const starts=new WeakMap();
+    const moveTo=CanvasRenderingContext2D.prototype.moveTo;
+    CanvasRenderingContext2D.prototype.moveTo=function(x,y){starts.set(this,[x,y]);return moveTo.apply(this,arguments)};
+    const fill=CanvasRenderingContext2D.prototype.fill;
+    CanvasRenderingContext2D.prototype.fill=function(rule){
+     if(this.canvas.classList.contains('fx-canvas') && rule==='nonzero') window.__confetti.dust++;
+     if(this.canvas.classList.contains('fx-canvas') && rule==='evenodd') {
+      const [x,y]=starts.get(this)||[0,0], color=this.fillStyle;
+      window.__confetti.frayed++;
+      if(-2*x<9.99 || -2*y<15.99) window.__confetti.shrunk++;
+      if(-2*x>=9 && -2*y>=14 && typeof color==='string' && /^#[0-9a-f]{6}$/i.test(color) && [1,3,5].every(i=>parseInt(color.slice(i,i+2),16)<55)) window.__confetti.darkLarge++;
+     }
+     return fill.apply(this,arguments);
+    };
+    const fillRect=CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,h){
+     if(this.canvas.classList.contains('fx-canvas') && w===10 && h===16) window.__confetti.whole++;
+     return fillRect.apply(this,arguments);
+    };
+   });
    await page.route('**/api/**',async route=>{
     const url=new URL(route.request().url()), req=route.request(); let data={};
     if(url.pathname==='/api/daily') data={day,runId:day,questions:questions.map((q,index)=>({index,id:q.id,prompt:q.prompt,hint:q.hint,counts:tierCounts(q)})),seconds:25,maxPoints:700,serverNow:Date.now(),nextRunInMs:86400000,captain:null,equippedCharacter:'luffy',newlyUnlocked:[],finished:null,checkpoint:null};
@@ -34,6 +56,11 @@ const day='2026-12-15', questions=getDailyRun(day);
     assert.ok(await page.getByText(/Sorry!/).count());
     assert.ok(await page.getByText('Mont Blanc Noland',{exact:true}).count());
    }
+   await page.waitForTimeout(2200);
+   const confetti=await page.evaluate(()=>window.__confetti);
+   if(reduce) assert.deepEqual(confetti,{whole:0,frayed:0,dust:0,darkLarge:0,shrunk:0},'reduced motion disables canvas confetti');
+   else if(answer==='Noland') assert.ok(confetti.whole>0 && confetti.frayed>0 && confetti.dust>0 && confetti.darkLarge>0 && confetti.shrunk>0,'existing pieces darken, fray and dissolve into ash');
+   else assert.ok(confetti.whole>0 && confetti.frayed===0 && confetti.dust===0,'genuine celebration is unchanged');
    assert.deepEqual(errors,[]); console.log(`${answer}: ${expected}, ${points} points rendered at ${viewport.width}px`); await page.close();
   }
  } finally {await browser.close();}
