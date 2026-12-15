@@ -47,13 +47,13 @@ function formatQuestionReveal(question: Question, foundMap: Map<string, number>)
     { name: string; points: number; found: number }[]
   >;
   for (const entry of parseEntries(question)) {
-    tiers[entry.tier].push({
+    (tiers[entry.tier] ??= []).push({
       name: entry.name,
       points: entry.points,
       found: foundMap.get(entry.name) ?? 0,
     });
   }
-  const total = TIER_ORDER.reduce((sum, t) => sum + tiers[t].length, 0);
+  const total = Object.values(tiers).reduce((sum, entries) => sum + entries.length, 0);
   return {
     questionId: question.id,
     prompt: question.prompt,

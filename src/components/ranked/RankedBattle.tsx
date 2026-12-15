@@ -36,6 +36,7 @@ const RANKED_TIER_COLORS: Record<Tier, string> = {
   rare: "#60a5fa",
   epic: "#e879f9",
   luffillion: "#fbbf24",
+  "fake-luffillion": "#fbbf24",
 };
 const TIER_SHOUT: Record<Tier, string> = {
   common: "COMMON",
@@ -43,6 +44,7 @@ const TIER_SHOUT: Record<Tier, string> = {
   rare: "RARE!",
   epic: "EPIC!!",
   luffillion: "LUFFILLION!!!",
+  "fake-luffillion": "FAKE LUFFILLION!",
 };
 
 type Pose = "enter" | "idle" | "charged" | "attack" | "hit" | "clash" | "ko" | "winner" | "drown" | "plank" | "plank-enforcer" | "boxing-attacker" | "chinjao-attacker" | "colboss-attacker" | "cannon" | "colosseum-boxing" | "chinjao-drill-victim" | "colboss-victim" | "devoured";

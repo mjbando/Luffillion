@@ -355,7 +355,8 @@ export function playSaga(): void {
 export function playPull(tier: Tier): void {
   const a = getAudio();
   if (!a) return;
-  const { ctx, out } = a;
+  const { ctx } = a;
+  let out = a.out;
   const t = ctx.currentTime;
 
   if (tier === "common") {
@@ -439,6 +440,47 @@ export function playPull(tier: Tier): void {
     return;
   }
 
+  if (tier === "fake-luffillion") {
+    // The original fanfare starts clean. Over two seconds, gradually blend in
+    // a clipped, slightly warbling version of that same music; no scratch or new tune.
+    const input = ctx.createGain();
+    const dry = ctx.createGain();
+    const wet = ctx.createGain();
+    const crusher = ctx.createWaveShaper();
+    const filter = ctx.createBiquadFilter();
+    const wobble = ctx.createDelay(0.05);
+    const lfo = ctx.createOscillator();
+    const depth = ctx.createGain();
+    const curve = new Float32Array(2048);
+    for (let i = 0; i < curve.length; i++) {
+      const x = (i / (curve.length - 1)) * 2 - 1;
+      curve[i] = Math.tanh(x * 14) * 0.42;
+    }
+    crusher.curve = curve;
+    filter.type = "lowpass";
+    dry.gain.setValueAtTime(1, t);
+    dry.gain.setValueAtTime(1, t + 0.45);
+    dry.gain.linearRampToValueAtTime(0, t + 2.6);
+    wet.gain.setValueAtTime(0, t);
+    wet.gain.setValueAtTime(0, t + 0.45);
+    wet.gain.linearRampToValueAtTime(0.65, t + 2.6);
+    wet.gain.setValueAtTime(0.65, t + 3.0);
+    wet.gain.linearRampToValueAtTime(0, t + 3.5);
+    filter.frequency.setValueAtTime(6500, t + 0.45);
+    filter.frequency.exponentialRampToValueAtTime(500, t + 2.8);
+    wobble.delayTime.setValueAtTime(0.006, t);
+    lfo.frequency.setValueAtTime(4.3, t);
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.setValueAtTime(0, t + 0.45);
+    depth.gain.linearRampToValueAtTime(0.0035, t + 2.6);
+    input.connect(dry); dry.connect(a.out);
+    input.connect(crusher); crusher.connect(filter); filter.connect(wobble); wobble.connect(wet); wet.connect(a.out);
+    lfo.connect(depth); depth.connect(wobble.delayTime);
+    lfo.start(t); lfo.stop(t + 4);
+    out = input;
+    window.setTimeout(() => { input.disconnect(); dry.disconnect(); crusher.disconnect(); filter.disconnect(); wobble.disconnect(); wet.disconnect(); lfo.disconnect(); depth.disconnect(); }, 5000);
+  }
+
   // 100 pts — ONE IN A LUFFILLION! Legendary Pirate King multi-stage mega fanfare!
   // 1. Massive impact boom + golden riser
   playTone(ctx, out, t, { freq: 155, slideTo: 38, dur: 0.55, type: "sine", vol: 0.48, attack: 0.004 });
@@ -515,6 +557,7 @@ export function startRunSound(tier: Tier | null): () => void {
     rare: 0.215,
     epic: 0.16,
     luffillion: 0.115,
+    "fake-luffillion": 0.31,
   };
   const interval = tier ? stepSeconds[tier] : 0.23;
   let nextStep = ctx.currentTime + 0.025;

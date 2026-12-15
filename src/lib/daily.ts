@@ -166,7 +166,12 @@ export function getDailyRun(day: string): Question[] {
     if (LEGACY_DAYS[prev]) {
       exclude.push(...LEGACY_DAYS[prev].map((question) => question.id));
     } else if (DAILY_SCHEDULE[prev]) {
-      exclude.push(...DAILY_SCHEDULE[prev]);
+      // Preserve the pre-audit exclusion history for future unscheduled voyages. The
+      // December 15 snapshot uses new IDs, but should not change other days' rolls.
+      exclude.push(...(prev === "2026-12-15" ? [
+        "q-sky-island-warriors", "q-marine-bases", "q-nami-usopp-chopper-moves",
+        "q-smile-users", "q-royalty", "q-food-fruits", "q-corrida-colosseum",
+      ] : DAILY_SCHEDULE[prev]));
     } else {
       exclude.push(...pickRunQuestions([], mulberry32(hash(`luffillion-daily-${prev}`))).map((q) => q.id));
     }
@@ -218,8 +223,10 @@ export function getDailyQuestions(day: string): Question[] {
 export function parseEntries(question: Question): ParsedEntry[] {
   const out: ParsedEntry[] = [];
   const seenNames = new Set<string>();
-  for (const tier of TIER_ORDER) {
-    for (const raw of question.tiers[tier]) {
+  const tiers: readonly Tier[] = question.tiers["fake-luffillion"]?.length
+    ? [...TIER_ORDER, "fake-luffillion"] : TIER_ORDER;
+  for (const tier of tiers) {
+    for (const raw of question.tiers[tier] ?? []) {
       const names = raw.split("|").map((s) => s.trim()).filter(Boolean);
       if (names.length === 0) continue;
       const canonKey = normalize(names[0]);
@@ -516,13 +523,14 @@ export function totalAnswers(question: Question): number {
 }
 
 export function tierCounts(question: Question): Record<Tier, number> {
-  const counts: Record<Tier, number> = {
+  const counts = {
     common: 0,
     uncommon: 0,
     rare: 0,
     epic: 0,
     luffillion: 0,
-  };
+    ...(question.tiers["fake-luffillion"]?.length ? { "fake-luffillion": 0 } : {}),
+  } as Record<Tier, number>;
   for (const entry of parseEntries(question)) {
     counts[entry.tier]++;
   }
@@ -623,7 +631,7 @@ export function suggestGuess(question: Question, guess: string): string | null {
   if (key.length < 3) return null;
   const ck = compact(key);
   const pk = phonetic(key);
-  const tierRank: Record<Tier, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, luffillion: 4 };
+  const tierRank: Record<Tier, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, luffillion: 4, "fake-luffillion": 1 };
   let best: { entry: ParsedEntry; score: number } | null = null;
 
   const consider = (entry: ParsedEntry, score: number) => {

@@ -21,7 +21,7 @@ export const DAILY_SCHEDULE: Record<string, string[]> = {
   "2026-12-12": ["daily-dec12-01","daily-dec12-02","daily-dec12-03","daily-dec12-04","daily-dec12-05","daily-dec12-06","daily-dec12-07"],
   "2026-12-13": ["daily-dec13-01","daily-dec13-02","daily-dec13-03","daily-dec13-04","daily-dec13-05","daily-dec13-06","daily-dec13-07"],
   "2026-12-14": ["daily-dec14-01","daily-dec14-02","daily-dec14-03","daily-dec14-04","daily-dec14-05","daily-dec14-06","daily-dec14-07"],
-  "2026-12-15": ["q-sky-island-warriors","q-marine-bases","q-nami-usopp-chopper-moves","q-smile-users","q-royalty","q-food-fruits","q-corrida-colosseum"],
+  "2026-12-15": ["daily-dec15-01","daily-dec15-02","daily-dec15-03","daily-dec15-04","daily-dec15-05","daily-dec15-06","daily-dec15-07"],
   "2026-12-16": ["q-been-wano","q-canon-arcs","q-luffy-moves","q-wg-branches","q-marine-admirals-fleet","q-fly","q-emperors"],
   "2026-12-17": ["q-arc-romance-dawn","q-poneglyph-loc","q-vegapunk-tech","q-akazaya","q-straw-hat-epithets","q-zoan-user","q-grand-line-travel"],
   "2026-12-18": ["q-oro-jackson","q-fishman-island-locations","q-non-sword-weapon","q-skypiea-shandia","q-galley-franky","q-awakened","q-betrayed"],

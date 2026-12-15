@@ -1,0 +1,462 @@
+[
+  {
+    "id": "daily-dec15-01",
+    "prompt": "Name a character known for habitual deception or tall tales.",
+    "hint": "Includes recurring manipulators, habitual deceivers, and characters reputed to tell tall tales.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Usopp|Sogeking|God Usopp|Sniper King|Usoland|Usohachi",
+        "Buggy|Buggy the Clown",
+        "Donquixote Doflamingo|Doflamingo|Doffy|Joker"
+      ],
+      "uncommon": [
+        "Nami|Cat Burglar Nami",
+        "Charlotte Pudding|Pudding",
+        "Foxy|Silver Fox Foxy"
+      ],
+      "rare": [
+        "Caesar Clown|Caesar",
+        "Kuro|Captain Kuro|Klahadore",
+        "Kurozumi Kanjuro|Kanjuro",
+        "Hody Jones|Hody"
+      ],
+      "epic": [
+        "Donquixote Rosinante|Rosinante|Corazon|Corazón",
+        "Mother Carmel|Carmel",
+        "Vander Decken IX|Vander Decken|Decken"
+      ],
+      "luffillion": [
+        "Demalo Black|Demaro Black|Three Tongued Demalo|Triple Tongued Demaro|Fake Luffy"
+      ],
+      "fake-luffillion": [
+        "Mont Blanc Noland|Montblanc Noland|Noland|Liar Noland"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec15-02",
+    "prompt": "Name a Marine or World Government base, stronghold, or major facility.",
+    "hint": "Includes government islands and named facilities in the manga or TV anime.",
+    "matchAs": "locations",
+    "tiers": {
+      "common": [
+        "Marineford",
+        "New Marineford|Marine Headquarters|Marine HQ|Navy Headquarters"
+      ],
+      "uncommon": [
+        "Impel Down",
+        "Enies Lobby|Judicial Island|Judiciary Island",
+        "Mary Geoise|Mariejois"
+      ],
+      "rare": [
+        "153rd Branch|Marine 153rd Branch|Shells Town Marine Base|Shells Town|Shell Town",
+        "Loguetown|Logue Town",
+        "Punk Hazard",
+        "Egghead|Egghead Island",
+        "Navarone|G-8",
+        "G-1"
+      ],
+      "epic": [
+        "G-2",
+        "G-3",
+        "G-5",
+        "G-14",
+        "Gates of Justice",
+        "Tower of Law|Tower of Justice",
+        "Pangaea Castle",
+        "Tequila Wolf",
+        "16th Branch|Marine 16th Branch",
+        "77th Branch|Marine 77th Branch",
+        "80th Branch|Marine 80th Branch",
+        "G-4|G4",
+        "G-9|G9",
+        "G-11|G11",
+        "Sabaody GR 66 Marine Base|Grove 66 Marine Base",
+        "Marine GS General Hospital",
+        "8th Branch|Marine 8th Branch",
+        "Moore's Marine Base|Moore Marine Base",
+        "Asuka Island Marine Dojo",
+        "G-F|Marine G-F|Fron Island Marine Base"
+      ],
+      "luffillion": [
+        "Bridge of Hesitation"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec15-03",
+    "prompt": "Name a technique used by Nami, Usopp, or Chopper, or a Chopper transformation.",
+    "hint": "Named techniques, including utility moves, or Chopper transformations. Joint attacks and basic weapon components do not count.",
+    "matchAs": "techniques",
+    "tiers": {
+      "common": [
+        "Thunderbolt Tempo",
+        "Mirage Tempo",
+        "Zeus Breeze Tempo"
+      ],
+      "uncommon": [
+        "Happiness Punch",
+        "Raitei|Thunderbolt|Ninpo: Raitei|Ninpo: Lightning Blast|Lightning Blast",
+        "Milky Road",
+        "Gust Sword"
+      ],
+      "rare": [
+        "Black Ball: Raiun Rod",
+        "Thunder Lance Tempo",
+        "Cyclone Tempo",
+        "Tornado Tempo",
+        "Fire Bird Star|Hi no Tori Boshi|Phoenix Star",
+        "Impact Wolf|Midori Boshi: Impact Wolf|Green Star: Impact Wolf",
+        "Kayaku Boshi|Gunpowder Star|Exploding Star",
+        "Kemuri Boshi|Smoke Star",
+        "Kaen Boshi|Flame Star",
+        "Shuriken Ryuseigun|Shuriken Shooting Star",
+        "Bagworm|Bagworm Star|Hissatsu Midori Boshi: Bagworm"
+      ],
+      "epic": [
+        "Midori Boshi: Devil|Devil|Green Star: Devil",
+        "Midori Boshi: Sargasso|Sargasso|Green Star: Sargasso",
+        "Midori Boshi: Trampolia|Trampolia|Green Star: Trampolia",
+        "Midori Boshi: Skull Exploding Grass|Green Star: Skull Exploding Grass|Midori Boshi: Dokuro Bakuhatsu So|Green Star: Skull Bombgrass|Green Star: Skull Blast Grass",
+        "Midori Boshi: Rafflesia|Green Star: Rafflesia|Rafflesia",
+        "Monster Point",
+        "Kung Fu Point",
+        "Heavy Point",
+        "Guard Point",
+        "Brain Point",
+        "Walk Point",
+        "Horn Point",
+        "Arm Point",
+        "Jumping Point",
+        "Kokutei Roseo|Cloven Rose|Hoofprint Roseo",
+        "Kokutei Roseo Metel|Roseo Metel|Kokutei Roseo Michieri|Cloven Roseo Metel|Cloven Rose Blizzard|Hoofprint Blizzard Rose",
+        "Kokutei Cross|Cloven Cross",
+        "Kokutei Diamond|Cloven Diamond",
+        "Kokutei Palme|Kokutei Palm|Cloven Palm",
+        "Fog Tempo",
+        "Thunderstorm Tempo",
+        "Dark Cloud Tempo",
+        "Rain Spark",
+        "Rain Tempo",
+        "Cloudy Tempo",
+        "Fine Tempo",
+        "Thunder Tempo",
+        "Thunder Charge",
+        "Cool Charge",
+        "Swing Arm",
+        "Mirage Tempo: Fata Morgana|Fata Morgana",
+        "Cyclone Burst",
+        "Usopp Hammer",
+        "Usopp Pound|Five Ton Hammer",
+        "Usopp Golden Pound|Ten Ton Hammer",
+        "Usopp Spell|Usopp Voodoo",
+        "Tamago Boshi|Egg Star",
+        "Shinsen Tamago Boshi|Fresh Egg Star",
+        "Namari Boshi|Lead Star|Metallic Star",
+        "Sanren Kayaku Boshi|Triple Exploding Star",
+        "Rolling Kayaku Boshi|Rolling Exploding Star",
+        "Himawari Boshi|Sunflower Star",
+        "Cho Kemuri Boshi|Super Smoke Star",
+        "Rokuren Mamushi Boshi|Viper Six Star",
+        "Ageha Ryusei|Butterfly Meteor",
+        "Kamakiri Ryusei|Mantis Meteor",
+        "Atlas Suisei|Atlas Comet",
+        "Torimochi Boshi|Sticky Star",
+        "Gokiburi Boshi|Cockroach Star",
+        "Tokuyo Abura Boshi|Special Oil Star",
+        "Midori Boshi: Humandrake|Green Star: Humandrake|Humandrake",
+        "Midori Boshi: Take Jave-rin|Green Star: Bamboo Javelin|Take Jave-rin",
+        "Midori Boshi: Platanus Shuriken|Green Star: Platanus Shuriken",
+        "Midori Boshi: Hanabibana|Green Star: Fireworks Flowers",
+        "Midori Boshi: Baku Bokkuri|Green Star: Exploding Pinecones",
+        "Midori Boshi: Sprinkler|Green Star: Sprinkler",
+        "Bakusui Boshi|Sleep Star",
+        "Kibidan Boshi|Dumpling Star",
+        "Totsugeki Ryuseigun|Meteor Swarm Assault",
+        "Akahebi Boshi|Red Serpent Star|Red Snake Star",
+        "Tokusei Tabasco Boshi|Deluxe Pepper Sauce Star|Special Tabasco Star",
+        "Sakuretsu Saboten Boshi|Blasting Cactus Star|Bursting Cactus Star",
+        "Kayaku Hoshi Boshi|Exploding Stars",
+        "Kosho Boshi|Pepper Star",
+        "Midare-uchi Salt Star|Gatling Salt Star|Wild Shot Salt Star",
+        "Midori Boshi: Boaty Banana|Green Star: Boaty Banana",
+        "Midori Boshi: Uchiwa So|Green Star: Fan Grass",
+        "Midori Boshi: Nemuri So|Green Star: Sleep Grass",
+        "Midori Boshi: Sea Devil|Green Star: Sea Devil",
+        "Midori Boshi: Cushion Kazue|Green Star: Cushion Vine",
+        "Hissatsu Ganmen Bikkuri Bako|Special Facial Jack in the Box",
+        "Usopp Rubber Band|Usopp Rubberband|Usopp Rubber Band of Doom|Usopp Wagomu",
+        "Roseo Colonnade|Colonnade Rose",
+        "Kakuho Elf|Horn Cannon Elf",
+        "Thunder Trap",
+        "Heat Egg",
+        "Milky Ball",
+        "Thunder Breed Tempo",
+        "Yukigumo|Snow Clouds",
+        "Shower Tempo",
+        "Sprinkler",
+        "Thunder Shark Tempo",
+        "Pouring Rain Tempo",
+        "Heavy Gong",
+        "Ketchup Boshi|Ketchup Star"
+      ],
+      "luffillion": [
+        "Scope"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec15-04",
+    "prompt": "Name a character who defeated or incapacitated Luffy in combat.",
+    "hint": "Includes childhood fights and direct contributions to a group defeat; a later rematch does not erase an earlier loss.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Kaido|Kaidou",
+        "Crocodile|Sir Crocodile"
+      ],
+      "uncommon": [
+        "Smoker|White Hunter",
+        "Rob Lucci|Lucci",
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji",
+        "Portgas D. Ace|Ace|Fire Fist Ace",
+        "Sabo",
+        "Arlong|Arlong the Saw",
+        "Bellamy|Bellamy the Hyena"
+      ],
+      "rare": [
+        "Kuzan|Aokiji",
+        "Magellan",
+        "Caesar Clown|Caesar",
+        "Bartholomew Kuma|Kuma|Tyrant Kuma",
+        "Enel|Eneru",
+        "Porchemy|Porchemi",
+        "Charlotte Katakuri|Katakuri"
+      ],
+      "epic": [
+        "Jango|Django",
+        "Perona|Ghost Princess Perona",
+        "Gecko Moria|Moria|Moriah",
+        "Miss Goldenweek|Marianne|Goldenweek",
+        "Breed",
+        "Charlotte Opera|Opera",
+        "Charlotte Mont-d Or|Mont d Or|Montdor",
+        "Charlotte Counter|Counter",
+        "Charlotte Cadenza|Cadenza",
+        "Hody Jones|Hody",
+        "Bobbin"
+      ],
+      "luffillion": [
+        "Higuma|Higuma the Bear"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec15-05",
+    "prompt": "Name a current or former ruler of a kingdom, island, or sovereign people.",
+    "hint": "Includes monarchs and consorts, shoguns, dukes, empresses, chiefs and rulers who were deposed or died.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Nefertari Cobra|Cobra|King Cobra",
+        "Neptune|King Neptune",
+        "Wapol"
+      ],
+      "uncommon": [
+        "Donquixote Doflamingo|Doflamingo|Doffy|Joker",
+        "Riku Doldo III|King Riku|Riku",
+        "Boa Hancock|Hancock|Pirate Empress",
+        "Big Mom|Charlotte Linlin|Linlin",
+        "Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo",
+        "Marshall D. Teach|Marshall D Teach|Blackbeard|Teach",
+        "Imu|Nerona Imu|Im"
+      ],
+      "rare": [
+        "Vinsmoke Judge|Judge",
+        "Bartholomew Kuma|Kuma|Tyrant Kuma",
+        "Elizabello II|Elizabello|King Elizabello",
+        "Dalton",
+        "Otohime|Queen Otohime",
+        "Sterry|Stelly|King Sterry",
+        "Harald|King Harald",
+        "Nefertari Titi|Titi",
+        "Gan Fall|Ganfall|Gan Foor",
+        "Enel|Eneru",
+        "Carrot|Duke Carrot",
+        "Kurozumi Orochi|Orochi",
+        "Kozuki Sukiyaki|Kouzuki Sukiyaki|Sukiyaki|Tenguyama Hitetsu|Hitetsu",
+        "Inuarashi|Duke Inuarashi|Dogstorm",
+        "Nekomamushi|Master Nekomamushi|Cat Viper",
+        "Gloriosa|Elder Nyon",
+        "Shakuyaku|Shakky"
+      ],
+      "epic": [
+        "Emporio Ivankov|Ivankov|Iva",
+        "Bekori|King Bekori",
+        "Mororon",
+        "Conney|Connie",
+        "Ham Burger|Hamburger",
+        "Seki",
+        "Nefertari D. Lili|Nefertari Lili|Queen Lili|Queen Lily",
+        "Tea IV|King Tea IV",
+        "Ban Dedessinée|Ban Dedessinee",
+        "Beer VI|King Beer VI",
+        "Ramen|King Ramen",
+        "Moqueca|King Moqueca",
+        "Cezar|King Cezar",
+        "Lemoncheese|Queen Lemoncheese",
+        "Jeep|King Jeep",
+        "Potaufeu",
+        "Samosa",
+        "Nashi|King Nashi",
+        "Chap|King Chap",
+        "Iwatobi|King Iwatobi",
+        "Mari|King Mari",
+        "Sauce|King Sauce",
+        "Neggy|Queen Neggy",
+        "Couran|King Couran",
+        "Furrari|King Furrari",
+        "Stroganoff|King Stroganoff",
+        "Thalassa Lucas|King Thalassa Lucas",
+        "Kinderella|Miss Universe",
+        "Sarie Nantokanette|Queen Sarie",
+        "Bulldog|King Bulldog",
+        "Gancho|King Gancho",
+        "Vinsmoke Sora|Queen Sora",
+        "Avalo Pizarro",
+        "Aruyutayan V|Aruyutayan|King Aruyutayan",
+        "Reuven|King Reuven",
+        "King of Standing Kingdom|King of Standing",
+        "King of Vodka Kingdom|Vodka Kingdom King",
+        "Wapol's Father|Wapol Father|King of Drum Kingdom",
+        "Estrid|Queen Estrid",
+        "Candelle|Queen Candelle",
+        "Caroline|Queen Caroline",
+        "Rocks D. Xebec|Rocks D Xebec|Rocks|Xebec",
+        "Tritoma",
+        "Shandia Chief|Shandian Chief",
+        "Coburn|Shandia Chief 400 years ago",
+        "Oars|Oars the Continent Puller|Oars the Devil",
+        "Ochoku|Wang Zhi"
+      ],
+      "luffillion": [
+        "Tacos|King Tacos|King Taco|Taco"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec15-06",
+    "prompt": "Name a Devil Fruit themed around food, drink, cooking, or eating.",
+    "hint": "Includes ingredients, edible substances and food or drink preparation; not general aging powers.",
+    "matchAs": "devil-fruits",
+    "tiers": {
+      "common": [
+        "Mochi Mochi no Mi|Mochi-Mochi Fruit",
+        "Bisu Bisu no Mi|Bis-Bis Fruit|Biscuit-Biscuit Fruit"
+      ],
+      "uncommon": [
+        "Pero Pero no Mi|Lick-Lick Fruit|Candy Fruit"
+      ],
+      "rare": [
+        "Kuku Kuku no Mi|Cook-Cook Fruit",
+        "Kuri Kuri no Mi|Cream-Cream Fruit",
+        "Bata Bata no Mi|Butter-Butter Fruit"
+      ],
+      "epic": [
+        "Kibi Kibi no Mi|Millet-Millet Fruit",
+        "Gabu Gabu no Mi|Glug-Glug Fruit|Liquor Fruit",
+        "Tama Tama no Mi|Egg-Egg Fruit",
+        "Shibo Shibo no Mi|Wring-Wring Fruit"
+      ],
+      "luffillion": [
+        "Baku Baku no Mi|Munch-Munch Fruit"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec15-07",
+    "prompt": "Name a SMILE eater, a named group of SMILE eaters, or a user of a replicated Devil Fruit power.",
+    "hint": "Includes failed SMILE eaters, Vegapunk’s artificial fruit, and Seraphim with Green Blood.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Kozuki Momonosuke|Momonosuke|Momo",
+        "Killer|Kamazo|Kamazo the Manslayer"
+      ],
+      "uncommon": [
+        "Holdem|Holedem|Holed'em"
+      ],
+      "rare": [
+        "Speed",
+        "Sheepshead",
+        "Dobon",
+        "S-Bear|S Bear",
+        "S-Hawk|S Hawk",
+        "S-Snake|S Snake",
+        "S-Shark|S Shark"
+      ],
+      "epic": [
+        "Gazelleman",
+        "Batman",
+        "Mouseman",
+        "Alpacaman",
+        "Babanuki",
+        "Toko|O-Toko|Otoko",
+        "Shimotsuki Yasuie|Yasuie|Tonoyasu",
+        "Azuki|O-Azuki",
+        "Genrin",
+        "Noriko",
+        "Han|O-Han",
+        "Saki|O-Saki",
+        "Ginrummy",
+        "Snakeman",
+        "Rabbitman",
+        "Sarahebi",
+        "Daifugo",
+        "Solitaire",
+        "Dachoman",
+        "Hoisassa",
+        "Ageha Woman",
+        "Hawkman",
+        "Koshi Falcon|Koshi|Falcon",
+        "Bao Huang",
+        "Jumper",
+        "Beegirl",
+        "Battaman",
+        "Tenjo-Sagari",
+        "Chochinman",
+        "Usunoro",
+        "Nightcrab Girl",
+        "Nokokuwa Police",
+        "Mizerka",
+        "Redwolf",
+        "Beetleman",
+        "Kamakirigirl",
+        "Briscola",
+        "Caucasusman",
+        "Saitank",
+        "Bisley",
+        "Scorpionlady",
+        "Fourtricks",
+        "Hamlet",
+        "Poker",
+        "Nure-Onna",
+        "Bishonure-Onna",
+        "Yamanba",
+        "Caimanlady",
+        "Wanyudo",
+        "Horseman",
+        "Fuga",
+        "Bearman",
+        "S-Wani|S Wani|S-Croc|S Croc",
+        "S-Flamingo|S Flamingo",
+        "Doubt Brothers|Doubt Brother",
+        "Trio the Grip"
+      ],
+      "luffillion": [
+        "Madilloman"
+      ]
+    }
+  }
+]

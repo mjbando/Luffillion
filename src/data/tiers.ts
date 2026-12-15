@@ -1,6 +1,11 @@
 export const TIER_ORDER = ["common", "uncommon", "rare", "epic", "luffillion"] as const;
 
-export type Tier = (typeof TIER_ORDER)[number];
+export type StandardTier = (typeof TIER_ORDER)[number];
+// This special tier is opt-in per question and is not part of the standard tier order.
+export type Tier = StandardTier | "fake-luffillion";
+
+// Allow Noland's celebration a moment to play before navigating onward.
+export const FAKE_LUFFILLION_REVEAL_MS = 3000;
 
 export const QUESTION_SECONDS = 25;
 export const DAILY_QUESTION_COUNT = 7;
@@ -34,7 +39,7 @@ export interface TierConfig {
   fx: TierFx;
 }
 
-export const TIER_CONFIG: Record<Tier, TierConfig> = {
+const STANDARD_TIER_CONFIG: Record<StandardTier, TierConfig> = {
   common: {
     label: "Common",
     points: 10,
@@ -160,10 +165,26 @@ export const TIER_CONFIG: Record<Tier, TierConfig> = {
   },
 };
 
+export const TIER_CONFIG: Record<Tier, TierConfig> = {
+  ...STANDARD_TIER_CONFIG,
+  "fake-luffillion": {
+    ...STANDARD_TIER_CONFIG.common,
+    label: "Fake One in a Luffillion",
+    points: 20,
+    runMs: 3900,
+    badge: "bg-amber-900/40 text-amber-200 ring-amber-500/60",
+    text: "text-amber-300",
+    emoji: "🎭",
+    blurb: "Noland’s reputation as a liar was undeserved. This is not One in a Luffillion. Sorry!",
+    fx: { ...STANDARD_TIER_CONFIG.common.fx, banner: "FAKE LUFFILLION!", bannerColor: "#fbbf24" },
+  },
+};
+
 export const TIER_LABELS: Record<Tier, string> = {
   common: "Common",
   uncommon: "Uncommon",
   rare: "Rare",
   epic: "Epic",
   luffillion: "One in a Luffillion",
+  "fake-luffillion": "Fake One in a Luffillion",
 };

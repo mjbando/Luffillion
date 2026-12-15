@@ -25,6 +25,7 @@ export const RANKED_TIER_BONUS_SECONDS: Record<Tier, number> = {
   rare: 3,
   epic: 4,
   luffillion: 5,
+  "fake-luffillion": 1, // Daily-only; never assigned to a ranked question.
 };
 
 export interface RankTierInfo {

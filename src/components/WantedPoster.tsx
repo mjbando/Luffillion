@@ -28,6 +28,7 @@ const TIER_TILE_COLORS: Record<Tier, { fill: string; border: string; text: strin
   rare: { fill: "#2563eb", border: "#93c5fd", text: "#eff6ff", short: "45" },
   epic: { fill: "#9333ea", border: "#e879f9", text: "#fdf4ff", short: "75" },
   luffillion: { fill: "#d97706", border: "#fef08a", text: "#fffbeb", short: "★100" },
+  "fake-luffillion": { fill: "#92400e", border: "#fbbf24", text: "#fffbeb", short: "20" },
 };
 
 function seededRand(seedStr: string) {
