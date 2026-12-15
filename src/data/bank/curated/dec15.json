@@ -6,11 +6,11 @@
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Usopp|Sogeking|God Usopp|Sniper King|Usoland|Usohachi",
-        "Buggy|Buggy the Clown",
-        "Donquixote Doflamingo|Doflamingo|Doffy|Joker"
+        "Usopp|Sogeking|God Usopp|Sniper King|Usoland|Usohachi"
       ],
       "uncommon": [
+        "Buggy|Buggy the Clown",
+        "Donquixote Doflamingo|Doflamingo|Doffy|Joker",
         "Nami|Cat Burglar Nami",
         "Charlotte Pudding|Pudding",
         "Foxy|Silver Fox Foxy"
@@ -18,10 +18,10 @@
       "rare": [
         "Caesar Clown|Caesar",
         "Kuro|Captain Kuro|Klahadore",
-        "Kurozumi Kanjuro|Kanjuro",
-        "Hody Jones|Hody"
+        "Kurozumi Kanjuro|Kanjuro"
       ],
       "epic": [
+        "Hody Jones|Hody",
         "Donquixote Rosinante|Rosinante|Corazon|Corazón",
         "Mother Carmel|Carmel",
         "Vander Decken IX|Vander Decken|Decken"

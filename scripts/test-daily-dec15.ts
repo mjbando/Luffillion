@@ -83,6 +83,22 @@ import { tierCounts } from '../src/lib/daily';
 import { isNiche } from '../src/lib/achievements';
 import { fromQuestions, fromRecap } from '../src/lib/voyage';
 import { buildViralShareText } from '../src/components/WantedPoster';
+// Rarity is based on how readily players associate each character with the clue.
+assert.deepEqual(run[0].tiers.common.map(raw => raw.split('|')[0]), ['Usopp']);
+for (const [tier, answers] of Object.entries({
+  common: ['Usopp', 'Sogeking'],
+  uncommon: ['Buggy', 'Doflamingo', 'Nami', 'Pudding', 'Foxy'],
+  rare: ['Caesar', 'Kuro', 'Kanjuro'],
+  epic: ['Hody', 'Corazon', 'Mother Carmel', 'Vander Decken'],
+  luffillion: ['Demalo Black'],
+  'fake-luffillion': ['Noland'],
+}) as [keyof typeof TIER_CONFIG, string[]][]) {
+  for (const answer of answers) {
+    const match = checkGuess(run[0], answer);
+    assert.equal(match?.tier, tier, `${answer}: tier`);
+    assert.equal(match?.points, TIER_CONFIG[tier].points, `${answer}: points`);
+  }
+}
 for (const alias of ['Mont Blanc Noland', 'Montblanc Noland', 'Noland', 'Liar Noland']) {
   const match = checkGuess(run[0], alias);
   assert.deepEqual(match && [match.name, match.tier, match.points], ['Mont Blanc Noland', 'fake-luffillion', 20]);
