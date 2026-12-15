@@ -18,6 +18,9 @@ interface Confetti {
   leftRatio: number;
   swayPx: number;
   color: string;
+  rgb: [number, number, number];
+  ashPattern: number[];
+  decayOffset: number;
   delayMs: number;
   durMs: number;
 }
@@ -97,13 +100,19 @@ const Effects = memo(function Effects({ tier, seed }: { tier: Tier; seed: number
   }, [fx, visualTier, seed]);
 
   const confetti = useMemo<Confetti[]>(() => {
-    return Array.from({ length: fx.confetti }, (_, i) => ({
-      leftRatio: variation(seed, i, 6),
-      swayPx: variation(seed, i, 7) * 160 - 80,
-      color: fx.colors[i % fx.colors.length],
-      delayMs: variation(seed, i, 8) * 800,
-      durMs: (2.2 + variation(seed, i, 9) * 1.6) * 1000,
-    }));
+    return Array.from({ length: fx.confetti }, (_, i) => {
+      const color = fx.colors[i % fx.colors.length];
+      return {
+        leftRatio: variation(seed, i, 6),
+        swayPx: variation(seed, i, 7) * 160 - 80,
+        color,
+        rgb: [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16)) as [number, number, number],
+        ashPattern: Array.from({ length: 24 }, (_, cell) => variation(seed, i * 24 + cell, 11)),
+        decayOffset: variation(seed, i, 10) * 220,
+        delayMs: variation(seed, i, 8) * 800,
+        durMs: (2.2 + variation(seed, i, 9) * 1.6) * 1000,
+      };
+    });
   }, [fx, seed]);
 
   useEffect(() => {
@@ -273,13 +282,78 @@ const Effects = memo(function Effects({ tier, seed }: { tier: Tier; seed: number
         const y = -24 + t * (H * 1.12);
         const spin = t * Math.PI * 5;
         const tiltScaleX = Math.max(0.22, Math.abs(Math.cos(spin * 1.3)));
+        // Age the existing pieces in place: no extra confetti or new particles.
+        // Their color darkens to ash as each one shrivels and fades.
+        const decay = fake ? Math.max(0, Math.min(1, (elapsed - 150 - c.decayOffset) / 850)) : 0;
         ctx.save();
-        ctx.globalAlpha = t > 0.85 ? 0.8 * (1 - (t - 0.85) / 0.15) : 0.92;
+        ctx.globalAlpha = (t > 0.85 ? 0.8 * (1 - (t - 0.85) / 0.15) : 0.92) * (1 - decay * 0.12);
         ctx.translate(x, y);
         ctx.rotate(spin * 0.45);
         ctx.scale(tiltScaleX, 1);
-        ctx.fillStyle = c.color;
-        ctx.fillRect(-5, -8, 10, 16);
+        if (decay > 0) {
+          const ash = [20, 20, 20];
+          const rgb = c.rgb.map((channel, j) => Math.round(channel + (ash[j] - channel) * decay));
+          ctx.fillStyle = `rgb(${rgb.join(",")})`;
+        } else {
+          ctx.fillStyle = c.color;
+        }
+        // Hold the dark pieces at full size first, then let them slowly shrink.
+        const shrink = fake ? Math.max(0, Math.min(1, (elapsed - 1500 - c.decayOffset) / 1600)) : 0;
+        const width = 10 * (1 - shrink * 0.5);
+        const height = 16 * (1 - shrink * 0.55);
+        const wear = fake ? Math.max(0, Math.min(1, (elapsed - 500 - c.decayOffset) / 1200)) : 0;
+        if (wear === 0) {
+          ctx.fillRect(-width / 2, -height / 2, width, height);
+        } else {
+          // The original piece is eaten away, rather than spawning new scraps.
+          const w = width / 2;
+          const h = height / 2;
+          ctx.beginPath();
+          ctx.moveTo(-w, -h);
+          ctx.lineTo(-w * 0.15, -h);
+          ctx.lineTo(w * 0.08, -h + h * 0.42 * wear);
+          ctx.lineTo(w * 0.32, -h);
+          ctx.lineTo(w, -h);
+          ctx.lineTo(w, -h * 0.3);
+          ctx.lineTo(w - w * 0.5 * wear, 0);
+          ctx.lineTo(w, h * 0.3);
+          ctx.lineTo(w, h);
+          ctx.lineTo(w * 0.25, h);
+          ctx.lineTo(0, h - h * 0.45 * wear);
+          ctx.lineTo(-w * 0.25, h);
+          ctx.lineTo(-w, h);
+          ctx.lineTo(-w, h * 0.35);
+          ctx.lineTo(-w + w * 0.45 * wear, h * 0.08);
+          ctx.lineTo(-w, -h * 0.16);
+          ctx.closePath();
+          const hole = wear * Math.min(width, height) * 0.16;
+          ctx.rect(-w * 0.45, -h * 0.32, hole, hole * 1.4);
+          ctx.rect(w * 0.2 - hole * 0.5, h * 0.28, hole * 0.7, hole);
+
+          // Dissolve this same piece into ash within its original footprint.
+          // The flecks move with it; no new falling confetti is spawned.
+          const ash = Math.max(0, (wear - 0.35) / 0.65);
+          const alpha = ctx.globalAlpha;
+          ctx.globalAlpha = alpha * (1 - ash);
+          ctx.fill("evenodd");
+          if (ash > 0) {
+            ctx.globalAlpha = alpha * ash;
+            ctx.clip("evenodd");
+            ctx.beginPath();
+            const cellW = width / 4;
+            const cellH = height / 6;
+            const fleckScale = 1 - 0.65 * ash;
+            for (let row = 0; row < 6; row++) {
+              for (let col = 0; col < 4; col++) {
+                if (c.ashPattern[row * 4 + col] < ash * 0.78) continue;
+                const fleckW = cellW * fleckScale;
+                const fleckH = cellH * fleckScale;
+                ctx.rect(-w + (col + 0.5) * cellW - fleckW / 2, -h + (row + 0.5) * cellH - fleckH / 2, fleckW, fleckH);
+              }
+            }
+            ctx.fill("nonzero");
+          }
+        }
         ctx.restore();
       }
 
