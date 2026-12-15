@@ -7,6 +7,7 @@ import { SAGAS, sagaAt, travelFor } from "@/data/arcs";
 import { characterById, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from "@/data/playable-characters";
 import {
   DAILY_QUESTION_COUNT,
+  FAKE_LUFFILLION_REVEAL_MS,
   MAX_POINTS,
   QUESTION_SECONDS,
   TIER_CONFIG,
@@ -140,6 +141,13 @@ export default function Game({
   const [message, setMessage] = useState<string | null>(null);
   const [suggestion, setSuggestion] = useState<{ q: number; name: string; typed: string } | null>(null);
   const [fx, setFx] = useState<{ id: number; tier: Tier } | null>(null);
+  // Keep navigation locked briefly for Noland's celebration; scoring is always the real value.
+  const [fakeBait, setFakeBait] = useState<{ id: number; questionIndex: number } | null>(null);
+  useEffect(() => {
+    if (!fakeBait) return;
+    const timer = window.setTimeout(() => setFakeBait(null), FAKE_LUFFILLION_REVEAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [fakeBait]);
   const [runSignal, setRunSignal] = useState<RunSignal | null>(null);
   const [initialPos, setInitialPos] = useState(0);
   const [sagaBanner, setSagaBanner] = useState<{ id: number; saga: number } | null>(null);
@@ -750,12 +758,14 @@ export default function Game({
               }
             : p,
         );
+        if (tier === "fake-luffillion") setFakeBait({ id: stamp, questionIndex: viewIndex });
         playPull(tier);
+        const visualTier = tier === "fake-luffillion" ? "luffillion" : tier;
         setRunSignal({
           id: stamp,
           to: newTotal,
-          ms: TIER_CONFIG[tier].runMs,
-          tier,
+          ms: TIER_CONFIG[visualTier].runMs,
+          tier: visualTier,
           final: viewIndex === DAILY_QUESTION_COUNT - 1,
         });
         setFx({ id: stamp, tier });
@@ -1033,12 +1043,12 @@ export default function Game({
                     key={i}
                     type="button"
                     onClick={() => {
-                      if (i <= activeIndex) {
+                      if (!fakeBait && i <= activeIndex) {
                         playClick();
                         setViewIndex(i);
                       }
                     }}
-                    disabled={i > activeIndex}
+                    disabled={!!fakeBait || i > activeIndex}
                     aria-label={`Question ${i + 1}`}
                     className={`h-3.5 w-3.5 border transition ${
                       current
@@ -1093,12 +1103,12 @@ export default function Game({
                   key={i}
                   type="button"
                   onClick={() => {
-                    if (i <= activeIndex) {
+                    if (!fakeBait && i <= activeIndex) {
                       playClick();
                       setViewIndex(i);
                     }
                   }}
-                  disabled={i > activeIndex}
+                  disabled={!!fakeBait || i > activeIndex}
                   aria-label={`Question ${i + 1}`}
                   className={`h-5 w-5 border-2 transition ${
                     current
@@ -1506,6 +1516,7 @@ export default function Game({
             <button
               type="button"
               onClick={nextQuestion}
+              disabled={!!fakeBait}
               className="px-btn mx-auto h-11 w-full max-w-xs bg-[#c2345f] px-6 text-xl tracking-[0.3em] text-white hover:bg-[#d8406d] sm:w-auto"
             >
               {viewIndex === DAILY_QUESTION_COUNT - 1
@@ -1547,14 +1558,15 @@ function TimerRing({ remainingMs, seconds, low }: { remainingMs: number; seconds
 
 function ResultPanel({ qs }: { qs: QState }) {
   const solved = qs.status === "solved" && qs.tier;
+  const shownTier = qs.tier === "fake-luffillion" ? "luffillion" : qs.tier;
   return (
     <div className="mt-4 space-y-4">
       <div className="border-l-4 border-[#ff4f7b] bg-white/5 px-4 py-3">
         {solved ? (
           <>
             <div className="flex flex-wrap items-center gap-3">
-              <span className={`px-2 py-0.5 text-base tracking-wider ring-1 ${TIER_CONFIG[qs.tier!].badge}`}>
-                {TIER_LABELS[qs.tier!].toUpperCase()}
+              <span className={`px-2 py-0.5 text-base tracking-wider ring-1 ${TIER_CONFIG[shownTier!].badge}`}>
+                {qs.tier === "fake-luffillion" ? "NOT ONE IN A LUFFILLION" : TIER_LABELS[shownTier!].toUpperCase()}
               </span>
               <span className="text-2xl text-white">+{qs.points} pts</span>
             </div>
@@ -1597,7 +1609,7 @@ function AnswerList({ reveal, mine }: { reveal: Reveal; mine?: string }) {
         />
       </div>
       <div className="space-y-3">
-        {[...TIER_ORDER].reverse().map((t) => {
+        {([...(reveal.tiers["fake-luffillion"]?.length ? ["fake-luffillion" as const] : []), ...[...TIER_ORDER].reverse()]).map((t) => {
           const allItems = reveal.tiers[t] ?? [];
           const items = q ? allItems.filter((item) => item.name.toLowerCase().includes(q)) : allItems;
           if (items.length === 0) return null;
@@ -1609,6 +1621,7 @@ function AnswerList({ reveal, mine }: { reveal: Reveal; mine?: string }) {
                   · {q ? `${items.length}/${allItems.length}` : allItems.length} · {TIER_CONFIG[t].points} pts
                 </span>
               </h5>
+              {t === "fake-luffillion" && <p className="mb-1 text-sm text-amber-200">{TIER_CONFIG[t].blurb}</p>}
               <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                 {items.map((item) => {
                   const isMine = mine === item.name;

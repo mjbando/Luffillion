@@ -56,7 +56,7 @@ function finalize(q: Question): Question {
     t.luffillion = t.luffillion.slice(0, 1);
   }
   if (t.luffillion.length === 0) {
-    for (const tier of ["epic", "rare", "uncommon"] as Tier[]) {
+    for (const tier of ["epic", "rare", "uncommon"] as Exclude<Tier, "fake-luffillion">[]) {
       if (t[tier].length > 0) {
         t.luffillion = [t[tier].pop() as string];
         break;

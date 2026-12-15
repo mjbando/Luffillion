@@ -73,7 +73,9 @@ function createParticleStamp(color: string, star: boolean): HTMLCanvasElement {
 // Single-canvas celebration that scales with rarity without mounting hundreds of
 // blurred/clipped DOM layers or giant 200vmax conic-gradient textures.
 const Effects = memo(function Effects({ tier, seed }: { tier: Tier; seed: number }) {
-  const fx = TIER_CONFIG[tier].fx;
+  const fake = tier === "fake-luffillion";
+  const visualTier = fake ? "luffillion" : tier;
+  const fx = TIER_CONFIG[visualTier].fx;
   const [visible, setVisible] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -89,10 +91,10 @@ const Effects = memo(function Effects({ tier, seed }: { tier: Tier; seed: number
         delayMs: variation(seed, i, 3) * 250,
         durMs: fx.particleDur * (0.7 + variation(seed, i, 4) * 0.6) * 1000,
         rotRad: ((variation(seed, i, 5) * 720 - 360) * Math.PI) / 180,
-        star: tier === "uncommon" || tier === "epic" || tier === "luffillion" ? i % 3 === 0 : false,
+        star: visualTier === "uncommon" || visualTier === "epic" || visualTier === "luffillion" ? i % 3 === 0 : false,
       };
     });
-  }, [fx, tier, seed]);
+  }, [fx, visualTier, seed]);
 
   const confetti = useMemo<Confetti[]>(() => {
     return Array.from({ length: fx.confetti }, (_, i) => ({
@@ -298,7 +300,7 @@ const Effects = memo(function Effects({ tier, seed }: { tier: Tier; seed: number
       <canvas ref={canvasRef} className="fx-canvas" />
       {fx.banner && (
         <div className="fx-banner" style={{ color: fx.bannerColor }}>
-          {fx.banner}
+          {fake ? "NOT ONE IN A LUFFILLION!" : fx.banner}
         </div>
       )}
     </div>
