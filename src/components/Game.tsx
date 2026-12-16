@@ -1,6 +1,8 @@
 "use client";
 
 import AdSlot, { RESULTS_AD_SLOT } from "./AdSlot";
+import { useMobileKeyboardViewport } from "@/hooks/useMobileKeyboardViewport";
+import "./daily-keyboard.css";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { SAGAS, sagaAt, travelFor } from "@/data/arcs";
@@ -191,6 +193,8 @@ export default function Game({
   const revealLoading = useRef(new Set<number>());
   const nopeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const gameRootRef = useRef<HTMLDivElement | null>(null);
+  const answerDockRef = useRef<HTMLDivElement | null>(null);
   const lastTickRef = useRef<string>("");
 
   useEffect(() => {
@@ -640,6 +644,8 @@ export default function Game({
           progress.runs.some((r) => r.tier === "luffillion"))),
   );
 
+  useMobileKeyboardViewport(gameRootRef, answerDockRef, inputRef, Boolean(daily && progress), timerRunning);
+
   useEffect(() => {
     if (timerRunning) inputRef.current?.focus();
   }, [timerRunning, viewIndex]);
@@ -917,7 +923,7 @@ export default function Game({
   };
 
   return (
-    <div id="game-root" className="fixed inset-0 overflow-hidden bg-[#05070f]">
+    <div id="game-root" ref={gameRootRef} className="fixed inset-0 overflow-hidden bg-[#05070f]">
       {accountOpen && <CaptainLog key={`${accountMode}:${claimRewardPrompt ? "claim" : "std"}`} captain={daily.captain} progress={progress} clockRunning={Boolean(progress.q[activeIndex]?.started && !progress.q[activeIndex]?.status)}
         historyRevision={`${daily.day}:${stats?.you?.score ?? "pending"}`} saveMessage={saveMessage}
         initialMode={accountMode} claimRewardPrompt={claimRewardPrompt}
@@ -964,7 +970,7 @@ export default function Game({
       {donationOpen && <DonationDialog onClose={() => { setDonationOpen(false); requestAnimationFrame(() => donationTrigger.current?.focus()); }} />}
 
       {/* ---------- Mobile & Tablet Compact Header (< md) ---------- */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-1.5 bg-gradient-to-b from-[#050a16]/90 via-[#050a16]/55 to-transparent px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:hidden">
+      <div className="voyage-mobile-header pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-1.5 bg-gradient-to-b from-[#050a16]/90 via-[#050a16]/55 to-transparent px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:hidden">
         <div className="pointer-events-auto flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <button
@@ -1082,7 +1088,7 @@ export default function Game({
       </div>
 
       {/* ---------- Desktop Top HUD (md+) ---------- */}
-      <div className="pointer-events-none fixed inset-x-0 top-3 z-20 mx-auto hidden max-w-3xl items-start justify-between gap-3 px-3 md:flex">
+      <div className="voyage-desktop-hud pointer-events-none fixed inset-x-0 top-3 z-20 mx-auto hidden max-w-3xl items-start justify-between gap-3 px-3 md:flex">
         <div className="px-box px-scan pointer-events-auto w-44 shrink-0 px-4 py-2">
           <p className="text-sm tracking-[0.3em] text-slate-400">JOURNEY</p>
           <p className="text-3xl leading-none tabular-nums text-cyan-300">{world.pct}%</p>
@@ -1160,7 +1166,7 @@ export default function Game({
         aria-label={hamburgerOpen ? "Close game menu" : "Open game menu"}
         aria-expanded={hamburgerOpen}
         aria-controls="game-menu"
-        className={`px-btn fixed left-3 top-[104px] z-[60] hidden md:grid ${UPDATE_LIVE ? "h-10" : "h-9"} w-10 place-items-center border-2 border-[#2a3a5c] bg-[#1a2540]/95 text-slate-200 hover:bg-[#24335a]`}
+        className={`voyage-desktop-control px-btn fixed left-3 top-[104px] z-[60] hidden md:grid ${UPDATE_LIVE ? "h-10" : "h-9"} w-10 place-items-center border-2 border-[#2a3a5c] bg-[#1a2540]/95 text-slate-200 hover:bg-[#24335a]`}
       >
         {hamburgerOpen ? <CloseIcon size={17} aria-hidden="true" /> : <MenuIcon size={17} aria-hidden="true" />}
       </button>
@@ -1181,7 +1187,7 @@ export default function Game({
       ) : (
         <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
           title={muted ? "Unmute sound effects" : "Mute sound effects"}
-          className="px-btn fixed right-3 top-[104px] z-30 hidden h-9 w-10 place-items-center border-2 border-[#2a3a5c] bg-[#1a2540]/95 text-lg text-slate-200 hover:bg-[#24335a] md:grid">
+          className="voyage-desktop-control px-btn fixed right-3 top-[104px] z-30 hidden h-9 w-10 place-items-center border-2 border-[#2a3a5c] bg-[#1a2540]/95 text-lg text-slate-200 hover:bg-[#24335a] md:grid">
           {muted ? "🔇" : "🔊"}
         </button>
       )}
@@ -1257,13 +1263,13 @@ export default function Game({
       {daily.captain && unlockedToast.length > 0 && <AchievementToast unlocked={unlockedToast} onDone={dismissUnlock} />}
 
       {/* ---------- Center prompt card ---------- */}
-      <div className={`pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+98px)] z-10 flex justify-center px-2.5 md:top-[120px] md:px-3 ${menuTab ? "max-md:hidden" : ""}`}>
+      <div className={`voyage-question-position pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+98px)] z-10 flex justify-center px-2.5 md:top-[120px] md:px-3 ${menuTab ? "max-md:hidden" : ""}`}>
         <div
           id="voyage-card-shake"
           className={`pointer-events-auto w-full max-w-xl ${nopeOn ? "nope" : ""}`}
         >
           <div
-            className={`px-box px-scan w-full overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-5 ${
+            className={`voyage-prompt-card px-box px-scan w-full overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-5 ${
               waitingToStart
                 ? "max-h-[calc(100dvh-116px)] md:max-h-[calc(100dvh-250px)]"
                 : "max-h-[calc(100dvh-188px)] md:max-h-[calc(100dvh-250px)]"
@@ -1362,7 +1368,7 @@ export default function Game({
               <p className="text-xs tracking-[0.28em] text-[#ff4f7b] sm:text-base sm:tracking-[0.35em]">
                 QUESTION {viewIndex + 1} OF {DAILY_QUESTION_COUNT}
               </p>
-              <h2 className="mt-0.5 font-pixel-display text-xl font-bold leading-snug text-white sm:mt-1 sm:text-3xl sm:leading-tight">
+              <h2 className="voyage-question-text mt-0.5 font-pixel-display text-xl font-bold leading-snug text-white sm:mt-1 sm:text-3xl sm:leading-tight">
                 {question.prompt}
               </h2>
               <p className="mt-1 text-sm leading-snug text-slate-400 sm:text-base">{question.hint}</p>
@@ -1403,9 +1409,9 @@ export default function Game({
       </div>
 
       {/* ---------- Bottom answer bar ---------- */}
-      <div className={`pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#040812] via-[#040812]/90 to-transparent pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-8 sm:pb-5 sm:pt-12 [&>*]:pointer-events-auto ${waitingToStart ? "hidden md:block" : ""}`}>
+      <div ref={answerDockRef} className={`voyage-answer-dock pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#040812] via-[#040812]/90 to-transparent pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-8 sm:pb-5 sm:pt-12 [&>*]:pointer-events-auto ${waitingToStart ? "hidden md:block" : ""}`}>
         {!qs.status && !waitingToStart && !allDone && (qs.wrong.length > 0 || pendingGuess) && (
-          <div className="mx-auto mb-1.5 flex max-w-2xl flex-wrap justify-center gap-1 px-2.5 sm:mb-2 sm:px-3">
+          <div className="voyage-guess-history mx-auto mb-1.5 flex max-w-2xl flex-wrap justify-center gap-1 px-2.5 sm:mb-2 sm:px-3">
             {pendingGuess && (
               <span className="guess-pending bg-cyan-950/80 px-2 text-sm text-cyan-100 sm:text-base" role="status" aria-label={`Checking ${pendingGuess}`}>
                 {pendingGuess}<span className="guess-pending-dots" aria-hidden="true">…</span>
