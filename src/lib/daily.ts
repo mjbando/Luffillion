@@ -3,6 +3,7 @@ import { DAILY_SCHEDULE } from "@/data/dailySchedule";
 import LEGACY_NOV_23_QUESTIONS from "@/data/legacyNov23.json";
 import LEGACY_NOV_24_QUESTIONS from "@/data/legacyNov24.json";
 import LEGACY_NOV_25_QUESTIONS from "@/data/legacyNov25.json";
+import DEC16_EXTRA_ANSWERS from "@/data/bank/curated/dec16-extra.json";
 import { DAILY_QUESTION_COUNT, TIER_CONFIG, TIER_ORDER, type Tier } from "@/data/tiers";
 
 const LEGACY_NOV_25_DAY = "2026-11-25";
@@ -68,10 +69,19 @@ function mulberry32(seed: number) {
 
 const QUESTION_BY_ID = new Map<string, Question>(QUESTION_BANK.map((q) => [q.id, q]));
 
+// Additive, day-scoped answer expansions retain the scheduled IDs, so saved runs
+// keep working while shared questions and other dates remain untouched.
+const DEC16_OVERRIDES = new Map<string, Question>();
+for (const [id, additions] of Object.entries(DEC16_EXTRA_ANSWERS)) {
+  const base = QUESTION_BY_ID.get(id);
+  if (!base) throw new Error(`Missing December 16 base question: ${id}`);
+  DEC16_OVERRIDES.set(id, { ...base, tiers: { ...base.tiers, epic: [...base.tiers.epic, ...additions] } });
+}
+
 export function getQuestionById(id: string, day?: string): Question | undefined {
   const legacy = day ? LEGACY_DAYS[day] : undefined;
   if (legacy) return legacy.find((q) => q.id === id);
-  return QUESTION_BY_ID.get(id);
+  return (day === "2026-12-16" ? DEC16_OVERRIDES.get(id) : undefined) ?? QUESTION_BY_ID.get(id);
 }
 
 // A fresh random set of 7 for a new run, avoiding recently seen questions when possible.
@@ -151,7 +161,7 @@ export function getDailyRun(day: string): Question[] {
 
   const scheduledIds = DAILY_SCHEDULE[day];
   if (scheduledIds) {
-    const scheduledQuestions = scheduledIds.map((id) => QUESTION_BANK.find((question) => question.id === id));
+    const scheduledQuestions = scheduledIds.map((id) => getQuestionById(id, day));
     if (scheduledQuestions.length !== DAILY_QUESTION_COUNT || scheduledQuestions.some((question) => !question)) {
       throw new Error(`Invalid daily schedule for ${day}`);
     }
