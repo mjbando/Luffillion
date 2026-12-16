@@ -1,0 +1,19 @@
+.policy-page{min-height:100dvh;padding:24px 16px 48px;background:radial-gradient(ellipse at top,#203d48 0%,#0d1b2d 50%,#080e19 100%);color:#eee5d3}
+.policy-shell{max-width:780px;margin:0 auto}
+.policy-masthead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.policy-brand{font-family:"Pixelify Sans",monospace;color:#f3cd84;letter-spacing:.09em;font-size:21px;text-decoration:none}.policy-brand span{color:#e5ac58}
+.policy-back{color:#b5e3dc;font-size:19px;text-decoration:none}.policy-back:hover,.policy-nav a:hover{color:#fff1bd;text-decoration:underline}
+.policy-paper{border:2px solid #8e714b;border-top:4px solid #e7bb71;background:#102131;box-shadow:0 5px 0 #050a12,0 18px 45px #0006}
+.policy-heading{padding:24px 28px 18px;background:linear-gradient(120deg,#253d3a,#15283a);border-bottom:1px solid #806548}
+.policy-heading p{color:#e4b66f;font-size:14px;letter-spacing:.18em;margin:0}.policy-heading h1{font-family:"Pixelify Sans",monospace;font-size:clamp(25px,5vw,38px);line-height:1.15;color:#ffe7b4;margin:7px 0 10px}.policy-rule{width:65px;height:3px;background:#dfa960;box-shadow:10px 4px #76543b}
+.policy-copy{padding:9px 28px 27px;font-size:20px;line-height:1.36;color:#dbe1db;overflow-wrap:anywhere}
+.policy-copy h2{font-family:"Pixelify Sans",monospace;font-size:19px;color:#f5d498;margin:25px 0 7px;line-height:1.25}.policy-copy p{margin:9px 0}.policy-copy ul{padding-left:24px;list-style:disc;margin:8px 0}.policy-copy li{margin:5px 0}.policy-copy a{color:#9ce2d6;text-decoration:underline;text-underline-offset:3px}.policy-copy strong{color:#fff1c6}.policy-copy .policy-callout{padding:12px 15px;border-left:3px solid #efc36f;background:#342b24;color:#fff1d2}
+.policy-page a:focus-visible{outline:2px solid #9ce2d6;outline-offset:3px}
+.policy-nav{display:flex;flex-wrap:wrap;gap:4px 20px;margin:20px 0 5px}.policy-nav a{font-size:18px;color:#c3d4d1;text-decoration:underline;text-underline-offset:3px}.policy-note{font-size:15px;color:#94aaa9;margin-top:8px}
+@media(max-width:480px){.policy-page{padding:16px 12px 32px}.policy-masthead{align-items:flex-start}.policy-brand{font-size:18px}.policy-back{font-size:17px}.policy-heading{padding:20px 18px 16px}.policy-copy{padding:6px 18px 24px;font-size:19px}.policy-copy h2{font-size:18px}.policy-nav{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px}}
+/* The same policies can be read in the About panel without leaving the game. */
+.inline-policy{padding:18px 20px 24px;overflow-wrap:anywhere}
+.inline-policy h2#inline-policy-title{font-family:"Pixelify Sans",monospace;color:#ffe0a1;font-size:24px;line-height:1.2;margin:17px 0 4px}
+.inline-policy-back{color:#a9e7dd;text-decoration:underline;text-underline-offset:4px;font-size:18px;text-align:left}
+.inline-policy-back:hover{color:#ffe0a1}.inline-policy-back:focus-visible,.inline-policy a:focus-visible{outline:2px solid #9ce2d6;outline-offset:3px}
+.inline-policy .policy-copy{padding:0;font-size:19px}.inline-policy .policy-copy h2{font-size:17px}.inline-policy-bottom{display:block;margin-top:20px}
