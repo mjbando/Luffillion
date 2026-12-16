@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const base = 'http://localhost:8097';
+const base = process.env.PREVIEW_BASE_URL || 'http://localhost:8097';
 const fixture = path.join(process.cwd(), 'src/app/preview-about-test');
 
 (async () => {
@@ -46,6 +46,26 @@ export default function PreviewAboutTest() {
         assert.match(text, /I'm a college student who discovered a passion for making games/);
         assert.match(text, /donate using the red heart button/);
         assert.match(text, /Even the smallest donation helps keep the website alive/);
+        assert.ok(text.indexOf('A message from the creator') < text.indexOf('About Luffillion'), 'creator message comes first');
+        let popups = 0; page.on('popup', () => popups++);
+        for (const [path, title] of [['/terms', 'Terms of Service'], ['/privacy', 'Privacy Policy'], ['/refunds', 'Refund Policy'], ['/support', 'Contact and Support']]) {
+          const button = panel.getByRole('button', { name: title, exact: true });
+          assert.equal(await button.getAttribute('data-policy-link'), path);
+          await button.click();
+          await panel.getByRole('heading', { name: title, exact: true }).waitFor();
+          assert.equal(new URL(page.url()).pathname, '/preview-about-test', 'opening policy keeps the game open');
+          if (path === '/support') assert.equal(await panel.locator('a[href="mailto:luffillion@gmail.com"]').count(), 1);
+          if (path === '/terms') {
+            await panel.getByRole('link', { name: 'Refund Policy' }).click();
+            await panel.getByRole('heading', { name: 'Refund Policy', exact: true }).waitFor();
+            assert.equal(new URL(page.url()).pathname, '/preview-about-test', 'internal links stay in the menu');
+          }
+          await panel.getByRole('button', { name: 'Back to About' }).first().click();
+          await panel.getByRole('heading', { name: 'A message from the creator' }).waitFor();
+          const direct = await page.request.get(`${base}${path}`);
+          assert.equal(direct.status(), 200, `${path} is also directly accessible`);
+        }
+        assert.equal(popups, 0, 'no popup required');
         const bounds = await tabs.evaluateAll(items => items.map(el => {
           const r = el.getBoundingClientRect();
           return { left: r.left, right: r.right, width: el.scrollWidth, client: el.clientWidth };
