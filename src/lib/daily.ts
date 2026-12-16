@@ -167,10 +167,13 @@ export function getDailyRun(day: string): Question[] {
       exclude.push(...LEGACY_DAYS[prev].map((question) => question.id));
     } else if (DAILY_SCHEDULE[prev]) {
       // Preserve the pre-audit exclusion history for future unscheduled voyages. The
-      // December 15 snapshot uses new IDs, but should not change other days' rolls.
+      // December 15 and 16 snapshots use new IDs, but should not change other days' rolls.
       exclude.push(...(prev === "2026-12-15" ? [
         "q-sky-island-warriors", "q-marine-bases", "q-nami-usopp-chopper-moves",
         "q-smile-users", "q-royalty", "q-food-fruits", "q-corrida-colosseum",
+      ] : prev === "2026-12-16" ? [
+        "q-been-wano", "q-canon-arcs", "q-luffy-moves", "q-wg-branches",
+        "q-marine-admirals-fleet", "q-fly", "q-emperors",
       ] : DAILY_SCHEDULE[prev]));
     } else {
       exclude.push(...pickRunQuestions([], mulberry32(hash(`luffillion-daily-${prev}`))).map((q) => q.id));
