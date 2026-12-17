@@ -139,7 +139,8 @@
         "Epoida",
         "Erik (Giant)|Erikku",
         "Erio|Elio",
-        "Vinsmoke Ichiji|Vinsumōku Ichiji|Sparking Red|Ichiji"
+        "Vinsmoke Ichiji|Vinsumōku Ichiji|Sparking Red|Ichiji",
+        "Ichika"
       ],
       "epic": [
         "Esta|Esuta",
@@ -263,7 +264,14 @@
         "Manmayer Gunko|Gunko|Shuri|Princess Shuri",
         "Road",
         "Miss Merry Christmas|Drophy|Ms Merry Christmas",
-        "Hyougoro|Hyogoro|Hyogoro of the Flower|Grandpa Hyo"
+        "Hyougoro|Hyogoro|Hyogoro of the Flower|Grandpa Hyo",
+        "Ulti",
+        "Sasaki",
+        "Sugar",
+        "Makino",
+        "Kokoro",
+        "Smoker",
+        "Shachi"
       ],
       "rare": [
         "Vinsmoke Ichiji|Ichiji|Sparking Red",
@@ -356,7 +364,8 @@
         "Erio|Elio",
         "Skaldi",
         "Ban Dedessinee|Ban Dedessinée|Dedessinee|Dedessinée",
-        "Jigra"
+        "Jigra",
+        "Ichika"
       ],
       "luffillion": [
         "Monjiro"
@@ -365,21 +374,28 @@
   },
   {
     "id": "daily-dec17-04",
-    "prompt": "Name a character whose confirmed death is linked to Imu.",
-    "hint": "Imu may have directly killed them or caused their death through an order or control. Historical deaths count. Canon manga and its anime adaptation only.",
+    "prompt": "Name a character whose death is linked to Imu.",
+    "hint": "Imu may have directly killed them or caused their death through an order or control. Historical deaths and suspected or inferred links count. Canon manga and its anime adaptation only.",
     "matchAs": "characters",
     "tiers": {
-      "common": [
+      "common": [],
+      "uncommon": [
         "Nefertari Cobra|Cobra|King Cobra",
         "Saint Jaygarcia Saturn|Saturn|Jaygarcia Saturn"
       ],
-      "uncommon": [],
       "rare": [
-        "Harald|King Harald"
+        "Harald|King Harald",
+        "Rocks D. Xebec|Xebec|Rocks",
+        "Nefertari D. Lili|Nefertari Lili|Nefertari D. Lily|Nefertari Lily|Queen Lili|Queen Lily|Lili|Lily|Nefetari D. Lili"
       ],
-      "epic": [],
+      "epic": [
+        "Seki|King Seki",
+        "Komane|Princess Komane",
+        "Reuven|King Reuven",
+        "Candelle|Queen Candelle"
+      ],
       "luffillion": [
-        "Rocks D. Xebec|Xebec|Rocks"
+        "Douzan|Dozan"
       ]
     }
   },
@@ -429,7 +445,8 @@
         "Stronger",
         "Kabu",
         "Bian",
-        "Hattori"
+        "Hattori",
+        "Tamago|Baron Tamago|Viscount Hiyoko|Count Niwatori"
       ],
       "epic": [
         "News Coo|News Coo Bird",
@@ -456,6 +473,10 @@
         "Beegirl",
         "Jumper",
         "Fuza",
+        "Muginn",
+        "Piper",
+        "Tama|Tama the Sphinx",
+        "Inuppe|Dog Penguin",
         "Charlotte Normande|Normande",
         "Charlotte Dacquoise|Dacquoise",
         "Dragon Number Thirteen|Dragon Number 13",

@@ -13,6 +13,7 @@ import { creditXp, ensureBattlePassTables, type XpAward } from "./battle-pass-se
 import { XP_ARCHIVE_VOYAGE, XP_DAILY_FLAWLESS_BONUS, XP_DAILY_VOYAGE, XP_DAILY_WIN_BONUS } from "@/data/battle-pass";
 import { awardBounty, bountyGain } from "./bounty-server";
 import { firstOpen, fromQuestions, mergeProgress, type FinishedVoyage, type Progress, type VoyageLeg } from "./voyage";
+import { savedDec17ImuRarity } from "./voyage-rarity";
 
 export interface Owner { accountId: string | null; playerId: string }
 export function ownerOf(accountId: string | null, guest: string | null): Owner | null {
@@ -104,13 +105,16 @@ export async function finishVoyage(owner: Owner, day: string, answers: string[],
     if (owner.accountId) {
       await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, owner.accountId)).for("update");
       const [saved] = await tx.select({ p: checkpoints.progress }).from(checkpoints).where(and(eq(checkpoints.accountId, owner.accountId), eq(checkpoints.dayKey, day)));
-      checkpoint = saved?.p;
+      checkpoint = hasCurrentQuestionIds(saved?.p, day) ? saved.p : undefined;
     }
     const legs: VoyageLeg[] = getDailyRun(day).map((q, i) => {
       const settled = checkpoint?.q[i];
       const answer = settled?.status ? (settled.status === "solved" ? settled.answer : "") : answers[i];
       const match = answer ? checkGuess(q, answer) : null;
-      return { questionId: q.id, prompt: q.prompt, answer: match?.name ?? null, tier: match?.tier ?? null, points: match?.points ?? 0 };
+      // Only an existing server-side checkpoint can preserve an earned historical tier;
+      // client-submitted rarity and points are never used for scoring.
+      const earned = match && settled ? savedDec17ImuRarity(day, q.id, match, settled) : null;
+      return { questionId: q.id, prompt: q.prompt, answer: match?.name ?? null, tier: earned?.tier ?? match?.tier ?? null, points: earned?.points ?? match?.points ?? 0 };
     });
     const score = legs.reduce((sum, leg) => sum + leg.points, 0);
     const solved = legs.filter(leg => leg.tier).length;
