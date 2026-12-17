@@ -1,6 +1,5 @@
 // Explicit 31-day schedule from November 26, 2026 through December 26, 2026.
-// Every single day has 7 unique original One Piece questions (217 distinct questions, zero repeats),
-// and none of them repeats a question from the fixed Nov 23–25 days either.
+// Dates may use day-specific snapshots when a voyage is revised.
 export const DAILY_SCHEDULE: Record<string, string[]> = {
   "2026-11-26": ["q-arc-zou","arcs","q-luffy-forms","q-revolutionary","q-d-clan","q-animal-fruit","doctors"],
   "2026-11-27": ["q-arc-alabasta","locations","techniques","minks","q-glasses-goggles","q-warlords-former-current","q-emperor-crews"],
@@ -23,7 +22,7 @@ export const DAILY_SCHEDULE: Record<string, string[]> = {
   "2026-12-14": ["daily-dec14-01","daily-dec14-02","daily-dec14-03","daily-dec14-04","daily-dec14-05","daily-dec14-06","daily-dec14-07"],
   "2026-12-15": ["daily-dec15-01","daily-dec15-02","daily-dec15-03","daily-dec15-04","daily-dec15-05","daily-dec15-06","daily-dec15-07"],
   "2026-12-16": ["q-been-wano","daily-dec16-02","q-luffy-moves","daily-dec16-04","daily-dec16-05","q-fly","q-emperors"],
-  "2026-12-17": ["q-arc-romance-dawn","q-poneglyph-loc","q-vegapunk-tech","q-akazaya","q-straw-hat-epithets","q-zoan-user","q-grand-line-travel"],
+  "2026-12-17": ["daily-dec17-01","daily-dec17-02","daily-dec17-03","daily-dec17-04","daily-dec17-05","daily-dec17-06","daily-dec17-07"],
   "2026-12-18": ["q-oro-jackson","q-fishman-island-locations","q-non-sword-weapon","q-skypiea-shandia","q-galley-franky","q-awakened","q-betrayed"],
   "2026-12-19": ["q-arc-arlong-park","q-landmarks","q-legendary-weapon","q-kuja-pirates","q-parents","q-spatial-mind-fruits","q-straw-hats"],
   "2026-12-20": ["q-god-valley","q-skypiea-locations","q-wano-swords","q-vice-admirals","q-masked","q-body","q-first-mates"],
