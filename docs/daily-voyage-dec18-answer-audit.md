@@ -4,7 +4,7 @@ Snapshot reviewed against canon available on November 26, 2026 (through official
 
 World Government and rank-based Cross Guild Marine bounties count; Sspaden is the specifically requested anime-poster exception, whose poster status is disputed. Speculative high bounties (including former Marine ranks) are not automatically assigned. Historical bounties count.
 
-The latest pass uses a conservative evidence threshold. Cerberus's fruit identity and the awakenings of Cerberus and Killingham are unconfirmed; Joy Boy's Nika-like body and heartbeat are compelling but do not explicitly establish his fruit or its awakening. They are not accepted for those questions. Minochihuahua's awakening is also unconfirmed. This does not establish that every remaining entry has been independently verified; the large weapon and betrayal lists in particular need further individual review.
+The answer key accepts Joy Boy for Q1 and Q6 by strong inference from his Nika-like form and the Drums of Liberation, rather than an explicit confirmation of his fruit and awakening. Momonosuke's artificial copy of Kaido's Mythical Zoan counts for Q1. Cerberus's fruit identity and the awakenings of Cerberus, Killingham, and Minochihuahua remain unconfirmed and are excluded. This does not establish that every remaining entry has been independently verified; the large weapon and betrayal lists in particular need further individual review.
 
 The non-sword question accepts actually used weapons, including drawing or aiming them to threaten an opponent. It does not accept a mere association with a weapon, carrying an unidentified object, or a weapon shown only in excluded material. For the Galley-La question, personal pets do not become company members simply by accompanying their owners; Franky Family's explicitly affiliated king bulls remain accepted. For betrayal, ordinary resignation or fighting an enemy without a broken relationship of trust is not enough. Pervert is subjective; peeping once by copying others or an adversary's unsupported insult alone is not enough.
 
@@ -14,17 +14,17 @@ Sources: [Nusjuro and the Elders’ weapons](https://onepiece.fandom.com/wiki/Et
 
 ## 1. Name a character with a Mythical Zoan Devil Fruit.
 
-Known users of Mythical Zoan fruits, including animals and living objects. The Five Elders’ yokai powers are not confirmed to be Zoan fruits.
+Users of Mythical Zoan fruits, including Momonosuke's artificial replica; Joy Boy is accepted by inference. The Five Elders’ yokai powers are not confirmed to be Zoan fruits.
 
 **Common (3):** Monkey D. Luffy, Kaido, Yamato.
 
-**Uncommon (4):** Marco, Sengoku, Catarina Devon, Kurozumi Orochi.
+**Uncommon (5):** Marco, Sengoku, Catarina Devon, Kurozumi Orochi, Kozuki Momonosuke.
 
 **Rare (4):** Onimaru, Stronger, Loki, Rimoshifu Killingham.
 
-**Epic (2):** Ragnir, Warrior God.
+**Epic (2):** Ragnir, Joy Boy.
 
-**One in a Luffillion (0):** None.
+**One in a Luffillion (1):** Warrior God.
 
 ## 2. Name a character with a bounty of at least 1 billion berries.
 
@@ -48,9 +48,9 @@ Characters who wield a non-sword weapon, even if they also use a sword; firearms
 
 **Uncommon (8):** Smoker, Enel, Whitebeard, Charlotte Katakuri, Buggy, Killer, Jango, Kuro.
 
-**Rare (36):** Don Krieg, Alvida, Morgan, Gin, Helmeppo, Capone Bege, Yasopp, Benn Beckman, Van Augur, Lucky Roux, Izou, Kumadori, Vergo, Paulie, Wyper, Neptune, Hannyabal, Sadie, Saldeath, Sanji, Nico Robin, Marshall D. Teach, Loki, Jewelry Bonney, Donquixote Doflamingo, Scopper Gaban, Sentomaru, Urouge, Carrot, Charlotte Linlin, Trafalgar Law, Eustass Kid, Dracule Mihawk, Crocodile, Raizo, Shinobu.
+**Rare (39):** Don Krieg, Alvida, Morgan, Gin, Helmeppo, Capone Bege, Yasopp, Benn Beckman, Van Augur, Lucky Roux, Izou, Kumadori, Vergo, Paulie, Wyper, Neptune, Hannyabal, Sadie, Saldeath, Sanji, Nico Robin, Marshall D. Teach, Loki, Jewelry Bonney, Donquixote Doflamingo, Scopper Gaban, Sentomaru, Urouge, Carrot, Charlotte Linlin, Trafalgar Law, Eustass Kid, Dracule Mihawk, Crocodile, Raizo, Shinobu, Kalifa, Foxy, Pedro.
 
-**Epic (246):** Minozebra, Minotaurus, X Drake, Ulti, Black Maria, Queen, Jack, Charlotte Perospero, Mr. 4, Dalton, Sai, Orlumbus, Brogy, Sabo, Nefertari Vivi, Igaram, Bell-mère, Genzo, Nico Olvia, Belo Betty, Morley, Lindbergh, Edward Weevil, Baby 5, Vinsmoke Judge, Vito, Gotti, Braham, Genbo, Shura, Yama, Mont Blanc Cricket, Kalgara, Gan Fall, Miss Goldenweek, Mr. 9, Patty, Carne, Fullbody, Wanze, Monkey D. Luffy, Portgas D. Ace, Jinbe, Goldberg, Oimo, Scratchmen Apoo, Kamakiri, Crocus, Seto, Footbianco, Penguin, Uni, Porche, Ikaros Much, Randolph, Kaya, Merry, Gaimon, Dr. Hiriluk, Nero, Saint Charlos, Saint Rosward, Caesar Clown, Absalom, Fisher Tiger, Miss Father’s Day, Wapol, Bartholomew Kuma, Jesus Burgess, Laffitte, Demalo Black, Gladius, Diamante, Charlotte Angel, Charlotte Basskarte, Charlotte Dacquoise, Charlotte Effilée, Charlotte High-Fat, Charlotte Marble, Charlotte Marnier, Charlotte Mash, Charlotte Mobile, Charlotte Mozart, Charlotte Noisette, Charlotte Pudding, Scotch, Saint Jaygarcia Saturn, Saint Marcus Mars, Saint Topman Warcury, Saint Shepherd Ju Peter, Arlong, Hody Jones, Kurozumi Orochi, Gem, Charlotte Mascarpone, Charlotte Joscarpone, Charlotte Flampe, Chess, Chessmarimo, Batman, Marguerite, Sweet Pea, Kikyo, Ran, Rindo, Curiel, Hibari, Jean Ango, Raki, Yotsubane, Gill Bastar, Rock, Scotch (Yeti Cool Brother), Hammond, Petermoo, Mounblutain, Saint Jalmack, Saint Shalria, Nokokuwa Police, Charlotte Poire, Kelly Funk, Nekomamushi, Duval, Jigoku Benten, Minokoala, Minorhinoceros, Moyle, Boodle, Nako, Seamars, Shanba, Catarina Devon, Kasagoba, Charlotte Saint-Marc, Hikkomitsukumai, Dashiteyaro, Tsurube, Heracles, Speed Jiru, Epoida, Kabu, Bian, Bomba, Rampo, Flapper, Bobomba, Dago, Ottoland, Kashii, Zombie Lola, Lonz, Curly Dadan, Vander Decken IX, Boo, Hajrudin, Acilia, Meadows, Mummy, Charlotte Zuccotto, Charlotte Laurin, Gerd, Rangram, Hakugan, Silver Axe, Nerona Imu, Road, Chome, Fen Bock, Hamburg, Sham, Buchi, Gyro, Bellamy, Bartolomeo, Who's-Who, Kuzan, Conis, Donquixote Rosinante, Monkey D. Dragon, Barrel, Warashi, Big Pan, Baxcon, Daikon, Pellini, Inhel, Cotton, Eggplant Soldier, Charlotte Joconde, Wire, Sunbell, Fukaboshi, Minister of the Right, Aladine, Abdullah, Charlotte Prim, Rimoshifu Killingham, Brahm, Boa Marigold, Choi, Cands, Charlotte Oven, Onimaru, Fourtricks, Kakunoshin, Sandayu, Taro, Doc Q, Caribou, Coribou, Charlotte Brulee, Charlotte Newichi, Charlotte Newji, Charlotte Newsan, Charlotte Newshi, Charlotte Newgo, Charlotte Nutmeg, Charlotte Akimeg, Charlotte Allmeg, Charlotte Harumeg, Charlotte Fuyumeg, Dosun, Smooge, Stansen, Tabuhachiro, Pomsky, Warrior God, Charlotte Yuen, Emet, Donquixote Mjosgard, Charlotte Brownie, Fuga, George Mach, Goki, Hatcha, Jaki, Mr. Beans, Agotogi, Dobon, Viola, Kazekage, Raijin, Bisley, Nerine, Speed, Pound.
+**Epic (259):** Minozebra, Minotaurus, X Drake, Ulti, Black Maria, Queen, Jack, Charlotte Perospero, Mr. 4, Dalton, Sai, Orlumbus, Brogy, Sabo, Nefertari Vivi, Igaram, Bell-mère, Genzo, Nico Olvia, Belo Betty, Morley, Lindbergh, Edward Weevil, Baby 5, Vinsmoke Judge, Vito, Gotti, Braham, Genbo, Shura, Yama, Mont Blanc Cricket, Kalgara, Gan Fall, Miss Goldenweek, Mr. 9, Patty, Carne, Fullbody, Wanze, Monkey D. Luffy, Portgas D. Ace, Jinbe, Goldberg, Oimo, Scratchmen Apoo, Kamakiri, Crocus, Seto, Footbianco, Penguin, Uni, Porche, Ikaros Much, Randolph, Kaya, Merry, Gaimon, Dr. Hiriluk, Nero, Saint Charlos, Saint Rosward, Caesar Clown, Absalom, Fisher Tiger, Miss Father’s Day, Wapol, Bartholomew Kuma, Jesus Burgess, Laffitte, Demalo Black, Gladius, Diamante, Charlotte Angel, Charlotte Basskarte, Charlotte Dacquoise, Charlotte Effilée, Charlotte High-Fat, Charlotte Marble, Charlotte Marnier, Charlotte Mash, Charlotte Mobile, Charlotte Mozart, Charlotte Noisette, Charlotte Pudding, Scotch, Saint Jaygarcia Saturn, Saint Marcus Mars, Saint Topman Warcury, Saint Shepherd Ju Peter, Arlong, Hody Jones, Kurozumi Orochi, Gem, Charlotte Mascarpone, Charlotte Joscarpone, Charlotte Flampe, Chess, Chessmarimo, Batman, Marguerite, Sweet Pea, Kikyo, Ran, Rindo, Curiel, Hibari, Jean Ango, Raki, Yotsubane, Gill Bastar, Rock, Scotch (Yeti Cool Brother), Hammond, Petermoo, Mounblutain, Saint Jalmack, Saint Shalria, Nokokuwa Police, Charlotte Poire, Kelly Funk, Nekomamushi, Duval, Jigoku Benten, Minokoala, Minorhinoceros, Moyle, Boodle, Nako, Seamars, Shanba, Catarina Devon, Kasagoba, Charlotte Saint-Marc, Hikkomitsukumai, Dashiteyaro, Tsurube, Heracles, Speed Jiru, Epoida, Kabu, Bian, Bomba, Rampo, Flapper, Bobomba, Dago, Ottoland, Kashii, Zombie Lola, Lonz, Curly Dadan, Vander Decken IX, Boo, Hajrudin, Acilia, Meadows, Mummy, Charlotte Zuccotto, Charlotte Laurin, Gerd, Rangram, Hakugan, Silver Axe, Nerona Imu, Road, Chome, Fen Bock, Hamburg, Sham, Buchi, Gyro, Bellamy, Bartolomeo, Who's-Who, Kuzan, Conis, Donquixote Rosinante, Monkey D. Dragon, Barrel, Warashi, Big Pan, Baxcon, Daikon, Pellini, Inhel, Cotton, Eggplant Soldier, Charlotte Joconde, Wire, Sunbell, Fukaboshi, Minister of the Right, Aladine, Abdullah, Charlotte Prim, Rimoshifu Killingham, Brahm, Boa Marigold, Choi, Cands, Charlotte Oven, Onimaru, Fourtricks, Kakunoshin, Sandayu, Taro, Doc Q, Caribou, Coribou, Charlotte Brulee, Charlotte Newichi, Charlotte Newji, Charlotte Newsan, Charlotte Newshi, Charlotte Newgo, Charlotte Nutmeg, Charlotte Akimeg, Charlotte Allmeg, Charlotte Harumeg, Charlotte Fuyumeg, Dosun, Smooge, Stansen, Tabuhachiro, Pomsky, Warrior God, Charlotte Yuen, Emet, Donquixote Mjosgard, Charlotte Brownie, Fuga, George Mach, Goki, Hatcha, Jaki, Mr. Beans, Agotogi, Dobon, Viola, Kazekage, Raijin, Bisley, Nerine, Speed, Pound, Kujaku, Pearl, Mohji, Daifugo, Babanuki, Dorry, Machvise, Satori, Gedatsu, Hotori, Kotori, Beegirl, Buckingham Stussy.
 
 **One in a Luffillion (1):** Mr. 7.
 
@@ -66,9 +66,9 @@ Characters portrayed as lecherous, voyeuristic, or exhibitionist; a single insul
 
 **Rare (7):** Kozuki Momonosuke, Kin’emon, Usopp, Dr. Hogback, Kozuki Oden, Silvers Rayleigh, Scopper Gaban.
 
-**Epic (7):** Shiryu, Vander Decken IX, Road, Igaram, Eyelashes, Kuzan, Senor Pink.
+**Epic (7):** Shiryu, Vander Decken IX, Road, Igaram, Nefertari Cobra, Kuzan, Senor Pink.
 
-**One in a Luffillion (1):** Nefertari Cobra.
+**One in a Luffillion (1):** Eyelashes.
 
 The label is subjective: it considers demonstrated sexualized, voyeuristic, or exhibitionist behavior rather than an unsupported accusation alone.
 
@@ -88,7 +88,7 @@ Named current or former Galley-La employees and Franky Family members, including
 
 ## 6. Name a character who has awakened their Devil Fruit.
 
-Confirmed awakened Devil Fruit users, including the original four Jailer Beasts; unconfirmed awakenings do not count.
+Confirmed awakened Devil Fruit users, including the original four Jailer Beasts, plus Joy Boy by strong inference.
 
 **Common (2):** Monkey D. Luffy, Trafalgar Law.
 
@@ -98,7 +98,7 @@ Confirmed awakened Devil Fruit users, including the original four Jailer Beasts;
 
 **Epic (4):** Minotaurus, Minorhinoceros, Minokoala, Minozebra.
 
-**One in a Luffillion (0):** None.
+**One in a Luffillion (1):** Joy Boy.
 
 ## 7. Name a character who has betrayed someone.
 
@@ -113,3 +113,9 @@ Characters who broke another person’s trust, abandoned an allegiance through d
 **Epic (39):** Squard, Stussy, York, Shiryu, Capone Bege, Caesar Clown, Nami, Morgan, Nezumi, Spandam, Donquixote Doflamingo, Viola, Baby 5, Jango, Denjiro, Charlotte Chiffon, Charlotte Praline, Vinsmoke Sanji, Vinsmoke Reiju, Crocodile, Mr. 3, Bentham, Kozuki Hiyori, Hody Jones, Foxy, Pekoms, Zeus, Charlotte Lola, Caribou, Coribou, Issho, Donquixote Mjosgard, Dr. Vegapunk, Mother Carmel, Kurozumi Higurashi, Dalton, Kuzan, Captain John, Enel.
 
 **One in a Luffillion (1):** Wapol.
+
+## Further player-requested expansion
+
+Momonosuke's artificial fruit replicates Kaido's Mythical Zoan; Joy Boy is accepted for both Mythical Zoan and awakening as an evidence-based inference rather than an explicit confirmation. Warrior God now fills the highest tier for Q1 and Joy Boy for Q6. Cobra and Eyelashes exchanged their Q4 tiers as requested.
+
+The weapon question additionally accepts Kalifa, Foxy, Pedro, Kujaku, Pearl, Mohji, Daifugo, Babanuki, Dorry, Machvise, Satori, Gedatsu, Hotori, Kotori, Beegirl, and Buckingham Stussy. Examples of documented use include [Kalifa's whip](https://onepiece.fandom.com/wiki/Chapter_353), [Kujaku's whip](https://onepiece.fandom.com/wiki/Chapter_1080), [Pedro's bombs](https://onepiece.fandom.com/wiki/Chapter_877), [Daifugo's bullets and Babanuki's shell](https://onepiece.fandom.com/wiki/Chapter_949), [Satori's impact dial](https://onepiece.fandom.com/wiki/Chapter_246), and [Hotori and Kotori's dials](https://onepiece.fandom.com/wiki/Chapter_263). [Momonosuke's replica](https://onepiece.fandom.com/wiki/Uo_Uo_no_Mi,_Model:_Seiryu) and [Joy Boy](https://onepiece.fandom.com/wiki/Joy_Boy) are discussed in these secondary references. This sweep is incremental, not a claim that all possible weapon users have been found or each existing entry verified.
