@@ -1,0 +1,410 @@
+[
+  {
+    "id": "q-oro-jackson",
+    "prompt": "Name a character with a Mythical Zoan Devil Fruit.",
+    "hint": "Known users of Mythical Zoan fruits, including animals and living objects. The Five Elders’ yokai powers are not confirmed to be Zoan fruits.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Luffytaro",
+        "Kaido|Kaidou",
+        "Yamato"
+      ],
+      "uncommon": [
+        "Marco|Marco the Phoenix",
+        "Sengoku|Sengoku the Buddha",
+        "Catarina Devon|Devon",
+        "Kurozumi Orochi|Orochi"
+      ],
+      "rare": [
+        "Onimaru|Gyukimaru",
+        "Stronger",
+        "Loki",
+        "Rimoshifu Killingham|Killingham"
+      ],
+      "epic": [
+        "Cerberus|Cerberus sword|Shamrock sword",
+        "Ragnir",
+        "Warrior God"
+      ],
+      "luffillion": [
+        "Joy Boy|Joyboy"
+      ]
+    }
+  },
+  {
+    "id": "q-fishman-island-locations",
+    "prompt": "Name a character with a bounty of at least 1 billion berries.",
+    "hint": "Known World Government or Cross Guild bounties of 1,000,000,000 berries or more, including former and special bounties. Cross Guild rank-based amounts and Sspaden’s anime poster count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy",
+        "Shanks|Red Haired Shanks",
+        "Gol D. Roger|Roger|Gold Roger",
+        "Whitebeard|Edward Newgate",
+        "Kaido|Kaidou",
+        "Big Mom|Charlotte Linlin|Charlotte Linling",
+        "Marshall D. Teach|Blackbeard|Teach"
+      ],
+      "uncommon": [
+        "Dracule Mihawk|Mihawk|Hawkeye",
+        "Buggy|Buggy the Clown",
+        "Trafalgar Law|Law|Trafalgar D. Water Law",
+        "Eustass Kid|Eustass Kidd|Kid|Kidd",
+        "Roronoa Zoro|Zoro|Zolo",
+        "Crocodile|Sir Crocodile",
+        "King|King the Wildfire|Alber",
+        "Marco|Marco the Phoenix"
+      ],
+      "rare": [
+        "Dorry",
+        "Brogy",
+        "Loki",
+        "Boa Hancock|Hancock",
+        "Queen|Queen the Plague",
+        "Charlotte Katakuri|Katakuri",
+        "Jinbe|Jimbei|Jinbei",
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji"
+      ],
+      "epic": [
+        "Sakazuki|Akainu",
+        "Borsalino|Kizaru",
+        "Monkey D. Garp|Garp",
+        "Ryokugyu|Aramaki|Greenbull|Green Bull",
+        "Jack|Jack the Drought",
+        "Issho|Fujitora"
+      ],
+      "luffillion": [
+        "Sspaden"
+      ]
+    }
+  },
+  {
+    "id": "q-non-sword-weapon",
+    "prompt": "Name a character who uses a weapon other than a sword.",
+    "hint": "Characters who wield an actual non-sword weapon, even if they also use a sword; firearms, slingshots, clubs, spears and cyborg weapons count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Usopp|Sogeking|Sniper King|God Usopp|Usohachi",
+        "Nami|Cat Burglar Nami|Onami",
+        "Franky|Cutty Flam|Franosuke|Iron Man Franky",
+        "Kaido|Kaidou|Kaido of the Beasts",
+        "Yamato|Yamato Kozuki"
+      ],
+      "uncommon": [
+        "Smoker|White Hunter|Captain Smoker|Vice Admiral Smoker",
+        "Enel|Eneru|God Enel",
+        "Whitebeard|Edward Newgate|Newgate",
+        "Charlotte Katakuri|Katakuri",
+        "Buggy|Buggy the Clown|Buggy the Star Clown",
+        "Killer|Kamazo|Kamazo the Manslayer",
+        "Jango|Django",
+        "Kuro|Captain Kuro|Klahadore"
+      ],
+      "rare": [
+        "Don Krieg|Krieg",
+        "Alvida|Iron Mace Alvida",
+        "Morgan|Axe-Hand Morgan|Captain Morgan",
+        "Gin",
+        "Helmeppo",
+        "Capone Bege|Bege|Capone Gang Bege",
+        "Yasopp",
+        "Benn Beckman|Ben Beckman|Beckman",
+        "Van Augur|Augur",
+        "Lucky Roux|Lucky Roo",
+        "Izou|Izo",
+        "Kumadori",
+        "Vergo",
+        "Paulie",
+        "Wyper|Wiper",
+        "Neptune|King Neptune",
+        "Hannyabal",
+        "Sadie|Sadi",
+        "Saldeath",
+        "Sanji|Vinsmoke Sanji",
+        "Nico Robin|Robin",
+        "Marshall D. Teach|Blackbeard|Teach",
+        "Loki",
+        "Jewelry Bonney|Bonney",
+        "Donquixote Doflamingo|Doflamingo|Doffy"
+      ],
+      "epic": [
+        "Minozebra",
+        "Minotaurus",
+        "X Drake|Drake|Diez Drake",
+        "Ulti",
+        "Black Maria",
+        "Queen|Queen the Plague",
+        "Jack|Jack the Drought",
+        "Charlotte Perospero|Perospero",
+        "Mr. 4|Mr 4|Babe",
+        "Dalton",
+        "Sai|Don Sai",
+        "Orlumbus",
+        "Brogy",
+        "Sabo",
+        "Nefertari Vivi|Vivi|Miss Wednesday",
+        "Igaram",
+        "Bell-mère|Bellmere",
+        "Genzo",
+        "Nico Olvia|Olvia",
+        "Belo Betty|Betty",
+        "Morley",
+        "Lindbergh",
+        "Edward Weevil|Weevil",
+        "Baby 5|Baby Five",
+        "Vinsmoke Judge|Judge",
+        "Vito",
+        "Gotti",
+        "Braham",
+        "Genbo",
+        "Shura",
+        "Yama",
+        "Mont Blanc Cricket|Cricket",
+        "Kalgara|Calgara",
+        "Gan Fall",
+        "Miss Goldenweek|Marianne",
+        "Mr. 9|Mr 9",
+        "Patty",
+        "Carne",
+        "Fullbody",
+        "Wanze",
+        "Monkey D. Luffy|Luffy",
+        "Portgas D. Ace|Ace",
+        "Jinbe|Jimbei|Jinbei",
+        "Goldberg",
+        "Oimo",
+        "Scratchmen Apoo|Apoo",
+        "Kamakiri",
+        "Crocus",
+        "Seto",
+        "Footbianco",
+        "Penguin",
+        "Uni",
+        "Hongo",
+        "Limejuice",
+        "Porche",
+        "Ikaros Much|Ikaros",
+        "Randolph",
+        "Kaya",
+        "Merry",
+        "Gaimon",
+        "Dr. Hiriluk|Hiriluk",
+        "Nero",
+        "Saint Charlos|Charlos",
+        "Saint Rosward|Rosward",
+        "Caesar Clown|Caesar",
+        "Absalom",
+        "Fisher Tiger|Tiger",
+        "Miss Father’s Day|Miss Fathers Day",
+        "Wapol",
+        "Bartholomew Kuma|Kuma",
+        "Jesus Burgess|Burgess",
+        "Laffitte|Lafitte",
+        "Demalo Black|Demalo",
+        "Gladius",
+        "Diamante",
+        "Charlotte Angel|Angel",
+        "Charlotte Basskarte|Basskarte",
+        "Charlotte Dacquoise|Dacquoise",
+        "Charlotte Effilée|Effilee",
+        "Charlotte High-Fat|High Fat",
+        "Charlotte Marble|Marble",
+        "Charlotte Marnier|Marnier",
+        "Charlotte Mash|Mash",
+        "Charlotte Mobile|Mobile",
+        "Charlotte Mozart|Mozart",
+        "Charlotte Noisette|Noisette",
+        "Charlotte Pudding|Pudding",
+        "Scotch",
+        "Saint Jaygarcia Saturn|Saturn",
+        "Saint Marcus Mars|Mars",
+        "Saint Topman Warcury|Warcury",
+        "Saint Ethanbaron V. Nusjuro|Nusjuro",
+        "Saint Shepherd Ju Peter|Ju Peter"
+      ],
+      "luffillion": [
+        "Mr. 7|Mr 7"
+      ]
+    }
+  },
+  {
+    "id": "q-skypiea-shandia",
+    "prompt": "Name a character known to be a pervert.",
+    "hint": "Characters portrayed as lecherous, voyeuristic, or exhibitionist, including the Alabasta bathhouse peepers.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Sanji|Vinsmoke Sanji",
+        "Brook"
+      ],
+      "uncommon": [
+        "Franky|Cutty Flam",
+        "Absalom|Absa"
+      ],
+      "rare": [
+        "Kozuki Momonosuke|Momonosuke|Momo",
+        "Kin’emon|Kinemon",
+        "Usopp|Sogeking",
+        "Dr. Hogback|Hogback"
+      ],
+      "epic": [
+        "Shiryu|Shiliew",
+        "Vander Decken IX|Vander Decken|Decken",
+        "Road|Rodo",
+        "Igaram",
+        "Eyelashes|Matsuge",
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy",
+        "Tony Tony Chopper|Chopper|Tony Chopper"
+      ],
+      "luffillion": [
+        "Nefertari Cobra|King Cobra|Cobra"
+      ]
+    }
+  },
+  {
+    "id": "q-galley-franky",
+    "prompt": "Name a member of Galley-La Company or the Franky Family.",
+    "hint": "Named current or former Galley-La employees and Franky Family members, including undercover workers and the family’s king bulls.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Franky|Cutty Flam|Franosuke|Iron Man Franky",
+        "Iceburg|Iceberg"
+      ],
+      "uncommon": [
+        "Paulie",
+        "Rob Lucci|Lucci"
+      ],
+      "rare": [
+        "Kaku",
+        "Kalifa|Califa",
+        "Tilestone",
+        "Peepley Lulu|Lulu",
+        "Zambai"
+      ],
+      "epic": [
+        "Mozu",
+        "Kiwi",
+        "Sodom",
+        "Gomorrah",
+        "Tamagon",
+        "Kiev",
+        "Kop",
+        "Alice",
+        "Tyrannosaurus|Tyrannosaurus mouse",
+        "Dago",
+        "Ottoland",
+        "Footbianco"
+      ],
+      "luffillion": [
+        "Schollzo"
+      ]
+    }
+  },
+  {
+    "id": "q-awakened",
+    "prompt": "Name a character who has awakened their Devil Fruit.",
+    "hint": "Established awakened Devil Fruit users, including the original four Jailer Beasts. The Elders’ powers and other speculative awakenings do not count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro",
+        "Trafalgar Law|Law|Trafalgar D. Water Law|Surgeon of Death"
+      ],
+      "uncommon": [
+        "Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid",
+        "Charlotte Katakuri|Katakuri"
+      ],
+      "rare": [
+        "Donquixote Doflamingo|Doflamingo|Doffy|Joker",
+        "Rob Lucci|Lucci",
+        "Kaku"
+      ],
+      "epic": [
+        "Saint Rimoshifu Killingham|Killingham|Rimoshifu Killingham",
+        "Minotaurus",
+        "Minorhinoceros",
+        "Minokoala",
+        "Minozebra",
+        "Cerberus|Cerberus sword|Shamrock sword"
+      ],
+      "luffillion": [
+        "Joy Boy|Joyboy"
+      ]
+    }
+  },
+  {
+    "id": "q-betrayed",
+    "prompt": "Name a character who has betrayed someone.",
+    "hint": "A character who has deliberately deceived, turned against, or broken the trust of another person or group; undercover agents count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Marshall D. Teach|Blackbeard|Teach",
+        "Kurozumi Kanjuro|Kanjuro",
+        "Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child"
+      ],
+      "uncommon": [
+        "Charlotte Pudding|Pudding",
+        "Rob Lucci|Lucci",
+        "Kaku",
+        "Kalifa|Califa"
+      ],
+      "rare": [
+        "Blueno",
+        "Kuro|Captain Kuro|Klahadore",
+        "Don Krieg|Krieg",
+        "Vergo",
+        "Monet",
+        "Kurozumi Orochi|Orochi",
+        "X Drake|Drake|Diez Drake",
+        "Donquixote Rosinante|Corazon|Rosinante",
+        "Scratchmen Apoo|Apoo",
+        "Basil Hawkins|Hawkins",
+        "Kaido|Kaidou",
+        "Jinbe|Jimbei|Jinbei"
+      ],
+      "epic": [
+        "Squard",
+        "Stussy",
+        "York|Vegapunk York",
+        "Shiryu|Shiliew|Shiryu of the Rain",
+        "Capone Bege|Bege|Capone Gang Bege",
+        "Caesar Clown|Caesar|Gangster Gastino",
+        "Nami|Cat Burglar Nami|Onami",
+        "Morgan|Axe-Hand Morgan|Captain Morgan",
+        "Nezumi",
+        "Spandam",
+        "Donquixote Doflamingo|Doflamingo|Doffy|Joker",
+        "Viola|Violet",
+        "Baby 5|Baby Five",
+        "Jango|Django",
+        "Denjiro|Kyoshiro",
+        "Charlotte Chiffon|Chiffon",
+        "Charlotte Praline|Praline",
+        "Vinsmoke Sanji|Sanji",
+        "Vinsmoke Reiju|Reiju",
+        "Crocodile|Sir Crocodile",
+        "Mr. 3|Mr 3|Galdino",
+        "Bentham|Bon Clay|Mr. 2|Mr 2",
+        "Kozuki Hiyori|Hiyori|Komurasaki",
+        "Hody Jones|Hody",
+        "Foxy|Silver Fox Foxy",
+        "Pekoms",
+        "Zeus",
+        "Charlotte Lola|Lola",
+        "Caribou",
+        "Coribou",
+        "Issho|Fujitora",
+        "Donquixote Mjosgard|Mjosgard",
+        "Dr. Vegapunk|Vegapunk|Stella"
+      ],
+      "luffillion": [
+        "Wapol"
+      ]
+    }
+  }
+]

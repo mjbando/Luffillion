@@ -4,6 +4,7 @@ import LEGACY_NOV_23_QUESTIONS from "@/data/legacyNov23.json";
 import LEGACY_NOV_24_QUESTIONS from "@/data/legacyNov24.json";
 import LEGACY_NOV_25_QUESTIONS from "@/data/legacyNov25.json";
 import DEC16_EXTRA_ANSWERS from "@/data/bank/curated/dec16-extra.json";
+import DEC18_QUESTIONS from "@/data/bank/curated/dec18.json";
 import { DAILY_QUESTION_COUNT, TIER_CONFIG, TIER_ORDER, type Tier } from "@/data/tiers";
 
 const LEGACY_NOV_25_DAY = "2026-11-25";
@@ -78,10 +79,14 @@ for (const [id, additions] of Object.entries(DEC16_EXTRA_ANSWERS)) {
   DEC16_OVERRIDES.set(id, { ...base, tiers: { ...base.tiers, epic: [...base.tiers.epic, ...additions] } });
 }
 
+const DEC18_OVERRIDES = new Map((DEC18_QUESTIONS as Question[]).map((q) => [q.id, q]));
+
 export function getQuestionById(id: string, day?: string): Question | undefined {
   const legacy = day ? LEGACY_DAYS[day] : undefined;
   if (legacy) return legacy.find((q) => q.id === id);
-  return (day === "2026-12-16" ? DEC16_OVERRIDES.get(id) : undefined) ?? QUESTION_BY_ID.get(id);
+  const override = day === "2026-12-16" ? DEC16_OVERRIDES.get(id)
+    : day === "2026-12-18" ? DEC18_OVERRIDES.get(id) : undefined;
+  return override ?? QUESTION_BY_ID.get(id);
 }
 
 // A fresh random set of 7 for a new run, avoiding recently seen questions when possible.
