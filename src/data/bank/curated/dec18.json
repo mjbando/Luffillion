@@ -2,7 +2,7 @@
   {
     "id": "q-oro-jackson",
     "prompt": "Name a character with a Mythical Zoan Devil Fruit.",
-    "hint": "Known users of Mythical Zoan fruits, including animals and living objects. The Five Elders’ yokai powers are not confirmed to be Zoan fruits.",
+    "hint": "Confirmed Mythical Zoan users, including animals and living objects; unconfirmed powers do not count.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -23,13 +23,10 @@
         "Rimoshifu Killingham|Killingham"
       ],
       "epic": [
-        "Cerberus|Cerberus sword|Shamrock sword",
         "Ragnir",
         "Warrior God|God of War|Warrior God of Elbaph|Warrior God of Elbaf"
       ],
-      "luffillion": [
-        "Joy Boy|Joyboy"
-      ]
+      "luffillion": []
     }
   },
   {
@@ -91,7 +88,7 @@
         "Nami|Cat Burglar Nami|Onami",
         "Franky|Cutty Flam|Franosuke|Iron Man Franky",
         "Kaido|Kaidou|Kaido of the Beasts",
-        "Yamato|Yamato Kozuki"
+        "Yamato"
       ],
       "uncommon": [
         "Smoker|White Hunter|Captain Smoker|Vice Admiral Smoker",
@@ -194,8 +191,6 @@
         "Footbianco",
         "Penguin",
         "Uni",
-        "Hongo",
-        "Limejuice",
         "Porche",
         "Ikaros Much|Ikaros",
         "Randolph",
@@ -233,7 +228,6 @@
         "Saint Jaygarcia Saturn|Saturn",
         "Saint Marcus Mars|Mars",
         "Saint Topman Warcury|Warcury",
-        "Saint Ethanbaron V. Nusjuro|Nusjuro",
         "Saint Shepherd Ju Peter|Ju Peter",
         "Arlong",
         "Hody Jones|Hody",
@@ -269,7 +263,6 @@
         "Nekomamushi|Cat Viper",
         "Duval",
         "Jigoku Benten|Benten",
-        "Minochihuahua",
         "Minokoala",
         "Minorhinoceros",
         "Moyle",
@@ -280,10 +273,8 @@
         "Catarina Devon|Devon",
         "Kasagoba",
         "Charlotte Saint-Marc|Saint-Marc|Saint Marc",
-        "Yamon",
         "Hikkomitsukumai",
         "Dashiteyaro",
-        "Gurutaro",
         "Tsurube",
         "Heracles|Heraclesun",
         "Speed Jiru",
@@ -330,7 +321,6 @@
         "Barrel",
         "Warashi",
         "Big Pan",
-        "Kagero",
         "Baxcon",
         "Daikon",
         "Pellini",
@@ -339,8 +329,6 @@
         "Eggplant Soldier",
         "Charlotte Joconde|Joconde",
         "Wire",
-        "Pekkori",
-        "Leonero",
         "Sunbell",
         "Fukaboshi",
         "Minister of the Right",
@@ -362,7 +350,6 @@
         "Caribou",
         "Coribou",
         "Charlotte Brulee|Charlotte Brûlée|Brulee|Brûlée",
-        "Drug Peclo",
         "Charlotte Newichi|Newichi",
         "Charlotte Newji|Newji",
         "Charlotte Newsan|Newsan",
@@ -397,7 +384,7 @@
         "Bisley",
         "Nerine",
         "Speed|Umami",
-        "Fujin"
+        "Pound"
       ],
       "luffillion": [
         "Mr. 7|Mr 7"
@@ -407,7 +394,7 @@
   {
     "id": "q-skypiea-shandia",
     "prompt": "Name a character known to be a pervert.",
-    "hint": "Characters portrayed as lecherous, voyeuristic, or exhibitionist, including the Alabasta bathhouse peepers.",
+    "hint": "Characters portrayed as lecherous, voyeuristic, or exhibitionist; a single insult or copying others is not enough.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -433,10 +420,7 @@
         "Road|Rodo",
         "Igaram",
         "Eyelashes|Matsuge",
-        "Monkey D. Luffy|Luffy|Straw Hat Luffy",
-        "Tony Tony Chopper|Chopper|Tony Chopper",
         "Kuzan|Aokiji",
-        "King|Alber|King the Wildfire",
         "Senor Pink|Señor Pink"
       ],
       "luffillion": [
@@ -474,11 +458,9 @@
         "Kiev",
         "Kop",
         "Alice",
-        "Tyrannosaurus|Tyrannosaurus mouse",
         "Dago",
         "Ottoland",
-        "Footbianco",
-        "Hattori"
+        "Footbianco"
       ],
       "luffillion": [
         "Schollzo"
@@ -488,7 +470,7 @@
   {
     "id": "q-awakened",
     "prompt": "Name a character who has awakened their Devil Fruit.",
-    "hint": "Established awakened Devil Fruit users, including the original four Jailer Beasts. The Elders’ powers and other speculative awakenings do not count.",
+    "hint": "Confirmed awakened Devil Fruit users, including the original four Jailer Beasts; unconfirmed awakenings do not count.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -505,22 +487,18 @@
         "Kaku"
       ],
       "epic": [
-        "Saint Rimoshifu Killingham|Killingham|Rimoshifu Killingham",
         "Minotaurus",
         "Minorhinoceros",
         "Minokoala",
-        "Minozebra",
-        "Cerberus|Cerberus sword|Shamrock sword"
+        "Minozebra"
       ],
-      "luffillion": [
-        "Joy Boy|Joyboy"
-      ]
+      "luffillion": []
     }
   },
   {
     "id": "q-betrayed",
     "prompt": "Name a character who has betrayed someone.",
-    "hint": "A character who has deliberately deceived, turned against, or broken the trust of another person or group; undercover agents count.",
+    "hint": "Characters who broke another person’s trust, abandoned an allegiance through disloyal conduct, or acted undercover against a group.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -588,12 +566,8 @@
         "Donquixote Mjosgard|Mjosgard",
         "Dr. Vegapunk|Vegapunk|Stella",
         "Mother Carmel|Carmel",
-        "Hajrudin",
-        "Pound",
         "Kurozumi Higurashi|Higurashi",
-        "Kurozumi Semimaru|Semimaru",
         "Dalton",
-        "Sakazuki|Akainu",
         "Kuzan|Aokiji",
         "Captain John|John",
         "Enel|Eneru|God Enel"

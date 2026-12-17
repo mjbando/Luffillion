@@ -35,13 +35,24 @@ for (const [index, name] of [[0, "Saturn"], [1, "Dragon"], [4, "Tom"], [4, "Blue
 for (const [index, names] of [
   [0, ["Polo Marco", "God of War"]],
   [1, ["Polo Marco", "Sspaden"]],
-  [2, ["Gaban", "Sentomaru", "Dadan", "Chessmarimo", "Hajrudin", "Aokiji", "Law", "Mr 5", "Mihawk", "Charlotte Brûlée", "Zombie Lola", "Yeti Scotch", "Warrior God"]],
+  [2, ["Gaban", "Sentomaru", "Dadan", "Chessmarimo", "Hajrudin", "Aokiji", "Law", "Mr 5", "Mihawk", "Charlotte Brûlée", "Zombie Lola", "Yeti Scotch", "Warrior God", "Pound"]],
   [3, ["Rayleigh", "Oden", "Aokiji", "Gaban", "Señor Pink"]],
-  [4, ["Hattori"]],
-  [5, ["Minokoala", "Killingham", "Cerberus"]],
+  [4, ["Sodom", "Gomorrah", "Alice"]],
+  [5, ["Minokoala", "Minotaurus", "Kaku"]],
   [6, ["Big Mom", "Trafalgar Law", "Queen", "Saul", "Captain John", "Mother Carmel", "Enel"]],
 ] as const) {
   for (const name of names) assert.ok(checkGuess(questions[index], name), `${name} should match Q${index + 1}`);
+}
+// Rejected when the evidence does not establish the specific claim in the prompt.
+for (const [index, names] of [
+  [0, ["Cerberus", "Joy Boy"]],
+  [2, ["Nusjuro", "Fujin", "Gurutaro", "Yamon", "Minochihuahua", "Hongo", "Limejuice", "Kagero", "Drug Peclo", "Pekkori", "Leonero"]],
+  [3, ["Luffy", "Chopper", "King"]],
+  [4, ["Hattori", "Tyrannosaurus"]],
+  [5, ["Killingham", "Cerberus", "Joy Boy"]],
+  [6, ["Hajrudin", "Pound", "Semimaru", "Akainu"]],
+] as const) {
+  for (const name of names) assert.equal(checkGuess(questions[index], name), null, `${name} lacks evidence for Q${index + 1}`);
 }
 // The ordinary Scotch and the Yeti Cool Brother must not collapse into one answer.
 assert.notEqual(checkGuess(questions[2], "Scotch")?.name, checkGuess(questions[2], "Yeti Scotch")?.name);
