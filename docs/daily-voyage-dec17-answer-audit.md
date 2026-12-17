@@ -118,3 +118,11 @@ At the user's explicit request, the Imu question now also accepts Douzan, Reuven
 ## Imu question rarity adjustment
 
 No answers are common. Cobra and Saturn are uncommon; Harald, Xebec and Lili are rare; Seki, Komane, Reuven and Candelle are epic; Douzan is Luffillion. Rarity reflects playability and recognizability rather than certainty about their fates. Existing completed server runs remain immutable. For unfinished captain runs, a previously saved server checkpoint retains the old rare-or-higher tier and points for the affected answers at completion. Guest-only in-progress runs do not have a trusted server checkpoint, so their final server score may be recalculated under the new tiers; browser-local progress retains its recorded tier.
+
+## Player-reported missing winged characters
+
+Batman is already an epic wings answer in the repository, and the matcher regression test explicitly covers him. The Vercel checks on the earlier merged December 17 changes reported a deployment failure, so this does not establish what the live game is serving.
+
+A further targeted review added [Imu and Gunko, Dorry, and Brogy](https://onepiece.fandom.com/wiki/Chapter_1150) (wings in the Imu-controlled or transformed forms), [Rocks D. Xebec](https://thelibraryofohara.com/2025/11/03/chapter-secrets-one-piece-chapter-1164-in-depth-analysis/) (wings while transformed), [Thormann](https://onepiece.fandom.com/wiki/Thormann) (chapter 1151 transformation), [Hildon](https://onepiece.fandom.com/wiki/Hildon) (bat-like wings), and [Pinky](https://onepiece.fandom.com/wiki/Pinky) (the bird from chapter 8). Thormann is also added to Egghead: his cited first appearance is on the island in chapter 1117. The chapter 1150 wings use Gunko's body while Imu controls it; both identities count under the question's broad transformation/power wording.
+
+These are targeted additions, not a complete check of every possible answer. A successful deployment and a live-game check are still necessary before claiming they are available to players.
