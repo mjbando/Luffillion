@@ -56,8 +56,8 @@ for(const [n,answers] of [
 for(const [n,answers] of [
  [1,['Oden','Anana','Oven','Opera']],
  [2,['Kanjuro','Hiyori','Hamlet','Monjiro','Moscato','Perospero','Solitaire']],
- [4,['Bian','Batman','Hawkman','Koshi Falcon','Ageha Woman','Beegirl','Jumper','Fuza']],
- [6,['Hound','Guillotine','Tosa']],
+ [4,['Bian','Batman','Hawkman','Koshi Falcon','Ageha Woman','Beegirl','Jumper','Fuza','Imu','Gunko','Dorry','Brogy','Xebec','Thormann','Hildon','Pinky','Monstrous Bird Pinky']],
+ [6,['Hound','Guillotine','Tosa','Thormann']],
 ] as const) for(const a of answers)assert(checkGuess(run[n],a),`${run[n].id} should accept ${a}`);
 assert.deepEqual(getDailyRun('2026-12-16').map(q=>q.id),['q-been-wano','daily-dec16-02','q-luffy-moves','daily-dec16-04','daily-dec16-05','q-fly','q-emperors']);
 assert.equal(getDailyRun('2026-12-18')[0].id,'q-oro-jackson');
