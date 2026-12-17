@@ -31,6 +31,23 @@ assert.equal(checkGuess(questions[1], "Sspaden")?.tier, "luffillion");
 for (const [index, name] of [[0, "Saturn"], [1, "Dragon"], [4, "Tom"], [4, "Blueno"], [5, "Tesoro"], [5, "Bullet"], [5, "Saturn"]] as const) {
   assert.equal(checkGuess(questions[index], name), null, `${name} should not match Q${index + 1}`);
 }
+// Re-audit: cover major omissions and both canonical and alternate spellings.
+for (const [index, names] of [
+  [0, ["Polo Marco", "God of War"]],
+  [1, ["Polo Marco", "Sspaden"]],
+  [2, ["Gaban", "Sentomaru", "Dadan", "Chessmarimo", "Hajrudin", "Aokiji", "Law", "Mr 5", "Mihawk", "Charlotte Brûlée", "Zombie Lola", "Yeti Scotch", "Warrior God"]],
+  [3, ["Rayleigh", "Oden", "Aokiji", "Gaban", "Señor Pink"]],
+  [4, ["Hattori"]],
+  [5, ["Minokoala", "Killingham", "Cerberus"]],
+  [6, ["Big Mom", "Trafalgar Law", "Queen", "Saul", "Captain John", "Mother Carmel", "Enel"]],
+] as const) {
+  for (const name of names) assert.ok(checkGuess(questions[index], name), `${name} should match Q${index + 1}`);
+}
+// The ordinary Scotch and the Yeti Cool Brother must not collapse into one answer.
+assert.notEqual(checkGuess(questions[2], "Scotch")?.name, checkGuess(questions[2], "Yeti Scotch")?.name);
+for (const name of ["Mihar", "Binz", "Omatsuri", "Daddy Masterson"]) {
+  assert.equal(checkGuess(questions[2], name), null, `${name} has no in-scope weapon use`);
+}
 assert.equal(getQuestionById("q-oro-jackson", "2026-12-17")?.prompt, getQuestionById("q-oro-jackson")?.prompt);
 assert.equal(getDailyRun("2026-12-17")[0].id, "daily-dec17-01");
 console.log("December 18: schedule, day isolation, aliases, exclusions and tiers passed.");
