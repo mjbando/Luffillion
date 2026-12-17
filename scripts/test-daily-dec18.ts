@@ -28,28 +28,34 @@ assert.match(questions[3].prompt, /pervert/);
 for (const name of ["Akainu", "Kizaru", "Garp", "Greenbull", "Jack", "Fujitora"]) assert.equal(checkGuess(questions[1], name)?.tier, "epic", name);
 for (const name of ["Dorry", "Brogy", "Loki", "Hancock", "Queen", "Katakuri", "Jinbe", "Sanji"]) assert.equal(checkGuess(questions[1], name)?.tier, "rare", name);
 assert.equal(checkGuess(questions[1], "Sspaden")?.tier, "luffillion");
+assert.equal(checkGuess(questions[0], "Warrior God")?.tier, "luffillion");
+assert.equal(checkGuess(questions[0], "Momonosuke")?.tier, "uncommon");
+assert.equal(checkGuess(questions[3], "Cobra")?.tier, "epic");
+assert.equal(checkGuess(questions[3], "Eyelashes")?.tier, "luffillion");
+assert.equal(checkGuess(questions[5], "Joy Boy")?.tier, "luffillion");
+for (const [index, q] of questions.entries()) assert.ok(q.tiers.luffillion.length, `Q${index + 1} must have a Luffillion answer`);
 for (const [index, name] of [[0, "Saturn"], [1, "Dragon"], [4, "Tom"], [4, "Blueno"], [5, "Tesoro"], [5, "Bullet"], [5, "Saturn"]] as const) {
   assert.equal(checkGuess(questions[index], name), null, `${name} should not match Q${index + 1}`);
 }
 // Re-audit: cover major omissions and both canonical and alternate spellings.
 for (const [index, names] of [
-  [0, ["Polo Marco", "God of War"]],
+  [0, ["Polo Marco", "God of War", "Momonosuke", "Momo", "Joy Boy"]],
   [1, ["Polo Marco", "Sspaden"]],
-  [2, ["Gaban", "Sentomaru", "Dadan", "Chessmarimo", "Hajrudin", "Aokiji", "Law", "Mr 5", "Mihawk", "Charlotte Brûlée", "Zombie Lola", "Yeti Scotch", "Warrior God", "Pound"]],
+  [2, ["Gaban", "Sentomaru", "Dadan", "Chessmarimo", "Hajrudin", "Aokiji", "Law", "Mr 5", "Mihawk", "Charlotte Brûlée", "Zombie Lola", "Yeti Scotch", "Warrior God", "Pound", "Kalifa", "Foxy", "Pedro", "Kujaku", "Pearl", "Mohji", "Daifugo", "Babanuki", "Dorry", "Machvise", "Satori", "Gedatsu", "Hotori", "Kotori", "Beegirl", "Miss Bakkin"]],
   [3, ["Rayleigh", "Oden", "Aokiji", "Gaban", "Señor Pink"]],
   [4, ["Sodom", "Gomorrah", "Alice"]],
-  [5, ["Minokoala", "Minotaurus", "Kaku"]],
+  [5, ["Minokoala", "Minotaurus", "Kaku", "Joy Boy", "Joyboy"]],
   [6, ["Big Mom", "Trafalgar Law", "Queen", "Saul", "Captain John", "Mother Carmel", "Enel"]],
 ] as const) {
   for (const name of names) assert.ok(checkGuess(questions[index], name), `${name} should match Q${index + 1}`);
 }
 // Rejected when the evidence does not establish the specific claim in the prompt.
 for (const [index, names] of [
-  [0, ["Cerberus", "Joy Boy"]],
+  [0, ["Cerberus"]],
   [2, ["Nusjuro", "Fujin", "Gurutaro", "Yamon", "Minochihuahua", "Hongo", "Limejuice", "Kagero", "Drug Peclo", "Pekkori", "Leonero"]],
   [3, ["Luffy", "Chopper", "King"]],
   [4, ["Hattori", "Tyrannosaurus"]],
-  [5, ["Killingham", "Cerberus", "Joy Boy"]],
+  [5, ["Killingham", "Cerberus"]],
   [6, ["Hajrudin", "Pound", "Semimaru", "Akainu"]],
 ] as const) {
   for (const name of names) assert.equal(checkGuess(questions[index], name), null, `${name} lacks evidence for Q${index + 1}`);

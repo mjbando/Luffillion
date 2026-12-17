@@ -2,7 +2,7 @@
   {
     "id": "q-oro-jackson",
     "prompt": "Name a character with a Mythical Zoan Devil Fruit.",
-    "hint": "Confirmed Mythical Zoan users, including animals and living objects; unconfirmed powers do not count.",
+    "hint": "Mythical Zoan users, including Momonosuke’s artificial replica and the strongly implied Joy Boy; unconfirmed Elder powers do not count.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -14,7 +14,8 @@
         "Marco|Polo Marco|Marco the Phoenix",
         "Sengoku|Sengoku the Buddha",
         "Catarina Devon|Devon",
-        "Kurozumi Orochi|Orochi"
+        "Kurozumi Orochi|Orochi",
+        "Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo"
       ],
       "rare": [
         "Onimaru|Gyukimaru",
@@ -24,9 +25,11 @@
       ],
       "epic": [
         "Ragnir",
-        "Warrior God|God of War|Warrior God of Elbaph|Warrior God of Elbaf"
+        "Joy Boy|Joyboy"
       ],
-      "luffillion": []
+      "luffillion": [
+        "Warrior God|God of War|Warrior God of Elbaph|Warrior God of Elbaf"
+      ]
     }
   },
   {
@@ -136,7 +139,10 @@
         "Dracule Mihawk|Mihawk",
         "Crocodile|Sir Crocodile",
         "Raizo",
-        "Shinobu"
+        "Shinobu",
+        "Kalifa|Califa",
+        "Foxy|Foxy the Silver Fox",
+        "Pedro"
       ],
       "epic": [
         "Minozebra",
@@ -384,7 +390,20 @@
         "Bisley",
         "Nerine",
         "Speed|Umami",
-        "Pound"
+        "Pound",
+        "Kujaku",
+        "Pearl|Iron Wall Pearl",
+        "Mohji",
+        "Daifugo",
+        "Babanuki",
+        "Dorry",
+        "Machvise",
+        "Satori",
+        "Gedatsu",
+        "Hotori",
+        "Kotori",
+        "Beegirl",
+        "Buckingham Stussy|Miss Bakkin|Bakkin|Buckin"
       ],
       "luffillion": [
         "Mr. 7|Mr 7"
@@ -419,12 +438,12 @@
         "Vander Decken IX|Vander Decken|Decken",
         "Road|Rodo",
         "Igaram",
-        "Eyelashes|Matsuge",
+        "Nefertari Cobra|King Cobra|Cobra",
         "Kuzan|Aokiji",
         "Senor Pink|Señor Pink"
       ],
       "luffillion": [
-        "Nefertari Cobra|King Cobra|Cobra"
+        "Eyelashes|Matsuge"
       ]
     }
   },
@@ -470,7 +489,7 @@
   {
     "id": "q-awakened",
     "prompt": "Name a character who has awakened their Devil Fruit.",
-    "hint": "Confirmed awakened Devil Fruit users, including the original four Jailer Beasts; unconfirmed awakenings do not count.",
+    "hint": "Confirmed awakened Devil Fruit users and the strongly implied Joy Boy; the original four Jailer Beasts count.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -492,7 +511,9 @@
         "Minokoala",
         "Minozebra"
       ],
-      "luffillion": []
+      "luffillion": [
+        "Joy Boy|Joyboy"
+      ]
     }
   },
   {
