@@ -2,7 +2,7 @@
   {
     "id": "daily-dec17-01",
     "prompt": "Name a character whose death is shown during the present-day story.",
-    "hint": "Only deaths depicted in the main timeline from chapter 1 onward; no past-era flashbacks or merely presumed deaths.",
+    "hint": "Only deaths depicted in the main timeline from chapter 1 onward; no past-era flashbacks or merely presumed deaths. Canon manga and its anime adaptation only.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -17,22 +17,26 @@
         "Kurozumi Orochi|Orochi",
         "Monet",
         "Dr. Vegapunk|Doctor Vegapunk|Vegapunk|Stella",
-        "Saint Jaygarcia Saturn|Saturn|Jaygarcia Saturn"
+        "Saint Jaygarcia Saturn|Saturn|Jaygarcia Saturn",
+        "Smiley"
       ],
       "epic": [
-        "Jigra",
-        "Bobbin",
-        "Kingbaum"
+        "Arrow",
+        "Barrel",
+        "Brahm",
+        "Hyota",
+        "Island Eater|Island-Eating Goldfish",
+        "Dragon Number Thirteen|Dragon Number 13|Punk Hazard Dragon 13"
       ],
       "luffillion": [
-        "Mr. 11|Mr 11"
+        "Jigra"
       ]
     }
   },
   {
     "id": "daily-dec17-02",
     "prompt": "Name a character whose name begins with a vowel.",
-    "hint": "A, E, I, O, or U. A recognized first name, family name, or full name counts; titles and epithets do not.",
+    "hint": "A, E, I, O, or U. A recognized first name, family name, or full name counts; titles and epithets do not. Canon manga and its anime adaptation only.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -66,8 +70,7 @@
         "Abdullah|Abudōra",
         "Absalom|Absa|Abusaromu",
         "Achao",
-        "Acilia|Agilia|Akiria",
-        "Adachi Core|Adachi Koa"
+        "Acilia|Agilia|Akiria"
       ],
       "rare": [
         "Adele|Adelle|Aderu",
@@ -95,12 +98,10 @@
         "Andre|Andore",
         "Ange|Anje",
         "Ankoro",
-        "Anna|An'na",
         "Antonio",
         "Aphelandra|Aferandora",
         "Aremo Ganmī|Peekatha Krotch",
         "Arthur|Āsā",
-        "Artur Bacca|Arutūru Bakka",
         "Aruyutayan V",
         "Asahijā|Heercomes Dasun",
         "Asashichi",
@@ -108,7 +109,6 @@
         "Aswa|Asuwa",
         "Atagoyama",
         "Atmos|Atomosu|Water Buffalo",
-        "Atori|Atli",
         "Attach|Atatchi|Flaming Attachan",
         "Avalo Pizarro|Abaro Pisaro|Corrupt King|Pizarro",
         "Axel|Akuseru",
@@ -125,7 +125,6 @@
         "Demōni Aiyo|Aiyo",
         "Dobby Ibadonbo|Dobī Ibadonbo|Ibadonbo",
         "Doha Ittanka II|Howja Geddinthere II",
-        "Don Axe|Cape Don Axe|Don Akkusu|Axe",
         "Eddy|Edi",
         "Edward Weevil|Whitebeard Jr.|Edowādo Wīburu|Weevil",
         "Ēgana|Ehgana",
@@ -146,22 +145,20 @@
         "Esta|Esuta",
         "Estrid|Esutoridda|Queen Estrid",
         "Ethanbaron V. Nusjuro|St. Ethanbaron V. Nusjuro|Saint Ethanbaron V. Nusjuro|Nusjuro",
-        "Eustass Kid|Yūsutasu Kiddo|Captain|Eustass Kidd|Kid|Kidd|Captain Kid",
+        "Eustass Kid|Yūsutasu Kiddo|Eustass Kidd|Kid|Kidd|Captain Kid",
         "Fūgetsu Omusubi|Omusubi",
-        "Hazuki Akira|Akira",
         "Ibiributsu",
         "Ibusu|Yves",
         "Ida",
         "Ideaman|Aideaman",
         "Ideo|Destruction Cannon",
         "Igaram|Igarappoi|Igaramu|Mr 8",
-        "Iguchi Kameko",
         "Ikaros Much|Ikarosu Muhhi",
         "Ikkaku",
         "Inbi",
         "Inhel|Inheru",
         "Inoichibannosuke|Ino Ichiban-no-Suke",
-        "Inuarashi|Dogstorm|Dogupine|Duke|Duke Dogstorm",
+        "Inuarashi|Dogstorm|Dogupine|Duke Dogstorm",
         "Inukai",
         "Inuppe|Dog Penguin",
         "Ipponmatsu|Matsu",
@@ -175,8 +172,7 @@
         "Iwatobi",
         "Jean Ango|Jan Ango|Ango",
         "Louis Arnote|Louis Arnot|Rui Ānōto|Arnote",
-        "Matsuyuki Ibuki|Ibuki",
-        "Oars|Ōzu|Devil",
+        "Oars|Ōzu",
         "Ōchoku|Wang Zhi",
         "Octopako|Okutopako",
         "Ohm|Ōmu|Skybreeder",
@@ -186,7 +182,6 @@
         "Okome|Ryce",
         "Olav|Orabu",
         "Oli|Crone Oli|Ori-bā",
-        "Oliva|Oriba",
         "Ōmasa|Ohmasa|Blood-Writing",
         "Onigumo",
         "Onimaru|Gyukimaru|Gyukimaru on Oihagi Bridge",
@@ -203,7 +198,6 @@
         "Ukkarī|Carelesso",
         "Ukon",
         "Ultraking|Ultra King|Urutorakingu",
-        "Umeno Nazawa",
         "Umit|Umitto|Deep-Sea Currents",
         "Uni",
         "Unigaro|Yunigaro",
@@ -220,7 +214,19 @@
         "Uzuki Namida",
         "Uzuki Tempura|Uzuki Tenpura",
         "Van Augur|Van Ogre|Van Auger|Van Ōgā|Augur",
-        "Davy D. Eris|Davy Eris|Eris"
+        "Davy D. Eris|Davy Eris|Eris",
+        "An Zengaiina|Ratherby Seifer",
+        "Anjo",
+        "Elbow",
+        "Ishigo Shitemanna|Verree Finework",
+        "Iyan'eno Chinode|Iyaneno Chinode",
+        "Island Eater|Island-Eating Goldfish",
+        "Underbite",
+        "Agotogi",
+        "Erik (Arabasta)|Erik",
+        "Moon Isaac Jr.|Isaac|Isaac Jr.|Moon Isaac Junior",
+        "Tsugaru Umi|Umi",
+        "Roronoa Arashi|Arashi"
       ],
       "luffillion": [
         "Ettara Chaunkai"
@@ -230,7 +236,7 @@
   {
     "id": "daily-dec17-03",
     "prompt": "Name a character with green, red, or blue hair.",
-    "hint": "Hair shown as green, red, or blue in the manga or anime; multicolored hair counts.",
+    "hint": "Hair shown as green, red, or blue in the manga or anime; multicolored hair counts. Canon manga and its anime adaptation only.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -239,7 +245,8 @@
         "Buggy|Buggy the Clown|Buggy the Star Clown",
         "Franky|Cutty Flam|Franosuke|Iron Man Franky",
         "Nefertari Vivi|Vivi|Miss Wednesday|Ms. Wednesday|Princess Vivi",
-        "Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid"
+        "Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid",
+        "Yamato"
       ],
       "uncommon": [
         "Bartolomeo|Barto",
@@ -251,7 +258,12 @@
         "Boa Sandersonia|Sandersonia",
         "Denjiro|Kyoshiro",
         "Vinsmoke Niji|Niji|Dengeki Blue",
-        "Kozuki Hiyori|Kouzuki Hiyori|Hiyori|Komurasaki"
+        "Kozuki Hiyori|Kouzuki Hiyori|Hiyori|Komurasaki",
+        "Figarland Shamrock|Shamrock|Saint Figarland Shamrock",
+        "Manmayer Gunko|Gunko|Shuri|Princess Shuri",
+        "Road",
+        "Miss Merry Christmas|Drophy|Ms Merry Christmas",
+        "Hyougoro|Hyogoro|Hyogoro of the Flower|Grandpa Hyo"
       ],
       "rare": [
         "Vinsmoke Ichiji|Ichiji|Sparking Red",
@@ -277,7 +289,37 @@
         "Wicca",
         "Hack",
         "Porche",
-        "Donquixote Mjosgard|Mjosgard|Saint Mjosgard"
+        "Donquixote Mjosgard|Mjosgard|Saint Mjosgard",
+        "Goki",
+        "Jaki",
+        "Maha",
+        "Tensei|Kurouma",
+        "Tristan",
+        "Mero",
+        "Anjo",
+        "Anba",
+        "Chao",
+        "Disc J",
+        "Gal",
+        "Gina",
+        "Poker",
+        "Roji",
+        "Skull",
+        "Sind",
+        "Takao|O-Taka",
+        "Tenjo-Sagari",
+        "Turco",
+        "Yui",
+        "Donquixote Shivercalero|Shivercalero",
+        "Shikon Kettai|Hitchinfra Itchin",
+        "Mezasuzowan Pisuo|Gohngeddit Juanpeace",
+        "Sukare Karehosui|Wannabi Luvd",
+        "Renona Topakka|Topakka",
+        "Makino's Child|Makinos Child",
+        "Aremo Ganmi|Peekatha Krotch",
+        "Unigaro",
+        "Clou D. Clover|Professor Clover|Clover",
+        "Masked Deuce|Deuce"
       ],
       "epic": [
         "Kalgara|Calgara",
@@ -310,7 +352,11 @@
         "Urban",
         "Spencer",
         "Nangi",
-        "Nodoi Wakan"
+        "Nodoi Wakan",
+        "Erio|Elio",
+        "Skaldi",
+        "Ban Dedessinee|Ban Dedessinée|Dedessinee|Dedessinée",
+        "Jigra"
       ],
       "luffillion": [
         "Monjiro"
@@ -320,7 +366,7 @@
   {
     "id": "daily-dec17-04",
     "prompt": "Name a character whose confirmed death is linked to Imu.",
-    "hint": "Imu may have directly killed them or caused their death through an order or control. Historical deaths count.",
+    "hint": "Imu may have directly killed them or caused their death through an order or control. Historical deaths count. Canon manga and its anime adaptation only.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -328,7 +374,9 @@
         "Saint Jaygarcia Saturn|Saturn|Jaygarcia Saturn"
       ],
       "uncommon": [],
-      "rare": [],
+      "rare": [
+        "Harald|King Harald"
+      ],
       "epic": [],
       "luffillion": [
         "Rocks D. Xebec|Xebec|Rocks"
@@ -338,7 +386,7 @@
   {
     "id": "daily-dec17-05",
     "prompt": "Name a character who has wings.",
-    "hint": "Natural wings and wings shown in a transformation or created by a power count; having a flying mount does not.",
+    "hint": "Natural wings and wings shown in a transformation or created by a power count; having a flying mount does not. Canon manga and its anime adaptation only.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -356,7 +404,9 @@
         "Conis",
         "Pagaya",
         "Wyper|Wiper",
-        "Aisa"
+        "Aisa",
+        "Loki",
+        "Saint Marcus Mars|Marcus Mars|Mars"
       ],
       "rare": [
         "Kamakiri",
@@ -386,7 +436,6 @@
         "Hotori",
         "Kotori",
         "Amazon",
-        "Su|Sue",
         "Mochi",
         "Moyle",
         "Marilyn",
@@ -406,7 +455,18 @@
         "Ageha Woman",
         "Beegirl",
         "Jumper",
-        "Fuza"
+        "Fuza",
+        "Charlotte Normande|Normande",
+        "Charlotte Dacquoise|Dacquoise",
+        "Dragon Number Thirteen|Dragon Number 13",
+        "Dragon Number Twenty-One|Dragon Number 21",
+        "Chuchun",
+        "Stomp",
+        "Cowboy",
+        "Ivan X",
+        "Bourbon Jr.|Bourbon Junior",
+        "Kentauros",
+        "Hikoichi"
       ],
       "luffillion": [
         "Gode"
@@ -416,7 +476,7 @@
   {
     "id": "daily-dec17-06",
     "prompt": "Name a location that Roger and his pirate crew are confirmed to have visited.",
-    "hint": "Named places the crew reached on their voyages count, including islands and locations within them.",
+    "hint": "Named places the crew reached on their voyages count, including islands, seas, and locations within them. Canon manga and its anime adaptation only.",
     "matchAs": "locations",
     "tiers": {
       "common": [
@@ -434,7 +494,8 @@
         "God Valley",
         "Hachinosu|Pirate Island|Fullalead",
         "Sabaody Archipelago|Sabaody|Shabondy",
-        "Reverse Mountain"
+        "Reverse Mountain",
+        "Little Garden"
       ],
       "epic": [
         "Twin Cape|Twin Capes",
@@ -454,7 +515,7 @@
   {
     "id": "daily-dec17-07",
     "prompt": "Name a character who appears on Egghead Island.",
-    "hint": "They must appear on Egghead itself in the manga or anime, not merely elsewhere during the Egghead arc.",
+    "hint": "They must appear on Egghead itself in the manga or anime, not merely elsewhere during the Egghead arc. Canon manga and its anime adaptation only.",
     "matchAs": "characters",
     "tiers": {
       "common": [
