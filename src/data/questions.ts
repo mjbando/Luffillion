@@ -34,6 +34,7 @@ import DAILY_DEC_13_DATA from "./bank/curated/dec13.json";
 import DAILY_DEC_14_DATA from "./bank/curated/dec14.json";
 import DAILY_DEC_15_DATA from "./bank/curated/dec15.json";
 import DAILY_DEC_16_DATA from "./bank/curated/dec16.json";
+import DAILY_DEC_17_DATA from "./bank/curated/dec17.json";
 
 // Each entry is "Display Name|alias|alias". The display name is what gets revealed.
 // Matching ignores case, accents, punctuation and extra spaces, plus smart category aliases.
@@ -175,7 +176,7 @@ export const ORIGINAL_QUESTIONS: Question[] = [
 ];
 
 // Full bank includes legacy derived questions so existing IDs/reveals still resolve cleanly.
-export const QUESTION_BANK: Question[] = [...BASE_QUESTIONS, ...CURATED_QUESTIONS, ...DAILY_DEC_04, ...DAILY_DEC_05, ...(DAILY_DEC_06_DATA as Question[]), ...(DAILY_DEC_07_DATA as Question[]), ...(DAILY_DEC_08_DATA as Question[]), ...(DAILY_DEC_09_DATA as Question[]), ...(DAILY_DEC_10_DATA as Question[]), ...(DAILY_DEC_11_DATA as Question[]), ...(DAILY_DEC_12_DATA as Question[]), ...(DAILY_DEC_13_DATA as Question[]), ...(DAILY_DEC_14_DATA as Question[]), ...(DAILY_DEC_15_DATA as Question[]), ...(DAILY_DEC_16_DATA as Question[]), ...buildDerived(BASE_QUESTIONS)];
+export const QUESTION_BANK: Question[] = [...BASE_QUESTIONS, ...CURATED_QUESTIONS, ...DAILY_DEC_04, ...DAILY_DEC_05, ...(DAILY_DEC_06_DATA as Question[]), ...(DAILY_DEC_07_DATA as Question[]), ...(DAILY_DEC_08_DATA as Question[]), ...(DAILY_DEC_09_DATA as Question[]), ...(DAILY_DEC_10_DATA as Question[]), ...(DAILY_DEC_11_DATA as Question[]), ...(DAILY_DEC_12_DATA as Question[]), ...(DAILY_DEC_13_DATA as Question[]), ...(DAILY_DEC_14_DATA as Question[]), ...(DAILY_DEC_15_DATA as Question[]), ...(DAILY_DEC_16_DATA as Question[]), ...(DAILY_DEC_17_DATA as Question[]), ...buildDerived(BASE_QUESTIONS)];
 // After the legacy derived questions are built, so their (already played) answer sets stay frozen.
 applyAdditions([...BASE_QUESTIONS, ...CURATED_QUESTIONS]);
 completeFruitAnswers([...BASE_QUESTIONS, ...CURATED_QUESTIONS]);
