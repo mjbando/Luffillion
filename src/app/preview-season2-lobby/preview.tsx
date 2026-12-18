@@ -192,8 +192,14 @@ export default function Season2LobbyPreview({
       return demoFetch(input, init);
     };
 
-    setReady(true);
-    return () => restore();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setReady(true);
+    });
+    return () => {
+      cancelled = true;
+      restore();
+    };
   }, [characterId, premium, xp]);
 
   if (!ready) return null;
