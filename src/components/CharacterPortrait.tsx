@@ -42,6 +42,18 @@ function CharacterPortrait({ characterId, size = 64, dim = false, className = ""
   frame?: string;
 }) {
   const review = useContext(Season2ArtReviewContext);
+  // A native-grid Beast study, provided only by the isolated Ranked review.
+  if (review && typeof review === "object" && review.kind === "beast-study" && characterId === "afro-luffy") {
+    const sprite = review.sprite;
+    const k = sprite.scale ?? 1, bleed = sprite.bleed ?? 0;
+    const box = Math.max(32 * k, sprite.width - bleed * 2, sprite.height - bleed * 2 + k);
+    const left = Math.floor((box - sprite.width) / 2), top = box - k - sprite.height + bleed;
+    return <svg viewBox={`0 0 ${box} ${box}`} width={size} height={size} shapeRendering="crispEdges" aria-hidden="true"
+      overflow={bleed ? "visible" : undefined} data-portrait="season2-beast-study" className={className}>
+      <image href={spriteDataUrl(sprite)} x={left} y={top} width={sprite.width} height={sprite.height}
+        opacity={dim ? 0.5 : 1} style={{ imageRendering: "pixelated" }} />
+    </svg>;
+  }
   // Review-only override: it is provided exclusively by the isolated dev harness.
   if (review === "emet" && characterId === "afro-luffy") {
     return <svg viewBox="0 0 128 128" width={size} height={size} shapeRendering="crispEdges" aria-hidden="true" data-portrait="season2-emet-study" data-tier="legendary" className={className}>
