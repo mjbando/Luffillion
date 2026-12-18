@@ -54,6 +54,12 @@ function CharacterPortrait({ characterId, size = 64, dim = false, className = ""
         opacity={dim ? 0.5 : 1} style={{ imageRendering: "pixelated" }} />
     </svg>;
   }
+  // Generated concept is available only through the isolated development review provider.
+  if (review && typeof review === "object" && review.kind === "beast-image-study" && characterId === "afro-luffy") {
+    return <svg viewBox="0 0 256 256" width={size} height={size} aria-hidden="true" data-portrait="season2-beast-study" className={className}>
+      <image href={review.src} width="256" height="256" preserveAspectRatio="xMidYMax meet" opacity={dim ? 0.5 : 1} style={{ imageRendering: "pixelated" }} />
+    </svg>;
+  }
   // Review-only override: it is provided exclusively by the isolated dev harness.
   if (review === "emet" && characterId === "afro-luffy") {
     return <svg viewBox="0 0 128 128" width={size} height={size} shapeRendering="crispEdges" aria-hidden="true" data-portrait="season2-emet-study" data-tier="legendary" className={className}>

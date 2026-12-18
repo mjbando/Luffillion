@@ -4,6 +4,17 @@ import { useEffect } from "react";
 import CharacterPortrait from "@/components/CharacterPortrait";
 import { BEAST_VARIANTS, buildBeastStudy } from "./native-concepts";
 import { spriteDataUrl } from "@/components/pixel/sprite-image";
+import uprightArt from "./art/a.png";
+import crouchArt from "./art/b.png";
+import lightningArt from "./art/c.png";
+import warriorRefinedArt from "./art/warrior-refined.png";
+
+const independentConcepts = [
+  { id: "upright", name: "Warrior", src: uprightArt.src, description: "Broad upright silhouette, long arms and curled tail." },
+  { id: "crouch", name: "Hunter", src: crouchArt.src, description: "Low foreshortened reach and high-arching tail." },
+  { id: "lightning", name: "Thunder leap", src: lightningArt.src, description: "Airborne stance with a held lance and shield." },
+  { id: "warrior-refined", name: "Warrior, revised", src: warriorRefinedArt.src, description: "Larger head, compact limbs and simpler pixel clusters." },
+] as const;
 
 const concepts = BEAST_VARIANTS.map(variant => ({ ...variant, sprite: buildBeastStudy(variant.id) }));
 
@@ -28,14 +39,18 @@ export default function BeastStudy() {
     return () => { if (window.fetch === isolated) window.fetch = original; };
   }, []);
   return <main className="study">
-    <h1>Beast Luffy · native-grid concept studies</h1>
-    <p>Exploratory drafts only. Not unlockable, animated, approved, or part of the playable roster.</p>
-    <p>Existing Mythics and new studies use the game’s pixel-sprite encoder and portrait viewBox calculation. These concepts have no rarity aura yet; color interprets monochrome manga.</p>
+    <h1>Beast Luffy · concept studies</h1>
+    <p>Exploratory drafts only. Not unlockable, animated, approved, or part of the playable roster. Color interprets monochrome manga.</p>
+    <p>Three independently generated pixel-art concepts and a revised Warrior are followed by earlier native-grid sketches. Neither set is final character art. Existing Mythics are the game’s real portraits.</p>
     {[64, 88, 150].map(size => <section key={size} data-size={size}>
       <h2>{size}px · {size === 64 ? "chest collection" : size === 88 ? "crew collection" : "Ranked portrait"}</h2>
       <div className="cards">
         {comparisons.map(c => <article key={c.id} data-comparison={c.id}>
           <div className="art"><CharacterPortrait characterId={c.id} size={size} /></div><strong>{c.label}</strong>
+        </article>)}
+        {independentConcepts.map(c => <article key={c.id} data-independent-concept={c.id}>
+          <div className="art"><svg width={size} height={size} viewBox="0 0 256 256" role="img" aria-label={`Beast ${c.name} independent concept`}><image href={c.src} x="0" y="0" width="256" height="256" preserveAspectRatio="xMidYMax meet" style={{ imageRendering: "pixelated" }} /></svg></div>
+          <strong>Beast · {c.name} · concept</strong><small>{c.description}</small>
         </article>)}
         {concepts.map(c => {
           const k = c.sprite.scale ?? 1;
