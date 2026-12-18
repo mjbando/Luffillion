@@ -1,4 +1,7 @@
 // DRAFT ONLY: not secure or complete; do not expose. See docs/grand-clash-development.md.
+import { randomInt, randomUUID } from "node:crypto";
+import { FIGHTER_IDS, STAGE_IDS } from "../types";
+import { getFighterDef } from "../data/fighters";
 import { computeAiInput } from "../engine/ai";
 import { cloneMatchState, createMatchState, stepMatchTick } from "../engine/simulation";
 import type {
@@ -56,11 +59,11 @@ export interface MatchRoom {
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function genCode(): string {
   let s = "";
-  for (let i = 0; i < 6; i++) s += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  for (let i = 0; i < 6; i++) s += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
   return s;
 }
 function genId(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return `${prefix}-${randomUUID()}`;
 }
 
 const DEFAULT_RULES: MatchRules = {
@@ -84,6 +87,12 @@ export class GrandClashServerHub {
   private playerRoom = new Map<string, MatchRoom>();
   private sseSubscribers = new Map<string, Set<(msg: string) => void>>();
 
+  private newRoomCode(): string {
+    let code: string;
+    do { code = genCode(); } while (this.byCode.has(code));
+    return code;
+  }
+
   // ---------- SSE fallback transport ----------
   subscribeSse(roomId: string, send: (msg: string) => void): void {
     if (!this.sseSubscribers.has(roomId)) this.sseSubscribers.set(roomId, new Set());
@@ -104,6 +113,10 @@ export class GrandClashServerHub {
 
   // ---------- Queue / Matchmaking ----------
   enqueue(kind: QueueKind, player: HubPlayer): { room: MatchRoom | null; queued: boolean } {
+    if (!(kind === "quick-play" || kind === "ranked-clash" || kind === "free-for-all") || player.isBot || this.playerRoom.has(player.playerId)) {
+      return { room: null, queued: false };
+    }
+    for (const queue of this.queues.keys()) this.dequeue(queue, player.playerId);
     const q = this.queues.get(kind) ?? [];
     q.push(player);
     this.queues.set(kind, q);
@@ -123,8 +136,9 @@ export class GrandClashServerHub {
         maxPlayers: needed,
         stageId: "vote",
         hostPlayerId: group[0].playerId,
-        code: genCode(),
+        code: this.newRoomCode(),
       }, group);
+      this.broadcast(room, JSON.stringify({ t: "match-found", room: this.roomSummary(room) }));
       return { room, queued: false };
     }
     return { room: null, queued: true };
@@ -137,6 +151,8 @@ export class GrandClashServerHub {
 
   // ---------- Rooms ----------
   createRoom(config: RoomConfig, players: HubPlayer[]): MatchRoom {
+    if (this.byCode.has(config.code)) throw new Error("Room code already in use");
+    if (players.length > config.maxPlayers || new Set(players.map((p) => p.playerId)).size !== players.length || players.some((p) => this.playerRoom.has(p.playerId))) throw new Error("Invalid room participants");
     const room: MatchRoom = {
       id: genId("room"),
       code: config.code,
@@ -155,26 +171,46 @@ export class GrandClashServerHub {
     };
     this.rooms.set(room.id, room);
     this.byCode.set(room.code, room);
-    for (const p of players) this.playerRoom.set(p.playerId, room);
+    for (const p of players) {
+      for (const kind of this.queues.keys()) this.dequeue(kind, p.playerId);
+      this.playerRoom.set(p.playerId, room);
+    }
     return room;
   }
 
   createCustomRoom(host: HubPlayer, rules: Partial<MatchRules>, maxPlayers: number): MatchRoom {
+    if (!Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 4) throw new Error("Invalid room capacity");
+    const validNumber = (v: unknown, min: number, max: number, fallback: number) =>
+      typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? v : fallback;
     const config: RoomConfig = {
       mode: "custom-lobby",
-      rules: { ...DEFAULT_RULES, ...rules, mode: "custom-lobby" },
+      rules: {
+        ...DEFAULT_RULES,
+        mode: "custom-lobby",
+        stocks: Math.round(validNumber(rules.stocks, 1, 10, DEFAULT_RULES.stocks)),
+        durationSeconds: Math.round(validNumber(rules.durationSeconds, 30, 3600, DEFAULT_RULES.durationSeconds)),
+        competitiveStage: rules.competitiveStage === true,
+        hazardsEnabled: rules.hazardsEnabled !== false,
+        itemsEnabled: rules.itemsEnabled !== false,
+        itemSpawnRate: rules.itemSpawnRate === "low" || rules.itemSpawnRate === "high" ? rules.itemSpawnRate : "medium",
+        ultimatesEnabled: rules.ultimatesEnabled !== false,
+        teamsEnabled: rules.teamsEnabled === true,
+        damageMultiplier: validNumber(rules.damageMultiplier, 0.5, 2, 1),
+        knockbackMultiplier: validNumber(rules.knockbackMultiplier, 0.5, 2, 1),
+      },
       maxPlayers,
       stageId: "vote",
       hostPlayerId: host.playerId,
-      code: genCode(),
+      code: this.newRoomCode(),
     };
     return this.createRoom(config, [host]);
   }
 
   joinByCode(code: string, player: HubPlayer): MatchRoom | null {
     const room = this.byCode.get(code.toUpperCase());
-    if (!room) return null;
+    if (!room || room.state || this.playerRoom.has(player.playerId)) return null;
     if (room.players.length >= room.config.maxPlayers) return null;
+    for (const kind of this.queues.keys()) this.dequeue(kind, player.playerId);
     room.players.push(player);
     this.playerRoom.set(player.playerId, room);
     this.broadcast(room, JSON.stringify({ t: "lobby", room: this.roomSummary(room) }));
@@ -208,15 +244,44 @@ export class GrandClashServerHub {
     return this.playerRoom.get(playerId);
   }
 
+  /** Caller MUST authenticate playerId and room membership before invoking this. */
+  reconnectPlayer(roomId: string, playerId: string, send: (message: string) => void, disconnect: () => void): boolean {
+    const room = this.rooms.get(roomId);
+    const player = room?.players.find((p) => p.playerId === playerId && !p.isBot);
+    if (!room || !player || room.finished || player.connected) return false;
+    player.connected = true;
+    player.lastSeenAt = Date.now();
+    player.send = send;
+    player.disconnect = disconnect;
+    const fighter = room.state?.fighters.find((f) => f.playerId === playerId);
+    if (fighter) fighter.connected = true;
+    try {
+      send(JSON.stringify({ t: "lobby", room: this.roomSummary(room) }));
+      if (room.state) send(JSON.stringify({ t: "snapshot", roomId: room.id, tick: room.state.tick, state: cloneMatchState(room.state) }));
+    } catch {
+      player.connected = false;
+      if (fighter) fighter.connected = false;
+      return false;
+    }
+    return true;
+  }
+
   removePlayer(playerId: string): void {
     const room = this.playerRoom.get(playerId);
-    if (room) {
+    if (room && room.state && !room.finished) {
+      // Keep slot indices stable. Disconnecting a human never creates a fake CPU.
+      const player = room.players.find((p) => p.playerId === playerId);
+      if (player) { player.connected = false; player.lastSeenAt = Date.now(); }
+      const fighter = room.state.fighters.find((f) => f.playerId === playerId);
+      if (fighter) fighter.connected = false;
+    } else if (room) {
       room.players = room.players.filter((p) => p.playerId !== playerId);
       this.playerRoom.delete(playerId);
       if (room.players.length === 0) {
         if (room.timer) clearInterval(room.timer);
         this.rooms.delete(room.id);
         this.byCode.delete(room.code);
+        this.sseSubscribers.delete(room.id);
       } else {
         this.broadcast(room, JSON.stringify({ t: "lobby", room: this.roomSummary(room) }));
       }
@@ -226,10 +291,11 @@ export class GrandClashServerHub {
 
   // ---------- Match lifecycle ----------
   startMatch(room: MatchRoom, stageId?: GrandClashStageId): void {
-    if (room.state) return;
+    if (room.state || room.players.length < 2 || !this.rooms.has(room.id)) return;
+    if (stageId && !STAGE_IDS.includes(stageId)) return;
     const stages: GrandClashStageId[] = ["marineford", "onigashima", "fishman-island", "thriller-bark", "zou"];
-    const chosen = stageId ?? stages[Math.floor(Math.random() * stages.length)];
-    const seed = Math.floor(Math.random() * 2 ** 31);
+    const chosen = stageId ?? stages[randomInt(stages.length)];
+    const seed = randomInt(2 ** 31);
 
     const participants = room.players.map((p, idx) => ({
       playerId: p.playerId,
@@ -264,13 +330,17 @@ export class GrandClashServerHub {
     room.timer = setInterval(() => this.stepRoom(room), 1000 / 60);
   }
 
-  submitInput(roomId: string, playerId: string, tick: number, input: PlayerInputFrame): void {
+  submitInput(roomId: string, playerId: string, tick: number, input: PlayerInputFrame): boolean {
     const room = this.rooms.get(roomId);
-    if (!room || room.finished) return;
-    const slot = room.players.findIndex((p) => p.playerId === playerId);
-    if (slot < 0) return;
-    if (!room.inputs.has(tick)) room.inputs.set(tick, new Map());
-    room.inputs.get(tick)!.set(slot, { ...input, seq: tick });
+    if (!room?.state || room.finished || !Number.isSafeInteger(tick) || tick < room.state.tick || tick > room.state.tick + 12) return false;
+    const slot = room.players.findIndex((p) => p.playerId === playerId && !p.isBot && p.connected);
+    if (slot < 0 || !input || !Number.isInteger(input.buttons) || input.buttons < 0 || input.buttons > 0x7fff ||
+        !Number.isFinite(input.aimX) || !Number.isFinite(input.aimY) || Math.abs(input.aimX) > 100 || Math.abs(input.aimY) > 100) return false;
+    const bucket = room.inputs.get(tick) ?? new Map<number, PlayerInputFrame>();
+    if (bucket.has(slot)) return false;
+    bucket.set(slot, { buttons: input.buttons, aimX: input.aimX, aimY: input.aimY, seq: tick });
+    room.inputs.set(tick, bucket);
+    return true;
   }
 
   private stepRoom(room: MatchRoom): void {
@@ -284,17 +354,20 @@ export class GrandClashServerHub {
       const player = room.players[slot];
       const f = state.fighters[slot];
       if (!f) continue;
-      if (player.isBot || !player.connected) {
+      if (player.isBot) {
         rawInputs[slot] = computeAiInput(state, f, player.botDifficulty);
+      } else if (player.connected) {
+        rawInputs[slot] = room.inputs.get(tick)?.get(slot) ?? room.inputs.get(tick - 1)?.get(slot) ?? room.inputs.get(tick - 2)?.get(slot) ?? { buttons: 0, aimX: 0, aimY: 0 };
       } else {
-        // Input delay: use input submitted for this tick, else repeat last known (with 2-tick buffer tolerance)
-        const bucket = room.inputs.get(tick) ?? room.inputs.get(tick - 1) ?? room.inputs.get(tick - 2);
-        rawInputs[slot] = bucket?.get(slot) ?? { buttons: 0, aimX: 0, aimY: 0 };
+        rawInputs[slot] = { buttons: 0, aimX: 0, aimY: 0 };
       }
     }
 
     stepMatchTick(state, rawInputs);
     room.tick = state.tick;
+    for (const submittedTick of room.inputs.keys()) {
+      if (submittedTick < state.tick - 2) room.inputs.delete(submittedTick);
+    }
 
     // Broadcast authoritative snapshot at 20Hz (every 3 ticks) + events immediately
     if (tick % 3 === 0 || state.events.length > 0) {
@@ -327,7 +400,7 @@ export class GrandClashServerHub {
   // ---------- Voting ----------
   submitVote(roomId: string, playerId: string, stageId: GrandClashStageId): void {
     const room = this.rooms.get(roomId);
-    if (!room) return;
+    if (!room || room.state || !STAGE_IDS.includes(stageId) || !room.players.some((p) => p.playerId === playerId && !p.isBot && p.connected)) return;
     room.votes.set(playerId, stageId);
     const humanCount = room.players.filter((p) => !p.isBot).length;
     if (room.votes.size >= Math.max(1, humanCount)) {
@@ -342,7 +415,7 @@ export class GrandClashServerHub {
 
   addBot(roomId: string, difficulty: AiDifficulty = "normal"): void {
     const room = this.rooms.get(roomId);
-    if (!room || room.players.length >= room.config.maxPlayers) return;
+    if (!room || room.state || room.config.mode !== "custom-lobby" || room.players.length >= room.config.maxPlayers) return;
     const bot: HubPlayer = {
       playerId: genId("bot"),
       username: `CPU ${room.players.length + 1}`,
@@ -362,9 +435,10 @@ export class GrandClashServerHub {
 
   setFighter(roomId: string, playerId: string, fighterId: GrandClashFighterId, paletteIndex: number): void {
     const room = this.rooms.get(roomId);
-    if (!room) return;
-    const p = room.players.find((x) => x.playerId === playerId);
-    if (p) { p.fighterId = fighterId; p.paletteIndex = paletteIndex; }
+    if (!room || room.state || !FIGHTER_IDS.includes(fighterId) || !Number.isInteger(paletteIndex) || paletteIndex < 0 || paletteIndex >= getFighterDef(fighterId).palettes.length) return;
+    const p = room.players.find((x) => x.playerId === playerId && !x.isBot);
+    if (!p) return;
+    p.fighterId = fighterId; p.paletteIndex = paletteIndex;
     this.broadcast(room, JSON.stringify({ t: "lobby", room: this.roomSummary(room) }));
   }
 }
