@@ -7,9 +7,6 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["*.e2b.app", "127.0.0.1"],
   async redirects() {
     // Local previews may redirect their own root; production navigation is unchanged.
-    if (process.env.NODE_ENV === "development" && process.env.GRAND_CLASH_PREVIEW === "1") {
-      return [{ source: "/", destination: "/preview-grand-clash", permanent: false }];
-    }
     if (process.env.NODE_ENV === "development" && process.env.SEASON2_ART_PREVIEW === "1") {
       return [
         {
