@@ -67,6 +67,16 @@ function genId(prefix: string): string {
   return `${prefix}-${randomUUID()}`;
 }
 
+function validPlayer(player: HubPlayer): boolean {
+  return Boolean(player && typeof player.playerId === "string" && player.playerId.length > 0 && player.playerId.length <= 128 &&
+    typeof player.username === "string" && player.username.length > 0 && player.username.length <= 64 &&
+    FIGHTER_IDS.includes(player.fighterId) && Number.isInteger(player.paletteIndex) && player.paletteIndex >= 0 &&
+    player.paletteIndex < getFighterDef(player.fighterId).palettes.length &&
+    ["beginner", "easy", "normal", "hard", "expert"].includes(player.botDifficulty) &&
+    typeof player.isBot === "boolean" && typeof player.connected === "boolean" && Number.isFinite(player.rating) &&
+    typeof player.send === "function" && typeof player.disconnect === "function");
+}
+
 const DEFAULT_RULES: MatchRules = {
   mode: "quick-play",
   stocks: 3,
@@ -114,7 +124,7 @@ export class GrandClashServerHub {
 
   // ---------- Queue / Matchmaking ----------
   enqueue(kind: QueueKind, player: HubPlayer): { room: MatchRoom | null; queued: boolean } {
-    if (!(kind === "quick-play" || kind === "ranked-clash" || kind === "free-for-all") || player.isBot || this.playerRoom.has(player.playerId)) {
+    if (!(kind === "quick-play" || kind === "ranked-clash" || kind === "free-for-all") || !validPlayer(player) || player.isBot || this.playerRoom.has(player.playerId)) {
       return { room: null, queued: false };
     }
     for (const queue of this.queues.keys()) this.dequeue(queue, player.playerId);
@@ -153,7 +163,8 @@ export class GrandClashServerHub {
   // ---------- Rooms ----------
   createRoom(config: RoomConfig, players: HubPlayer[]): MatchRoom {
     if (this.byCode.has(config.code)) throw new Error("Room code already in use");
-    if (players.length > config.maxPlayers || new Set(players.map((p) => p.playerId)).size !== players.length || players.some((p) => this.playerRoom.has(p.playerId))) throw new Error("Invalid room participants");
+    if (!Number.isInteger(config.maxPlayers) || config.maxPlayers < 2 || config.maxPlayers > 4 || players.length > config.maxPlayers ||
+        new Set(players.map((p) => p.playerId)).size !== players.length || players.some((p) => !validPlayer(p) || this.playerRoom.has(p.playerId))) throw new Error("Invalid room participants");
     const room: MatchRoom = {
       id: genId("room"),
       code: config.code,
@@ -209,7 +220,7 @@ export class GrandClashServerHub {
 
   joinByCode(code: string, player: HubPlayer): MatchRoom | null {
     const room = this.byCode.get(code.toUpperCase());
-    if (!room || room.state || this.playerRoom.has(player.playerId)) return null;
+    if (!room || room.state || !validPlayer(player) || player.isBot || this.playerRoom.has(player.playerId)) return null;
     if (room.players.length >= room.config.maxPlayers) return null;
     for (const kind of this.queues.keys()) this.dequeue(kind, player.playerId);
     room.players.push(player);

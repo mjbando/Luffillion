@@ -62,4 +62,8 @@ assert.equal(custom.votes.size, 0);
 hub.setFighter(custom.id, stranger.playerId, "luffy", 999);
 assert.equal(custom.players[0].paletteIndex, 0);
 assert.throws(() => hub.createCustomRoom(player("other"), {}, 20));
+const invalid = { ...player("invalid"), fighterId: "missing" as HubPlayer["fighterId"] };
+assert.equal(hub.joinByCode(custom.code, invalid), null);
+assert.equal(hub.enqueue("quick-play", invalid).queued, false);
+assert.throws(() => hub.createCustomRoom(invalid, {}, 2));
 console.log("Grand Clash hub lifecycle and input validation tests passed.");
