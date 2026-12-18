@@ -16,5 +16,7 @@ export default async function Season2LobbyPreviewPage({
   const params = await searchParams;
   const charParam = typeof params.char === "string" ? params.char : "nika";
   const premiumParam = params.premium === "1";
-  return <Season2LobbyPreview characterId={charParam} premium={premiumParam} />;
+  const xpRaw = typeof params.xp === "string" ? Number(params.xp) : NaN;
+  const xpParam = Number.isFinite(xpRaw) && xpRaw >= 0 ? Math.floor(xpRaw) : 5200;
+  return <Season2LobbyPreview characterId={charParam} premium={premiumParam} xp={xpParam} />;
 }

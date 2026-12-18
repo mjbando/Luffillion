@@ -285,6 +285,8 @@ export const captainProgression = pgTable("captain_progression", {
   xp: integer("xp").notNull().default(0),
   premiumS1: integer("premium_s1").notNull().default(0),
   premiumUnlockedAt: timestamp("premium_unlocked_at", { withTimezone: true }),
+  premiumS2: integer("premium_s2").notNull().default(0),
+  premiumS2UnlockedAt: timestamp("premium_s2_unlocked_at", { withTimezone: true }),
   hintTokens: integer("hint_tokens").notNull().default(0),
   doubleXpTokens: integer("double_xp_tokens").notNull().default(0),
   doubleXpUntil: timestamp("double_xp_until", { withTimezone: true }),

@@ -1,4 +1,5 @@
 // Reward codes: shared rules and types, safe for the browser.
+import { SEASON_TWO_LIVE } from "./release";
 import { TREASURE_CHESTS, type ChestRarity } from "./treasure";
 
 /** Codes are 3-24 letters, digits or dashes, matched without caring about case or spaces. */
@@ -47,7 +48,7 @@ export function describeReward(reward: CodeReward, characterName?: string | null
     parts.push(reward.chestCount === 1 ? `a ${rarity} chest` : `${reward.chestCount} ${rarity} chests`);
   }
   if (reward.characterId === BATTLE_PASS_CODE_SENTINEL) {
-    parts.push("Season 1 Battle Pass");
+    parts.push(SEASON_TWO_LIVE ? "Season 2 Battle Pass" : "Season 1 Battle Pass");
   } else if (reward.characterId) {
     parts.push(characterName ?? reward.characterId);
   }

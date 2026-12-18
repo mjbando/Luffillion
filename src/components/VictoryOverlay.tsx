@@ -86,6 +86,7 @@ function buildParticles(animationId: string): Built {
         })),
       };
     case "kraken-maelstrom":
+    case "summon-kraken":
       return {
         kind: "cursed",
         items: Array.from({ length: 22 }, () => ({
@@ -95,6 +96,33 @@ function buildParticles(animationId: string): Built {
             animationDuration: `${2.8 + rand() * 4}s`,
             animationDelay: `${-rand() * 6}s`,
             transform: `scale(${.5 + rand()})`,
+          },
+        })),
+      };
+    case "emet-haki-knot":
+    case "beast-storm-wrath":
+      return {
+        kind: "haki",
+        items: Array.from({ length: 20 }, () => ({
+          className: "bp-haki-bolt",
+          style: {
+            left: `${rand() * 100}%`,
+            animationDuration: `${1.6 + rand() * 2.2}s`,
+            animationDelay: `${-rand() * 4}s`,
+            transform: `scale(${.8 + rand()})`,
+          },
+        })),
+      };
+    case "nika-bonfire-dance":
+      return {
+        kind: "lion",
+        items: Array.from({ length: 22 }, () => ({
+          className: "bp-ember",
+          style: {
+            left: `${rand() * 100}%`,
+            animationDuration: `${2.2 + rand() * 2.8}s`,
+            animationDelay: `${-rand() * 5}s`,
+            transform: `scale(${.8 + rand()})`,
           },
         })),
       };

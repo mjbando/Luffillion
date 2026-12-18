@@ -7,13 +7,23 @@ import BerryMark from "./BerryMark";
 import PixelChest from "./PixelChest";
 import MysteryBoxArt from "./MysteryBoxArt";
 import KrakenSummonArt from "./pass-art/KrakenSummonArt";
+import {
+  BeastStormWrathArt,
+  EmetHakiKnotArt,
+  NikaBonfireArt,
+  ZuneshaMarker,
+} from "./pass-art/VoidCenturyPassArt";
 import type { CharacterId } from "@/data/playable-characters";
+import { canEquipColosseumBoxing, requiredCharacterLabelForVictory } from "@/lib/colosseum";
 import { TREASURE_RARITY_COLORS, type ChestRarity } from "@/lib/treasure";
 import {
+  playBeastStormWrathFinish,
   playCannonFinish,
   playClick,
   playDrownFinish,
+  playEmetHakiKnotFinish,
   playKrakenFinish,
+  playNikaBonfireDanceFinish,
   playPlankFinish,
   playMysteryCharge,
   playMysteryBurst,
@@ -21,10 +31,10 @@ import {
   playMysterySpinTick,
 } from "@/lib/sound";
 import {
-  BATTLE_PASS_ENDS_AT,
-  BATTLE_PASS_LEVELS,
   BATTLE_PASS_MAX_LEVEL,
   cumulativeXpForLevel,
+  endsAtForSeason,
+  levelsForSeason,
   type BattlePassStateResponse,
   type MysteryBoxRoll,
   type PassReward,
@@ -49,11 +59,25 @@ interface Props {
   feedback: { text: string; kind: "info" | "error" } | null;
 }
 
+const PASS_CHARACTER_IDS = new Set<string>([
+  "koleniko",
+  "maccus",
+  "davy-jones",
+  "zunesha",
+  "emet",
+  "beast-luffy",
+  "nika",
+]);
+
+function resolvePassCharacterId(itemId: string | undefined): CharacterId {
+  return (itemId && PASS_CHARACTER_IDS.has(itemId) ? itemId : "davy-jones") as CharacterId;
+}
+
 /** Crisp pixel SVG icons for every Battle Pass reward type (zero emojis). */
 function RewardArt({ reward, size = "slot" }: { reward: PassReward; size?: "slot" | "large" }) {
   const px = size === "large" ? 56 : 38;
   if (reward.type === "character") {
-    const cid = (reward.itemId === "koleniko" ? "koleniko" : reward.itemId === "maccus" ? "maccus" : "davy-jones") as CharacterId;
+    const cid = resolvePassCharacterId(reward.itemId);
     return <CharacterPortrait characterId={cid} size={size === "large" ? 68 : 48} />;
   }
   if (reward.type === "berries") return <BerryMark size={size === "large" ? 44 : 30} />;
@@ -62,6 +86,15 @@ function RewardArt({ reward, size = "slot" }: { reward: PassReward; size?: "slot
   if (reward.type === "placeholder") return <span className="bp-reserved-mark">?</span>;
   if (reward.type === "victory" && reward.itemId === "summon-kraken") {
     return <KrakenSummonArt size={size === "large" ? 64 : 48} />;
+  }
+  if (reward.type === "victory" && reward.itemId === "emet-haki-knot") {
+    return <EmetHakiKnotArt size={size === "large" ? 64 : 48} />;
+  }
+  if (reward.type === "victory" && reward.itemId === "nika-bonfire-dance") {
+    return <NikaBonfireArt size={size === "large" ? 64 : 48} />;
+  }
+  if (reward.type === "victory" && reward.itemId === "beast-storm-wrath") {
+    return <BeastStormWrathArt size={size === "large" ? 64 : 48} />;
   }
 
   return (
@@ -131,15 +164,19 @@ function RewardArt({ reward, size = "slot" }: { reward: PassReward; size?: "slot
           <path fill="#e5c16f" d="M6 5h12v2H6zM5 7h2v11H5zM17 7h2v11h-2zM7 18h10v2H7z" />
           <path
             fill={
-              reward.itemId === "crimson-haki"
+              reward.itemId === "crimson-haki" || reward.itemId === "ancient-haki"
                 ? "#ef6b70"
                 : reward.itemId === "abyssal-emerald"
                   ? "#74cbb4"
                   : reward.itemId === "celestial-violet"
                     ? "#c89ce5"
-                    : reward.itemId === "sea-salt"
-                      ? "#7dd3fc"
-                      : "#f7d67d"
+                    : reward.itemId === "voice-of-all-things"
+                      ? "#a5b4fc"
+                      : reward.itemId === "sea-salt" || reward.itemId === "poneglyph-cyan"
+                        ? "#7dd3fc"
+                        : reward.itemId === "sun-god-liberation"
+                          ? "#fef08a"
+                          : "#f7d67d"
             }
             d="M10 8h4v2h2v6h-3v-2h-2v2H8v-6h2zm1 2v2h2v-2z"
           />
@@ -312,7 +349,7 @@ export function MysteryBoxOverlay({ roll, onClose, context="pass" }: { roll: Mys
 }
 
 /** Live "ends in" label for the season (updates every 30s). */
-function usePassCountdown(): string | null {
+function usePassCountdown(endsAt: string): string | null {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     const first = requestAnimationFrame(() => setNow(Date.now()));
@@ -323,7 +360,7 @@ function usePassCountdown(): string | null {
     };
   }, []);
   if (now === null) return null;
-  const left = new Date(`${BATTLE_PASS_ENDS_AT}T05:00:00Z`).getTime() - now;
+  const left = new Date(`${endsAt}T05:00:00Z`).getTime() - now;
   if (left <= 0) return "SEASON ENDED";
   const d = Math.floor(left / 86_400_000);
   const h = Math.floor((left % 86_400_000) / 3_600_000);
@@ -341,13 +378,23 @@ function isRevealed(state: BattlePassPlayerState, reward: PassReward, level: num
   if (reward.type !== "character") return true;
   if (reward.itemId === "davy-jones" && state.ownsDavyJones) return true;
   if (reward.itemId === "maccus" && state.ownsMaccus) return true;
+  if (reward.itemId === "zunesha" && state.ownsZunesha) return true;
+  if (reward.itemId === "emet" && state.ownsEmet) return true;
+  if (reward.itemId === "beast-luffy" && state.ownsBeastLuffy) return true;
+  if (reward.itemId === "nika" && state.ownsNika) return true;
   return state.signedIn && state.progress.passLevel >= level;
 }
 
-const FEATURED_TIERS = [23, 27] as const;
+const FEATURED_S1_TIERS = [23, 27] as const;
+const FEATURED_S2_MINIS: readonly { tier: number; track: "free" | "paid"; tag: string }[] = [
+  { tier: 30, track: "free", tag: "FREE LV 30 · MYTHIC" },
+  { tier: 23, track: "paid", tag: "TIER 23 · LEGENDARY" },
+  { tier: 24, track: "paid", tag: "TIER 24 · MYTHIC" },
+  { tier: 27, track: "paid", tag: "TIER 27 · MYTHIC" },
+];
 
 function VeiledPortrait({ reward, size }: { reward: PassReward; size: number }) {
-  const id = (reward.itemId === "koleniko" ? "koleniko" : reward.itemId === "maccus" ? "maccus" : "davy-jones") as CharacterId;
+  const id = resolvePassCharacterId(reward.itemId);
   return (
     <span className="relative grid place-items-center">
       <span className="bp-silhouette">
@@ -358,13 +405,17 @@ function VeiledPortrait({ reward, size }: { reward: PassReward; size: number }) 
   );
 }
 
-/** The cursed showcase: the Tier 30 mythic up top, with Tier 23 and Tier 27 beneath it. */
+/** Season showcase: Tier 30 Paid Mythic up top, with season highlights beneath it. */
 function PassShowcase({ state }: { state: BattlePassPlayerState }) {
-  const finalDef = BATTLE_PASS_LEVELS.find((d) => d.level === BATTLE_PASS_MAX_LEVEL);
+  const isSeason2 = state.season === 2;
+  const levels = levelsForSeason(state.season);
+  const finalDef = levels.find((d) => d.level === BATTLE_PASS_MAX_LEVEL);
   if (!finalDef) return null;
   const finale = finalDef.paid;
   const revealed = isRevealed(state, finale, finalDef.level);
   const toGo = xpToTier(state, BATTLE_PASS_MAX_LEVEL);
+  const heroCharId: CharacterId = isSeason2 ? "beast-luffy" : "davy-jones";
+
   return (
     <div className="bp-showcase">
       <div className={`bp-feat ${revealed ? "is-revealed" : "is-veiled"}`}>
@@ -373,10 +424,10 @@ function PassShowcase({ state }: { state: BattlePassPlayerState }) {
           <span className="bp-feat-ring r2" />
           <span className="bp-feat-figure">
             {revealed ? (
-              <CharacterPortrait characterId="davy-jones" size={86} />
+              <CharacterPortrait characterId={heroCharId} size={86} />
             ) : (
               <span className="bp-silhouette">
-                <CharacterPortrait characterId="davy-jones" size={86} />
+                <CharacterPortrait characterId={heroCharId} size={86} />
               </span>
             )}
           </span>
@@ -384,37 +435,75 @@ function PassShowcase({ state }: { state: BattlePassPlayerState }) {
         </div>
         <div className="bp-feat-copy">
           <small>TIER 30 · 1 OF 1 MYTHIC</small>
-          <strong>{revealed ? "DAVY JONES" : "THE CURSED CAPTAIN"}</strong>
+          <strong>
+            {isSeason2
+              ? revealed
+                ? "BEAST LUFFY"
+                : "THE PRIMAL STORM"
+              : revealed
+                ? "DAVY JONES"
+                : "THE CURSED CAPTAIN"}
+          </strong>
           <p>
-            {revealed
-              ? "The Lord of the Locker now sails under your flag."
-              : toGo > 0 && state.signedIn
-                ? `${toGo.toLocaleString()} XP until the curse breaks.`
-                : "Reach Tier 30 to learn who rises from the deep."}
+            {isSeason2
+              ? revealed
+                ? "Primal colossus of the Void Century — yours forever once claimed."
+                : toGo > 0 && state.signedIn
+                  ? `${toGo.toLocaleString()} XP until the storm awakens.`
+                  : "Reach Tier 30 to awaken the primal colossus."
+              : revealed
+                ? "The Lord of the Locker now sails under your flag."
+                : toGo > 0 && state.signedIn
+                  ? `${toGo.toLocaleString()} XP until the curse breaks.`
+                  : "Reach Tier 30 to learn who rises from the deep."}
           </p>
         </div>
       </div>
       <div className="bp-feat-minis">
-        {FEATURED_TIERS.map((tier) => {
-          const def = BATTLE_PASS_LEVELS.find((d) => d.level === tier);
-          if (!def) return null;
-          const shown = isRevealed(state, def.paid, tier);
-          return (
-            <div key={tier} className={`bp-feat-mini is-${def.paid.rarity}`}>
-              <span className="bp-feat-mini-art">
-                {!shown ? (
-                  <VeiledPortrait reward={def.paid} size={36} />
-                ) : (
-                  <RewardArt reward={def.paid} />
-                )}
-              </span>
-              <span className="min-w-0">
-                <small>TIER {tier} · {def.paid.rarity.toUpperCase()}</small>
-                <strong>{shown ? def.paid.label : "??? · Pass Exclusive"}</strong>
-              </span>
-            </div>
-          );
-        })}
+        {isSeason2
+          ? FEATURED_S2_MINIS.map(({ tier, track, tag }) => {
+              const def = levels.find((d) => d.level === tier);
+              const reward = def ? (track === "free" ? def.free : def.paid) : null;
+              if (!reward) return null;
+              const shown = isRevealed(state, reward, tier);
+              return (
+                <div key={`${track}:${tier}`} className={`bp-feat-mini is-${reward.rarity}`}>
+                  <span className="bp-feat-mini-art">
+                    {!shown ? <VeiledPortrait reward={reward} size={36} /> : <RewardArt reward={reward} />}
+                  </span>
+                  <span className="min-w-0">
+                    <small>{tag}</small>
+                    <strong>
+                      {shown
+                        ? reward.label
+                        : track === "free"
+                          ? "??? · Free Finale"
+                          : "??? · Pass Exclusive"}
+                    </strong>
+                  </span>
+                </div>
+              );
+            })
+          : FEATURED_S1_TIERS.map((tier) => {
+              const def = levels.find((d) => d.level === tier);
+              if (!def) return null;
+              const shown = isRevealed(state, def.paid, tier);
+              return (
+                <div key={tier} className={`bp-feat-mini is-${def.paid.rarity}`}>
+                  <span className="bp-feat-mini-art">
+                    {!shown ? (
+                      <VeiledPortrait reward={def.paid} size={36} />
+                    ) : (
+                      <RewardArt reward={def.paid} />
+                    )}
+                  </span>
+                  <span className="min-w-0">
+                    <small>TIER {tier} · {def.paid.rarity.toUpperCase()}</small>
+                    <strong>{shown ? def.paid.label : "??? · Pass Exclusive"}</strong>
+                  </span>
+                </div>
+              );
+            })}
       </div>
     </div>
   );
@@ -450,7 +539,10 @@ export default function BattlePassModal({
 }: Props) {
   const [grantTo, setGrantTo] = useState("");
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const countdown = usePassCountdown();
+  const isSeason2 = state.season === 2;
+  const levels = levelsForSeason(state.season);
+  const endsAt = endsAtForSeason(state.season);
+  const countdown = usePassCountdown(endsAt);
   // Slots that were just claimed get a short burst animation.
   const [flashing, setFlashing] = useState<Set<string>>(() => new Set());
   const flashTimer = useRef<number | null>(null);
@@ -468,7 +560,7 @@ export default function BattlePassModal({
 
   if (!open) return null;
 
-  const end = new Date(`${BATTLE_PASS_ENDS_AT}T12:00:00Z`).toLocaleDateString("en-US", {
+  const end = new Date(`${endsAt}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
@@ -485,11 +577,11 @@ export default function BattlePassModal({
     target?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
   }
 
-  const nextDef = BATTLE_PASS_LEVELS.find((d) => d.level > progress.passLevel) ?? null;
+  const nextDef = levels.find((d) => d.level > progress.passLevel) ?? null;
   const nextReward = nextDef ? (premium || !nextDef.free ? nextDef.paid : nextDef.free) : null;
   const nextTrackLocked = Boolean(nextDef && nextReward === nextDef.paid && !premium);
   const readyKeys = () =>
-    BATTLE_PASS_LEVELS.flatMap((d) => {
+    levels.flatMap((d) => {
       const keys: string[] = [];
       if (progress.passLevel < d.level) return keys;
       if (d.free && !state.claimedFree.includes(d.level)) keys.push(`free:${d.level}`);
@@ -509,17 +601,27 @@ export default function BattlePassModal({
     const reachable = progress.passLevel >= level && (track === "free" || premium);
     const claimable = state.signedIn && reachable && !claimed;
 
+    const skinBlocked =
+      reward.type === "victory" &&
+      Boolean(reward.itemId) &&
+      !canEquipColosseumBoxing(reward.itemId!, state.equipped.character);
+    const reqSkinLabel =
+      reward.type === "victory" && reward.itemId ? requiredCharacterLabelForVictory(reward.itemId) : null;
+
     // Quick-equip or quick-open when already claimed!
     const isEquippedItem =
       claimed &&
+      !skinBlocked &&
       ((reward.type === "name_color" && state.equipped.nameColor === reward.itemId) ||
         (reward.type === "death_anim" && state.equipped.death === reward.itemId) ||
         (reward.type === "victory" && state.equipped.victory === reward.itemId) ||
         (reward.type === "character" && state.equipped.character === reward.itemId));
 
     const canQuickEquip =
+      state.signedIn &&
       claimed &&
       !isEquippedItem &&
+      !skinBlocked &&
       (reward.type === "name_color" || reward.type === "death_anim" || reward.type === "victory" || reward.type === "character");
 
     const interactive = claimable || canQuickEquip;
@@ -533,6 +635,9 @@ export default function BattlePassModal({
         else if (reward.itemId === "plank") playPlankFinish();
         else if (reward.itemId === "cannon") playCannonFinish();
         else if (reward.itemId === "summon-kraken") playKrakenFinish();
+        else if (reward.itemId === "emet-haki-knot") playEmetHakiKnotFinish();
+        else if (reward.itemId === "nika-bonfire-dance") playNikaBonfireDanceFinish();
+        else if (reward.itemId === "beast-storm-wrath") playBeastStormWrathFinish();
         void onAction({
           action: "equip",
           kind: reward.type === "character" ? "character" : reward.type,
@@ -549,11 +654,13 @@ export default function BattlePassModal({
           ? "EQUIPPED"
           : canQuickEquip
             ? "EQUIP ▸"
-            : claimed
-              ? "CLAIMED"
-              : track === "paid" && !premium
-                ? "PASS LOCKED"
-                : `LV. ${level}`;
+            : claimed && skinBlocked && reqSkinLabel
+              ? `NEEDS ${reqSkinLabel.toUpperCase()}`
+              : claimed
+                ? "CLAIMED"
+                : track === "paid" && !premium
+                  ? "PASS LOCKED"
+                  : `LV. ${level}`;
 
     const revealed = isRevealed(state, reward, level);
     const unreached = progress.passLevel < level || !state.signedIn;
@@ -584,23 +691,35 @@ export default function BattlePassModal({
     );
   };
 
+  const seasonNumLabel = String(state.season).padStart(2, "0");
+
   const panel = (
     <section
-      className={`bp-logbook bp-ranked-strip ${embedded ? "w-full" : "bp-modal-panel w-full max-w-5xl"}`}
-      aria-label="Season 1 Battle Pass"
+      className={`bp-logbook bp-ranked-strip ${isSeason2 ? "bp-season-2" : ""} ${embedded ? "w-full" : "bp-modal-panel w-full max-w-5xl"}`}
+      aria-label={`Season ${state.season} Battle Pass`}
       onClick={(e) => e.stopPropagation()}
     >
       {/* Sleek Single-Row Header */}
       <div className="bp-strip-head bp-strip-head-sleek">
         <div className="bp-strip-brand">
-          <p className="bp-log-kicker">SEASON 01 BATTLE PASS · ENDS {end.toUpperCase()}</p>
+          <p className="bp-log-kicker">SEASON {seasonNumLabel} BATTLE PASS · ENDS {end.toUpperCase()}</p>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="bp-strip-title">
-              CURSE OF <span className="bp-cursed-text">DAVY JONES</span>
-            </h2>
+            {isSeason2 ? (
+              <h2 className="bp-strip-title">
+                THE <span className="bp-void-text">VOID CENTURY</span>
+              </h2>
+            ) : (
+              <h2 className="bp-strip-title">
+                CURSE OF <span className="bp-cursed-text">DAVY JONES</span>
+              </h2>
+            )}
             {countdown && <span className="bp-countdown-chip">{countdown}</span>}
           </div>
-          <p className="bp-strip-tagline">Thirty tiers stand between you and the Lord of the Locker. Do you dare open the chest?</p>
+          <p className="bp-strip-tagline">
+            {isSeason2
+              ? "Thirty tiers etched on forbidden Poneglyph stone — awaken the Drums of Liberation and the Iron Giant's oath."
+              : "Thirty tiers stand between you and the Lord of the Locker. Do you dare open the chest?"}
+          </p>
 
           <div className="bp-strip-progress">
             <div className="bp-strip-lvl">
@@ -644,7 +763,13 @@ export default function BattlePassModal({
               </span>
               <span className="min-w-0 flex-1">
                 <small>NEXT TREASURE · TIER {nextDef.level}{nextTrackLocked ? " · PASS" : ""}</small>
-                <strong>{isRevealed(state, nextReward, nextDef.level) ? nextReward.label : "??? · Pass Exclusive"}</strong>
+                <strong>
+                  {isRevealed(state, nextReward, nextDef.level)
+                    ? nextReward.label
+                    : nextReward === nextDef.free
+                      ? "??? · Free Finale"
+                      : "??? · Pass Exclusive"}
+                </strong>
               </span>
               <em>{xpToTier(state, nextDef.level).toLocaleString()} XP</em>
             </div>
@@ -751,7 +876,7 @@ export default function BattlePassModal({
         ref={scrollerRef}
         data-testid="bp-horizontal-scroller"
         className="bp-hscroll-viewport"
-        aria-label="Season 1 30-level horizontal reward track"
+        aria-label={`Season ${state.season} 30-level horizontal reward track`}
       >
         <div className="bp-htrack-grid">
           {/* Sticky left row labels */}
@@ -761,7 +886,7 @@ export default function BattlePassModal({
             <div className="bp-hrail-paid">PASS</div>
           </div>
 
-          {BATTLE_PASS_LEVELS.map((def) => {
+          {levels.map((def) => {
             const reached = progress.passLevel >= def.level;
             const current = progress.passLevel === def.level;
             const isFinal = def.level === BATTLE_PASS_MAX_LEVEL;
@@ -776,10 +901,16 @@ export default function BattlePassModal({
                   <i className="bp-rope" aria-hidden="true">
                     <b style={{ width: reached ? (current && !isFinal ? `${Math.max(8, progress.progressPct)}%` : "100%") : "0%" }} />
                   </i>
-                  {current && <DutchmanMarker />}
+                  {current && (isSeason2 ? <ZuneshaMarker /> : <DutchmanMarker />)}
                   {current && <span className="sr-only">Your current tier</span>}
                   <span>{String(def.level).padStart(2, "0")}</span>
-                  {isFinal ? <small className="bp-final-tag">FINAL</small> : isKey ? <small className="bp-key-tag" title="Key tier">&#9760;</small> : null}
+                  {isFinal ? (
+                    <small className="bp-final-tag">FINAL</small>
+                  ) : isKey ? (
+                    <small className="bp-key-tag" title="Key tier">
+                      {isSeason2 ? "\u25C8" : "\u2620"}
+                    </small>
+                  ) : null}
                 </div>
                 {renderSlot(def.free, def.level, "free")}
                 {renderSlot(def.paid, def.level, "paid")}

@@ -17,7 +17,7 @@ import {
   reconcilePendingPayPalOrders,
   unlockPremiumBattlePass,
 } from "@/lib/battle-pass-server";
-import type { CosmeticKind } from "@/data/battle-pass";
+import { BATTLE_PASS_SEASON, type CosmeticKind } from "@/data/battle-pass";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     const captain = await currentCaptain(req);
     authMs = performance.now() - authStart;
     rankedHint = body.mode === "ranked" && body.action === "use_hint";
-    if (!captain) throw new RequestProblem(401, "Sign in to use the Season 1 Battle Pass.");
+    if (!captain) throw new RequestProblem(401, `Sign in to use the Season ${BATTLE_PASS_SEASON} Battle Pass.`);
 
     const action = String(body.action ?? "");
 
@@ -129,8 +129,10 @@ export async function POST(req: NextRequest) {
         .where(eq(accounts.usernameKey, targetUsername))
         .limit(1);
       if (!target) throw new RequestProblem(404, `Captain "${targetUsername}" not found.`);
-      await unlockPremiumBattlePass(target.id, `creator:${target.id}`, "creator", 0, {
+      const grantOrderId = BATTLE_PASS_SEASON >= 2 ? `creator:s${BATTLE_PASS_SEASON}:${target.id}` : `creator:${target.id}`;
+      await unlockPremiumBattlePass(target.id, grantOrderId, "creator", 0, {
         grantedBy: captain.username,
+        season: BATTLE_PASS_SEASON,
       });
       return privateJson({
         grantedTo: target.username,

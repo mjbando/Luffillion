@@ -30,9 +30,10 @@ import {
   treasureChestOpenings,
   xpLedger,
 } from "@/db/schema";
-import { computeLevelProgress } from "@/data/battle-pass";
+import { BATTLE_PASS_SEASON, computeLevelProgress } from "@/data/battle-pass";
 import type { Tier } from "@/data/tiers";
 import { RequestProblem } from "./account-server";
+import { ensureBattlePassTables, isSeasonPremiumRow } from "./battle-pass-server";
 import { getAdminRecoveryInspect, type AdminRecoveryInspect } from "./account-recovery-server";
 import { getQuestionById } from "./daily";
 import { getRankedQuestion } from "./ranked-questions";
@@ -658,6 +659,7 @@ export async function searchPlayers(query: string) {
 
 export async function inspectPlayer(id: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new RequestProblem(400, "Invalid captain.");
+  await ensureBattlePassTables();
   const [account] = await db.select({ id: accounts.id, username: accounts.username, createdAt: accounts.createdAt, character: accounts.equippedCharacter, berries: accounts.coins })
     .from(accounts).where(eq(accounts.id, id)).limit(1);
   if (!account) throw new RequestProblem(404, "Captain not found.");
@@ -701,6 +703,8 @@ export async function inspectPlayer(id: string) {
       xp: captainProgression.xp,
       premiumS1: captainProgression.premiumS1,
       premiumUnlockedAt: captainProgression.premiumUnlockedAt,
+      premiumS2: captainProgression.premiumS2,
+      premiumS2UnlockedAt: captainProgression.premiumS2UnlockedAt,
       hintTokens: captainProgression.hintTokens,
       doubleXpTokens: captainProgression.doubleXpTokens,
       doubleXpUntil: captainProgression.doubleXpUntil,
@@ -1050,7 +1054,7 @@ export async function inspectPlayer(id: string) {
     },
     recovery,
     progression: progress ?? null,
-    levels: computeLevelProgress(progress?.xp ?? 0, Boolean(progress?.premiumS1)),
+    levels: computeLevelProgress(progress?.xp ?? 0, isSeasonPremiumRow(progress, BATTLE_PASS_SEASON)),
     ranked: ranked ?? null,
     rankedAudit,
     rankedTelemetry,
