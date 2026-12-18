@@ -3,6 +3,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { FIGHTER_IDS, STAGE_IDS } from "../types";
 import { getFighterDef } from "../data/fighters";
 import { computeAiInput } from "../engine/ai";
+import { FixedTickClock } from "../engine/fixed-tick-clock";
 import { cloneMatchState, createMatchState, stepMatchTick } from "../engine/simulation";
 import type {
   AiDifficulty,
@@ -332,7 +333,12 @@ export class GrandClashServerHub {
       participants,
     }));
 
-    room.timer = setInterval(() => this.stepRoom(room), 1000 / 60);
+    const clock = new FixedTickClock(performance.now());
+    // A 16 ms interval is not 60 Hz. Accumulate monotonic elapsed time instead.
+    room.timer = setInterval(() => {
+      const steps = clock.advance(performance.now());
+      for (let i = 0; i < steps && !room.finished; i++) this.stepRoom(room);
+    }, 8);
   }
 
   submitInput(roomId: string, playerId: string, tick: number, input: PlayerInputFrame): boolean {
