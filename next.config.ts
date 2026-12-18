@@ -8,7 +8,13 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Local previews may redirect their own root; production navigation is unchanged.
     if (process.env.NODE_ENV === "development" && process.env.SEASON2_ART_PREVIEW === "1") {
-      return [{ source: "/", destination: "/preview-season2-art", permanent: false }];
+      return [
+        {
+          source: "/",
+          destination: "/preview-season2-lobby?dock=1&premium=1&xp=12000&char=beast-luffy",
+          permanent: false,
+        },
+      ];
     }
     if (process.env.NODE_ENV === "development" && process.env.COLOSSEUM_PREVIEW === "1") {
       return [{ source: "/", destination: "/preview-colosseum", permanent: false }];

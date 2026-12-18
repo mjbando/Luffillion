@@ -1,11 +1,7 @@
-import { notFound } from "next/navigation";
-import Season2ArtReview from "./preview";
-import "../ranked/ranked.css";
-import "../ranked/davy-jones.css";
-import "../ranked/void-century.css";
+import { notFound, redirect } from "next/navigation";
 
 /** Never expose the review harness in production. */
 export default function Season2ArtReviewPage() {
   if (process.env.NODE_ENV !== "development" || process.env.SEASON2_ART_PREVIEW !== "1") notFound();
-  return <Season2ArtReview />;
+  redirect("/preview-season2-lobby?dock=1&premium=1&xp=12000&char=beast-luffy");
 }

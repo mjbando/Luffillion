@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Season2PreviewDock from "@/components/Season2PreviewDock";
 import Season2LobbyPreview from "./preview";
 import "../ranked/ranked.css";
 import "../ranked/davy-jones.css";
@@ -16,7 +17,14 @@ export default async function Season2LobbyPreviewPage({
   const params = await searchParams;
   const charParam = typeof params.char === "string" ? params.char : "nika";
   const premiumParam = params.premium === "1";
+  const showDock = params.dock === "1";
   const xpRaw = typeof params.xp === "string" ? Number(params.xp) : NaN;
   const xpParam = Number.isFinite(xpRaw) && xpRaw >= 0 ? Math.floor(xpRaw) : 5200;
-  return <Season2LobbyPreview characterId={charParam} premium={premiumParam} xp={xpParam} />;
+  const activeTab = !premiumParam ? "lobby-free" : charParam === "nika" ? "lobby-nika" : "lobby-paid";
+  return (
+    <>
+      <Season2LobbyPreview characterId={charParam} premium={premiumParam} xp={xpParam} />
+      {showDock && <Season2PreviewDock active={activeTab} />}
+    </>
+  );
 }
