@@ -8,6 +8,7 @@ Grand Clash is **not ready to play or deploy**. Its page deliberately returns 40
 - `npx tsx scripts/test-grand-clash-engine.ts` runs engine smoke tests. These do not establish gameplay balance, performance, full mechanical correctness, or production readiness.
 - UI, multiplayer, and progression are **drafts**, not a working online game. Nothing in them should be treated as authoritative or complete.
 - `npx tsx scripts/test-grand-clash-hub.ts` checks bounded input tick windows, per-player input retention, duplicate queues, room slots, disconnect behavior, and a reconnect primitive. The reconnect primitive requires a transport to authenticate the player's identity and room membership; it does not do so itself.
+- `npx tsx scripts/test-grand-clash-websocket.ts` tests an isolated `ws`-based transport primitive with origin checks, bounded payloads, authentication timeouts and expiring single-use tickets. It is **not wired to the app or the hub**. An authenticated, same-origin ticket issuer must verify room membership, and the transport and Next server must share the same ticket store and hub before use.
 
 ## Release blockers
 
