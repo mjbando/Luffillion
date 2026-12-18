@@ -142,7 +142,7 @@ export class GrandClashMatchRenderer {
     }
 
     // 1. Stage Animated Backdrop
-    renderStageBackdrop(ctx, w, h, state.stageId, state.tick, cam.cx, cam.cy, opts.reducedMotion);
+    renderStageBackdrop(ctx, w, h, state.stageId, state.tick, cam.cx, cam.cy, opts.reducedMotion, opts.reducedFlashing);
 
     // 2. World Camera Transform (Virtual 1280x720 scaled cleanly to actual canvas resolution!)
     const viewportScale = Math.min(w / 1280, h / 720) * cam.zoom;
@@ -179,7 +179,7 @@ export class GrandClashMatchRenderer {
         ctx.stroke();
       }
 
-      drawArticulatedFighter(ctx, f);
+      drawArticulatedFighter(ctx, f, { reducedFlashing: opts.reducedFlashing });
       this.drawOverheadTag(ctx, f, opts.localSlot === f.slot);
 
       if (opts.showHitboxes) {

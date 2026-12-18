@@ -434,7 +434,7 @@ function effectiveAnatomy(def: FighterDef, chopperForm: ChopperFormId): FighterA
 export function drawArticulatedFighter(
   ctx: CanvasRenderingContext2D,
   f: FighterRuntimeState,
-  opts: { previewScale?: number; showStatusAuras?: boolean } = {},
+  opts: { previewScale?: number; showStatusAuras?: boolean; reducedFlashing?: boolean } = {},
 ): void {
   const def = getFighterDef(f.fighterId);
   const pal: FighterPalette = def.palettes[f.paletteIndex % def.palettes.length] ?? def.palettes[0];
@@ -466,7 +466,7 @@ export function drawArticulatedFighter(
   }
 
   // Invulnerability blink shimmer
-  if (f.invulnTicks > 0 && Math.floor(f.invulnTicks / 3) % 2 === 0) {
+  if (!opts.reducedFlashing && f.invulnTicks > 0 && Math.floor(f.invulnTicks / 3) % 2 === 0) {
     ctx.globalAlpha = 0.68;
   }
 

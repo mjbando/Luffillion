@@ -11,6 +11,7 @@ export function renderStageBackdrop(
   camX: number,
   camY: number,
   reducedMotion = false,
+  reducedFlashing = false,
 ): void {
   const stage = getStageDef(stageId);
   const sky = ctx.createLinearGradient(0, 0, 0, h);
@@ -56,7 +57,7 @@ export function renderStageBackdrop(
       // Animated bay waves & distant cannon flashes
       ctx.fillStyle = "#0369a1";
       ctx.fillRect(-750, 115 + Math.sin(t * 0.04) * 4, 1500, 220);
-      if (!reducedMotion && (t % 140) < 8) {
+      if (!reducedMotion && !reducedFlashing && (t % 140) < 8) {
         ctx.fillStyle = "rgba(251, 146, 60, 0.55)";
         ctx.beginPath();
         ctx.arc(-360 + ((t * 17) % 720), 65, 28, 0, Math.PI * 2);
@@ -86,7 +87,7 @@ export function renderStageBackdrop(
       ctx.fill();
 
       // Lightning fork in storm clouds
-      if (!reducedMotion && t % 170 < 6) {
+      if (!reducedMotion && !reducedFlashing && t % 170 < 6) {
         ctx.strokeStyle = "#f43f5e";
         ctx.lineWidth = 3.5;
         ctx.beginPath();

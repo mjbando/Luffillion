@@ -2,6 +2,8 @@
 
 Grand Clash is **not ready to play or deploy**. Its page deliberately returns 404, and the prototype API files are named `route.draft.ts` so Next.js does not register them. There are no links from existing modes. The dedicated server prototype refuses to start. These are intentional safeguards, not a feature flag to enable a release.
 
+For a local-only gameplay/art prototype, run `GRAND_CLASH_PREVIEW=1 DAILY_PREVIEW=1 npx next dev -H 0.0.0.0 -p 3001` and open `/preview-grand-clash` (or the server root). This route is available only with that opt-in in development; it has no networking, results reporting, or progression. It uses an AI opponent and unfinished art and gameplay, and is silent. `DAILY_PREVIEW=1` isolates its Next build output from the normal dev server.
+
 ## Implemented foundations
 
 - Data contracts, fighter/stage/item definitions, a fixed-tick simulation, input and camera modules, rendering and synthetic announcer/audio prototypes live under `src/grand-clash/`.

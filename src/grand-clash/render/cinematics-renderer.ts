@@ -67,8 +67,8 @@ export function renderUltimateCinematic(
       stateTicks: cin.tick,
     };
 
-    drawArticulatedFighter(ctx, fakeVictim, { previewScale: 2.0, showStatusAuras: false });
-    drawArticulatedFighter(ctx, fakeAttacker, { previewScale: 2.25, showStatusAuras: true });
+    drawArticulatedFighter(ctx, fakeVictim, { previewScale: 2.0, showStatusAuras: false, reducedFlashing: opts.reducedFlashing });
+    drawArticulatedFighter(ctx, fakeAttacker, { previewScale: 2.25, showStatusAuras: true, reducedFlashing: opts.reducedFlashing });
 
     // Foreground Character-Specific Climax VFX!
     renderUniqueCinematicForeground(ctx, w, h, cin, p, Boolean(opts.reducedMotion));
