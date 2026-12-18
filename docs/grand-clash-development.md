@@ -9,6 +9,7 @@ Grand Clash is **not ready to play or deploy**. Its page deliberately returns 40
 - UI, multiplayer, and progression are **drafts**, not a working online game. Nothing in them should be treated as authoritative or complete.
 - `npx tsx scripts/test-grand-clash-hub.ts` checks bounded input tick windows, per-player input retention, duplicate queues, room slots, disconnect behavior, and a reconnect primitive. The reconnect primitive requires a transport to authenticate the player's identity and room membership; it does not do so itself.
 - `npx tsx scripts/test-grand-clash-websocket.ts` tests a `ws`-based transport primitive with origin checks, bounded payloads, authentication timeouts and expiring single-use tickets. `npx tsx scripts/test-grand-clash-hub-websocket.ts` exercises an isolated hub adapter with real sockets, host authorization and reconnect. Neither is wired into the application. An authenticated, same-origin ticket issuer must verify room membership, and the transport and Next server must share the same ticket store and hub before use.
+- `npx tsx scripts/test-grand-clash-prediction.ts` checks an isolated whole-state rollback/replay primitive. It is not integrated with network input scheduling, remote-input estimation, rendering, or effect deduplication.
 
 ## Release blockers
 
