@@ -1,6 +1,7 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useContext } from "react";
+import { Season2ArtReviewContext } from "./season2/Season2ArtReviewContext";
 import { portraitAuraFrames, portraitSprite, type RunnerSprite } from "./pixel/runners";
 import { spriteDataUrl } from "./pixel/sprite-image";
 import { afroBoxingAuraFrames, afroBoxingFrames } from "./pixel/luffy-forms";
@@ -40,6 +41,13 @@ function CharacterPortrait({ characterId, size = 64, dim = false, className = ""
   /** Legacy frame value, retained for compatibility; frames are no longer displayed. */
   frame?: string;
 }) {
+  const review = useContext(Season2ArtReviewContext);
+  // Review-only override: it is provided exclusively by the isolated dev harness.
+  if (review === "emet" && characterId === "afro-luffy") {
+    return <svg viewBox="0 0 128 128" width={size} height={size} shapeRendering="crispEdges" aria-hidden="true" data-portrait="season2-emet-study" data-tier="legendary" className={className}>
+      <image href="/season2/characters/emet.png" width="128" height="128" opacity={dim ? 0.5 : 1} style={{ imageRendering: "pixelated" }} />
+    </svg>;
+  }
   const framed = (node: React.ReactNode) => node;
   const creator = UPDATE_LIVE && characterId === "gear-6";
   const sprite = portraitSprite(characterId);

@@ -59,7 +59,7 @@ const PREVIEW_BOSS_MAP: Record<string, { name: string; title: string; characterI
 };
 
 /** In-memory stand-in for all API requests. No real account, database, event, or rewards are touched. */
-function installDemoApi(): () => void {
+export function installDemoApi(options?: { season2Art?: boolean }): () => void {
   const original = window.fetch;
   let game: RankedMatchView | null = null;
   let wins = 18;
@@ -81,7 +81,7 @@ function installDemoApi(): () => void {
     : bossPreset && !bossOnOpponent
       ? bossPreset.characterId
       : COLOSSEUM_SKIN;
-  let equippedVictory = params.get("boxing") === "standard" || opponentBoxes || (bossPreset && bossOnOpponent)
+  let equippedVictory = options?.season2Art ? "default" : params.get("boxing") === "standard" || opponentBoxes || (bossPreset && bossOnOpponent)
     ? "default"
     : bossPreset
       ? bossPreset.finisher
@@ -90,13 +90,13 @@ function installDemoApi(): () => void {
   const demoPlayer = (): RankedPlayerCard => ({
     ...you,
     username: bossPreset && !bossOnOpponent ? bossPreset.name : you.username,
-    title: bossPreset && !bossOnOpponent ? bossPreset.title : you.title,
+    title: options?.season2Art ? "Rising Captain" : bossPreset && !bossOnOpponent ? bossPreset.title : you.title,
     rankPoints: bossPreset && !bossOnOpponent ? bossPreset.rp : you.rankPoints,
     rankTier: bossPreset && !bossOnOpponent ? bossPreset.tier : you.rankTier,
     rankName: bossPreset && !bossOnOpponent ? (bossPreset.tier === "champion" ? "Champion" : "Diamond") : you.rankName,
     lives: playerLoses ? 1 : 3,
     characterId: equippedCharacter,
-    cosmetics: { ...yourCosmetics, victory: effectiveVictoryAnimation(equippedVictory, equippedCharacter) },
+    cosmetics: options?.season2Art ? DEFAULT_EQUIPPED_COSMETICS : { ...yourCosmetics, victory: effectiveVictoryAnimation(equippedVictory, equippedCharacter) },
   });
   const ceremonyParam = Number(params.get("ceremony"));
   const ceremonyPlace = Number.isInteger(ceremonyParam) && ceremonyParam >= 1 && ceremonyParam <= 99 ? ceremonyParam : null;
