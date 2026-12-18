@@ -596,15 +596,18 @@ export function beastLuffyRunner(pose: Pose): RunnerSprite {
   return sprite;
 }
 
-export type BeastFinisherPoseId =
-  | "storm-crouch"
-  | "sky-launch"
-  | "bolt-catch"
-  | "bolt-windup"
-  | "bolt-release"
-  | "titan-spear-hoist"
-  | "titan-spear-hurl"
-  | "hero-landing";
+export const BEAST_FINISHER_POSES = [
+  "storm-crouch",
+  "sky-launch",
+  "bolt-catch",
+  "bolt-windup",
+  "bolt-release",
+  "titan-spear-hoist",
+  "titan-spear-hurl",
+  "hero-landing",
+] as const;
+
+export type BeastFinisherPoseId = (typeof BEAST_FINISHER_POSES)[number];
 
 const finisherCache = new Map<string, RunnerSprite>();
 
@@ -717,3 +720,27 @@ export function beastLuffyFinisherSprite(poseId: BeastFinisherPoseId, frame = 0)
   finisherCache.set(key, sprite);
   return sprite;
 }
+
+let beastFramesCache: Record<BeastFinisherPoseId, RunnerSprite> | null = null;
+let beastAuraCache: Record<BeastFinisherPoseId, RunnerSprite> | null = null;
+
+export function beastLuffyFinisherFrames(): Record<BeastFinisherPoseId, RunnerSprite> {
+  if (!beastFramesCache) {
+    const out = {} as Record<BeastFinisherPoseId, RunnerSprite>;
+    const aura = {} as Record<BeastFinisherPoseId, RunnerSprite>;
+    for (const pose of BEAST_FINISHER_POSES) {
+      const full = beastLuffyFinisherSprite(pose, 0);
+      out[pose] = { ...full, rows: full.layers!.body, layers: undefined };
+      aura[pose] = { ...full, rows: full.layers!.aura, layers: undefined };
+    }
+    beastFramesCache = out;
+    beastAuraCache = aura;
+  }
+  return beastFramesCache;
+}
+
+export function beastLuffyFinisherAuraFrames(): Record<BeastFinisherPoseId, RunnerSprite> {
+  if (!beastAuraCache) beastLuffyFinisherFrames();
+  return beastAuraCache!;
+}
+

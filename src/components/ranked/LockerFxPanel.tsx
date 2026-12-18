@@ -9,16 +9,24 @@ import {
   type BattlePassStateResponse,
   type CosmeticKind,
 } from "@/data/battle-pass";
-import { canEquipColosseumBoxing } from "@/lib/colosseum";
+import {
+  canEquipColosseumBoxing,
+  isSeason2Finisher,
+  requiredCharacterLabelForVictory,
+} from "@/lib/colosseum";
+import { SEASON_TWO_LIVE } from "@/lib/release";
 import { TREASURE_RARITY_COLORS } from "@/lib/treasure";
 import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
 import {
+  playBeastStormWrathFinish,
   playBoxingFinish,
   playCannonFinish,
   playClick,
   playDrownFinish,
+  playEmetHakiKnotFinish,
   playKrakenFinish,
+  playNikaBonfireDanceFinish,
   playPlankFinish,
   playSuggest,
 } from "@/lib/sound";
@@ -38,12 +46,23 @@ const DEATH_UNLOCK_LEVEL: Record<string, number> = {
   cannon: 24,
 };
 
+const VICTORY_UNLOCK_LABEL: Record<string, string> = {
+  "colosseum-boxing": "COLOSSEUM TOP 3 ONLY",
+  "summon-kraken": "PASS LV. 27",
+  "emet-haki-knot": "S2 PASS LV. 18",
+  "nika-bonfire-dance": "S2 PASS LV. 24",
+  "beast-storm-wrath": "S2 PASS LV. 27",
+};
+
 function previewFinisherSound(id: string) {
   if (id === "drown") playDrownFinish();
   else if (id === "plank") playPlankFinish();
   else if (id === "cannon") playCannonFinish();
   else if (id === "colosseum-boxing") playBoxingFinish();
   else if (id === "summon-kraken") playKrakenFinish();
+  else if (id === "emet-haki-knot") playEmetHakiKnotFinish();
+  else if (id === "beast-storm-wrath") playBeastStormWrathFinish();
+  else if (id === "nika-bonfire-dance") playNikaBonfireDanceFinish();
   else playClick();
 }
 
@@ -249,10 +268,13 @@ export default function LockerFxPanel({
       <section>
         <p className="font-pixel-display text-xs tracking-[0.2em] text-amber-300">MATCH VICTORY ANIMATIONS</p>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {VICTORY_ANIMATIONS.map((item) => {
+          {VICTORY_ANIMATIONS.filter(
+            (item) => !isSeason2Finisher(item.id) || SEASON_TWO_LIVE || state.ownedCosmetics.victory.includes(item.id),
+          ).map((item) => {
             const owned = item.id === "default" || state.ownedCosmetics.victory.includes(item.id);
             const active = state.equipped.victory === item.id;
             const skinRequired = !canEquipColosseumBoxing(item.id, state.equipped.character);
+            const reqLabel = requiredCharacterLabelForVictory(item.id) ?? "Afro Luffy";
             const rarityColor = RARITY_HEX[item.rarity] ?? "#94a3b8";
             return (
               <div
@@ -269,11 +291,11 @@ export default function LockerFxPanel({
                       className="border px-1.5 py-0.5 font-pixel-display text-[10px] uppercase tracking-widest"
                       style={{ color: rarityColor, borderColor: `${rarityColor}66`, background: `${rarityColor}14` }}
                     >
-                      {item.rarity}{item.id === "colosseum-boxing" ? " · limited" : ""}
+                      {item.rarity}{item.id === "colosseum-boxing" ? " · limited" : isSeason2Finisher(item.id) ? " · season 2" : ""}
                     </span>
                   </div>
                   <p className="mt-1 text-sm leading-snug text-slate-300">{item.subtitle}</p>
-                  {active && skinRequired && <p className="mt-1 text-xs text-amber-300">Inactive until Afro Luffy is equipped.</p>}
+                  {active && skinRequired && <p className="mt-1 text-xs text-amber-300">Inactive until {reqLabel} is equipped.</p>}
                 </div>
                 <div className="mt-3 flex items-center gap-2">
                   <button
@@ -288,7 +310,13 @@ export default function LockerFxPanel({
                           : "bg-slate-800 text-slate-400 opacity-70"
                     }`}
                   >
-                    {!owned ? item.id === "colosseum-boxing" ? "COLOSSEUM TOP 3 ONLY" : "PASS LV. 27" : skinRequired ? "EQUIP AFRO LUFFY FIRST" : active ? "EQUIPPED" : "EQUIP ▸"}
+                    {!owned
+                      ? (VICTORY_UNLOCK_LABEL[item.id] ?? "PASS LV. 27")
+                      : skinRequired
+                        ? `EQUIP ${reqLabel.toUpperCase()} FIRST`
+                        : active
+                          ? "EQUIPPED"
+                          : "EQUIP ▸"}
                   </button>
                   {item.id !== "default" && (
                     <button

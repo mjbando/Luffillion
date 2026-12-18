@@ -5,11 +5,23 @@ import { Anchor, Flag, Swords, Volume2, VolumeX, X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
 import ColosseumScene from "./ColosseumScene";
 import { ColosseumChampionMedallion } from "./ColosseumChampionBadge";
-import { CHINJAO_DRILL_FINISHER, effectiveDeathAnimation, effectiveVictoryAnimation } from "@/lib/colosseum";
+import {
+  BEAST_LUFFY_FINISHER,
+  CHINJAO_DRILL_FINISHER,
+  effectiveDeathAnimation,
+  effectiveVictoryAnimation,
+  EMET_FINISHER,
+  isSeason2Finisher,
+  NIKA_FINISHER,
+  type Season2FinisherId,
+} from "@/lib/colosseum";
 import { isNewColosseumBossFinisher, type NewColosseumBossFinisherId } from "@/data/colosseum-gladiators";
 import { BoxingArenaBack, BoxingArenaFront, BoxingImpactFx } from "./BoxingFinisherFx";
 import { ChinjaoDrillImpactFx, ChinjaoDrillStageBack } from "./ChinjaoDrillFinisherFx";
 import { ColosseumBossImpactFx, ColosseumBossStageBack } from "./ColosseumBossFinisherFx";
+import { EmetHakiKnotImpactFx, EmetHakiKnotStageBack } from "./EmetHakiKnotFinisherFx";
+import { BeastStormImpactFx, BeastStormStageBack } from "./BeastStormWrathFinisherFx";
+import { NikaBonfireImpactFx, NikaBonfireStageBack } from "./NikaBonfireFinisherFx";
 import RankedUsername from "./RankedUsername";
 import StreakFlame from "./StreakFlame";
 import PixelChest from "../PixelChest";
@@ -25,8 +37,8 @@ import {
 } from "@/lib/ranked";
 import type { RankedLobbyResponse, RankedMatchView, RankedPlayerCard, RankedRoundPick } from "@/lib/ranked-types";
 import {
-  duckBattleMusic, playBeam, playBoxingFinish, playCannonFinish, playChinjaoDrillFinish, playClash, playClick, playColosseumBossFinish, playDefeat, playDrownFinish, playFight, playHit, playKO,
-  playKrakenFinish, playLunge, playPlankFinish, playPull, playRankUp, playRoundCall,
+  duckBattleMusic, playBeam, playBeastStormWrathFinish, playBoxingFinish, playCannonFinish, playChinjaoDrillFinish, playClash, playClick, playColosseumBossFinish, playDefeat, playDrownFinish, playEmetHakiKnotFinish, playFight, playHit, playKO,
+  playKrakenFinish, playLunge, playNikaBonfireDanceFinish, playPlankFinish, playPull, playRankUp, playRoundCall,
   playShowdown, playSuggest, playTick, playVersus, playVictory, playWrong, setBattleMusicIntensity, startBattleMusic,
 } from "@/lib/sound";
 
@@ -47,7 +59,7 @@ const TIER_SHOUT: Record<Tier, string> = {
   "fake-luffillion": "FAKE LUFFILLION!",
 };
 
-type Pose = "enter" | "idle" | "charged" | "attack" | "hit" | "clash" | "ko" | "winner" | "drown" | "plank" | "plank-enforcer" | "boxing-attacker" | "chinjao-attacker" | "colboss-attacker" | "cannon" | "colosseum-boxing" | "chinjao-drill-victim" | "colboss-victim" | "devoured";
+type Pose = "enter" | "idle" | "charged" | "attack" | "hit" | "clash" | "ko" | "winner" | "drown" | "plank" | "plank-enforcer" | "boxing-attacker" | "chinjao-attacker" | "colboss-attacker" | "emet-attacker" | "beast-attacker" | "nika-attacker" | "cannon" | "colosseum-boxing" | "chinjao-drill-victim" | "colboss-victim" | "emet-victim" | "beast-victim" | "nika-victim" | "devoured";
 
 const SPARK_VECTORS: readonly [number, number][] = [
   [0, -92], [64, -68], [94, -8], [70, 62], [0, 88], [-70, 62], [-94, -8], [-64, -68],
@@ -712,7 +724,7 @@ const KrakenDevourFx = memo(function KrakenDevourFx({ side }: { side: "left" | "
 });
 
 const Fighter = memo(function Fighter({
-  player, side, pose, poseKey, aura, bubble, shout, damage, burning, deathFx, krakenPrey, boxingPrey, chinjaoPrey, colBossPrey, colBossFinisher, matchWinner,
+  player, side, pose, poseKey, aura, bubble, shout, damage, burning, deathFx, krakenPrey, boxingPrey, chinjaoPrey, colBossPrey, colBossFinisher, s2Prey, season2Finisher, matchWinner,
 }: {
   player: RankedPlayerCard;
   side: "left" | "right";
@@ -729,11 +741,13 @@ const Fighter = memo(function Fighter({
   chinjaoPrey?: boolean;
   colBossPrey?: boolean;
   colBossFinisher?: NewColosseumBossFinisherId | null;
+  s2Prey?: Season2FinisherId | null;
+  season2Finisher?: Season2FinisherId | null;
   matchWinner?: boolean;
 }) {
   return (
     <div
-      className={`rk-fighter-slot is-${side} ${deathFx ? `has-death-${deathFx}` : ""} ${pose === "plank-enforcer" ? "is-plank-enforcer" : ""} ${krakenPrey ? "has-kraken-devour" : ""} ${boxingPrey ? "has-boxing-prey" : ""} ${chinjaoPrey ? "has-chinjao-prey" : ""} ${colBossPrey ? "has-colboss-prey" : ""}`}
+      className={`rk-fighter-slot is-${side} ${deathFx ? `has-death-${deathFx}` : ""} ${pose === "plank-enforcer" ? "is-plank-enforcer" : ""} ${krakenPrey ? "has-kraken-devour" : ""} ${boxingPrey ? "has-boxing-prey" : ""} ${chinjaoPrey ? "has-chinjao-prey" : ""} ${colBossPrey ? "has-colboss-prey" : ""} ${s2Prey ? `has-s2-prey has-prey-${s2Prey}` : ""}`}
       style={{ "--aura": aura ?? "#e2e8f0" } as CSSProperties}
     >
       {bubble && (
@@ -744,7 +758,7 @@ const Fighter = memo(function Fighter({
       {shout && <div key={shout.key} className="rk-shout" style={{ color: shout.color }}>{shout.text}</div>}
       {damage && <div key={damage} className="rk-damage" aria-hidden="true">-1 ♥</div>}
       <div className="rk-flip">
-        <div key={poseKey} data-finisher={pose === "colboss-attacker" && colBossFinisher ? colBossFinisher : undefined} className={`rk-body pose-${pose} ${matchWinner ? "is-match-winner" : ""}`}>
+        <div key={poseKey} data-finisher={pose === "colboss-attacker" && colBossFinisher ? colBossFinisher : season2Finisher ?? undefined} className={`rk-body pose-${pose} ${matchWinner ? "is-match-winner" : ""}`}>
           {(pose === "charged" || burning) && <span className={`rk-aura ${burning ? "is-burning" : ""}`} aria-hidden="true" />}
           {pose === "plank" && (
             <span className="rk-plank-sweat" aria-hidden="true">
@@ -753,7 +767,7 @@ const Fighter = memo(function Fighter({
           )}
           {pose === "boxing-attacker" && <span className="rk-afro-charge" aria-hidden="true"><i /><i /><i /><i /></span>}
           {(pose === "chinjao-attacker" || pose === "colboss-attacker") && <span className="rk-chinjao-haki-pulse" aria-hidden="true"><i /><i /><i /><i /></span>}
-          <CharacterPortrait characterId={player.characterId} size={150} frame={player.cosmetics?.frame} boxing={pose === "boxing-attacker"} chinjaoFinisher={pose === "chinjao-attacker"} bossFinisher={pose === "colboss-attacker" ? colBossFinisher : null} />
+          <CharacterPortrait characterId={player.characterId} size={150} frame={player.cosmetics?.frame} boxing={pose === "boxing-attacker"} chinjaoFinisher={pose === "chinjao-attacker"} bossFinisher={pose === "colboss-attacker" ? colBossFinisher : null} season2Finisher={season2Finisher} />
           {pose === "plank-enforcer" && <EnforcerCutlass />}
         </div>
         <div className="rk-shadow" />
@@ -1169,6 +1183,21 @@ export default function RankedBattle({
       playColosseumBossFinish(colBossEnding, oppDown && !youDown ? "right" : "left");
       return;
     }
+    const s2Ending: Season2FinisherId | null = matchEnding
+      ? oppDown && !youDown && isSeason2Finisher(youVictoryChoice)
+        ? youVictoryChoice
+        : youDown && !oppDown && isSeason2Finisher(oppVictoryChoice)
+          ? oppVictoryChoice
+          : null
+      : null;
+    if (s2Ending) {
+      const targetSide = oppDown && !youDown ? "right" : "left";
+      duckBattleMusic(s2Ending === BEAST_LUFFY_FINISHER ? 11.0 : s2Ending === NIKA_FINISHER ? 10.6 : 10.4);
+      if (s2Ending === EMET_FINISHER) playEmetHakiKnotFinish(targetSide);
+      else if (s2Ending === BEAST_LUFFY_FINISHER) playBeastStormWrathFinish(targetSide);
+      else playNikaBonfireDanceFinish(targetSide);
+      return;
+    }
     const attackerDeath =
       rev.loser === "opponent"
         ? youDeathChoice
@@ -1288,6 +1317,18 @@ export default function RankedBattle({
       ? "right"
       : "left"
     : null;
+  const s2Finisher: Season2FinisherId | null =
+    match.status === "finished" && finishedReason && !isForfeit && finishedOutcome !== "draw"
+      ? finishedOutcome === "win" && isSeason2Finisher(youVictoryChoice)
+        ? youVictoryChoice
+        : finishedOutcome === "loss" && isSeason2Finisher(oppVictoryChoice)
+          ? oppVictoryChoice
+          : null
+      : null;
+  const s2Side: "left" | "right" | null = s2Finisher ? (finishedOutcome === "win" ? "right" : "left") : null;
+  const emetSide: "left" | "right" | null = s2Finisher === EMET_FINISHER ? s2Side : null;
+  const beastSide: "left" | "right" | null = s2Finisher === BEAST_LUFFY_FINISHER ? s2Side : null;
+  const nikaSide: "left" | "right" | null = s2Finisher === NIKA_FINISHER ? s2Side : null;
 
   // ---------- Stage choreography ----------
   const reveal = match.lastReveal;
@@ -1302,7 +1343,7 @@ export default function RankedBattle({
   const showdownTie = revealIsShowdown && loser === null;
   const showdownLive = Boolean(round?.showdown) && (phase === "answering" || announcingShowdown);
   const overtime = Boolean(round && round.roundNumber > RANKED_MAX_ROUNDS);
-  const stormy = !krakenSide && !boxingSide && !chinjaoSide && !colBossSide && (showdownLive || (phase === "reveal" && revealIsShowdown) || (phase === "finished" && revealIsShowdown));
+  const stormy = !krakenSide && !boxingSide && !chinjaoSide && !colBossSide && !s2Side && (showdownLive || (phase === "reveal" && revealIsShowdown) || (phase === "finished" && revealIsShowdown));
 
   // Level 4 (Drown · Common), Level 18 (Walk the Plank · Rare), & Level 24 (Cannon Shot · Legendary) round death animations.
   const oppRoundDeath: "drown" | "plank" | "cannon" | null =
@@ -1310,6 +1351,7 @@ export default function RankedBattle({
     !boxingSide &&
     !chinjaoSide &&
     !colBossSide &&
+    !s2Side &&
     showReveal &&
     loser === "opponent" &&
     (phase !== "finished" || finishedOutcome === "win") &&
@@ -1321,6 +1363,7 @@ export default function RankedBattle({
     !boxingSide &&
     !chinjaoSide &&
     !colBossSide &&
+    !s2Side &&
     showReveal &&
     loser === "you" &&
     (phase !== "finished" || finishedOutcome === "loss") &&
@@ -1331,7 +1374,7 @@ export default function RankedBattle({
   const plankSide: "left" | "right" | null = oppRoundDeath === "plank" ? "right" : youRoundDeath === "plank" ? "left" : null;
   const cannonSide: "left" | "right" | null = oppRoundDeath === "cannon" ? "right" : youRoundDeath === "cannon" ? "left" : null;
   const hasCustomEndDeath = Boolean(oppRoundDeath || youRoundDeath);
-  const hasCustomFinisher = Boolean(krakenSide || boxingSide || chinjaoSide || colBossSide || hasCustomEndDeath);
+  const hasCustomFinisher = Boolean(krakenSide || boxingSide || chinjaoSide || colBossSide || s2Side || hasCustomEndDeath);
 
   const oldRankIdx = match.result ? rankIndexFor(match.result.you.oldPoints) : 0;
   const newRankIdx = match.result ? rankIndexFor(match.result.you.newPoints) : 0;
@@ -1340,12 +1383,20 @@ export default function RankedBattle({
     if (!finishedOutcome || finishedSoundRef.current === match.id) return;
     finishedSoundRef.current = match.id;
     if (finishedOutcome !== "win" && finishedOutcome !== "loss") return;
-    const delay = krakenSide ? 3800 : boxingSide || chinjaoSide || colBossSide ? 4450 : hasCustomEndDeath ? 2650 : 900;
+    const reduced = typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    const s2Delay = reduced
+      ? 350
+      : s2Finisher === BEAST_LUFFY_FINISHER
+        ? 10200
+        : s2Finisher === NIKA_FINISHER
+          ? 9900
+          : 9700;
+    const delay = s2Side ? s2Delay : krakenSide ? 3800 : boxingSide || chinjaoSide || colBossSide ? 4450 : hasCustomEndDeath ? 2650 : 900;
     outcomeSoundTimer.current = setTimeout(() => {
       outcomeSoundTimer.current = null;
       if (finishedOutcome === "win") playVictory(); else playDefeat();
     }, delay);
-  }, [finishedOutcome, krakenSide, boxingSide, chinjaoSide, colBossSide, hasCustomEndDeath, match.id]);
+  }, [finishedOutcome, s2Side, s2Finisher, krakenSide, boxingSide, chinjaoSide, colBossSide, hasCustomEndDeath, match.id]);
 
   // Rank-up ceremony: launches automatically right after a live match promotes you to a higher tier.
   useEffect(() => {
@@ -1356,14 +1407,22 @@ export default function RankedBattle({
     if (!wasActiveRef.current || alreadySeen) return;
     rankUpShownRef.current = match.id;
     try { sessionStorage.setItem(seenKey, "1"); } catch { /* ignore */ }
-    const delay = krakenSide ? 5600 : boxingSide || chinjaoSide || colBossSide ? 5200 : hasCustomEndDeath ? 3300 : 1550;
+    const reduced = typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    const s2RankDelay = reduced
+      ? 900
+      : s2Finisher === BEAST_LUFFY_FINISHER
+        ? 11100
+        : s2Finisher === NIKA_FINISHER
+          ? 10800
+          : 10600;
+    const delay = s2Side ? s2RankDelay : krakenSide ? 5600 : boxingSide || chinjaoSide || colBossSide ? 5200 : hasCustomEndDeath ? 3300 : 1550;
     rankUpTimer.current = setTimeout(() => {
       rankUpTimer.current = null;
       setRankUpRun((n) => n + 1);
       setRankUpOpen(true);
       playRankUp(newRankIdx);
     }, delay);
-  }, [promoted, krakenSide, boxingSide, chinjaoSide, colBossSide, hasCustomEndDeath, match.id, newRankIdx]);
+  }, [promoted, s2Side, s2Finisher, krakenSide, boxingSide, chinjaoSide, colBossSide, hasCustomEndDeath, match.id, newRankIdx]);
 
   function replayRankUp() {
     setRankUpRun((n) => n + 1);
@@ -1388,11 +1447,23 @@ export default function RankedBattle({
       if (result.outcome === "draw") return "idle";
       const won = (result.outcome === "win") === (who === "you");
       if (result.reason === "forfeit") return won ? "winner" : "idle";
-      if (won) return boxingSide === otherSide ? "boxing-attacker" : chinjaoSide === otherSide ? "chinjao-attacker" : colBossSide === otherSide ? "colboss-attacker" : plankSide === otherSide ? "plank-enforcer" : "winner";
+      if (won) {
+        if (boxingSide === otherSide) return "boxing-attacker";
+        if (chinjaoSide === otherSide) return "chinjao-attacker";
+        if (colBossSide === otherSide) return "colboss-attacker";
+        if (emetSide === otherSide) return "emet-attacker";
+        if (beastSide === otherSide) return "beast-attacker";
+        if (nikaSide === otherSide) return "nika-attacker";
+        if (plankSide === otherSide) return "plank-enforcer";
+        return "winner";
+      }
       if (krakenSide === side) return "devoured";
       if (boxingSide === side) return "colosseum-boxing";
       if (chinjaoSide === side) return "chinjao-drill-victim";
       if (colBossSide === side) return "colboss-victim";
+      if (emetSide === side) return "emet-victim";
+      if (beastSide === side) return "beast-victim";
+      if (nikaSide === side) return "nika-victim";
       if (customRoundDeath) return customRoundDeath;
       return "ko";
     }
@@ -1416,7 +1487,7 @@ export default function RankedBattle({
 
   let callout: { text: string; kind: string } | null = null;
   if (result) {
-    callout = krakenSide || boxingSide || chinjaoSide || colBossSide
+    callout = krakenSide || boxingSide || chinjaoSide || colBossSide || s2Side
       ? null
       : cannonSide
         ? { text: "FIRE IN THE HOLE!", kind: "cannon" }
@@ -1497,7 +1568,7 @@ export default function RankedBattle({
 
         {/* ---------- Stage ---------- */}
         <section
-          className={`rk-stage ${colosseum ? "is-colosseum" : ""} ${danger ? "is-danger" : ""} ${result ? "is-over" : ""} ${stormy ? "is-showdown" : ""} ${hasCustomFinisher ? "has-custom-finisher" : ""} ${boxingSide ? `has-boxing-finisher is-boxing-arena is-boxing-${boxingSide}` : ""} ${chinjaoSide ? `has-chinjao-finisher is-chinjao-arena is-chinjao-${chinjaoSide}` : ""} ${colBossSide ? `has-colboss-finisher is-colboss-arena is-colboss-${colBossSide}` : ""} ${krakenSide ? `is-kraken-storm is-kraken-${krakenSide}` : ""}`}
+          className={`rk-stage ${colosseum ? "is-colosseum" : ""} ${danger ? "is-danger" : ""} ${result ? "is-over" : ""} ${stormy ? "is-showdown" : ""} ${hasCustomFinisher ? "has-custom-finisher" : ""} ${boxingSide ? `has-boxing-finisher is-boxing-arena is-boxing-${boxingSide}` : ""} ${chinjaoSide ? `has-chinjao-finisher is-chinjao-arena is-chinjao-${chinjaoSide}` : ""} ${colBossSide ? `has-colboss-finisher is-colboss-arena is-colboss-${colBossSide}` : ""} ${emetSide ? `has-s2-finisher has-emet-finisher is-emet-arena is-emet-${emetSide}` : ""} ${beastSide ? `has-s2-finisher has-beast-finisher is-beast-arena is-beast-${beastSide}` : ""} ${nikaSide ? `has-s2-finisher has-nika-finisher is-nika-arena is-nika-${nikaSide}` : ""} ${krakenSide ? `is-kraken-storm is-kraken-${krakenSide}` : ""}`}
           aria-hidden="true"
         >
           <div
@@ -1511,6 +1582,12 @@ export default function RankedBattle({
                   ? `is-chinjao-impact is-chinjao-target-${chinjaoSide}`
                 : colBossSide
                   ? `is-colboss-impact is-colboss-target-${colBossSide}`
+                : emetSide
+                  ? `is-emet-impact is-emet-target-${emetSide}`
+                : beastSide
+                  ? `is-beast-impact is-beast-target-${beastSide}`
+                : nikaSide
+                  ? `is-nika-impact is-nika-target-${nikaSide}`
                 : cannonSide
                   ? "is-cannon-blast"
                   : revealKey && loser
@@ -1534,6 +1611,9 @@ export default function RankedBattle({
             {boxingSide && <BoxingArenaBack key={`boxing-b:${match.id}`} />}
             {chinjaoSide && <ChinjaoDrillStageBack key={`chinjao-b:${match.id}`} side={chinjaoSide} />}
             {colBossSide && colBossFinisher && <ColosseumBossStageBack key={`colboss-b:${match.id}`} finisher={colBossFinisher} side={colBossSide} />}
+            {emetSide && <EmetHakiKnotStageBack key={`emet-b:${match.id}`} side={emetSide} />}
+            {beastSide && <BeastStormStageBack key={`beast-b:${match.id}`} side={beastSide} />}
+            {nikaSide && <NikaBonfireStageBack key={`nika-b:${match.id}`} side={nikaSide} />}
             {plankSide && <PlankBoardFx key={`plank-b:${revealKey ?? "end"}`} side={plankSide} />}
             {cannonSide && <CannonBackFx key={`cannon-b:${revealKey ?? "end"}`} side={cannonSide} />}
             {phase === "reveal" && loser === null && !announcingShowdown && <div key={`clash:${revealKey}`} className="rk-clash-spark" />}
@@ -1555,6 +1635,8 @@ export default function RankedBattle({
               chinjaoPrey={chinjaoSide === "left"}
               colBossPrey={colBossSide === "left"}
               colBossFinisher={colBossSide === "right" ? colBossFinisher : null}
+              s2Prey={s2Side === "left" ? s2Finisher : null}
+              season2Finisher={s2Side === "right" ? s2Finisher : null}
               matchWinner={Boolean(result && result.outcome === "win")}
             />
             <Fighter
@@ -1572,12 +1654,17 @@ export default function RankedBattle({
               chinjaoPrey={chinjaoSide === "right"}
               colBossPrey={colBossSide === "right"}
               colBossFinisher={colBossSide === "left" ? colBossFinisher : null}
+              s2Prey={s2Side === "right" ? s2Finisher : null}
+              season2Finisher={s2Side === "left" ? s2Finisher : null}
               matchWinner={Boolean(result && result.outcome === "loss")}
             />
             {boxingSide && <BoxingArenaFront key={`boxing-f:${match.id}`} />}
             {boxingSide && <BoxingImpactFx key={`boxing:${revealKey ?? "end"}`} side={boxingSide} />}
             {chinjaoSide && <ChinjaoDrillImpactFx key={`chinjao-f:${revealKey ?? "end"}`} side={chinjaoSide} />}
             {colBossSide && colBossFinisher && <ColosseumBossImpactFx key={`colboss-f:${revealKey ?? "end"}`} finisher={colBossFinisher} side={colBossSide} />}
+            {emetSide && <EmetHakiKnotImpactFx key={`emet-f:${revealKey ?? "end"}`} side={emetSide} />}
+            {beastSide && <BeastStormImpactFx key={`beast-f:${revealKey ?? "end"}`} side={beastSide} />}
+            {nikaSide && <NikaBonfireImpactFx key={`nika-f:${revealKey ?? "end"}`} side={nikaSide} />}
             {/* Sea & foreground finisher layers */}
             {drownSide && <DrownSeaFx key={`drown-s:${revealKey ?? "end"}`} side={drownSide} />}
             {plankSide && <PlankSeaSplashFx key={`plank-s:${revealKey ?? "end"}`} side={plankSide} />}

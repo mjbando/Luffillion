@@ -173,6 +173,9 @@ export const VICTORY_ANIMATIONS: readonly CosmeticItem[] = [
   { id: "default", kind: "victory", name: "Standard Finish", subtitle: "Classic match result", rarity: "common", cssClass: "bp-victory-default", previewAccent: "#64748b" },
   { id: "colosseum-boxing", kind: "victory", name: "K.O.", subtitle: "Spawn a championship boxing arena and K.O. your foe on match win. Requires Afro Luffy equipped", rarity: "mythic", cssClass: "bp-victory-boxing", previewAccent: "#fb7185" },
   { id: "summon-kraken", kind: "victory", name: "Summon the Kraken", subtitle: "Davy Jones summons the Kraken in a midnight storm to devour your foe", rarity: "mythic", cssClass: "bp-victory-summon-kraken", previewAccent: "#2dd4bf" },
+  { id: "emet-haki-knot", kind: "victory", name: "Joy Boy's Haki Knot", subtitle: "Emet opens his ancient chest and unties Joy Boy's 800-year Haki Knot. Requires Emet equipped", rarity: "legendary", cssClass: "bp-victory-emet-knot", previewAccent: "#fb7185" },
+  { id: "beast-storm-wrath", kind: "victory", name: "Wrath of the Storm", subtitle: "Beast Luffy vaults into the storm clouds, hurls three sky bolts, and strikes with a Void-Thunder Great-Lance. Requires Beast Luffy equipped", rarity: "mythic", cssClass: "bp-victory-beast-storm", previewAccent: "#facc15" },
+  { id: "nika-bonfire-dance", kind: "victory", name: "Bonfire Dance of Liberation", subtitle: "Sun God Nika tosses your foe into a roaring Skypiea bonfire and leads the Drums of Liberation circle dance. Requires Sun God Nika equipped", rarity: "mythic", cssClass: "bp-victory-nika-bonfire", previewAccent: "#fbbf24" },
 ];
 
 export const ALL_COSMETICS: readonly CosmeticItem[] = [

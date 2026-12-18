@@ -4164,5 +4164,717 @@ button.rk-wanted:hover, button.rk-wanted:focus-visible { transform: translate(-2
   letter-spacing: 0.15em; text-shadow: 2px 2px 0 #05030b;
 }
 
+/* ==========================================================================
+   Season Two: The Void Century · Full-Length 8–12s Victory Cinematics
+   1. Emet · Joy Boy's Haki Knot (10.20s)
+   2. Beast Luffy · Wrath of the Storm (10.80s)
+   3. Sun God Nika · Bonfire Dance of Liberation (10.40s)
+   ========================================================================== */
+
+.rk-stage.has-emet-finisher .rk-result-banner { animation-delay: 9.65s !important; }
+.rk-stage.has-beast-finisher .rk-result-banner { animation-delay: 10.15s !important; }
+.rk-stage.has-nika-finisher .rk-result-banner { animation-delay: 9.85s !important; }
+
+.rk-emet-arena,
+.rk-beast-arena,
+.rk-nika-arena {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden;
+  animation: rk-s2-arena-in 0.55s ease-out both;
+}
+.rk-emet-fx,
+.rk-beast-fx,
+.rk-nika-fx {
+  position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden;
+}
+@keyframes rk-s2-arena-in { from { opacity: 0; } to { opacity: 1; } }
+
+.rk-s2-mirror { width: 100%; height: 100%; }
+.is-target-left > .rk-s2-mirror { transform: scaleX(-1); }
+.rk-s2-svg { width: 100%; height: 100%; display: block; }
+
+/* Shared Season Two Callouts (never mirrored) */
+.rk-s2-callout {
+  position: absolute; z-index: 8; top: 11%; left: 50%;
+  transform: translateX(-50%) rotate(-2deg);
+  text-align: center; white-space: nowrap; opacity: 0; pointer-events: none;
+}
+.rk-s2-callout-sub {
+  display: block; color: #fde68a; font: 700 clamp(9px, 1.4cqw, 13px)/1 "Pixelify Sans", monospace;
+  letter-spacing: 0.16em; text-shadow: 2px 2px 0 #05030b, 0 0 10px #000;
+}
+.rk-s2-callout-main {
+  display: block; margin-top: 4px; color: #ffffff; font: 700 clamp(18px, 3.8cqw, 34px)/1 "Pixelify Sans", monospace;
+  letter-spacing: 0.06em; -webkit-text-stroke: 1.5px #090514; paint-order: stroke fill;
+  text-shadow: 3px 3px 0 #05030b, 0 0 18px #fb7185;
+}
+@keyframes rk-s2-callout-brief {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.84) rotate(-3deg); }
+  14%, 78% { opacity: 1; transform: translateX(-50%) scale(1) rotate(-2deg); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(1.03) rotate(-2deg); }
+}
+
+/* ==========================================================================
+   1. EMET · JOY BOY'S HAKI KNOT (10.20s master clock)
+   ========================================================================== */
+.rk-fighter-slot:has(.pose-emet-attacker) { z-index: 5; }
+.pose-emet-attacker {
+  transform-origin: 50% 88%;
+  animation: rk-emet-body-motion 10.2s linear both;
+}
+@keyframes rk-emet-body-motion {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  /* Heavy ancient footsteps (0.16s, 0.82s) */
+  1.6% { transform: translate(0.4cqw, 4px) scale(1.02, 0.98); }
+  4.5% { transform: translate(0.6cqw, -2px) scale(1); }
+  8.0% { transform: translate(1.2cqw, 5px) scale(1.03, 0.97); }
+  12.0%, 54.0% { transform: translate(1.2cqw, 0) scale(1.03); }
+  /* Straining rope taut (5.60s – 6.40s) */
+  56.5% { transform: translate(1.0cqw, 1px) scale(1.04); }
+  59.0% { transform: translate(1.4cqw, -1px) scale(1.05); }
+  61.5% { transform: translate(1.1cqw, 1px) scale(1.05); }
+  /* 6.40s (62.7%): Knot pulled apart — colossal Conqueror's recoil! */
+  63.2% { transform: translate(0.2cqw, -4px) scale(1.10); }
+  74.0% { transform: translate(0.6cqw, 0) scale(1.05); }
+  86.3% { transform: translate(0, 0) scale(1); }
+}
+
+/* 8-Pose HD Rig Switching for Emet (10.20s steps(1)) */
+.rk-emet-rig-aura,
+.rk-emet-fight-front { animation: rk-emet-p-front 10.2s steps(1) both; }
+.rk-emet-fight-frame,
+.rk-emet-fight-aura { opacity: 0; }
+.rk-emet-fight-frame.is-awakening,
+.rk-emet-fight-aura.is-awakening { animation: rk-emet-p1 10.2s steps(1) both; }
+.rk-emet-fight-frame.is-chest-unlatch,
+.rk-emet-fight-aura.is-chest-unlatch { animation: rk-emet-p2 10.2s steps(1) both; }
+.rk-emet-fight-frame.is-reach-chest,
+.rk-emet-fight-aura.is-reach-chest { animation: rk-emet-p3 10.2s steps(1) both; }
+.rk-emet-fight-frame.is-retrieve-knot,
+.rk-emet-fight-aura.is-retrieve-knot { animation: rk-emet-p4 10.2s steps(1) both; }
+.rk-emet-fight-frame.is-two-hand-grip,
+.rk-emet-fight-aura.is-two-hand-grip { animation: rk-emet-p5 10.2s steps(1) both; }
+.rk-emet-fight-frame.is-pull-taut,
+.rk-emet-fight-aura.is-pull-taut { animation: rk-emet-p6 10.2s steps(1) both; }
+.rk-emet-fight-frame.is-knot-unleash,
+.rk-emet-fight-aura.is-knot-unleash { animation: rk-emet-p7 10.2s steps(1) both; }
+.rk-emet-fight-frame.is-aftermath-stand,
+.rk-emet-fight-aura.is-aftermath-stand { animation: rk-emet-p8 10.2s steps(1) both; }
+
+@keyframes rk-emet-p-front { 0% { opacity: 1; } 1.0% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes rk-emet-p1 { 0% { opacity: 0; } 1.0% { opacity: 1; } 13.7% { opacity: 0; } }
+@keyframes rk-emet-p2 { 0% { opacity: 0; } 13.7% { opacity: 1; } 27.5% { opacity: 0; } }
+@keyframes rk-emet-p3 { 0% { opacity: 0; } 27.5% { opacity: 1; } 36.3% { opacity: 0; } }
+@keyframes rk-emet-p4 { 0% { opacity: 0; } 36.3% { opacity: 1; } 46.1% { opacity: 0; } }
+@keyframes rk-emet-p5 { 0% { opacity: 0; } 46.1% { opacity: 1; } 54.9% { opacity: 0; } }
+@keyframes rk-emet-p6 { 0% { opacity: 0; } 54.9% { opacity: 1; } 62.7% { opacity: 0; } }
+@keyframes rk-emet-p7 { 0% { opacity: 0; } 62.7% { opacity: 1; } 86.3% { opacity: 0; } }
+@keyframes rk-emet-p8 { 0% { opacity: 0; } 86.3% { opacity: 1; } 100% { opacity: 1; } }
+
+/* Emet Stage Props, Haki Waves, & Opponent Dissolution */
+.rk-emet-core-glow { animation: rk-emet-core 10.2s ease-in-out both; }
+@keyframes rk-emet-core {
+  0%, 12% { opacity: 0.15; }
+  20%, 60% { opacity: 0.85; }
+  63%, 80% { opacity: 1; }
+  100% { opacity: 0.45; }
+}
+.rk-emet-steam { opacity: 0; animation: rk-emet-steam-vent 10.2s ease-out both; }
+@keyframes rk-emet-steam-vent {
+  0%, 16% { opacity: 0; transform: scale(0.75); }
+  20%, 28% { opacity: 0.85; transform: scale(1.05); }
+  36%, 100% { opacity: 0; transform: scale(1.3) translateY(-10px); }
+}
+.rk-emet-knot-intact { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; animation: rk-emet-knot-hold 10.2s linear both; }
+@keyframes rk-emet-knot-hold {
+  0%, 36.2% { opacity: 0; transform: scale(0.7); }
+  37.5%, 46% { opacity: 1; transform: scale(0.95); }
+  47%, 55% { opacity: 1; transform: scaleX(1.06); }
+  56%, 62.6% { opacity: 1; transform: scaleX(1.18); }
+  62.7%, 100% { opacity: 0; }
+}
+.rk-emet-knot-sparks { opacity: 0; animation: rk-emet-sparks 10.2s steps(2) both; }
+@keyframes rk-emet-sparks {
+  0%, 54.8% { opacity: 0; }
+  55.5%, 62.6% { opacity: 1; }
+  62.7%, 100% { opacity: 0; }
+}
+.rk-emet-knot-snapped { opacity: 0; animation: rk-emet-snap 10.2s ease-out both; }
+@keyframes rk-emet-snap {
+  0%, 62.6% { opacity: 0; }
+  62.8%, 70% { opacity: 1; }
+  76%, 100% { opacity: 0; }
+}
+/* Dark crimson-obsidian atmospheric pressure tint — NO harsh white flash */
+.rk-emet-tint {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(circle at 30% 62%, #fb718544 0%, #88133766 48%, #090208aa 100%);
+  animation: rk-emet-tint 10.2s ease-out both;
+}
+@keyframes rk-emet-tint {
+  0%, 62.4% { opacity: 0; }
+  63.2%, 78% { opacity: 0.85; }
+  90%, 100% { opacity: 0.18; }
+}
+.rk-emet-ring {
+  transform-box: fill-box; transform-origin: 50% 50%; opacity: 0;
+}
+.rk-emet-ring.r1 { animation: rk-emet-ring-wave 1.55s cubic-bezier(0.14, 0.82, 0.25, 1) 6.42s both; }
+.rk-emet-ring.r2 { animation: rk-emet-ring-wave 1.55s cubic-bezier(0.14, 0.82, 0.25, 1) 6.76s both; }
+.rk-emet-ring.r3 { animation: rk-emet-ring-wave 1.55s cubic-bezier(0.14, 0.82, 0.25, 1) 7.10s both; }
+@keyframes rk-emet-ring-wave {
+  0% { opacity: 0.95; transform: scale(0.05); }
+  70% { opacity: 0.82; }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+.rk-emet-kokusen { opacity: 0; animation: rk-emet-kokusen-sweep 10.2s steps(2) both; }
+@keyframes rk-emet-kokusen-sweep {
+  0%, 62.7% { opacity: 0; }
+  63.0%, 80.5% { opacity: 1; }
+  84.0%, 100% { opacity: 0; }
+}
+.rk-emet-ground-fissure { opacity: 0; animation: rk-emet-fissure-in 10.2s ease-out both; }
+@keyframes rk-emet-fissure-in {
+  0%, 63.2% { opacity: 0; }
+  65.0%, 100% { opacity: 1; }
+}
+.rk-body.pose-emet-victim {
+  transform-origin: 50% 84%;
+  animation: rk-emet-victim-dissolve 10.2s linear both;
+}
+.rk-fighter-slot:has(.pose-emet-victim) .rk-shadow {
+  animation: rk-emet-victim-shadow 10.2s linear both;
+}
+@keyframes rk-emet-victim-dissolve {
+  0%, 46% { transform: none; opacity: 1; filter: none; }
+  /* Bracing & trembling as Haki leaks from the taut knot */
+  50%, 54%, 58%, 61% { transform: translateX(-4px) rotate(-4deg); opacity: 1; }
+  52%, 56%, 60%, 62.5% { transform: translateX(-1px) rotate(-2deg); opacity: 1; }
+  /* 6.45s -> 7.35s: Engulfed by Joy Boy's Conqueror's Haki & shattered into energy motes! */
+  64.5% { transform: translateX(-16px) rotate(-14deg); filter: sepia(0.8) hue-rotate(-35deg) saturate(3); opacity: 0.92; }
+  68.5% { transform: translateX(-26px) translateY(-8px) rotate(-22deg) scale(1.04); filter: drop-shadow(0 0 14px #fb7185) brightness(1.3); opacity: 0.55; }
+  73.0%, 100% { transform: translateX(-34px) translateY(-18px) rotate(-28deg) scale(0.86); opacity: 0; }
+}
+@keyframes rk-emet-victim-shadow {
+  0%, 66% { opacity: 1; }
+  73%, 100% { opacity: 0; }
+}
+.rk-emet-ash-pile { opacity: 0; animation: rk-emet-ash-in 10.2s ease-out both; }
+@keyframes rk-emet-ash-in {
+  0%, 69% { opacity: 0; }
+  74%, 100% { opacity: 1; }
+}
+.rk-emet-mote {
+  opacity: 0;
+  animation: rk-s2-mote-drift 2.1s ease-out both;
+}
+@keyframes rk-s2-mote-drift {
+  0% { opacity: 0; transform: translate(0, 0) scale(1.1); }
+  15% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate(var(--mdx, 0px), var(--mdy, -70px)) scale(0.25); }
+}
+.rk-stage-inner.is-emet-impact {
+  transform-origin: 50% 62%;
+  animation: rk-emet-camera 10.2s linear both;
+}
+@keyframes rk-emet-camera {
+  0%, 1.2%, 3.5%, 7.4%, 10.2%, 62.4%, 76%, 100% { transform: translate(0, 0) scale(1); }
+  1.7% { transform: translate(0, 4px) scale(1.008); }
+  8.1% { transform: translate(0, 5px) scale(1.012); }
+  46%, 62.2% { transform: translate(0, 0) scale(1.028); }
+  63.0% { transform: translate(-10px, 6px) scale(1.042); }
+  64.6% { transform: translate(9px, -5px) scale(1.035); }
+  66.4% { transform: translate(-7px, 4px) scale(1.028); }
+  68.5% { transform: translate(5px, -3px) scale(1.02); }
+  71.0% { transform: translate(-3px, 2px) scale(1.012); }
+}
+.rk-s2-callout.is-emet-intro { animation: rk-s2-callout-brief 2.1s ease-out 1.45s both; }
+.rk-s2-callout.is-emet-burst { animation: rk-s2-callout-brief 2.4s ease-out 6.44s both; }
+
+/* ==========================================================================
+   2. BEAST LUFFY · WRATH OF THE STORM (10.80s master clock)
+   ========================================================================== */
+.rk-fighter-slot:has(.pose-beast-attacker) { z-index: 5; }
+.pose-beast-attacker {
+  transform-origin: 50% 85%;
+  animation: rk-beast-flight 10.8s linear both;
+}
+.rk-fighter-slot:has(.pose-beast-attacker) .rk-shadow {
+  animation: rk-beast-shadow 10.8s linear both;
+}
+@keyframes rk-beast-flight {
+  /* 0.00s – 1.25s: Primal four-point storm crouch on pedestal */
+  0%, 3% { transform: translate(0, 0) scale(1); }
+  6%, 11.4% { transform: translate(0, 8px) scale(1.05, 0.93); }
+  /* 1.25s – 2.05s: Explosive vertical launch into upper storm clouds (kept 100% inside stage bounds!) */
+  13.5% { transform: translate(1.0cqw, -28px) scale(0.96, 1.04); }
+  18.5%, 31.5% { transform: translate(1.8cqw, -44px) scale(1); }
+  /* 3.45s – 4.85s: Lateral sky-hop for Bolt #2 */
+  33.0%, 44.5% { transform: translate(4.2cqw, -48px) scale(1.01); }
+  /* 4.85s – 6.25s: Apex storm-hop for Bolt #3 */
+  46.0%, 57.5% { transform: translate(2.2cqw, -52px) scale(1.02); }
+  /* 6.25s – 7.65s: Two-Handed Colossal Void-Thunder Great-Lance hoist */
+  59.0%, 70.6% { transform: translate(2.5cqw, -46px) scale(1.03); }
+  /* 7.65s – 9.00s: Cataclysmic downward Great-Lance hurl! */
+  71.5%, 83.2% { transform: translate(4.2cqw, -38px) scale(1.03); }
+  /* 9.05s – 10.80s: Scorched-earth three-point hero landing back on pedestal (maintaining 1.3x width!) */
+  84.6% { transform: translate(0, 7px) scale(1.06, 0.92); }
+  87.0%, 100% { transform: translate(0, 0) scale(1); }
+}
+@keyframes rk-beast-shadow {
+  0%, 11.4% { transform: scale(1.1); opacity: 1; }
+  18%, 83% { transform: translateX(2.5cqw) scale(0.32); opacity: 0.22; }
+  84.6%, 100% { transform: scale(1.12); opacity: 1; }
+}
+
+/* 8-Pose HD Rig Switching for Beast Luffy (10.80s steps(1)) */
+.rk-beast-rig-aura,
+.rk-beast-fight-front { animation: rk-beast-p-front 10.8s steps(1) both; }
+.rk-beast-fight-frame,
+.rk-beast-fight-aura { opacity: 0; }
+.rk-beast-fight-frame.is-storm-crouch,
+.rk-beast-fight-aura.is-storm-crouch { animation: rk-beast-p-crouch 10.8s steps(1) both; }
+.rk-beast-fight-frame.is-sky-launch,
+.rk-beast-fight-aura.is-sky-launch { animation: rk-beast-p-launch 10.8s steps(1) both; }
+.rk-beast-fight-frame.is-bolt-catch,
+.rk-beast-fight-aura.is-bolt-catch { animation: rk-beast-p-catch 10.8s steps(1) both; }
+.rk-beast-fight-frame.is-bolt-windup,
+.rk-beast-fight-aura.is-bolt-windup { animation: rk-beast-p-windup 10.8s steps(1) both; }
+.rk-beast-fight-frame.is-bolt-release,
+.rk-beast-fight-aura.is-bolt-release { animation: rk-beast-p-release 10.8s steps(1) both; }
+.rk-beast-fight-frame.is-titan-spear-hoist,
+.rk-beast-fight-aura.is-titan-spear-hoist { animation: rk-beast-p-hoist 10.8s steps(1) both; }
+.rk-beast-fight-frame.is-titan-spear-hurl,
+.rk-beast-fight-aura.is-titan-spear-hurl { animation: rk-beast-p-hurl 10.8s steps(1) both; }
+.rk-beast-fight-frame.is-hero-landing,
+.rk-beast-fight-aura.is-hero-landing { animation: rk-beast-p-land 10.8s steps(1) both; }
+
+@keyframes rk-beast-p-front { 0% { opacity: 1; } 1.0% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes rk-beast-p-crouch { 0% { opacity: 0; } 1.0% { opacity: 1; } 11.6% { opacity: 0; } }
+@keyframes rk-beast-p-launch { 0% { opacity: 0; } 11.6% { opacity: 1; } 19.0% { opacity: 0; } }
+/* Three distinct Bolt Catches: 19.0–23.1%, 31.9–36.1%, 44.9–49.1% */
+@keyframes rk-beast-p-catch {
+  0% { opacity: 0; }
+  19.0% { opacity: 1; } 23.1% { opacity: 0; }
+  31.9% { opacity: 1; } 36.1% { opacity: 0; }
+  44.9% { opacity: 1; } 49.1% { opacity: 0; }
+  100% { opacity: 0; }
+}
+/* Three distinct Bolt Windups: 23.1–26.9%, 36.1–39.8%, 49.1–52.8% */
+@keyframes rk-beast-p-windup {
+  0% { opacity: 0; }
+  23.1% { opacity: 1; } 26.9% { opacity: 0; }
+  36.1% { opacity: 1; } 39.8% { opacity: 0; }
+  49.1% { opacity: 1; } 52.8% { opacity: 0; }
+  100% { opacity: 0; }
+}
+/* Three distinct Bolt Releases: 26.9–31.9%, 39.8–44.9%, 52.8–57.9% */
+@keyframes rk-beast-p-release {
+  0% { opacity: 0; }
+  26.9% { opacity: 1; } 31.9% { opacity: 0; }
+  39.8% { opacity: 1; } 44.9% { opacity: 0; }
+  52.8% { opacity: 1; } 57.9% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes rk-beast-p-hoist { 0% { opacity: 0; } 57.9% { opacity: 1; } 70.8% { opacity: 0; } }
+@keyframes rk-beast-p-hurl { 0% { opacity: 0; } 70.8% { opacity: 1; } 83.8% { opacity: 0; } }
+@keyframes rk-beast-p-land { 0% { opacity: 0; } 83.8% { opacity: 1; } 100% { opacity: 1; } }
+
+/* Beast Luffy Sky-Bolt Props, Synchronized Shocks, Great-Lance, Crater & Ash */
+.rk-beast-launch-ring { opacity: 0; animation: rk-beast-launch-fx 10.8s ease-out both; }
+@keyframes rk-beast-launch-fx {
+  0%, 11.4% { opacity: 0; }
+  12.0%, 15.5% { opacity: 0.9; }
+  19.5%, 100% { opacity: 0; }
+}
+.rk-beast-skybolt,
+.rk-beast-shock,
+.rk-beast-great-lance-hoist,
+.rk-beast-great-lance-strike,
+.rk-beast-crater,
+.rk-beast-landing-ring { opacity: 0; }
+
+.rk-beast-skybolt.b1-catch { animation: rk-s2-window 0.45s steps(2) 2.05s both; }
+.rk-beast-skybolt.b1-coil { animation: rk-s2-window 0.40s steps(2) 2.50s both; }
+.rk-beast-skybolt.b1-throw { animation: rk-s2-window 0.26s linear 2.90s both; }
+.rk-beast-shock.s1 { animation: rk-s2-window 0.38s steps(2) 3.06s both; }
+
+.rk-beast-skybolt.b2-catch { animation: rk-s2-window 0.45s steps(2) 3.45s both; }
+.rk-beast-skybolt.b2-coil { animation: rk-s2-window 0.40s steps(2) 3.90s both; }
+.rk-beast-skybolt.b2-throw { animation: rk-s2-window 0.26s linear 4.30s both; }
+.rk-beast-shock.s2 { animation: rk-s2-window 0.38s steps(2) 4.46s both; }
+
+.rk-beast-skybolt.b3-catch { animation: rk-s2-window 0.45s steps(2) 4.85s both; }
+.rk-beast-skybolt.b3-coil { animation: rk-s2-window 0.40s steps(2) 5.30s both; }
+.rk-beast-skybolt.b3-throw { animation: rk-s2-window 0.26s linear 5.70s both; }
+.rk-beast-shock.s3 { animation: rk-s2-window 0.38s steps(2) 5.86s both; }
+
+.rk-beast-great-lance-hoist { animation: rk-s2-window 1.40s steps(3) 6.25s both; }
+.rk-beast-great-lance-strike { animation: rk-s2-window 0.90s ease-out 7.65s both; }
+.rk-beast-crater { animation: rk-beast-persist 10.8s ease-out both; }
+@keyframes rk-beast-persist { 0%, 72.5% { opacity: 0; } 73.5%, 100% { opacity: 1; } }
+.rk-beast-landing-ring { animation: rk-s2-window 0.95s ease-out 9.08s both; }
+
+@keyframes rk-s2-window {
+  0% { opacity: 0; }
+  12%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.rk-beast-tint {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(circle at 68% 62%, #fef08a44 0%, #7c3aed44 50%, #05081688 100%);
+  animation: rk-beast-tint 10.8s ease-out both;
+}
+@keyframes rk-beast-tint {
+  0%, 71.5% { opacity: 0; }
+  72.8%, 81% { opacity: 0.78; }
+  90%, 100% { opacity: 0.12; }
+}
+
+.rk-body.pose-beast-victim {
+  transform-origin: 50% 84%;
+  animation: rk-beast-victim-react 10.8s linear both;
+}
+.rk-fighter-slot:has(.pose-beast-victim) .rk-shadow {
+  animation: rk-beast-victim-shadow 10.8s linear both;
+}
+@keyframes rk-beast-victim-react {
+  0%, 28.0% { transform: none; opacity: 1; filter: none; }
+  /* Synchronized Bolt #1 electrocution jolt (3.06s – 3.45s = 28.3% – 31.9%) */
+  28.6%, 30.2% { transform: translateX(-10px) rotate(-9deg); filter: brightness(2.1) drop-shadow(0 0 10px #fde047); }
+  29.4%, 31.2% { transform: translateX(4px) rotate(4deg); filter: invert(0.18) sepia(1) saturate(4); }
+  32.2%, 41.0% { transform: translateX(-3px) rotate(-2deg); filter: none; }
+  /* Synchronized Bolt #2 electrocution jolt (4.46s – 4.85s = 41.3% – 44.9%) */
+  41.6%, 43.2% { transform: translateX(-14px) translateY(-4px) rotate(-14deg); filter: brightness(2.3) drop-shadow(0 0 14px #facc15); }
+  42.4%, 44.2% { transform: translateX(5px) rotate(6deg); filter: sepia(1) saturate(5); }
+  45.2%, 54.0% { transform: translateX(-6px) translateY(4px) rotate(-6deg); filter: brightness(0.85); }
+  /* Synchronized Bolt #3 electrocution jolt -> kneeling overload (5.86s – 6.25s = 54.3% – 57.9%) */
+  54.6%, 56.4% { transform: translateX(-18px) translateY(6px) rotate(-18deg); filter: brightness(2.5) drop-shadow(0 0 16px #fef08a); }
+  58.0%, 72.4% { transform: translateX(-10px) translateY(10px) rotate(-12deg) scale(0.97, 0.93); filter: brightness(0.75); opacity: 1; }
+  /* 7.85s (72.7%): Obliterated by the colossal Great-Lance into storm-ash! */
+  73.2% { transform: translateX(-22px) translateY(8px) rotate(-24deg) scale(1.06); filter: brightness(2.6); opacity: 0.7; }
+  75.0%, 100% { transform: translateX(-30px) translateY(-12px) scale(0.8); opacity: 0; }
+}
+@keyframes rk-beast-victim-shadow {
+  0%, 72.5% { opacity: 1; }
+  75.5%, 100% { opacity: 0; }
+}
+.rk-beast-mote { opacity: 0; animation: rk-s2-mote-drift 2.3s ease-out both; }
+
+.rk-stage-inner.is-beast-impact {
+  transform-origin: 50% 62%;
+  animation: rk-beast-camera 10.8s linear both;
+}
+@keyframes rk-beast-camera {
+  0%, 11.2%, 14.5%, 28.0%, 32.5%, 41.0%, 45.5%, 54.0%, 58.5%, 72.2%, 82.0%, 84.2%, 88.5%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  12.0% { transform: translate(0, 6px) scale(1.016); }
+  28.6% { transform: translate(-6px, 4px) scale(1.018); }
+  41.6% { transform: translate(-8px, 5px) scale(1.024); }
+  54.6% { transform: translate(-10px, 6px) scale(1.028); }
+  72.8% { transform: translate(-13px, 8px) scale(1.045); }
+  74.2% { transform: translate(10px, -6px) scale(1.032); }
+  76.0% { transform: translate(-6px, 4px) scale(1.018); }
+  84.7% { transform: translate(0, 7px) scale(1.022); }
+}
+.rk-s2-callout.is-beast-intro { animation: rk-s2-callout-brief 1.85s ease-out 0.22s both; }
+.rk-s2-callout.is-beast-burst .rk-s2-callout-main { text-shadow: 3px 3px 0 #05030b, 0 0 22px #facc15; }
+.rk-s2-callout.is-beast-burst { animation: rk-s2-callout-brief 2.25s ease-out 7.86s both; }
+
+/* ==========================================================================
+   3. SUN GOD NIKA · BONFIRE DANCE OF LIBERATION (10.40s master clock · 125 BPM)
+   ========================================================================== */
+.rk-fighter-slot:has(.pose-nika-attacker) {
+  z-index: 6;
+  --nika-grab-x: calc(72cqw - 1.48 * clamp(96px, 16vw, 156px));
+  --nika-dance-x: calc(26cqw - 0.5 * clamp(96px, 16vw, 156px));
+}
+.pose-nika-attacker {
+  --nika-grab-x: calc(72cqw - 1.48 * clamp(96px, 16vw, 156px));
+  --nika-dance-x: calc(26cqw - 0.5 * clamp(96px, 16vw, 156px));
+  transform-origin: 50% 86%;
+  animation: rk-nika-choreography 10.4s linear both;
+}
+.rk-fighter-slot:has(.pose-nika-attacker) .rk-shadow {
+  animation: rk-nika-shadow 10.4s linear both;
+}
+.pose-nika-victim {
+  --victim-fire-x: calc(36cqw - 0.5 * clamp(96px, 16vw, 156px));
+  transform-origin: 50% 62%;
+  animation: rk-nika-victim-arc 10.4s linear both;
+}
+.rk-fighter-slot:has(.pose-nika-victim) .rk-shadow {
+  animation: rk-nika-victim-shadow 10.4s linear both;
+}
+@media (max-width: 700px) {
+  .rk-fighter-slot:has(.pose-nika-attacker),
+  .pose-nika-attacker {
+    --nika-grab-x: clamp(14cqw, calc(88cqw - 1.42 * clamp(96px, 16vw, 156px)), 74cqw);
+    --nika-dance-x: calc(31cqw - 0.5 * clamp(96px, 16vw, 156px));
+  }
+  .pose-nika-victim {
+    --victim-fire-x: calc(44cqw - 0.5 * clamp(96px, 16vw, 156px));
+  }
+}
+
+@keyframes rk-nika-choreography {
+  /* 0.00s – 1.15s (0% – 11.1%): Joyful Liberation Rush across stage to opponent */
+  0%, 2.5% { transform: translate(0, 0) scale(1); }
+  6.5% { transform: translate(calc(var(--nika-grab-x) * 0.52), -18px) scale(1.04, 0.96); }
+  11.1%, 17.8% { transform: translate(var(--nika-grab-x), 0) scale(1); }
+  /* 1.85s – 2.65s (17.8% – 25.5%): Overhead Spin-Hoist bounce */
+  21.5% { transform: translate(var(--nika-grab-x), -8px) scale(1.03); }
+  /* 2.65s – 3.45s (25.5% – 33.2%): Hold throw follow-through while foe arcs into central bonfire! */
+  25.5%, 32.8% { transform: translate(var(--nika-grab-x), 0) scale(1.04, 0.97); }
+  /* 3.45s – 4.32s (33.2% -> 41.5%): Bound back beside the roaring bonfire to lead the dance! */
+  37.2% { transform: translate(calc(var(--nika-dance-x) + 12cqw), -20px) scale(1); }
+  41.5% { transform: translate(var(--nika-dance-x), 0) scale(1); }
+  /* 4.32s – 10.08s (41.5% – 96.9%): 125 BPM (0.48s = 4.615%) Drums of Liberation Circle Dance! */
+  43.8% { transform: translate(calc(var(--nika-dance-x) - 1.5cqw), -10px); }
+  46.2% { transform: translate(calc(var(--nika-dance-x) - 2.2cqw), 0); }
+  48.5% { transform: translate(var(--nika-dance-x), -12px); }
+  50.8% { transform: translate(calc(var(--nika-dance-x) + 2.2cqw), 0); }
+  53.1% { transform: translate(calc(var(--nika-dance-x) + 1.5cqw), -10px); }
+  55.4% { transform: translate(var(--nika-dance-x), -16px) scale(1.04); }
+  57.7% { transform: translate(var(--nika-dance-x), 0) scale(1); }
+  60.0% { transform: translate(calc(var(--nika-dance-x) - 2.4cqw), -11px); }
+  64.6% { transform: translate(var(--nika-dance-x), 0); }
+  69.2% { transform: translate(calc(var(--nika-dance-x) + 2.4cqw), -11px); }
+  73.8% { transform: translate(var(--nika-dance-x), -18px) scale(1.05); }
+  78.5% { transform: translate(calc(var(--nika-dance-x) - 2.2cqw), 0) scale(1); }
+  83.1% { transform: translate(var(--nika-dance-x), -12px); }
+  87.7% { transform: translate(calc(var(--nika-dance-x) + 2.2cqw), 0); }
+  92.3% { transform: translate(var(--nika-dance-x), -20px) scale(1.06); }
+  96.9%, 100% { transform: translate(var(--nika-dance-x), 0) scale(1); }
+}
+@keyframes rk-nika-shadow {
+  0%, 2.5% { transform: translateX(0) scale(1); }
+  11.1%, 32.8% { transform: translateX(var(--nika-grab-x)) scale(1.05); }
+  41.5%, 100% { transform: translateX(var(--nika-dance-x)) scale(1); }
+}
+
+/* Physical Opponent Grab -> Overhead Spin-Hoist -> Parabolic Arc Toss -> Bonfire Plunge! */
+@keyframes rk-nika-victim-arc {
+  0%, 11.0% { transform: none; opacity: 1; }
+  /* 1.15s – 1.85s (11.1% – 17.8%): Physically grabbed by Nika's hands! */
+  12.0%, 17.6% { transform: translateX(14px) scale(0.94, 1.06) rotate(8deg); opacity: 1; }
+  /* 1.85s – 2.65s (17.8% – 25.5%): Hoisted directly overhead above Nika's hands & spun playfully! */
+  19.2% { transform: translate(52px, -84px) rotate(165deg) scale(0.92); opacity: 1; }
+  22.4% { transform: translate(54px, -94px) rotate(350deg) scale(0.92); opacity: 1; }
+  25.5% { transform: translate(56px, -88px) rotate(530deg) scale(0.92); opacity: 1; }
+  /* 2.65s – 3.45s (25.5% – 33.2%): True parabolic trajectory into the central stacked-log bonfire! */
+  29.4% { transform: translate(calc(var(--victim-fire-x) * 0.56), -138px) rotate(720deg) scale(0.80); opacity: 1; }
+  32.6% { transform: translate(var(--victim-fire-x), -34px) rotate(910deg) scale(0.56); filter: brightness(2.0) sepia(0.8); opacity: 0.92; }
+  /* 3.45s (33.2%): Plunges into the roaring bonfire & vanishes into sparks and ash! */
+  33.6%, 100% { transform: translate(var(--victim-fire-x), -10px) rotate(960deg) scale(0.2); opacity: 0; }
+}
+@keyframes rk-nika-victim-shadow {
+  0%, 17.5% { opacity: 1; }
+  20%, 100% { opacity: 0; }
+}
+
+/* 8-Pose HD Rig Switching for Sun God Nika (10.40s steps(1) · synced to 0.48s = 4.615% beats!) */
+.rk-nika-rig-aura,
+.rk-nika-fight-front { animation: rk-nika-p-front 10.4s steps(1) both; }
+.rk-nika-fight-frame,
+.rk-nika-fight-aura { opacity: 0; }
+.rk-nika-fight-frame.is-rush,
+.rk-nika-fight-aura.is-rush { animation: rk-nika-p-rush 10.4s steps(1) both; }
+.rk-nika-fight-frame.is-grab,
+.rk-nika-fight-aura.is-grab { animation: rk-nika-p-grab 10.4s steps(1) both; }
+.rk-nika-fight-frame.is-lift-spin,
+.rk-nika-fight-aura.is-lift-spin { animation: rk-nika-p-lift 10.4s steps(1) both; }
+.rk-nika-fight-frame.is-toss-release,
+.rk-nika-fight-aura.is-toss-release { animation: rk-nika-p-toss 10.4s steps(1) both; }
+.rk-nika-fight-frame.is-dance-kick-l,
+.rk-nika-fight-aura.is-dance-kick-l { animation: rk-nika-p-dl 10.4s steps(1) both; }
+.rk-nika-fight-frame.is-dance-arms-up,
+.rk-nika-fight-aura.is-dance-arms-up { animation: rk-nika-p-dup 10.4s steps(1) both; }
+.rk-nika-fight-frame.is-dance-kick-r,
+.rk-nika-fight-aura.is-dance-kick-r { animation: rk-nika-p-dr 10.4s steps(1) both; }
+.rk-nika-fight-frame.is-dance-hop,
+.rk-nika-fight-aura.is-dance-hop { animation: rk-nika-p-dhop 10.4s steps(1) both; }
+
+@keyframes rk-nika-p-front { 0% { opacity: 1; } 1.0% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes rk-nika-p-rush { 0% { opacity: 0; } 1.0% { opacity: 1; } 11.1% { opacity: 0; } }
+@keyframes rk-nika-p-grab { 0% { opacity: 0; } 11.1% { opacity: 1; } 17.8% { opacity: 0; } }
+@keyframes rk-nika-p-lift { 0% { opacity: 0; } 17.8% { opacity: 1; } 25.5% { opacity: 0; } }
+@keyframes rk-nika-p-toss { 0% { opacity: 0; } 25.5% { opacity: 1; } 33.2% { opacity: 0; } }
+/* 3 bars × 4 beats starting at 41.5% (4.32s), each beat = 4.615% (0.48s) */
+@keyframes rk-nika-p-dup {
+  0% { opacity: 0; }
+  33.2% { opacity: 1; } 41.5% { opacity: 0; }
+  46.2% { opacity: 1; } 50.8% { opacity: 0; }
+  64.6% { opacity: 1; } 69.2% { opacity: 0; }
+  83.1% { opacity: 1; } 87.7% { opacity: 0; }
+  96.9%, 100% { opacity: 1; }
+}
+@keyframes rk-nika-p-dl {
+  0% { opacity: 0; }
+  41.5% { opacity: 1; } 46.2% { opacity: 0; }
+  60.0% { opacity: 1; } 64.6% { opacity: 0; }
+  78.5% { opacity: 1; } 83.1% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes rk-nika-p-dr {
+  0% { opacity: 0; }
+  50.8% { opacity: 1; } 55.4% { opacity: 0; }
+  69.2% { opacity: 1; } 73.8% { opacity: 0; }
+  87.7% { opacity: 1; } 92.3% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes rk-nika-p-dhop {
+  0% { opacity: 0; }
+  55.4% { opacity: 1; } 60.0% { opacity: 0; }
+  73.8% { opacity: 1; } 78.5% { opacity: 0; }
+  92.3% { opacity: 1; } 96.9% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* Bonfire Flames, Smoke, Plunge Burst, & 125 BPM Silhouette Circle Dancers */
+.rk-nika-flame-outer {
+  transform-box: fill-box; transform-origin: 50% 100%;
+  animation: rk-nika-flame-flicker 0.36s ease-in-out infinite alternate;
+}
+.rk-nika-flame-mid {
+  transform-box: fill-box; transform-origin: 50% 100%;
+  animation: rk-nika-flame-flicker 0.28s ease-in-out 0.1s infinite alternate-reverse;
+}
+.rk-nika-flame-core {
+  transform-box: fill-box; transform-origin: 50% 100%;
+  animation: rk-nika-flame-flicker 0.24s ease-in-out infinite alternate;
+}
+@keyframes rk-nika-flame-flicker {
+  from { transform: scale(0.96, 0.94) skewX(-2deg); }
+  to { transform: scale(1.06, 1.09) skewX(2deg); }
+}
+.rk-nika-smoke {
+  transform-box: fill-box; transform-origin: 50% 100%;
+  animation: rk-nika-smoke-sway 1.92s ease-in-out infinite alternate;
+}
+@keyframes rk-nika-smoke-sway {
+  from { transform: skewX(-3deg) scaleX(0.95); opacity: 0.72; }
+  to { transform: skewX(4deg) scaleX(1.08); opacity: 0.95; }
+}
+.rk-nika-fire-glow { animation: rk-nika-glow-pulse 0.48s ease-in-out infinite alternate; }
+@keyframes rk-nika-glow-pulse { from { opacity: 0.82; } to { opacity: 1; } }
+
+.rk-nika-toss-arc { opacity: 0; animation: rk-s2-window 0.82s ease-out 2.68s both; }
+.rk-nika-plunge-burst {
+  opacity: 0; transform-box: fill-box; transform-origin: 50% 50%;
+  animation: rk-nika-plunge 0.92s cubic-bezier(0.16, 0.86, 0.28, 1) 3.45s both;
+}
+@keyframes rk-nika-plunge {
+  0% { opacity: 0; transform: scale(0.35); }
+  25% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 0; transform: scale(1.55) translateY(-18px); }
+}
+.rk-nika-mote { opacity: 0; animation: rk-s2-mote-drift 2.0s ease-out both; }
+
+/* Elliptical ring of silhouette dancers joins at 4.10s and steps on every 0.48s beat! */
+.rk-nika-back-dancers,
+.rk-nika-front-dancers {
+  opacity: 0;
+  animation: rk-nika-dancers-enter 10.4s ease-out both;
+}
+@keyframes rk-nika-dancers-enter {
+  0%, 38.5% { opacity: 0; transform: translateY(10px); }
+  41.5%, 100% { opacity: 1; transform: translateY(0); }
+}
+.rk-nika-dancer-pose.is-beat-a { animation: rk-nika-beat-a 0.96s steps(1) 4.32s infinite; }
+.rk-nika-dancer-pose.is-beat-b { opacity: 0; animation: rk-nika-beat-b 0.96s steps(1) 4.32s infinite; }
+@keyframes rk-nika-beat-a { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes rk-nika-beat-b { 0%, 49.9% { opacity: 0; } 50%, 100% { opacity: 1; } }
+
+/* Diegetic 125 BPM "DON-DO-TO-TO" Percussion Glyphs */
+.rk-nika-drums {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  animation: rk-nika-drums-show 10.4s linear both;
+}
+@keyframes rk-nika-drums-show {
+  0%, 41.2%, 97.5%, 100% { opacity: 0; }
+  41.5%, 96.8% { opacity: 1; }
+}
+.rk-nika-drum {
+  position: absolute; font: 700 clamp(14px, 2.4cqw, 24px)/1 "Pixelify Sans", sans-serif;
+  color: #fef9c3; -webkit-text-stroke: 1.5px #09060e; paint-order: stroke fill;
+  text-shadow: 2px 3px 0 #7c2d12, 0 0 12px #fbbf24;
+  animation: rk-nika-drum-beat 1.92s ease-out 4.32s infinite;
+}
+.rk-nika-drum.d1 { left: 16%; top: 38%; animation-delay: 4.32s; }
+.rk-nika-drum.d2 { right: 16%; top: 36%; animation-delay: 4.80s; }
+.rk-nika-drum.d3 { left: 22%; top: 26%; animation-delay: 5.28s; }
+.rk-nika-drum.d4 { right: 22%; top: 27%; animation-delay: 5.56s; }
+@keyframes rk-nika-drum-beat {
+  0% { opacity: 0; transform: scale(0.6) rotate(-8deg); }
+  8%, 26% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+  45%, 100% { opacity: 0; transform: scale(0.95) translateY(-8px); }
+}
+
+.rk-stage-inner.is-nika-impact {
+  transform-origin: 50% 65%;
+  animation: rk-nika-camera 10.4s linear both;
+}
+@keyframes rk-nika-camera {
+  0%, 32.8%, 37.5%, 100% { transform: translate(0, 0) scale(1); }
+  33.4% { transform: translate(0, 6px) scale(1.022); }
+  34.6% { transform: translate(0, -4px) scale(1.012); }
+}
+.rk-s2-callout.is-nika-intro { animation: rk-s2-callout-brief 1.65s ease-out 0.16s both; }
+.rk-s2-callout.is-nika-dance .rk-s2-callout-main { text-shadow: 3px 3px 0 #05030b, 0 0 22px #fbbf24; }
+.rk-s2-callout.is-nika-dance { animation: rk-s2-callout-brief 3.2s ease-out 4.36s both; }
+
+/* ==========================================================================
+   Season Two Reduced-Motion Support (`prefers-reduced-motion: reduce`)
+   Dignified, strobe-free, shake-free emblematic finale keyframes
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .rk-stage.has-emet-finisher .rk-result-banner,
+  .rk-stage.has-beast-finisher .rk-result-banner,
+  .rk-stage.has-nika-finisher .rk-result-banner {
+    animation-delay: 0s !important;
+  }
+  .rk-stage-inner.is-emet-impact,
+  .rk-stage-inner.is-beast-impact,
+  .rk-stage-inner.is-nika-impact {
+    animation: none !important;
+    transform: none !important;
+  }
+  .rk-emet-tint,
+  .rk-beast-tint,
+  .rk-emet-ring,
+  .rk-emet-kokusen,
+  .rk-emet-mote,
+  .rk-beast-mote,
+  .rk-nika-mote,
+  .rk-nika-drums {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .rk-nika-flame-outer,
+  .rk-nika-flame-mid,
+  .rk-nika-flame-core,
+  .rk-nika-smoke,
+  .rk-nika-fire-glow,
+  .rk-nika-dancer-pose.is-beat-a {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .rk-nika-dancer-pose.is-beat-b {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .rk-nika-back-dancers,
+  .rk-nika-front-dancers,
+  .rk-emet-ash-pile,
+  .rk-emet-ground-fissure,
+  .rk-beast-crater {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
+
 
 

@@ -914,15 +914,18 @@ export function emetRunner(pose: Pose): RunnerSprite {
   return sprite;
 }
 
-export type EmetFinisherPoseId =
-  | "awakening"
-  | "chest-unlatch"
-  | "reach-chest"
-  | "retrieve-knot"
-  | "two-hand-grip"
-  | "pull-taut"
-  | "knot-unleash"
-  | "aftermath-stand";
+export const EMET_FINISHER_POSES = [
+  "awakening",
+  "chest-unlatch",
+  "reach-chest",
+  "retrieve-knot",
+  "two-hand-grip",
+  "pull-taut",
+  "knot-unleash",
+  "aftermath-stand",
+] as const;
+
+export type EmetFinisherPoseId = (typeof EMET_FINISHER_POSES)[number];
 
 const finisherCache = new Map<string, RunnerSprite>();
 
@@ -1091,3 +1094,27 @@ export function emetFinisherSprite(poseId: EmetFinisherPoseId, frame = 0): Runne
   finisherCache.set(key, sprite);
   return sprite;
 }
+
+let emetFramesCache: Record<EmetFinisherPoseId, RunnerSprite> | null = null;
+let emetAuraCache: Record<EmetFinisherPoseId, RunnerSprite> | null = null;
+
+export function emetFinisherFrames(): Record<EmetFinisherPoseId, RunnerSprite> {
+  if (!emetFramesCache) {
+    const out = {} as Record<EmetFinisherPoseId, RunnerSprite>;
+    const aura = {} as Record<EmetFinisherPoseId, RunnerSprite>;
+    for (const pose of EMET_FINISHER_POSES) {
+      const full = emetFinisherSprite(pose, 0);
+      out[pose] = { ...full, rows: full.layers!.body, layers: undefined };
+      aura[pose] = { ...full, rows: full.layers!.aura, layers: undefined };
+    }
+    emetFramesCache = out;
+    emetAuraCache = aura;
+  }
+  return emetFramesCache;
+}
+
+export function emetFinisherAuraFrames(): Record<EmetFinisherPoseId, RunnerSprite> {
+  if (!emetAuraCache) emetFinisherFrames();
+  return emetAuraCache!;
+}
+

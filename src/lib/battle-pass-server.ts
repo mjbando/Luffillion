@@ -1,5 +1,11 @@
 import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from "@/data/chest-characters";
-import { canEquipColosseumBoxing, COLOSSEUM_FINISHER, COLOSSEUM_WINNER_BADGE } from "./colosseum";
+import {
+  canEquipColosseumBoxing,
+  COLOSSEUM_FINISHER,
+  COLOSSEUM_WINNER_BADGE,
+  requiredCharacterForVictory,
+  requiredCharacterLabelForVictory,
+} from "./colosseum";
 import { randomInt } from "node:crypto";
 import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -1247,7 +1253,9 @@ export async function equipBattlePassCosmetic(accountId: string, kind: CosmeticK
   const catalog = ALL_COSMETICS.find((c) => c.kind === kind && c.id === itemId);
   if (!catalog) throw new RequestProblem(400, "Unknown cosmetic item.");
 
-  if (kind === "victory" && itemId === COLOSSEUM_FINISHER) {
+  const requiredChar = kind === "victory" ? requiredCharacterForVictory(itemId) : null;
+  if (kind === "victory" && requiredChar) {
+    const reqLabel = requiredCharacterLabelForVictory(itemId) ?? requiredChar;
     // Serialize with character equip so the skin cannot change between validation and equip.
     await db.transaction(async (tx) => {
       const [account] = await tx.select({ character: accounts.equippedCharacter }).from(accounts)
@@ -1255,8 +1263,17 @@ export async function equipBattlePassCosmetic(accountId: string, kind: CosmeticK
       if (!account) throw new RequestProblem(401, "Sign in again to equip your finisher.");
       const [owned] = await tx.select({ itemId: cosmeticUnlocks.itemId }).from(cosmeticUnlocks)
         .where(and(eq(cosmeticUnlocks.accountId, accountId), inArray(cosmeticUnlocks.kind, ["victory", "death_anim"]), eq(cosmeticUnlocks.itemId, itemId))).limit(1);
-      if (!owned) throw new RequestProblem(403, "K.O. is exclusive to the tournament top 3.");
-      if (!canEquipColosseumBoxing(itemId, account.character)) throw new RequestProblem(400, "Equip Afro Luffy before equipping K.O.");
+      if (!owned) {
+        throw new RequestProblem(
+          403,
+          itemId === COLOSSEUM_FINISHER
+            ? "K.O. is exclusive to the tournament top 3."
+            : `Unlock ${catalog.name} in the Battle Pass first.`,
+        );
+      }
+      if (!canEquipColosseumBoxing(itemId, account.character)) {
+        throw new RequestProblem(400, `Equip ${reqLabel} before equipping ${catalog.name}.`);
+      }
       await tx.insert(captainProgression).values({ accountId }).onConflictDoNothing();
       await tx.update(captainProgression).set({ equippedVictory: itemId, updatedAt: new Date() })
         .where(eq(captainProgression.accountId, accountId));
