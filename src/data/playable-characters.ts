@@ -22,8 +22,19 @@ export const PLAYABLE_CHARACTERS = [
   { id: "koleniko", name: "Koleniko", shortName: "Koleniko", epithet: "The Barnacle Horror", achievementId: null, grade: "Epic", color: "#a3a380", detail: "A cursed barnacle horror from the deep: spiked barnacle crown, barnacle-covered face, and a snarl of teeth. Season 1 Battle Pass Exclusive." },
   { id: "maccus", name: "Maccus", shortName: "Maccus", epithet: "First Mate of the Dutchman", achievementId: null, grade: "Legendary", color: "#38bdf8", detail: "Hammerhead first mate of the Flying Dutchman: barnacle-armored shoulders, sea-logged officer's coat, and notched boarding cutlass. Season 1 Battle Pass Exclusive." },
   { id: "davy-jones", name: "Davy Jones", shortName: "Davy Jones", epithet: "Lord of the Locker", achievementId: null, grade: "Mythic", color: "#2dd4bf", detail: "Cursed sovereign of the abyss: writhing tentacle beard, barnacle coat, giant crab claw, and sea-forged cutlass. 1-of-1 Season 1 Battle Pass Exclusive." },
+  { id: "zunesha", name: "Zunesha", shortName: "Zunesha", epithet: "Millennial Wanderer", achievementId: null, grade: "Epic", color: "#38bdf8", detail: "The ancient towering elephant carrying Mokomo Dukedom across the New World mists for a thousand years. Season 2 Battle Pass Exclusive." },
+  { id: "emet", name: "Emet", shortName: "Emet", epithet: "Iron Giant of the Void Century", achievementId: null, grade: "Legendary", color: "#e09f3e", detail: "Colossal ancient horned iron giant bearing Joy Boy's sealed Conqueror's Haki Knot within his boiler chest. Season 2 Battle Pass Exclusive." },
+  { id: "beast-luffy", name: "Luffy · Beast Form", shortName: "Beast Luffy", epithet: "Warrior of the Storm", achievementId: null, grade: "Mythic", color: "#fbbf24", detail: "Fierce primal simian awakening wielding jagged storm-lightning lances and a flaming cloud shield. Season 2 Battle Pass Exclusive." },
+  { id: "nika", name: "Sun God Nika", shortName: "Nika", epithet: "Warrior of Liberation", achievementId: null, grade: "Mythic", color: "#fde047", detail: "The joyful Sun God of ancient legend, leaping across the dawn with spear, blade, and the Drums of Liberation. Season 2 Battle Pass Exclusive." },
   { id: "gear-6", name: "Monkey D. Luffy · Gear 6", shortName: "Gear 6 Luffy", epithet: "Dawn Emperor", achievementId: null, grade: "Creator", color: "#f2c56b", detail: "A one-of-a-kind form with flame-white hair, a crimson coat, and golden Haki lightning. Exclusive to the creator." },
 ] as const;
+
+export const SEASON1_PASS_EXCLUSIVE_IDS: ReadonlySet<string> = new Set(["koleniko", "maccus", "davy-jones"]);
+export const SEASON2_PASS_EXCLUSIVE_IDS: ReadonlySet<string> = new Set(["zunesha", "emet", "beast-luffy", "nika"]);
+export const ALL_PASS_EXCLUSIVE_IDS: ReadonlySet<string> = new Set([
+  ...SEASON1_PASS_EXCLUSIVE_IDS,
+  ...SEASON2_PASS_EXCLUSIVE_IDS,
+]);
 
 export type AchievementCharacterId = (typeof PLAYABLE_CHARACTERS)[number]["id"];
 /** Every player-equippable character: achievement recruits plus the chest-only roster. */

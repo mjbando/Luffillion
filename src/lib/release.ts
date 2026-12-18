@@ -13,6 +13,13 @@
  */
 export const UPDATE_LIVE = process.env.NEXT_PUBLIC_TREASURE_UPDATE === "on";
 
+/**
+ * Release switch for Luffillion Season Two: The Void Century (Ranked Void Century atmosphere &
+ * music, Season 2 Battle Pass track & artwork, and Void Century pass UI).
+ * Season 1 data, unlocks, and progression remain preserved in either state.
+ */
+export const SEASON_TWO_LIVE = process.env.NEXT_PUBLIC_SEASON_TWO === "on";
+
 /** Temporary maintenance switches & message while migrating accounts after player surge. */
 export const RANKED_MAINTENANCE = false;
 export const ACCOUNT_MAINTENANCE = false;

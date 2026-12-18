@@ -189,6 +189,8 @@
 .rk-fighter-slot.is-right .rk-flip { transform: scaleX(-1); }
 .rk-body { position: relative; z-index: 1; image-rendering: pixelated; }
 .rk-body svg { display: block; width: clamp(96px, 16vw, 156px); height: auto; filter: drop-shadow(3px 0 0 #050a14) drop-shadow(-3px 0 0 #050a14) drop-shadow(0 3px 0 #050a14); }
+/* Season Two Beast Luffy stays noticeably larger (1.3x) throughout Ranked battles on either side without overriding pose transforms. */
+.rk-battle .rk-body svg[data-portrait="beast-luffy"] { width: clamp(124.8px, 20.8vw, 202.8px); }
 .rk-shadow { width: 70%; height: 10px; margin-top: -8px; background: #00000066; border-radius: 50%; }
 
 .pose-idle { animation: rk-bob 1s steps(2) infinite; }

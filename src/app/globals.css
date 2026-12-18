@@ -309,6 +309,12 @@
 .portrait-mythic[data-portrait='davy-jones']:not(.brightness-0) {
   filter: drop-shadow(0 0 4px #2dd4bfaa) drop-shadow(0 0 9px #0e4a5acc);
 }
+.portrait-mythic[data-portrait='nika']:not(.brightness-0) {
+  filter: drop-shadow(0 0 4px #fde047cc) drop-shadow(0 0 9px #f59e0b77);
+}
+.portrait-mythic[data-portrait='beast-luffy']:not(.brightness-0) {
+  filter: drop-shadow(0 0 4px #fbbf24cc) drop-shadow(0 0 9px #7e22ce77);
+}
 @keyframes portrait-mythic {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-2px); }

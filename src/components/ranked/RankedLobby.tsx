@@ -19,7 +19,7 @@ import BattlePassPanel from "../BattlePassPanel";
 import SeasonCountdown, { useSeasonClock } from "./SeasonCountdown";
 import MatchAnalyticsButton from "../MatchAnalytics";
 import { AbyssBackdrop, CursedWeather, DeadMansChest, FlyingDutchman, KrakenTentacle } from "./DavyJonesScene";
-import { PLAYABLE_CHARACTERS, characterById, type CharacterId } from "@/data/playable-characters";
+import { ALL_PASS_EXCLUSIVE_IDS, PLAYABLE_CHARACTERS, characterById, type CharacterId } from "@/data/playable-characters";
 import { RETIRED_RECRUITS } from "@/data/roster";
 import { BOT_OFFER_SECONDS, BOT_RP_FACTOR, BOUNTY_TITLES, canMatchRanks, isLegendTier, LEADERBOARD_SIZE, legendLadderTiers, nextBountyTitle, RANKED_SEASON, RANK_TIERS, RANKED_MAX_TIER_GAP, RP_EVEN_DRAW, RP_EVEN_LOSS, RP_EVEN_WIN, rankTierFor, titleClass } from "@/lib/ranked";
 
@@ -57,8 +57,8 @@ function RankEmblem({ points, size = 48, label }: { points: number; size?: numbe
 }
 
 const ROULETTE_IDS: CharacterId[] = PLAYABLE_CHARACTERS
-  // gear-6 and Season 1 Battle Pass exclusives stay out of the silhouette spinner (no spoilers).
-  .filter((c) => c.id !== "gear-6" && c.id !== "davy-jones" && c.id !== "maccus" && c.id !== "koleniko" && !RETIRED_RECRUITS.has(c.id))
+  // gear-6 and Battle Pass exclusives stay out of the silhouette spinner (no spoilers).
+  .filter((c) => c.id !== "gear-6" && !ALL_PASS_EXCLUSIVE_IDS.has(c.id) && !RETIRED_RECRUITS.has(c.id))
   .map((c) => c.id);
 
 /** Isolated silhouette spinner so cycling challengers never re-renders the 50-row leaderboard. */

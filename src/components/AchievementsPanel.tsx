@@ -5,13 +5,13 @@ import PixelEmblem, { type EmblemKind } from "./pixel-emblems";
 import CharacterPortrait from "./CharacterPortrait";
 import { ACHIEVEMENTS, formatBerries, type AchievementReport } from "@/lib/achievements";
 import { RETIRED_RECRUITS, TREASURE_ROSTER, rosterEntry } from "@/data/roster";
-import { PLAYABLE_CHARACTERS, characterById, type CharacterId, type PlayableCharacter } from "@/data/playable-characters";
+import { ALL_PASS_EXCLUSIVE_IDS, PLAYABLE_CHARACTERS, SEASON1_PASS_EXCLUSIVE_IDS, SEASON2_PASS_EXCLUSIVE_IDS, characterById, type CharacterId, type PlayableCharacter } from "@/data/playable-characters";
 import { CHEST_CHARACTERS, CHEST_RARITIES, type ChestCharacterRarity } from "@/data/chest-characters";
 import { TREASURE_RARITY_COLORS, rarityLabelColor } from "@/lib/treasure";
 import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playClick } from "@/lib/sound";
-import { UPDATE_LIVE } from "@/lib/release";
+import { SEASON_TWO_LIVE, UPDATE_LIVE } from "@/lib/release";
 import { STRAW_HAT_CREW, type ColosseumHonorStatus, type MilestoneReport, type RankedAchievementStatus, type RankedBerryAchievementStatus, type UnopenedChest } from "@/lib/ranked-achievements";
 import { COLOSSEUM_WINNER_ACHIEVEMENT } from "@/lib/colosseum";
 import { ColosseumChampionMedallion } from "./ranked/ColosseumChampionBadge";
@@ -160,18 +160,20 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
   // Gear 6 only show, under Legacy Recruits, for captains who already have them.
   const crewCharacters: PlayableCharacter[] = UPDATE_LIVE
     ? STRAW_HAT_CREW.map(id => characterById(id))
-    : PLAYABLE_CHARACTERS.filter(character => character.id !== "gear-6" || creatorAccount);
+    : PLAYABLE_CHARACTERS.filter(character => !ALL_PASS_EXCLUSIVE_IDS.has(character.id) && (character.id !== "gear-6" || creatorAccount));
   const treasureRoster = UPDATE_LIVE ? TREASURE_ROSTER.filter(character => !STRAW_HAT_IDS.has(character.id)) : [];
-  const legacyCharacters = UPDATE_LIVE ? PLAYABLE_CHARACTERS.filter(character => !STRAW_HAT_IDS.has(character.id) && !rosterEntry(character.id)
+  const legacyCharacters = UPDATE_LIVE ? PLAYABLE_CHARACTERS.filter(character => !STRAW_HAT_IDS.has(character.id) && !rosterEntry(character.id) && !ALL_PASS_EXCLUSIVE_IDS.has(character.id)
     && (character.id === "gear-6" ? creatorAccount : RETIRED_RECRUITS.has(character.id) && ownedCharacterIds.has(character.id))) : [];
   const achievementRecruits = crewCharacters.filter(character => ownedCharacterIds.has(character.id)).length;
   const chestRecruits = treasureRoster.filter(character => ownedCharacterIds.has(character.id)).length;
   const recruitCount = achievementRecruits + chestRecruits + legacyCharacters.length;
   const totalCharacters = crewCharacters.length + treasureRoster.length + legacyCharacters.length;
   const tiers = [...CHEST_RARITIES].reverse().filter(tier => chestTier === "all" || chestTier === tier);
-  // Season 1 Battle Pass exclusives — never in chests or the shop.
-  const PASS_EXCLUSIVE_IDS = new Set(["koleniko", "maccus", "davy-jones"]);
-  const passExclusives = UPDATE_LIVE ? PLAYABLE_CHARACTERS.filter(character => PASS_EXCLUSIVE_IDS.has(character.id)) : [];
+  // Season 1 & Season 2 Battle Pass exclusives — never in chests or the shop.
+  const passExclusives = UPDATE_LIVE ? PLAYABLE_CHARACTERS.filter(character => SEASON1_PASS_EXCLUSIVE_IDS.has(character.id)) : [];
+  const s2PassExclusives = UPDATE_LIVE
+    ? PLAYABLE_CHARACTERS.filter(character => SEASON2_PASS_EXCLUSIVE_IDS.has(character.id) && (SEASON_TWO_LIVE || ownedCharacterIds.has(character.id)))
+    : [];
   const ranked = report?.ranked ?? [];
   const rankedBerry = report?.rankedBerryAchievements ?? [];
   const rankedEarned = ranked.filter(a => a.unlocked).length + rankedBerry.filter(a => a.unlocked).length;
@@ -351,6 +353,38 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
           </article>;
         })}
       </div>
+
+      {s2PassExclusives.length > 0 && (
+        <section className="mt-6 border-t border-white/10 pt-4" aria-labelledby="pass-s2-recruits-title">
+          <h3 id="pass-s2-recruits-title" className="mb-1 flex items-baseline justify-between font-pixel-display text-base text-amber-100">Void Century Pass Exclusives <small className="text-sm text-amber-300/80">Season 2</small></h3>
+          <p className="mb-3 text-base leading-tight text-slate-400">Relics and legends of the Void Century — earned exclusively on the Season 2 Battle Pass.</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Season 2 pass exclusive characters">
+            {s2PassExclusives.map(character => {
+              const available = ownedCharacterIds.has(character.id);
+              const selected = character.id === equippedCharacter;
+              const passLevel = character.id === "zunesha" ? 12 : character.id === "emet" ? 23 : 30;
+              const passTrack = character.id === "nika" ? "Free" : "Premium";
+              const isMythic = character.grade === "Mythic";
+              return <article key={character.id} data-crew={character.id} data-unlocked={available} data-equipped={selected}
+                className={`crew-card flex flex-col border ${selected ? "border-amber-300/70" : isMythic ? "border-amber-400/50" : "border-cyan-400/35"}`}>
+                <div className="crew-stage relative grid h-24 place-items-center">
+                  <CharacterPortrait characterId={character.id} size={88} className={available ? "" : "brightness-0"}/>
+                  <span className={`absolute left-2 top-1 z-10 text-xs tracking-wider ${isMythic ? "text-amber-200" : "text-cyan-200"}`}>{character.grade.toUpperCase()}</span>
+                  {selected && <span className="absolute right-2 top-1 z-10 text-amber-300">✓</span>}
+                </div>
+                <div className="flex flex-1 flex-col p-2.5">
+                  <h3 className="font-pixel-display text-sm text-slate-100">{available ? character.shortName : "???"}</h3>
+                  <p className="mb-2 text-sm leading-tight text-slate-400">{available ? character.epithet : `Season 2 ${passTrack} · Level ${passLevel}`}</p>
+                  {available ? <button type="button" disabled={selected || !!equipping} onClick={() => equip(character.id)} aria-label={selected ? `${character.shortName} equipped` : `Equip ${character.shortName}`}
+                    className={`px-btn mt-auto h-8 w-full text-base ${selected ? "bg-amber-300/15 text-amber-200" : "bg-[#25415a] text-cyan-100 hover:bg-[#31566e] disabled:opacity-50"}`}>
+                    {selected ? "✓ Equipped" : equipping === character.id ? "Equipping…" : "Equip ▸"}
+                  </button> : <p className={`mt-auto min-h-8 text-sm leading-tight ${isMythic ? "text-amber-200" : "text-cyan-200"}`}>◇ Level {passLevel} · {passTrack} Track</p>}
+                </div>
+              </article>;
+            })}
+          </div>
+        </section>
+      )}
 
       {passExclusives.length > 0 && (
         <section className="mt-6 border-t border-white/10 pt-4" aria-labelledby="pass-recruits-title">

@@ -75,11 +75,11 @@ function CharacterPortrait({ characterId, size = 64, dim = false, className = ""
   const left = Math.floor((box - sprite.width) / 2), top = box - k - sprite.height + bleed;
   const tier = creator
     ? "creator"
-    : characterId === "davy-jones"
+    : characterId === "davy-jones" || characterId === "nika" || characterId === "beast-luffy"
       ? "mythic"
-      : characterId === "koleniko"
+      : characterId === "koleniko" || characterId === "zunesha"
         ? "epic"
-        : characterId === "maccus"
+        : characterId === "maccus" || characterId === "emet"
           ? "legendary"
           : colosseumGladiatorById(characterId)?.rarity ?? chestCharacterById(characterId)?.rarity;
   const auraTier = tier ?? (!isColosseumGladiatorId(characterId) && isLegendaryArt(characterId) ? "legendary" : undefined);

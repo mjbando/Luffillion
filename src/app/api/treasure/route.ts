@@ -3,7 +3,7 @@ import { reportRouteFailure, reportSlowRoute } from "@/lib/route-diagnostics";
 import { and, desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { currentCharacterId, isFormerAchievementCharacter, rosterEntry } from "@/data/roster";
-import { characterById, PLAYABLE_CHARACTERS } from "@/data/playable-characters";
+import { ALL_PASS_EXCLUSIVE_IDS, characterById, PLAYABLE_CHARACTERS } from "@/data/playable-characters";
 import { isChestCharacterId } from "@/data/chest-characters";
 import { db } from "@/db";
 import { accounts, achievementUnlocks, characterUnlocks, treasureChestOpenings } from "@/db/schema";
@@ -63,8 +63,13 @@ export async function GET(req: NextRequest) {
     const unlockedCharacterIds = [
       ...PLAYABLE_CHARACTERS
         .filter((character) => character.id !== "gear-6" || account.usernameKey === "luffy")
-        .filter((character) => !character.achievementId || achievementIds.has(character.achievementId)
-          || (isFormerAchievementCharacter(character.id) && chestIds.has(character.id)))
+        .filter((character) =>
+          ALL_PASS_EXCLUSIVE_IDS.has(character.id)
+            ? chestIds.has(character.id)
+            : !character.achievementId
+              || achievementIds.has(character.achievementId)
+              || (isFormerAchievementCharacter(character.id) && chestIds.has(character.id)),
+        )
         .map((character) => character.id),
       ...[...chestIds].filter(isChestCharacterId),
     ].map(currentCharacterId).filter((id, i, all) => all.indexOf(id) === i);
