@@ -1,4 +1,5 @@
 import type { Tier } from "@/data/tiers";
+import { SEASON_TWO_LIVE } from "./release";
 
 export const RANKED_SECONDS = 10;
 /** Bots are offered only after a captain has waited in the matchmaking queue. */
@@ -126,14 +127,30 @@ export const TOP_RANK_WIN_MULTIPLIER = 2;
 // ---------- Season ----------
 /**
  * Ranked Season 1 runs Sat Nov 28, 2026 2:00 PM EST to Mon Dec 21, 2026 12:00 AM EST (midnight).
- * When it ends the leaderboard freezes and no new ranked (or bot) battles can start; friendly
- * battles still work. Resets and rewards for Season 2 are decided separately.
+ * Ranked Season 2 ("The Void Century") runs Mon Dec 21, 2026 12:00 AM EST to Wed Jan 20, 2027 12:00 AM EST.
+ * When a season ends the leaderboard freezes and no new ranked (or bot) battles can start; friendly
+ * battles still work.
  */
-export const RANKED_SEASON = {
+export const RANKED_SEASON_1 = {
   number: 1,
+  title: "CURSE OF DAVY JONES",
   startsAt: Date.parse("2026-11-28T19:00:00Z"),
   endsAt: Date.parse("2026-12-21T05:00:00Z"),
 } as const;
+
+export const RANKED_SEASON_2 = {
+  number: 2,
+  title: "THE VOID CENTURY",
+  startsAt: Date.parse("2026-12-21T05:00:00Z"),
+  endsAt: Date.parse("2027-01-20T05:00:00Z"),
+} as const;
+
+export const RANKED_SEASON = SEASON_TWO_LIVE ? RANKED_SEASON_2 : RANKED_SEASON_1;
+
+/** Floor timestamp for current-season match queries (falls back to S1 launch during pre-Dec-21 S2 previews). */
+export function activeSeasonFloor(now: number = Date.now()): number {
+  return now >= RANKED_SEASON.startsAt ? RANKED_SEASON.startsAt : RANKED_SEASON_1.startsAt;
+}
 
 export function rankedSeasonOver(now: number = Date.now()): boolean {
   return now >= RANKED_SEASON.endsAt;

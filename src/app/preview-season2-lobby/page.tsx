@@ -1,0 +1,20 @@
+import { notFound } from "next/navigation";
+import Season2LobbyPreview from "./preview";
+import "../ranked/ranked.css";
+import "../ranked/davy-jones.css";
+import "../ranked/void-century.css";
+
+/** Isolated development-only preview of the real Ranked Lobby & Season 2 Pass. */
+export default async function Season2LobbyPreviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  if (process.env.NODE_ENV !== "development" || process.env.SEASON2_ART_PREVIEW !== "1") {
+    notFound();
+  }
+  const params = await searchParams;
+  const charParam = typeof params.char === "string" ? params.char : "nika";
+  const premiumParam = params.premium === "1";
+  return <Season2LobbyPreview characterId={charParam} premium={premiumParam} />;
+}

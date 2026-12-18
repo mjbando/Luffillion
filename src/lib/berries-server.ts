@@ -5,7 +5,7 @@ import { ownedCharacterIdsFor } from "./crew-server";
 import { creditCoins } from "./currency-server";
 import { RequestProblem } from "./account-server";
 import { UPDATE_LIVE } from "./release";
-import { RANKED_SEASON } from "./ranked";
+import { activeSeasonFloor } from "./ranked";
 import {
   BOUNTY_MILESTONES,
   RANKED_BERRY_ACHIEVEMENTS,
@@ -140,7 +140,7 @@ async function lifetimeRankedWins(tx: Executor, accountId: string): Promise<numb
   const [row] = await tx.select({ n: sql<number>`count(*)::int` }).from(rankedMatches).where(and(
     eq(rankedMatches.winnerId, accountId),
     eq(rankedMatches.status, "finished"),
-    gte(rankedMatches.updatedAt, new Date(RANKED_SEASON.startsAt)),
+    gte(rankedMatches.updatedAt, new Date(activeSeasonFloor())),
     sql`coalesce(${rankedMatches.state}->>'mode', 'ranked') <> 'friendly'`,
   ));
   return row?.n ?? 0;

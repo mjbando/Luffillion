@@ -4,6 +4,7 @@ import RankedComingSoon from "@/components/ranked/RankedComingSoon";
 import { RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
 import "./ranked.css";
 import "./davy-jones.css";
+import "./void-century.css";
 
 export const metadata: Metadata = {
   title: "Online Ranked Battle · Luffillion",

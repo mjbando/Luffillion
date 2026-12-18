@@ -53,6 +53,7 @@ import {
   rankIndexFor,
   rankTierFor,
   type PlayerDeltaBreakdown,
+  activeSeasonFloor,
   rankedSeasonOver,
   RANKED_SEASON,
   RANKED_SEASON_OVER_MESSAGE,
@@ -1287,7 +1288,7 @@ function dayEndsAt(day: string): Date {
  */
 async function topThreeAt(tx: Tx, cutoff: Date): Promise<string[]> {
   await ensureRankedModerationTables(tx);
-  const seasonStart = new Date(RANKED_SEASON.startsAt);
+  const seasonStart = new Date(activeSeasonFloor(cutoff.getTime()));
   const result = await tx.execute(sql`
     WITH m AS (
       SELECT updated_at, player1_id AS acc, (state->'result'->'p1'->>'newPoints')::int AS pts, winner_id
@@ -1564,7 +1565,7 @@ async function buildLobbyData(
         and(
           eq(rankedMatches.status, "finished"),
           or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
-          gte(rankedMatches.updatedAt, new Date(RANKED_SEASON.startsAt)), // Season 1 only (records reset at launch)
+          gte(rankedMatches.updatedAt, new Date(activeSeasonFloor(nowDate.getTime()))), // Active season floor
         ),
       )
       .orderBy(desc(rankedMatches.updatedAt))
