@@ -276,8 +276,13 @@ export class GrandClashServerHub {
       if (fighter) fighter.connected = false;
     } else if (room) {
       room.players = room.players.filter((p) => p.playerId !== playerId);
+      room.votes.delete(playerId);
       this.playerRoom.delete(playerId);
-      if (room.players.length === 0) {
+      if (room.config.hostPlayerId === playerId) {
+        const nextHost = room.players.find((p) => !p.isBot);
+        if (nextHost) room.config.hostPlayerId = nextHost.playerId;
+      }
+      if (!room.players.some((p) => !p.isBot)) {
         if (room.timer) clearInterval(room.timer);
         this.rooms.delete(room.id);
         this.byCode.delete(room.code);
@@ -291,7 +296,7 @@ export class GrandClashServerHub {
 
   // ---------- Match lifecycle ----------
   startMatch(room: MatchRoom, stageId?: GrandClashStageId): void {
-    if (room.state || room.players.length < 2 || !this.rooms.has(room.id)) return;
+    if (room.state || room.players.length < 2 || !this.rooms.has(room.id) || room.players.some((p) => !p.isBot && !p.connected)) return;
     if (stageId && !STAGE_IDS.includes(stageId)) return;
     const stages: GrandClashStageId[] = ["marineford", "onigashima", "fishman-island", "thriller-bark", "zou"];
     const chosen = stageId ?? stages[randomInt(stages.length)];
