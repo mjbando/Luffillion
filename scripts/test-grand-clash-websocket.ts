@@ -21,7 +21,7 @@ async function main() {
   const disconnected: SocketSession[] = [];
   const messages: Record<string, unknown>[] = [];
   const transport = new GrandClashWebSocketTransport({
-    tickets, allowedOrigins: new Set(["https://game.example"]), authTimeoutMs: 200,
+    tickets, allowedOrigins: new Set(["https://game.example"]), authTimeoutMs: 200, maxConnections: 2,
     onConnect: (session) => { connected.push(session); return session.identity.roomId === "room"; },
     onMessage: (_session, message) => messages.push(message),
     onDisconnect: (session) => disconnected.push(session),
@@ -58,6 +58,17 @@ async function main() {
     await new Promise<void>((resolve) => setTimeout(resolve, 20));
     assert.equal(messages.length, 1);
     assert.equal(connected[0].identity.playerId, "p");
+
+    const parked = connect();
+    await once(parked, "open");
+    const overCapacity = connect();
+    const capacityStatus = await new Promise<number>((resolve, reject) => {
+      overCapacity.on("unexpected-response", (_req, res) => { resolve(res.statusCode ?? 0); res.resume(); });
+      overCapacity.on("error", reject);
+    });
+    assert.equal(capacityStatus, 503);
+    parked.close();
+    await once(parked, "close");
 
     const replay = connect();
     await once(replay, "open");

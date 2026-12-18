@@ -20,11 +20,15 @@ export interface TransportOptions {
   onMessage(session: SocketSession, message: Record<string, unknown>): void;
   onDisconnect(session: SocketSession): void;
   authTimeoutMs?: number;
+  maxConnections?: number;
 }
 
 export class GrandClashWebSocketTransport {
   private readonly server = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
-  constructor(private readonly options: TransportOptions) {}
+  constructor(private readonly options: TransportOptions) {
+    const max = options.maxConnections ?? 256;
+    if (!Number.isInteger(max) || max < 1 || max > 10_000) throw new Error("Invalid connection limit");
+  }
 
   /** Returns false for unrelated paths so Next's own upgrade handler may handle them. */
   handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer): boolean {
@@ -33,6 +37,10 @@ export class GrandClashWebSocketTransport {
     const origin = req.headers.origin;
     if (!origin || !this.options.allowedOrigins.has(origin) || req.method !== "GET") {
       socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+      return true;
+    }
+    if (this.server.clients.size >= (this.options.maxConnections ?? 256)) {
+      socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
       return true;
     }
     this.server.handleUpgrade(req, socket, head, (ws) => this.handleConnection(ws));
