@@ -65,9 +65,7 @@ for (const stage of STAGE_LIST) {
     stepMatchTick(simB, inB);
   }
 
-  assert.equal(simA.rngState, simB.rngState, "Deterministic RNG diverged");
-  assert.equal(simA.fighters[0].x, simB.fighters[0].x, "P1 X diverged");
-  assert.equal(simA.fighters[1].damage, simB.fighters[1].damage, "P2 damage diverged");
+  assert.deepEqual(simA, simB, "Identical simulations diverged in full match state");
   assert.ok(
     simA.fighters[0].damage > 0 || simA.fighters[1].damage > 0,
     "Hard AI fighters must actively engage and deal damage",
@@ -179,4 +177,49 @@ for (const fid of FIGHTER_IDS) {
   assert.equal(sim.fighters[0].stats.uniqueUses, 1, `${fid} Unique ability triggered cleanly`);
 }
 
-console.log("Phase 1 Grand Clash Engine verified: 10 fighters, 250 moves, 5 stages, determinism, physics, uniques & ultimates!");
+// A tap during hitstop must remain buffered even if released before play resumes.
+{
+  const sim = createMatchState({
+    matchId: "hitstop-buffer",
+    stageId: "marineford",
+    rules: { ...BASE_RULES, itemsEnabled: false, hazardsEnabled: false },
+    skipIntro: true,
+    participants: [
+      { playerId: "p1", username: "P1", fighterId: "luffy" },
+      { playerId: "p2", username: "P2", fighterId: "zoro" },
+    ],
+  });
+  const fighter = sim.fighters[0];
+  fighter.hitstopTicks = 3;
+  stepMatchTick(sim, { 0: { buttons: INPUT_BITS.LIGHT, aimX: 0, aimY: 0 } });
+  stepMatchTick(sim, {});
+  stepMatchTick(sim, {});
+  assert.equal(fighter.bufferedAction?.action, "light");
+  assert.equal(fighter.bufferedAction?.ttl, 8, "Hitstop must not exhaust the buffer window");
+  stepMatchTick(sim, {});
+  assert.equal(fighter.activeMove, "nlight", "Buffered attack should start after hitstop");
+}
+
+// Jumping Point boosts both short and full jumps, not only full jumps.
+{
+  const base = createMatchState({
+    matchId: "chopper-hop",
+    stageId: "marineford",
+    rules: { ...BASE_RULES, competitiveStage: true, itemsEnabled: false },
+    skipIntro: true,
+    participants: [
+      { playerId: "p1", username: "Chopper", fighterId: "chopper" },
+      { playerId: "p2", username: "P2", fighterId: "jinbe" },
+    ],
+  });
+  const jumping = cloneMatchState(base);
+  jumping.fighters[0].chopperForm = "jumping";
+  jumping.fighters[0].chopperFormTicks = 300;
+  for (const sim of [base, jumping]) {
+    stepMatchTick(sim, { 0: { buttons: INPUT_BITS.JUMP, aimX: 0, aimY: 0 } });
+    for (let i = 0; i < 4; i++) stepMatchTick(sim, {});
+  }
+  assert.ok(jumping.fighters[0].vy < base.fighters[0].vy, "Jumping Point should improve a short hop");
+}
+
+console.log("Grand Clash engine smoke tests passed (including full-state determinism, hitstop buffering and short hops).");

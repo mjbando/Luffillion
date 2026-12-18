@@ -229,6 +229,7 @@ export function effectiveFighterParams(f: FighterRuntimeState, def: FighterDef) 
   let walkSpeed = def.walkSpeed;
   let airSpeed = def.airSpeed;
   let jumpVel = def.jumpVelocity;
+  let shortHopVel = def.shortHopVelocity;
   let doubleJumpVel = def.doubleJumpVelocity;
   let damageMult = 1.0;
   let startupDelta = 0;
@@ -258,6 +259,7 @@ export function effectiveFighterParams(f: FighterRuntimeState, def: FighterDef) 
       runSpeed *= 1.14;
       airSpeed *= 1.22;
       jumpVel *= 1.16;
+      shortHopVel *= 1.16;
       doubleJumpVel *= 1.16;
       damageMult = 0.92;
     } else if (f.chopperForm === "guard") {
@@ -272,7 +274,7 @@ export function effectiveFighterParams(f: FighterRuntimeState, def: FighterDef) 
     airSpeed *= 1.12;
   }
 
-  return { weight, runSpeed, walkSpeed, airSpeed, jumpVel, doubleJumpVel, damageMult, startupDelta };
+  return { weight, runSpeed, walkSpeed, airSpeed, jumpVel, shortHopVel, doubleJumpVel, damageMult, startupDelta };
 }
 
 function addWillpower(state: MatchState, f: FighterRuntimeState, amount: number) {
@@ -806,14 +808,8 @@ function stepFighter(
     f.shieldHp = Math.min(100, f.shieldHp + 0.16);
   }
 
-  // Hitstop freezes motion & frame progression for crisp impact feel!
-  if (f.hitstopTicks > 0) {
-    f.hitstopTicks--;
-    return;
-  }
-
-  f.stateTicks++;
-
+  // Capture input edges even during hitstop. prevButtons is updated by the caller
+  // every tick, so returning before buffering would silently lose a tap.
   // Buffer fresh button presses (8-frame window)
   const pressed = input.buttons & ~f.prevButtons;
   const aimX =
@@ -834,10 +830,18 @@ function stepFighter(
   else if (pressed & INPUT_BITS.DODGE) f.bufferedAction = { action: "dodge", aimX, aimY, ttl: 8 };
   else if (pressed & INPUT_BITS.JUMP) f.bufferedAction = { action: "jump", aimX, aimY, ttl: 8 };
   else if (pressed & INPUT_BITS.TAUNT) f.bufferedAction = { action: "taunt", aimX, aimY, ttl: 6 };
-  else if (f.bufferedAction) {
+  else if (f.bufferedAction && f.hitstopTicks === 0) {
     f.bufferedAction.ttl--;
     if (f.bufferedAction.ttl <= 0) f.bufferedAction = null;
   }
+
+  // Freeze the fighter's action and physics, but retain the input until hitstop ends.
+  if (f.hitstopTicks > 0) {
+    f.hitstopTicks--;
+    return;
+  }
+
+  f.stateTicks++;
 
   // Ride moving platform if grounded on it
   if (f.grounded && f.platformId) {
@@ -1047,7 +1051,7 @@ function stepFighter(
     f.vx *= 0.9;
     if (f.stateTicks >= 3) {
       const heldJump = Boolean(input.buttons & INPUT_BITS.JUMP);
-      f.vy = heldJump ? eff.jumpVel : def.shortHopVelocity;
+      f.vy = heldJump ? eff.jumpVel : eff.shortHopVel;
       if (Math.abs(aimX) > 25) f.vx = Math.max(-eff.runSpeed, Math.min(eff.runSpeed, f.vx + (aimX / 100) * 2.4));
       f.grounded = false;
       f.platformId = null;
@@ -1378,7 +1382,7 @@ function tryConsumeActionBuffer(
 
   if (action === "grab") {
     if (f.heldItem) {
-      useOrThrowHeldItem(state, f, aimX, aimY);
+      activateOrThrowHeldItem(state, f, aimX, aimY);
       return true;
     }
     if (f.grounded) {
@@ -1394,7 +1398,7 @@ function tryConsumeActionBuffer(
   if (action === "light" || action === "heavy") {
     // If holding a throwable item on Heavy, throw it!
     if (action === "heavy" && f.heldItem) {
-      useOrThrowHeldItem(state, f, aimX, aimY);
+      activateOrThrowHeldItem(state, f, aimX, aimY);
       return true;
     }
 
@@ -1831,7 +1835,7 @@ function tryInteractOrPickupItem(state: MatchState, f: FighterRuntimeState, aimX
   return false;
 }
 
-function useOrThrowHeldItem(state: MatchState, f: FighterRuntimeState, aimX: number, aimY: number) {
+function activateOrThrowHeldItem(state: MatchState, f: FighterRuntimeState, aimX: number, aimY: number) {
   const kind: GrandClashItemId | null = f.heldItem;
   if (!kind) return;
   f.heldItem = null;

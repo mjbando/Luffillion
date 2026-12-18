@@ -146,12 +146,12 @@ export class GrandClashInputManager {
 
   constructor(private getSettings: () => GrandClashSettings) {
     this.boundDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement || (e.target instanceof HTMLElement && e.target.isContentEditable)) {
         return;
       }
       if (e.code === "Escape") {
         e.preventDefault();
-        this.onPauseToggle?.();
+        if (!e.repeat) this.onPauseToggle?.();
         return;
       }
       const s = this.getSettings();
@@ -183,6 +183,7 @@ export class GrandClashInputManager {
     window.removeEventListener("keyup", this.boundUp);
     window.removeEventListener("blur", this.boundBlur);
     this.heldCodes.clear();
+    this.touch = { aimX: 0, aimY: 0, buttons: 0 };
   }
 
   samplePlayerInput(localIndex: number): PlayerInputFrame {
