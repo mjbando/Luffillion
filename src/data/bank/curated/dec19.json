@@ -1,0 +1,155 @@
+[
+  {
+    "id": "daily-dec19-01",
+    "prompt": "Name a member of Alabasta’s Super Spot-Billed Duck Troops.",
+    "hint": "The seven ducks and the camel who later joined the squad all count; use an individual name.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Karoo|Carue"
+      ],
+      "uncommon": [
+        "Matsuge|Eyelashes"
+      ],
+      "rare": [
+        "Stomp",
+        "Cowboy"
+      ],
+      "epic": [
+        "Ivan X|Ivan 10",
+        "Bourbon Jr.|Bourbon Junior",
+        "Kentauros|Kentaros|Centaur"
+      ],
+      "luffillion": [
+        "Hikoichi"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-02",
+    "prompt": "Name one of the four Ordeals on Skypiea.",
+    "hint": "Name the trials administered by Enel’s priests in Upper Yard, not the priests.",
+    "tiers": {
+      "common": [
+        "Ordeal of Balls|Balls|Ball|Ordeal of Ball|Challenge of the Ball"
+      ],
+      "uncommon": [
+        "Ordeal of Swamp|Swamp|Challenge of the Swamp"
+      ],
+      "rare": [
+        "Ordeal of Iron|Iron|Challenge of the Iron"
+      ],
+      "epic": [],
+      "luffillion": [
+        "Ordeal of String|String|Challenge of the String"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-03",
+    "prompt": "Name a named sword Zoro owned from the beginning of the story through Wano.",
+    "hint": "Only his own named blades; borrowed swords and unnamed katanas do not count.",
+    "matchAs": "swords",
+    "tiers": {
+      "common": [
+        "Wado Ichimonji|Wado"
+      ],
+      "uncommon": [
+        "Enma"
+      ],
+      "rare": [
+        "Shusui|Shuusui"
+      ],
+      "epic": [
+        "Sandai Kitetsu|Kitetsu III|Third Generation Kitetsu"
+      ],
+      "luffillion": [
+        "Yubashiri"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-04",
+    "prompt": "Name a sea train built by Tom’s Workers or Galley-La Company.",
+    "hint": "Use the train’s name, not a station, island, or sea train from a film.",
+    "tiers": {
+      "common": [
+        "Puffing Tom"
+      ],
+      "uncommon": [
+        "Rocketman|Rocket Man"
+      ],
+      "rare": [],
+      "epic": [],
+      "luffillion": [
+        "Puffing Ice"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-05",
+    "prompt": "Name a competitor in the manga’s Donut Race between the Straw Hats and Foxy Pirates.",
+    "hint": "The first Davy Back Fight event: name a member of either racing boat, including its animal competitor.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Nami",
+        "Usopp",
+        "Nico Robin|Robin"
+      ],
+      "uncommon": [
+        "Porche"
+      ],
+      "rare": [
+        "Capote"
+      ],
+      "epic": [],
+      "luffillion": [
+        "Monda"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-06",
+    "prompt": "Name a CP9 agent who held one of the five keys in the Tower of Justice.",
+    "hint": "The five agents who each held a numbered key during Robin’s Enies Lobby rescue.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Kaku"
+      ],
+      "uncommon": [
+        "Kalifa"
+      ],
+      "rare": [
+        "Jabra|Jabura",
+        "Kumadori"
+      ],
+      "epic": [],
+      "luffillion": [
+        "Fukurou|Fukuro"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-07",
+    "prompt": "Name one of Big Mom’s individually created special homies.",
+    "hint": "The four named personal homies made directly from her own soul, including the one who replaced Zeus.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Zeus"
+      ],
+      "uncommon": [
+        "Prometheus"
+      ],
+      "rare": [
+        "Napoleon"
+      ],
+      "epic": [],
+      "luffillion": [
+        "Hera"
+      ]
+    }
+  }
+]
