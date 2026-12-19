@@ -64,12 +64,12 @@ for (const [i, answers] of [
 // a missing personal wanted poster does not make an otherwise serving Marine invalid.
 // Enies Lobby / Egghead / Punk Hazard provide direct fight-then-help examples.
 for (const [i, answers] of [
-  [0, ["combatant", "fighter", "swordfighter", "first mate", "sharpshooter", "medic", "surgeon", "carpenter", "steersperson", "pilot"]],
+  [0, ["combatant", "fighter", "swordfighter", "sharpshooter", "medic", "surgeon", "carpenter", "steersperson", "pilot"]],
   [1, ["Big Top Bluster", "Sabre of Xebec"]],
   [2, ["Klahadore", "Kuro of a Hundred Plans"]],
   [4, ["Ronse", "Hototogisu", "Nazu Ketagari", "Nay Mingheim", "Sicily", "Akehende", "Catacombo", "Daigin", "Yarisugi", "Kibin", "Gorilla", "Nezumi", "Ratel", "Glove", "Zotto", "Zott", "Burr", "Stalker", "Makko", "Candre", "Tensei", "Kurouma", "Mashikaku", "Shine", "Asahija", "Ukkari", "Pike", "Bomba", "Bakezo", "Jero", "Gal"]],
   [5, ["Robin", "Nico Robin", "Asahija", "Goo", "Captain Goo", "Margarita"]],
-  [6, ["Luffy", "Chopper", "Kuma", "Bartholomew Kuma", "Law", "Torao", "Tashigi", "Fujitora", "Sentomaru", "Dorry", "Kinemon", "Igaram", "Mr 8", "Paulie", "Kaku", "Rob Lucci", "Aokiji", "Boa Sandersonia", "Boa Marigold", "Karoo", "Carue", "Tilestone", "Peepley Lulu", "Zambai", "Tamagon", "Kiev", "Schollzo", "Kop", "Dago", "Footbianco", "Ottoland", "Brownbeard", "Neptune", "S Snake", "Kizaru", "Marguerite"]],
+  [6, ["Luffy", "Chopper", "Kuma", "Bartholomew Kuma", "Law", "Torao", "Tashigi", "Fujitora", "Sentomaru", "Dorry", "Kinemon", "Igaram", "Mr 8", "Paulie", "Kaku", "Rob Lucci", "Aokiji", "Boa Sandersonia", "Boa Marigold", "Karoo", "Carue", "Tilestone", "Peepley Lulu", "Zambai", "Tamagon", "Kiev", "Schollzo", "Kop", "Dago", "Footbianco", "Brownbeard", "Neptune", "S Snake", "Kizaru", "Marguerite"]],
 ] as const) for (const answer of answers) assert.ok(checkGuess(run[i], answer), `Q${i + 1}: missing audited answer ${answer}`);
 // Follow-up audit: check names and common aliases independently of the data lists.
 // Shared watch: SBS vol. 74. Nami maps; Usopp designed the flag, Clima-Tact and fires cannon.
@@ -80,7 +80,7 @@ for (const [i, answers] of [
 for (const [i, answers] of [
   [0, ["gunner", "cannoneer", "cartographer", "mapmaker", "lookout", "night watch", "inventor", "gadget maker", "artist", "painter"]],
   [4, ["Uweshall Notpass"]],
-  [6, ["Nami", "Mihawk", "Dracule Mihawk", "Yamato", "Gin", "Cavendish", "Hakuba", "Hajrudin", "Judge", "Ichiji", "Niji", "Yonji", "Zeus", "X Drake", "Diez Drake", "Pudding", "Violet", "Momonosuke", "Rebecca", "Chinjao", "Don Sai", "Leo", "Wanda", "Brulee", "Brûlée", "Koby", "Big Mom", "Gaban", "Ya san", "Loki", "Gunko", "Shuri", "Bomba", "Bobomba", "Spartan", "Kabu", "Nola", "Nora", "Master of the Sky", "Babanuki", "Daifugo", "Hamlet", "Scorpionlady"]],
+  [6, ["Nami", "Mihawk", "Dracule Mihawk", "Yamato", "Gin", "Cavendish", "Hakuba", "Hajrudin", "Judge", "Ichiji", "Niji", "Yonji", "Zeus", "X Drake", "Diez Drake", "Pudding", "Violet", "Momonosuke", "Rebecca", "Chinjao", "Don Sai", "Leo", "Wanda", "Brulee", "Brûlée", "Koby", "Big Mom", "Gaban", "Ya san", "Loki", "Gunko", "Shuri", "Spartan", "Nola", "Nora", "Master of the Sky", "Babanuki", "Daifugo", "Hamlet", "Scorpionlady"]],
 ] as const) for (const answer of answers) assert.ok(checkGuess(run[i], answer), `Q${i + 1}: missing follow-up answer ${answer}`);
 for (const [a, b] of [["sniper", "gunner"], ["navigator", "cartographer"], ["inventor", "artist"], ["lookout", "navigator"]]) {
   assert.notEqual(checkGuess(run[0], a)?.name, checkGuess(run[0], b)?.name, `${a} and ${b} are distinct roles`);
@@ -90,13 +90,15 @@ assert.notEqual(checkGuess(run[1], "Big Top")?.name, checkGuess(run[1], "Big Top
 assert.equal(checkGuess(run[6], "Kizaru")?.name, checkGuess(run[6], "Borsalino")?.name);
 assert.equal(checkGuess(run[6], "Kin'emon")?.name, checkGuess(run[6], "Kinemon")?.name);
 
+// Do not infer official first-mate status, present-day service from a flashback, or
+// an individual fight merely from being near or associated with a fighting group.
 for (const [i, answers] of [
-  [0, ["Luffy", "Marine", "pirate king"]],
-  [1, ["Oro Jackson", "Polar Tang", "Baratie"]],
+  [0, ["Luffy", "Marine", "pirate king", "first mate", "vice captain"]],
+  [1, ["Oro Jackson", "Polar Tang", "Baratie", "Whitebeards Ship"]],
   [2, ["Morgan", "Mihawk", "Smoker", "Enel"]],
   [3, ["Gomu Gomu no Mi", "Mera Mera no Mi", "Hana Hana no Mi"]],
-  [4, ["Luffy", "Zoro", "Buggy", "Kuzan", "Bell-mere", "Vergo", "Mihawk"]],
+  [4, ["Luffy", "Zoro", "Buggy", "Kuzan", "Bell-mere", "Vergo", "Mihawk", "Kadar"]],
   [5, ["Nami", "Chopper", "Oars", "Egana", "Victoria Cindry"]],
-  [6, ["Arlong", "Doflamingo", "Akainu", "Enel", "Whitebeard"]],
+  [6, ["Arlong", "Doflamingo", "Akainu", "Enel", "Whitebeard", "Ottoland", "Kabu", "Bomba", "Bobomba"]],
 ] as const) for (const answer of answers) assert.equal(checkGuess(run[i], answer), null, `Q${i + 1}: unexpected ${answer}`);
 console.log("December 19: schedule, isolation, earlier prompts, aliases, tiers, and exclusions passed.");

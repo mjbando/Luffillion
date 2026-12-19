@@ -6,7 +6,7 @@
     "tiers": {
       "common": [
         "Captain",
-        "Swordsman|Swordswoman|Swordsfighter|Swordfighter|Swords master|Swordmaster|Combatant|Fighter|Right Hand|Right Hand Man|First Mate|Vice Captain",
+        "Swordsman|Swordswoman|Swordsfighter|Swordfighter|Swords master|Swordmaster|Combatant|Fighter|Right Hand|Right Hand Man",
         "Cook|Chef|Ship Cook",
         "Navigator"
       ],
@@ -41,7 +41,7 @@
         "Going Merry|Merry"
       ],
       "uncommon": [
-        "Moby Dick|Whitebeards Ship"
+        "Moby Dick"
       ],
       "rare": [
         "Queen Mama Chanter|Queen Mama",
@@ -187,7 +187,6 @@
         "Stainless",
         "Mozambia",
         "Cancer",
-        "Kadar",
         "Brannew|Brandnew",
         "Jango|Django",
         "Fullbody",
@@ -233,7 +232,7 @@
   {
     "id": "daily-dec19-07",
     "prompt": "Name a character who fought a Straw Hat and later helped the crew.",
-    "hint": "Former enemies, rivals, and even crewmates can count. The help must come after their fight.",
+    "hint": "Former enemies, rivals, and even crewmates can count. The help must come after their fight, even if it was reluctant or indirect.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -318,17 +317,13 @@
         "Neptune|King Neptune",
         "S Snake|S-Snake",
         "Borsalino|Kizaru|Admiral Kizaru",
-        "Ottoland",
         "Marguerite|Margaret",
         "Spartan",
-        "Kabu",
         "Nola|Nora|Lord of the Sky|Master of the Sky",
         "Babanuki",
         "Daifugo",
         "Hamlet",
-        "Scorpionlady|Scorpion Lady",
-        "Bomba",
-        "Bobomba"
+        "Scorpionlady|Scorpion Lady"
       ],
       "luffillion": [
         "Bentham|Bon Clay|Bon Kurei|Mr. 2|Mr 2"
