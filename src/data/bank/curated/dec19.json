@@ -1,154 +1,193 @@
 [
   {
     "id": "daily-dec19-01",
-    "prompt": "Name a member of Alabasta’s Super Spot-Billed Duck Troops.",
-    "hint": "The seven ducks and the camel who later joined the squad all count; use an individual name.",
-    "matchAs": "characters",
+    "prompt": "Name a job or role held by a member of the Straw Hat Pirates.",
+    "hint": "Think of what each crewmate does aboard the ship, from captain to cook.",
     "tiers": {
       "common": [
-        "Karoo|Carue"
+        "Captain",
+        "Swordsman|Swordswoman|Swordsfighter",
+        "Cook|Chef",
+        "Navigator"
       ],
       "uncommon": [
-        "Matsuge|Eyelashes"
+        "Doctor|Physician",
+        "Sniper|Marksman",
+        "Musician"
       ],
       "rare": [
-        "Stomp",
-        "Cowboy"
+        "Archaeologist|Archeologist",
+        "Shipwright|Shipbuilder"
       ],
-      "epic": [
-        "Ivan X|Ivan 10",
-        "Bourbon Jr.|Bourbon Junior",
-        "Kentauros|Kentaros|Centaur"
-      ],
+      "epic": [],
       "luffillion": [
-        "Hikoichi"
+        "Helmsman|Helmswoman|Steersman|Steerswoman"
       ]
     }
   },
   {
     "id": "daily-dec19-02",
-    "prompt": "Name one of the four Ordeals on Skypiea.",
-    "hint": "Name the trials administered by Enel’s priests in Upper Yard, not the priests.",
+    "prompt": "Name a ship that has been the main ship of a past or present Emperor’s crew.",
+    "hint": "A crew’s main ship counts even if it sailed before its captain became an Emperor.",
+    "matchAs": "ships",
     "tiers": {
       "common": [
-        "Ordeal of Balls|Balls|Ball|Ordeal of Ball|Challenge of the Ball"
+        "Thousand Sunny|Sunny",
+        "Going Merry|Merry"
       ],
       "uncommon": [
-        "Ordeal of Swamp|Swamp|Challenge of the Swamp"
+        "Moby Dick|Whitebeards Ship"
       ],
       "rare": [
-        "Ordeal of Iron|Iron|Challenge of the Iron"
+        "Queen Mama Chanter|Queen Mama",
+        "Saber of Xebec|Sabre of Xebec"
       ],
-      "epic": [],
+      "epic": [
+        "Big Top Blaster",
+        "Big Top"
+      ],
       "luffillion": [
-        "Ordeal of String|String|Challenge of the String"
+        "Red Force"
       ]
     }
   },
   {
     "id": "daily-dec19-03",
-    "prompt": "Name a named sword Zoro owned from the beginning of the story through Wano.",
-    "hint": "Only his own named blades; borrowed swords and unnamed katanas do not count.",
-    "matchAs": "swords",
+    "prompt": "Name a pirate captain Luffy defeated during the East Blue Saga.",
+    "hint": "Think of the major pirate captains Luffy beat before entering the Grand Line.",
+    "matchAs": "characters",
     "tiers": {
       "common": [
-        "Wado Ichimonji|Wado"
+        "Buggy|Buggy the Clown",
+        "Arlong"
       ],
       "uncommon": [
-        "Enma"
+        "Don Krieg|Krieg",
+        "Kuro|Captain Kuro"
       ],
-      "rare": [
-        "Shusui|Shuusui"
-      ],
-      "epic": [
-        "Sandai Kitetsu|Kitetsu III|Third Generation Kitetsu"
-      ],
+      "rare": [],
+      "epic": [],
       "luffillion": [
-        "Yubashiri"
+        "Alvida|Iron Mace Alvida"
       ]
     }
   },
   {
     "id": "daily-dec19-04",
-    "prompt": "Name a sea train built by Tom’s Workers or Galley-La Company.",
-    "hint": "Use the train’s name, not a station, island, or sea train from a film.",
+    "prompt": "Name a Devil Fruit whose power has been used by a former Warlord of the Sea.",
+    "hint": "Use the fruit’s Japanese or English name. Both of Blackbeard’s powers count; replicated powers do not.",
+    "matchAs": "devil-fruits",
     "tiers": {
       "common": [
-        "Puffing Tom"
+        "Ope Ope no Mi|Op Op Fruit|Operation Fruit",
+        "Yami Yami no Mi|Dark Dark Fruit|Darkness Fruit"
       ],
       "uncommon": [
-        "Rocketman|Rocket Man"
+        "Ito Ito no Mi|String String Fruit",
+        "Suna Suna no Mi|Sand Sand Fruit",
+        "Mero Mero no Mi|Love Love Fruit"
       ],
-      "rare": [],
-      "epic": [],
+      "rare": [
+        "Gura Gura no Mi|Tremor Tremor Fruit|Quake Quake Fruit",
+        "Bara Bara no Mi|Chop Chop Fruit|Split Split Fruit"
+      ],
+      "epic": [
+        "Kage Kage no Mi|Shadow Shadow Fruit"
+      ],
       "luffillion": [
-        "Puffing Ice"
+        "Nikyu Nikyu no Mi|Paw Paw Fruit"
       ]
     }
   },
   {
     "id": "daily-dec19-05",
-    "prompt": "Name a competitor in the manga’s Donut Race between the Straw Hats and Foxy Pirates.",
-    "hint": "The first Davy Back Fight event: name a member of either racing boat, including its animal competitor.",
+    "prompt": "Name someone whose shadow Gecko Moria stole.",
+    "hint": "Think of Thriller Bark’s shadowless survivors, including several Straw Hats.",
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Nami",
-        "Usopp",
-        "Nico Robin|Robin"
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy",
+        "Roronoa Zoro|Zoro|Zolo"
       ],
       "uncommon": [
-        "Porche"
+        "Vinsmoke Sanji|Sanji",
+        "Brook|Soul King"
       ],
-      "rare": [
-        "Capote"
+      "rare": [],
+      "epic": [
+        "Risky Brothers|Risky Brother",
+        "Spoil"
       ],
-      "epic": [],
       "luffillion": [
-        "Monda"
+        "Charlotte Lola|Lola"
       ]
     }
   },
   {
     "id": "daily-dec19-06",
-    "prompt": "Name a CP9 agent who held one of the five keys in the Tower of Justice.",
-    "hint": "The five agents who each held a numbered key during Robin’s Enies Lobby rescue.",
+    "prompt": "Name a non-crew member who sailed aboard the Thousand Sunny with the Straw Hats.",
+    "hint": "Guests, allies, and even stowaways count; official Straw Hat crew members do not.",
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Kaku"
+        "Trafalgar D. Water Law|Trafalgar Law|Law",
+        "Carrot"
       ],
       "uncommon": [
-        "Kalifa"
+        "Kin’emon|Kinemon"
       ],
       "rare": [
-        "Jabra|Jabura",
-        "Kumadori"
+        "Pedro",
+        "Caesar Clown|Caesar",
+        "Caribou",
+        "Camie|Camie the Mermaid"
       ],
-      "epic": [],
+      "epic": [
+        "Hatchan|Hachi",
+        "Pekoms",
+        "Lilith|Vegapunk Lilith",
+        "Pappag|Pappagu"
+      ],
       "luffillion": [
-        "Fukurou|Fukuro"
+        "Kozuki Momonosuke|Momonosuke|Momo"
       ]
     }
   },
   {
     "id": "daily-dec19-07",
-    "prompt": "Name one of Big Mom’s individually created special homies.",
-    "hint": "The four named personal homies made directly from her own soul, including the one who replaced Zeus.",
+    "prompt": "Name a character who fought a Straw Hat and later helped the crew.",
+    "hint": "Former enemies, rivals, and even crewmates can count. The help must come after their fight.",
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Zeus"
+        "Buggy|Buggy the Clown",
+        "Franky|Cutty Flam",
+        "Usopp|Sogeking"
       ],
       "uncommon": [
-        "Prometheus"
+        "Crocodile|Sir Crocodile",
+        "Smoker|White Hunter Smoker",
+        "Nico Robin|Robin",
+        "Nefertari Vivi|Vivi|Miss Wednesday",
+        "Boa Hancock|Hancock|Snake Princess"
       ],
       "rare": [
-        "Napoleon"
+        "Vinsmoke Sanji|Sanji",
+        "Roronoa Zoro|Zoro|Zolo",
+        "Jinbe|Jimbei|Jinbei",
+        "Hatchan|Hachi"
       ],
-      "epic": [],
+      "epic": [
+        "Galdino|Mr. 3|Mr 3",
+        "Perona",
+        "Caesar Clown|Caesar",
+        "Duval",
+        "Carrot",
+        "Wyper|Wiper",
+        "Caribou|Wet Haired Caribou"
+      ],
       "luffillion": [
-        "Hera"
+        "Bentham|Bon Clay|Bon Kurei|Mr. 2|Mr 2"
       ]
     }
   }

@@ -42,22 +42,23 @@ for (const q of run) assert.ok(!prior.has(normalize(q.prompt)), `repeated prompt
 for (const [otherDay, ids] of Object.entries(DAILY_SCHEDULE)) {
   if (otherDay !== day) for (const id of ids) assert.ok(!run.some((q) => q.id === id), `${otherDay}: unexpected reuse`);
 }
+// Each question has several recognizable, lower-tier answers, plus an attainable 100-point answer.
 for (const [i, answers] of [
-  [0, ["Karoo", "Eyelashes", "Stomp", "Cowboy", "Ivan X", "Bourbon Jr", "Centaur", "Hikoichi"]],
-  [1, ["Balls", "Swamp", "Iron", "String", "Challenge of the Ball"]],
-  [2, ["Wado Ichimonji", "Sandai Kitetsu", "Yubashiri", "Shusui", "Enma"]],
-  [3, ["Rocket Man", "Puffing Tom", "Puffing Ice"]],
-  [4, ["Nami", "Usopp", "Robin", "Porche", "Capote", "Monda"]],
-  [5, ["Kaku", "Jabra", "Kalifa", "Kumadori", "Fukuro"]],
-  [6, ["Zeus", "Prometheus", "Napoleon", "Hera"]],
+  [0, ["captain", "chef", "navigator", "doctor", "sniper", "musician", "shipwright", "archaeologist", "swordsman", "helmsman"]],
+  [1, ["Sunny", "Merry", "Moby Dick", "Red Force", "Queen Mama Chanter", "Saber of Xebec", "Big Top", "Big Top Blaster"]],
+  [2, ["Buggy", "Arlong", "Krieg", "Kuro", "Alvida"]],
+  [3, ["Op Op Fruit", "Dark Dark Fruit", "String String Fruit", "Sand Sand Fruit", "Love Love Fruit", "Tremor Tremor Fruit", "Chop Chop Fruit", "Shadow Shadow Fruit", "Paw Paw Fruit"]],
+  [4, ["Luffy", "Zoro", "Sanji", "Brook", "Lola", "Risky Brothers", "Spoil"]],
+  [5, ["Law", "Carrot", "Momonosuke", "Kinemon", "Pedro", "Caesar", "Caribou", "Camie", "Hachi", "Pekoms", "Lilith", "Pappag"]],
+  [6, ["Buggy", "Franky", "Usopp", "Crocodile", "Smoker", "Robin", "Vivi", "Hancock", "Sanji", "Zoro", "Jinbe", "Hachi", "Mr 3", "Perona", "Caesar", "Duval", "Carrot", "Wyper", "Caribou", "Bon Clay"]],
 ] as const) for (const answer of answers) assert.ok(checkGuess(run[i], answer), `Q${i + 1}: missing ${answer}`);
 for (const [i, answers] of [
-  [0, ["Vivi", "Pell", "Igaram Jr"]],
-  [1, ["Enel", "Satori", "Gedatsu", "Ohm", "Shura"]],
-  [2, ["Nidai Kitetsu", "Yoru", "Ace"]],
-  [3, ["Blue Station", "Water 7", "Thousand Sunny"]],
-  [4, ["Luffy", "Foxy", "Chopper", "Zoro"]],
-  [5, ["Lucci", "Blueno", "Spandam", "Nero"]],
-  [6, ["King Baum", "Pandora", "Misery"]],
+  [0, ["Luffy", "Marine", "pirate king"]],
+  [1, ["Oro Jackson", "Polar Tang", "Baratie"]],
+  [2, ["Morgan", "Mihawk", "Smoker", "Enel"]],
+  [3, ["Gomu Gomu no Mi", "Mera Mera no Mi", "Hana Hana no Mi"]],
+  [4, ["Nami", "Chopper", "Robin", "Oars"]],
+  [5, ["Luffy", "Zoro", "Nami", "Vivi"]],
+  [6, ["Arlong", "Doflamingo", "Akainu", "Enel"]],
 ] as const) for (const answer of answers) assert.equal(checkGuess(run[i], answer), null, `Q${i + 1}: unexpected ${answer}`);
 console.log("December 19: schedule, isolation, earlier prompts, aliases, tiers, and exclusions passed.");
