@@ -1,0 +1,333 @@
+[
+  {
+    "id": "daily-dec19-01",
+    "prompt": "Name a job or role held by a member of the Straw Hat Pirates.",
+    "hint": "Think of what each crewmate does aboard the ship, from captain to cook.",
+    "tiers": {
+      "common": [
+        "Captain",
+        "Swordsman|Swordswoman|Swordsfighter|Swordfighter|Swords master|Swordmaster|Combatant|Fighter",
+        "Right Hand|Right Hand Man",
+        "Cook|Chef|Ship Cook",
+        "Navigator"
+      ],
+      "uncommon": [
+        "Doctor|Physician|Medic|Surgeon|Ship Doctor",
+        "Sniper|Marksman|Markswoman|Sharpshooter",
+        "Musician",
+        "Gunner|Cannoneer|Cannon Gunner",
+        "Cartographer|Mapmaker|Map Maker|Chart Maker"
+      ],
+      "rare": [
+        "Archaeologist|Archeologist",
+        "Shipwright|Shipbuilder|Carpenter",
+        "Lookout|Look Out|Watchman|Watchperson|Night Watch|Watchkeeper",
+        "Inventor|Gadget Maker",
+        "Artist|Painter"
+      ],
+      "epic": [],
+      "luffillion": [
+        "Helmsman|Helmswoman|Steersman|Steerswoman|Helmsperson|Steersperson|Pilot"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-02",
+    "prompt": "Name a ship that has been the main ship of a past or present Emperor’s crew.",
+    "hint": "A crew’s main ship counts even if it sailed before its captain became an Emperor.",
+    "matchAs": "ships",
+    "tiers": {
+      "common": [
+        "Thousand Sunny|Sunny",
+        "Going Merry|Merry"
+      ],
+      "uncommon": [
+        "Moby Dick"
+      ],
+      "rare": [
+        "Queen Mama Chanter|Queen Mama",
+        "Saber of Xebec|Sabre of Xebec|Saber of Xebec Ship"
+      ],
+      "epic": [
+        "Big Top Blaster|Big Top Bluster",
+        "Big Top"
+      ],
+      "luffillion": [
+        "Red Force"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-03",
+    "prompt": "Name a pirate captain Luffy defeated during the East Blue Saga.",
+    "hint": "Think of the major pirate captains Luffy beat before entering the Grand Line.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Buggy|Buggy the Clown",
+        "Arlong"
+      ],
+      "uncommon": [
+        "Don Krieg|Krieg",
+        "Kuro|Captain Kuro|Kuro of a Hundred Plans|Klahadore"
+      ],
+      "rare": [],
+      "epic": [],
+      "luffillion": [
+        "Alvida|Iron Mace Alvida"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-04",
+    "prompt": "Name a Devil Fruit whose power has been used by a former Warlord of the Sea.",
+    "hint": "Use the fruit’s Japanese or English name. Both of Blackbeard’s powers count; replicated powers do not.",
+    "matchAs": "devil-fruits",
+    "tiers": {
+      "common": [
+        "Ope Ope no Mi|Op Op Fruit|Operation Fruit",
+        "Yami Yami no Mi|Dark Dark Fruit|Darkness Fruit"
+      ],
+      "uncommon": [
+        "Ito Ito no Mi|String String Fruit",
+        "Suna Suna no Mi|Sand Sand Fruit",
+        "Mero Mero no Mi|Love Love Fruit"
+      ],
+      "rare": [
+        "Gura Gura no Mi|Tremor Tremor Fruit|Quake Quake Fruit",
+        "Bara Bara no Mi|Chop Chop Fruit|Split Split Fruit"
+      ],
+      "epic": [
+        "Kage Kage no Mi|Shadow Shadow Fruit"
+      ],
+      "luffillion": [
+        "Nikyu Nikyu no Mi|Paw Paw Fruit"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-05",
+    "prompt": "Name someone whose shadow Gecko Moria stole.",
+    "hint": "Think of Thriller Bark’s shadowless survivors, including several Straw Hats.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy",
+        "Roronoa Zoro|Zoro|Zolo",
+        "Nico Robin|Robin|Miss All Sunday"
+      ],
+      "uncommon": [
+        "Vinsmoke Sanji|Sanji",
+        "Brook|Soul King"
+      ],
+      "rare": [],
+      "epic": [
+        "Risky Brothers|Risky Brother",
+        "Spoil",
+        "Asahija",
+        "Goo|Captain Goo",
+        "Margarita"
+      ],
+      "luffillion": [
+        "Charlotte Lola|Lola"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-06",
+    "prompt": "Name a Marine with a bounty.",
+    "hint": "Cross Guild puts bounties on Marines, including by rank. Manga canon only; Marines serving when the bounties began and SWORD members count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Garp|Garp|Garp the Fist",
+        "Koby|Coby|Captain Koby",
+        "Akainu|Sakazuki|Fleet Admiral Akainu|Fleet Admiral Sakazuki",
+        "Kizaru|Borsalino|Admiral Kizaru|Admiral Borsalino",
+        "Smoker|White Hunter Smoker",
+        "Tashigi|Captain Tashigi"
+      ],
+      "uncommon": [
+        "Fujitora|Issho|Admiral Fujitora|Admiral Issho",
+        "Ryokugyu|Aramaki|Green Bull|Greenbull|Admiral Ryokugyu",
+        "Sengoku|Sengoku the Buddha",
+        "Tsuru|Vice Admiral Tsuru",
+        "Helmeppo",
+        "Hina|Black Cage Hina"
+      ],
+      "rare": [
+        "X Drake|Drake",
+        "Prince Grus|Grus",
+        "Kujaku",
+        "Hibari",
+        "Sentomaru",
+        "Bogard",
+        "Momonga",
+        "Doll",
+        "Onigumo",
+        "Doberman",
+        "Strawberry",
+        "Bastille",
+        "Dalmatian",
+        "Yamakaji",
+        "Gion|Momousagi|Pink Rabbit",
+        "Tokikake|Chaton|Brown Pig"
+      ],
+      "epic": [
+        "Bluegrass",
+        "Red King",
+        "Guillotine",
+        "Pomsky",
+        "Tosa",
+        "Urban",
+        "Hound",
+        "Maynard",
+        "John Giant",
+        "Comil",
+        "Lacroix",
+        "Stainless",
+        "Mozambia",
+        "Cancer",
+        "Brannew|Brandnew",
+        "Jango|Django",
+        "Fullbody",
+        "Very Good",
+        "Shu",
+        "Sharinguru",
+        "Ripper",
+        "Rokkaku",
+        "Lines",
+        "Lonz|Ronse",
+        "Hototogisu",
+        "Nazu Ketagari|Nay Mingheim",
+        "Sicily",
+        "Akehende|Uweshall Notpass",
+        "Catacombo",
+        "Daigin",
+        "Yarisugi",
+        "Kibin",
+        "Gorilla",
+        "Nezumi|Captain Nezumi",
+        "Ratel",
+        "Glove",
+        "Zotto|Zott|Burr",
+        "Stalker",
+        "Makko",
+        "Candre",
+        "Tensei|Kurouma|Black Horse",
+        "Mashikaku",
+        "Shine",
+        "Asahija",
+        "Ukkari",
+        "Pike",
+        "Bomba",
+        "Bakezo",
+        "Jero",
+        "Gal"
+      ],
+      "luffillion": [
+        "T-Bone|T Bone|TBone|Vice Admiral T Bone"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec19-07",
+    "prompt": "Name a character who fought a Straw Hat and later helped the crew.",
+    "hint": "Former enemies, rivals, and even crewmates can count. The help must come after their fight, even if it was reluctant or indirect.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Buggy|Buggy the Clown",
+        "Franky|Cutty Flam",
+        "Usopp|Sogeking",
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy",
+        "Tony Tony Chopper|Chopper",
+        "Nami|Cat Burglar Nami",
+        "Dracule Mihawk|Mihawk|Hawk Eyes|Hawkeye Mihawk",
+        "Yamato",
+        "Koby|Coby|Koby the Hero",
+        "Charlotte Linlin|Big Mom|O Lin|Olin"
+      ],
+      "uncommon": [
+        "Crocodile|Sir Crocodile",
+        "Smoker|White Hunter Smoker",
+        "Nico Robin|Robin",
+        "Nefertari Vivi|Vivi|Miss Wednesday",
+        "Boa Hancock|Hancock|Snake Princess",
+        "Bartholomew Kuma|Kuma",
+        "Trafalgar D. Water Law|Trafalgar Law|Law|Torao",
+        "Tashigi",
+        "Issho|Fujitora|Admiral Fujitora",
+        "Sentomaru",
+        "Gin|Demon Man Gin",
+        "Cavendish|Hakuba|Cabbage",
+        "Hajrudin|Hajruddin",
+        "Vinsmoke Judge|Judge|Garuda",
+        "Vinsmoke Ichiji|Ichiji|Sparking Red",
+        "Vinsmoke Niji|Niji|Dengeki Blue",
+        "Vinsmoke Yonji|Yonji|Winch Green",
+        "Zeus",
+        "X Drake|Drake|Diez Drake",
+        "Charlotte Pudding|Pudding",
+        "Viola|Violet",
+        "Kouzuki Momonosuke|Kozuki Momonosuke|Momonosuke|Momo",
+        "Scopper Gaban|Gaban|Ya san|Yasan|Mountain Eater",
+        "Loki|Prince Loki"
+      ],
+      "rare": [
+        "Vinsmoke Sanji|Sanji",
+        "Roronoa Zoro|Zoro|Zolo",
+        "Jinbe|Jimbei|Jinbei",
+        "Hatchan|Hachi",
+        "Dorry|Dorry the Blue Ogre",
+        "Kinemon|Kin'emon|Kinemon of the Foxfire|Foxfire Kinemon",
+        "Igaram|Mr. 8|Mr 8",
+        "Paulie|Pauley",
+        "Rob Lucci|Lucci",
+        "Kaku",
+        "Kuzan|Aokiji|Admiral Aokiji",
+        "Boa Sandersonia|Sandersonia|Sonia",
+        "Boa Marigold|Marigold",
+        "Rebecca",
+        "Chinjao|Don Chinjao|Chinjao the Drill",
+        "Sai|Don Sai",
+        "Leo|Warrior Leo",
+        "Wanda",
+        "Charlotte Brulee|Charlotte Brûlée|Brulee|Brûlée",
+        "Manmayer Gunko|Gunko|Shuri|Princess Shuri"
+      ],
+      "epic": [
+        "Galdino|Mr. 3|Mr 3",
+        "Perona",
+        "Caesar Clown|Caesar",
+        "Duval",
+        "Carrot",
+        "Wyper|Wiper",
+        "Caribou|Wet Haired Caribou",
+        "Karoo|Carue",
+        "Tilestone",
+        "Peepley Lulu|Peeply Lulu|Lulu",
+        "Zambai|Zanbai",
+        "Tamagon",
+        "Kiev",
+        "Schollzo",
+        "Kop",
+        "Dago",
+        "Footbianco",
+        "Brownbeard|Chadros Higelyges",
+        "Neptune|King Neptune",
+        "S Snake|S-Snake",
+        "Marguerite|Margaret",
+        "Spartan",
+        "Nola|Nora|Lord of the Sky|Master of the Sky",
+        "Babanuki",
+        "Daifugo",
+        "Hamlet",
+        "Scorpionlady|Scorpion Lady"
+      ],
+      "luffillion": [
+        "Bentham|Bon Clay|Bon Kurei|Mr. 2|Mr 2"
+      ]
+    }
+  }
+]
