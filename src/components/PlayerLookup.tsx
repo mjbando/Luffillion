@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { TIER_CONFIG } from "@/data/tiers";
-import { BATTLE_PASS_SEASON } from "@/data/battle-pass";
 import type { inspectPlayer } from "@/lib/player-lookup-server";
 import { voyageRequest } from "@/lib/voyage-client";
 
@@ -396,9 +395,7 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
               <div>
                 Pass:{" "}
                 <strong className="text-white">
-                  {(BATTLE_PASS_SEASON === 2 ? player.progression?.premiumS2 : player.progression?.premiumS1)
-                    ? `Unlocked (Lv ${player.levels.passLevel})`
-                    : `Free (Lv ${player.levels.passLevel})`}
+                  {player.progression?.premiumS1 ? `Unlocked (Lv ${player.levels.passLevel})` : `Free (Lv ${player.levels.passLevel})`}
                 </strong>
               </div>
               <div>
@@ -411,10 +408,7 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
                 Adventure cleared: <strong className="text-white">{player.adventureCompleted}</strong>
               </div>
               <div>
-                Pass unlocked:{" "}
-                <strong className="text-white">
-                  {date(BATTLE_PASS_SEASON === 2 ? player.progression?.premiumS2UnlockedAt : player.progression?.premiumUnlockedAt)}
-                </strong>
+                Pass unlocked: <strong className="text-white">{date(player.progression?.premiumUnlockedAt)}</strong>
               </div>
               <div>
                 Queued at: <strong className="text-white">{date(player.ranked?.queuedAt)}</strong>

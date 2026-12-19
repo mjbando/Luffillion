@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import BattlePassModal, { type BattlePassPlayerState } from "./BattlePassModal";
-import { BATTLE_PASS_SEASON, type MysteryBoxRoll } from "@/data/battle-pass";
+import type { MysteryBoxRoll } from "@/data/battle-pass";
 import { voyageRequest } from "@/lib/voyage-client";
 
 /**
@@ -58,7 +58,7 @@ export default function BattlePassPanel({
         window.history.replaceState({}, "", url.pathname + url.search + url.hash);
         if (bpStatus === "unlocked") {
           setFeedback({
-            text: `Season ${BATTLE_PASS_SEASON} Battle Pass unlocked! Claim your unlocked Pass rewards below.`,
+            text: "Season 1 Battle Pass unlocked! Claim your unlocked Pass rewards below.",
             kind: "info",
           });
         } else if (bpStatus === "cancelled") {
@@ -104,7 +104,7 @@ export default function BattlePassPanel({
       setFeedback({
         text:
           body.action === "creator_grant" && result.grantedTo
-            ? `Season ${BATTLE_PASS_SEASON} Pass granted to ${result.grantedTo}!`
+            ? `Season 1 Pass granted to ${result.grantedTo}!`
             : body.action === "claim_all"
               ? "All reachable rewards claimed!"
               : body.action === "claim"
@@ -150,11 +150,9 @@ export default function BattlePassPanel({
   if (!open) return null;
 
   if (!state) {
-    const note = error || `Loading Season ${BATTLE_PASS_SEASON} Pass…`;
+    const note = error || "Loading Season 1 Pass…";
     return embedded ? (
-      <div className={`bp-logbook bp-ranked-strip ${BATTLE_PASS_SEASON === 2 ? "bp-season-2" : ""} px-4 py-6 text-center text-amber-200`}>
-        {note}
-      </div>
+      <div className="bp-logbook bp-ranked-strip px-4 py-6 text-center text-amber-200">{note}</div>
     ) : (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3" onClick={onClose}>
         <div className="bp-modal-panel bp-pop px-6 py-8 text-center text-amber-200">{note}</div>

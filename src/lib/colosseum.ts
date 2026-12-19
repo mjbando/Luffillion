@@ -29,38 +29,6 @@ export const COLOSSEUM_FINISHER = "colosseum-boxing";
 export const COLOSSEUM_WINNER_BADGE = "colosseum-champion";
 export const CHINJAO_DRILL_SKIN = "chinjao-drill";
 export const CHINJAO_DRILL_FINISHER = "chinjao-drill-meteor";
-export const EMET_SKIN = "emet";
-export const EMET_FINISHER = "emet-haki-knot";
-export const BEAST_LUFFY_SKIN = "beast-luffy";
-export const BEAST_LUFFY_FINISHER = "beast-storm-wrath";
-export const NIKA_SKIN = "nika";
-export const NIKA_FINISHER = "nika-bonfire-dance";
-export const SEASON2_FINISHERS = [EMET_FINISHER, BEAST_LUFFY_FINISHER, NIKA_FINISHER] as const;
-export type Season2FinisherId = (typeof SEASON2_FINISHERS)[number];
-export function isSeason2Finisher(id: string | null | undefined): id is Season2FinisherId {
-  return id === EMET_FINISHER || id === BEAST_LUFFY_FINISHER || id === NIKA_FINISHER;
-}
-export function requiredCharacterForVictory(itemId: string | null | undefined): string | null {
-  if (itemId === COLOSSEUM_FINISHER) return COLOSSEUM_SKIN;
-  if (itemId === CHINJAO_DRILL_FINISHER) return CHINJAO_DRILL_SKIN;
-  if (itemId === COLOSSEUM_THOR_FINISHER) return "colosseum-lucy";
-  if (itemId === COLOSSEUM_KING_PUNCH_FINISHER) return "colosseum-elizabello";
-  if (itemId === COLOSSEUM_BARRIER_FINISHER) return "colosseum-bartolomeo";
-  if (itemId === COLOSSEUM_HAKUBA_FINISHER) return "colosseum-cavendish";
-  if (itemId === COLOSSEUM_HADOU_FINISHER) return "colosseum-burgess";
-  if (itemId === EMET_FINISHER) return EMET_SKIN;
-  if (itemId === BEAST_LUFFY_FINISHER) return BEAST_LUFFY_SKIN;
-  if (itemId === NIKA_FINISHER) return NIKA_SKIN;
-  return null;
-}
-export function requiredCharacterLabelForVictory(itemId: string | null | undefined): string | null {
-  if (itemId === COLOSSEUM_FINISHER) return "Afro Luffy";
-  if (itemId === CHINJAO_DRILL_FINISHER) return "Prime Don Chinjao";
-  if (itemId === EMET_FINISHER) return "Emet";
-  if (itemId === BEAST_LUFFY_FINISHER) return "Beast Luffy";
-  if (itemId === NIKA_FINISHER) return "Sun God Nika";
-  return null;
-}
 export {
   COLOSSEUM_THOR_FINISHER,
   COLOSSEUM_KING_PUNCH_FINISHER,
@@ -117,18 +85,23 @@ export function colosseumRewardForPlace(place: number): ColosseumPlaceReward | n
     winnerBadge: null,
   };
 }
-/** Keep the unlock when skins change, but never play character-bound finishers without their bound skin. */
+/** Keep the unlock when skins change, but never play character-bound finishers without their Mythic skin. */
 export function effectiveVictoryAnimation(victory: string | null | undefined, character: string | null | undefined): string {
-  const req = requiredCharacterForVictory(victory);
-  if (req && character !== req) return "default";
+  if (victory === COLOSSEUM_FINISHER && character !== COLOSSEUM_SKIN) return "default";
+  if (victory === CHINJAO_DRILL_FINISHER && character !== CHINJAO_DRILL_SKIN) return "default";
+  if (victory === COLOSSEUM_THOR_FINISHER && character !== "colosseum-lucy") return "default";
+  if (victory === COLOSSEUM_KING_PUNCH_FINISHER && character !== "colosseum-elizabello") return "default";
+  if (victory === COLOSSEUM_BARRIER_FINISHER && character !== "colosseum-bartolomeo") return "default";
+  if (victory === COLOSSEUM_HAKUBA_FINISHER && character !== "colosseum-cavendish") return "default";
+  if (victory === COLOSSEUM_HADOU_FINISHER && character !== "colosseum-burgess") return "default";
   return victory ?? "default";
 }
 export function effectiveDeathAnimation(death: string | null | undefined, _character?: string | null | undefined): string {
   return death === COLOSSEUM_FINISHER ? "default" : death ?? "default";
 }
 export function canEquipColosseumBoxing(itemId: string, character: string | null | undefined): boolean {
-  const req = requiredCharacterForVictory(itemId);
-  if (req) return character === req;
+  if (itemId === COLOSSEUM_FINISHER) return character === COLOSSEUM_SKIN;
+  if (itemId === CHINJAO_DRILL_FINISHER) return character === CHINJAO_DRILL_SKIN;
   return true;
 }
 export interface ColosseumEntry { place: number; username: string; wins: number; isYou: boolean }

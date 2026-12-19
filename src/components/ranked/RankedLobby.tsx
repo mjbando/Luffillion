@@ -19,9 +19,7 @@ import BattlePassPanel from "../BattlePassPanel";
 import SeasonCountdown, { useSeasonClock } from "./SeasonCountdown";
 import MatchAnalyticsButton from "../MatchAnalytics";
 import { AbyssBackdrop, CursedWeather, DeadMansChest, FlyingDutchman, KrakenTentacle } from "./DavyJonesScene";
-import { PoneglyphMonolith, VoidCenturyHorizon, VoidCenturyWeather, VoidCosmosBackdrop, VoidReliquaryChest } from "./VoidCenturyScene";
-import { SEASON_TWO_LIVE } from "@/lib/release";
-import { ALL_PASS_EXCLUSIVE_IDS, PLAYABLE_CHARACTERS, characterById, type CharacterId } from "@/data/playable-characters";
+import { PLAYABLE_CHARACTERS, characterById, type CharacterId } from "@/data/playable-characters";
 import { RETIRED_RECRUITS } from "@/data/roster";
 import { BOT_OFFER_SECONDS, BOT_RP_FACTOR, BOUNTY_TITLES, canMatchRanks, isLegendTier, LEADERBOARD_SIZE, legendLadderTiers, nextBountyTitle, RANKED_SEASON, RANK_TIERS, RANKED_MAX_TIER_GAP, RP_EVEN_DRAW, RP_EVEN_LOSS, RP_EVEN_WIN, rankTierFor, titleClass } from "@/lib/ranked";
 
@@ -33,7 +31,6 @@ import { voyageRequest } from "@/lib/voyage-client";
 import { formatBerries } from "@/lib/achievements";
 import { playClick, playMapUnroll, playQueueHorn, playSonar } from "@/lib/sound";
 import { isRankedMusicEnabled, setRankedMusicEnabled, startDavyJonesMusic } from "@/lib/davy-jones-music";
-import { startVoidCenturyMusic } from "@/lib/void-century-music";
 
 function RankBadge({ points }: { points: number }) {
   const tier = rankTierFor(points);
@@ -60,8 +57,8 @@ function RankEmblem({ points, size = 48, label }: { points: number; size?: numbe
 }
 
 const ROULETTE_IDS: CharacterId[] = PLAYABLE_CHARACTERS
-  // gear-6 and Battle Pass exclusives stay out of the silhouette spinner (no spoilers).
-  .filter((c) => c.id !== "gear-6" && !ALL_PASS_EXCLUSIVE_IDS.has(c.id) && !RETIRED_RECRUITS.has(c.id))
+  // gear-6 and Season 1 Battle Pass exclusives stay out of the silhouette spinner (no spoilers).
+  .filter((c) => c.id !== "gear-6" && c.id !== "davy-jones" && c.id !== "maccus" && c.id !== "koleniko" && !RETIRED_RECRUITS.has(c.id))
   .map((c) => c.id);
 
 /** Isolated silhouette spinner so cycling challengers never re-renders the 50-row leaderboard. */
@@ -203,7 +200,7 @@ export default function RankedLobby({
   }, []);
   useEffect(() => {
     if (!musicOn || muted || colosseumActive) return;
-    return SEASON_TWO_LIVE ? startVoidCenturyMusic() : startDavyJonesMusic();
+    return startDavyJonesMusic();
   }, [musicOn, muted, colosseumActive]);
   const season = useSeasonClock();
   // When the season is over the leaderboard is frozen and ranked/bot battles are closed.
@@ -282,8 +279,8 @@ export default function RankedLobby({
   const litSegments = Math.round((pctToNext / 100) * segments);
 
   return (
-    <main className={`ranked-shell rk-lobby ${colosseumActive ? "rk-colosseum-lobby" : SEASON_TWO_LIVE ? "rk-vc" : "rk-dj"}`}>
-      {!colosseumActive && (SEASON_TWO_LIVE ? <VoidCosmosBackdrop /> : <AbyssBackdrop />)}
+    <main className={`ranked-shell rk-lobby ${colosseumActive ? "rk-colosseum-lobby" : "rk-dj"}`}>
+      {!colosseumActive && <AbyssBackdrop />}
       <header className="rk-topbar is-stacked">
         <div className="flex items-center gap-4">
           <Link href="/" onClick={playClick} className="rk-link">
@@ -334,21 +331,7 @@ export default function RankedLobby({
         {/* ---------- Harbor: your captain waits on the dock for a challenger ---------- */}
         <section className={`rk-port ${inQueue ? "is-searching" : ""}`} aria-label="Matchmaking">
           <div className="rk-port-scene" aria-hidden="true">
-            {colosseumActive ? <ColosseumScene variant="lobby" /> : SEASON_TWO_LIVE ? <>
-            <div className="rk-port-sky" />
-            <div className="rk-stars" />
-            <div className="rk-stars s2" />
-            <div className="rk-moon" />
-            <VoidCenturyWeather />
-            <VoidCenturyHorizon />
-            <PoneglyphMonolith side="left" variant="indigo" />
-            <PoneglyphMonolith side="right" variant="crimson" />
-            <div className="rk-sea" />
-            <div className="vc-sunwheel" />
-            <div className="rk-deck" />
-            <div className="rk-lantern l1" />
-            <div className="rk-lantern l2" />
-            </> : <>
+            {colosseumActive ? <ColosseumScene variant="lobby" /> : <>
             <div className="rk-port-sky" />
             <div className="rk-stars" />
             <div className="rk-stars s2" />
@@ -391,7 +374,7 @@ export default function RankedLobby({
             </div>
           </div>
 
-          {!colosseumActive && (SEASON_TWO_LIVE ? <VoidReliquaryChest /> : <DeadMansChest />)}
+          {!colosseumActive && <DeadMansChest />}
 
           <div className="rk-port-hud">
             {colosseumActive && colosseum?.endsAt ? <>
@@ -402,17 +385,17 @@ export default function RankedLobby({
             </> : <>
               <p className="rk-eyebrow">10-SECOND KNOWLEDGE DUELS · 3 LIVES · SHOWDOWNS</p>
               <h1 className="rk-port-title">Ranked Battle Arena</h1>
-              <p className="rk-season" aria-label={`Ranked Season ${RANKED_SEASON.number}: ${SEASON_TWO_LIVE ? "The Void Century" : "Curse of Davy Jones"}`}>SEASON {RANKED_SEASON.number} · {RANKED_SEASON.title}</p>
+              <p className="rk-season" aria-label={`Ranked Season ${RANKED_SEASON.number}: Curse of Davy Jones`}>SEASON {RANKED_SEASON.number} · CURSE OF DAVY JONES</p>
               <SeasonCountdown clock={season} />
             </>}
             <p className="rk-online">
-              <span className="rk-live-dot" /> {onlineCount} {colosseumActive ? "gladiator" : SEASON_TWO_LIVE ? "awakened captain" : "cursed captain"}{onlineCount === 1 ? "" : "s"} online
+              <span className="rk-live-dot" /> {onlineCount} {colosseumActive ? "gladiator" : "cursed captain"}{onlineCount === 1 ? "" : "s"} online
             </p>
             {captain ? (
               inQueue ? (
                 <div className="rk-search" role="status">
                   <p className="rk-search-title">
-                    {SEASON_TWO_LIVE ? "SCANNING THE VOID CENTURY" : "SEARCHING THE SEAS"}<span className="rk-dots3"><i /><i /><i /></span>
+                    SEARCHING THE SEAS<span className="rk-dots3"><i /><i /><i /></span>
                   </p>
                   <p className="rk-search-clock">{searchClock}</p>
                   <button type="button" disabled={busy} onClick={onUnqueue} className="rk-btn-muted h-10 px-5">

@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, achievementUnlocks, characterUnlocks } from "@/db/schema";
-import { ALL_PASS_EXCLUSIVE_IDS, SEASON1_PASS_EXCLUSIVE_IDS, characterById, DEFAULT_CHARACTER, PLAYABLE_CHARACTERS, isCharacterId, isChestCharacter, type CharacterId } from "@/data/playable-characters";
+import { characterById, DEFAULT_CHARACTER, PLAYABLE_CHARACTERS, isCharacterId, isChestCharacter, type CharacterId } from "@/data/playable-characters";
 import { isChestCharacterId } from "@/data/chest-characters";
 import { ACHIEVEMENTS } from "./achievements";
 import { evaluateAchievementsFor } from "./achievements-server";
@@ -320,7 +320,7 @@ export async function equippedCharacterFor(accountId: string): Promise<Character
   let chosen = characterById(account?.equipped);
   if (UPDATE_LIVE) chosen = characterById(currentCharacterId(chosen.id));
   if (chosen.id === "gear-6") return cacheEquipped(accountId, account?.usernameKey === "luffy" ? chosen.id : DEFAULT_CHARACTER);
-  if (ALL_PASS_EXCLUSIVE_IDS.has(chosen.id)) {
+  if (chosen.id === "davy-jones" || chosen.id === "maccus" || chosen.id === "koleniko") {
     const [passUnlock] = await db.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
       .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, chosen.id))).limit(1);
     return cacheEquipped(accountId, passUnlock ? chosen.id : DEFAULT_CHARACTER);
@@ -355,7 +355,7 @@ export async function ownedCharacterIdsFor(accountId: string): Promise<Character
   const foundIds = new Set(found.map((row) => row.id));
   const owned: CharacterId[] = [
     ...PLAYABLE_CHARACTERS.filter((c) => c.id === "gear-6" ? account?.usernameKey === "luffy"
-      : ALL_PASS_EXCLUSIVE_IDS.has(c.id) ? foundIds.has(c.id)
+      : (c.id === "davy-jones" || c.id === "maccus" || c.id === "koleniko") ? foundIds.has(c.id)
       : !c.achievementId || earnedIds.has(c.achievementId) || (UPDATE_LIVE && foundIds.has(c.id))).map((c) => c.id),
     ...(UPDATE_LIVE ? [...foundIds].filter(isChestCharacterId) : []),
   ];
@@ -373,19 +373,13 @@ export async function equipCharacter(accountId: string, id: unknown) {
     if (id === "gear-6" && account.usernameKey !== "luffy") {
       throw new RequestProblem(403, "Gear 6 Luffy is exclusive to the creator account.");
     }
-    if (ALL_PASS_EXCLUSIVE_IDS.has(id)) {
+    if (id === "davy-jones" || id === "maccus" || id === "koleniko") {
       const [passUnlock] = await tx.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
         .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, id))).limit(1);
       if (!passUnlock) {
-        if (SEASON1_PASS_EXCLUSIVE_IDS.has(id)) {
-          const lvl = id === "davy-jones" ? 30 : id === "maccus" ? 23 : 2;
-          const label = id === "davy-jones" ? "Mythic Davy Jones" : id === "maccus" ? "Legendary Maccus" : "Epic Koleniko";
-          throw new RequestProblem(403, `Reach Level ${lvl} on the Season 1 Premium Battle Pass to unlock ${label}.`);
-        }
-        const s2Lvl = id === "nika" || id === "beast-luffy" ? 30 : id === "emet" ? 23 : 12;
-        const s2Track = id === "nika" ? "Free" : "Premium";
-        const s2Char = characterById(id);
-        throw new RequestProblem(403, `Reach Level ${s2Lvl} on the Season 2 ${s2Track} Battle Pass to unlock ${s2Char.grade} ${s2Char.shortName}.`);
+        const lvl = id === "davy-jones" ? 30 : id === "maccus" ? 23 : 2;
+        const label = id === "davy-jones" ? "Mythic Davy Jones" : id === "maccus" ? "Legendary Maccus" : "Epic Koleniko";
+        throw new RequestProblem(403, `Reach Level ${lvl} on the Season 1 Premium Battle Pass to unlock ${label}.`);
       }
     }
     const report = await evaluateAchievementsFor(tx, accountId);

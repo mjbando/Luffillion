@@ -38,9 +38,7 @@
     ".next/dec06-preview/types/**/*.ts",
     ".next/dec06-preview/dev/types/**/*.ts",
     ".next/colosseum-preview/types/**/*.ts",
-    ".next/colosseum-preview/dev/types/**/*.ts",
-    ".next/season2-art-preview/types/**/*.ts",
-    ".next/season2-art-preview/dev/types/**/*.ts"
+    ".next/colosseum-preview/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

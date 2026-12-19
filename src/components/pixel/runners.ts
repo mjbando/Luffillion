@@ -13,10 +13,6 @@ import { mythicHdAuraFrame, mythicHdSprite } from "./mythic-hd";
 import { davyJonesHd, davyJonesRunner } from "./davy-jones-hd";
 import { maccusHd, maccusRunner } from "./maccus-hd";
 import { kolenikoHd, kolenikoRunner } from "./koleniko-hd";
-import { nikaHd, nikaRunner } from "./nika-hd";
-import { beastLuffyHd, beastLuffyRunner } from "./beast-luffy-hd";
-import { emetHd, emetRunner } from "./emet-hd";
-import { zuneshaHd, zuneshaRunner } from "./zunesha-hd";
 import { isLegendaryArt, legendaryHdAuraFrame, legendaryHdSprite } from "./legendary-hd";
 import { epicHdSprite, isEpicArt } from "./epic-hd";
 import { isRareArt, rareHdSprite } from "./rare-hd";
@@ -205,14 +201,6 @@ function drawRecruit(id: Exclude<AchievementCharacterId, "luffy">, pose: Pose): 
       return kolenikoRunner(pose);
     case "maccus":
       return maccusRunner(pose);
-    case "zunesha":
-      return zuneshaRunner(pose);
-    case "emet":
-      return emetRunner(pose);
-    case "beast-luffy":
-      return beastLuffyRunner(pose);
-    case "nika":
-      return nikaRunner(pose);
     case "davy-jones": {
       p = new Pixels(26, 30);
       const step = pose === -1 ? 0 : pose === 0 ? -1 : 1;
@@ -254,10 +242,6 @@ export function runnerSprite(characterId: BattleCharacterId, running = false, ti
   if (characterId === "koleniko") return kolenikoRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "davy-jones") return davyJonesRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "maccus") return maccusRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
-  if (characterId === "zunesha") return zuneshaRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
-  if (characterId === "emet") return emetRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
-  if (characterId === "beast-luffy") return beastLuffyRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
-  if (characterId === "nika") return nikaRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (isChestCharacterId(characterId)) return chestSprite(characterId, running ? Math.floor(time / 110) % 2 === 0 ? 1 : 2 : 0);
   if (characterId === "luffy") return running ? (Math.floor(time / 110) % 2 === 0 ? luffyCached.left : luffyCached.right) : luffyCached.idle;
   const sprites = cached[characterId];
@@ -273,10 +257,6 @@ export function portraitSprite(characterId: BattleCharacterId, running = false, 
   if (characterId === "koleniko") return kolenikoHd(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "davy-jones") return davyJonesHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "maccus") return maccusHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
-  if (characterId === "zunesha") return zuneshaHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
-  if (characterId === "emet") return emetHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
-  if (characterId === "beast-luffy") return beastLuffyHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
-  if (characterId === "nika") return nikaHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   // The new high-detail art for the original recruits ships with the update; until then they keep their classic look.
   if (!UPDATE_LIVE && !isChestCharacterId(characterId)) return runnerSprite(characterId, running, time);
   if (characterId === "gear-6")
@@ -306,10 +286,6 @@ export function portraitAuraFrames(characterId: BattleCharacterId): RunnerSprite
   if (characterId === "afro-luffy") return [1, 2, 3].map(frame => luffyFormPortrait(characterId, -1, frame));
   if (characterId === "davy-jones") return [1, 2, 3].map((f) => davyJonesHd(f));
   if (characterId === "maccus") return [maccusHd(1)];
-  if (characterId === "nika") return [1, 2, 3].map((f) => nikaHd(f));
-  if (characterId === "beast-luffy") return [1, 2, 3].map((f) => beastLuffyHd(f));
-  if (characterId === "emet") return [emetHd(1)];
-  if (characterId === "zunesha") return [];
   if (!UPDATE_LIVE && !isChestCharacterId(characterId)) return [];
   let cachedFrames = portraitAuraCache.get(characterId);
   if (!cachedFrames) {

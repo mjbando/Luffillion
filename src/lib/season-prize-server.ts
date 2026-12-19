@@ -83,5 +83,5 @@ export async function requestSeasonSkin(accountId: string, description: string) 
     WHERE season = ${RANKED_SEASON.number} AND winner_id = ${accountId}
     RETURNING winner_name
   `);
-  if (!updated.rows.length) throw new RequestProblem(403, `Only the Season ${RANKED_SEASON.number} champion can request this skin.`);
+  if (!updated.rows.length) throw new RequestProblem(403, "Only the Season 1 champion can request this skin.");
 }

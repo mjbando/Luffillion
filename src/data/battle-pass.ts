@@ -1,21 +1,9 @@
-import { SEASON_TWO_LIVE } from "@/lib/release";
-
-export const BATTLE_PASS_S1_SEASON = 1;
-export const BATTLE_PASS_S1_TITLE = "Curse of Davy Jones";
-/** Season 1 closes Dec 21, 2026 — mirrors the ranked season end. */
-export const BATTLE_PASS_S1_ENDS_AT = "2026-12-21";
-
-export const BATTLE_PASS_S2_SEASON = 2;
-export const BATTLE_PASS_S2_TITLE = "The Void Century";
-/** Season 2 closes Jan 20, 2027 — mirrors the ranked season end. */
-export const BATTLE_PASS_S2_ENDS_AT = "2027-01-20";
-
-export const BATTLE_PASS_SEASON = SEASON_TWO_LIVE ? BATTLE_PASS_S2_SEASON : BATTLE_PASS_S1_SEASON;
-export const BATTLE_PASS_TITLE = SEASON_TWO_LIVE ? BATTLE_PASS_S2_TITLE : BATTLE_PASS_S1_TITLE;
+export const BATTLE_PASS_SEASON = 1;
+export const BATTLE_PASS_TITLE = "Curse of Davy Jones";
 export const BATTLE_PASS_PRICE_USD = "2.99";
 export const BATTLE_PASS_PRICE_CENTS = 299;
 export const BATTLE_PASS_MAX_LEVEL = 30;
-/** Everyone begins the season at Level 1; Season Pass unlocks the Paid track without skipping tiers. */
+/** Everyone begins Season 1 at Level 1; Season Pass unlocks the Paid track without skipping tiers. */
 export const BATTLE_PASS_HEAD_START_LEVELS = 0;
 /**
  * Existing players are placed between Level 1 and Level 15 based on their recorded progress:
@@ -23,7 +11,8 @@ export const BATTLE_PASS_HEAD_START_LEVELS = 0;
  * everything above it has to be earned with XP.
  */
 export const BATTLE_PASS_MAX_PLACEMENT_LEVEL = 15;
-export const BATTLE_PASS_ENDS_AT = SEASON_TWO_LIVE ? BATTLE_PASS_S2_ENDS_AT : BATTLE_PASS_S1_ENDS_AT;
+/** Season 1 closes Dec 21, 2026 — mirrors the ranked season end. */
+export const BATTLE_PASS_ENDS_AT = "2026-12-21";
 export const DOUBLE_XP_DURATION_MINUTES = 30;
 export const DOUBLE_XP_DURATION_MS = DOUBLE_XP_DURATION_MINUTES * 60_000;
 export const DOUBLE_RP_DURATION_MS = 30 * 60_000;
@@ -153,12 +142,6 @@ export const NAME_COLORS: readonly CosmeticItem[] = [
   { id: "crimson-haki", kind: "name_color", name: "Crimson Conqueror", subtitle: "Supreme King red-flare lettering", rarity: "epic", cssClass: "bp-name-crimson-haki", previewAccent: "#f43f5e" },
   { id: "abyssal-emerald", kind: "name_color", name: "Abyssal Locker", subtitle: "Spectral Flying Dutchman sea-glow", rarity: "legendary", cssClass: "bp-name-abyssal-emerald", previewAccent: "#2dd4bf" },
   { id: "celestial-violet", kind: "name_color", name: "Mythic Sovereign", subtitle: "Animated violet-rose mythic gleam", rarity: "mythic", cssClass: "bp-name-celestial-violet", previewAccent: "#e879f9" },
-  // Season 2: The Void Century name colors
-  { id: "poneglyph-cyan", kind: "name_color", name: "Poneglyph Inscription", subtitle: "Rio Poneglyph glyph cyan", rarity: "common", cssClass: "bp-name-poneglyph-cyan", previewAccent: "#67e8f9" },
-  { id: "dawn-amber", kind: "name_color", name: "Dawn of the World", subtitle: "Mother-Flame solar gold", rarity: "rare", cssClass: "bp-name-dawn-amber", previewAccent: "#fbbf24" },
-  { id: "ancient-haki", kind: "name_color", name: "Joy Boy's Haki", subtitle: "800-year Conqueror's lightning crimson", rarity: "epic", cssClass: "bp-name-ancient-haki", previewAccent: "#fb7185" },
-  { id: "voice-of-all-things", kind: "name_color", name: "Voice of All Things", subtitle: "Millennial indigo resonance", rarity: "legendary", cssClass: "bp-name-voice-of-all-things", previewAccent: "#a5b4fc" },
-  { id: "sun-god-liberation", kind: "name_color", name: "Drums of Liberation", subtitle: "Animated solar-white & dawn-gold shimmer", rarity: "mythic", cssClass: "bp-name-sun-god-liberation", previewAccent: "#fef08a" },
 ];
 
 export const PROFILE_FRAMES: readonly CosmeticItem[] = [
@@ -190,9 +173,6 @@ export const VICTORY_ANIMATIONS: readonly CosmeticItem[] = [
   { id: "default", kind: "victory", name: "Standard Finish", subtitle: "Classic match result", rarity: "common", cssClass: "bp-victory-default", previewAccent: "#64748b" },
   { id: "colosseum-boxing", kind: "victory", name: "K.O.", subtitle: "Spawn a championship boxing arena and K.O. your foe on match win. Requires Afro Luffy equipped", rarity: "mythic", cssClass: "bp-victory-boxing", previewAccent: "#fb7185" },
   { id: "summon-kraken", kind: "victory", name: "Summon the Kraken", subtitle: "Davy Jones summons the Kraken in a midnight storm to devour your foe", rarity: "mythic", cssClass: "bp-victory-summon-kraken", previewAccent: "#2dd4bf" },
-  { id: "emet-haki-knot", kind: "victory", name: "Joy Boy's Haki Knot", subtitle: "Emet opens his ancient chest and unties Joy Boy's 800-year Haki Knot. Requires Emet equipped", rarity: "legendary", cssClass: "bp-victory-emet-knot", previewAccent: "#fb7185" },
-  { id: "beast-storm-wrath", kind: "victory", name: "Wrath of the Storm", subtitle: "Beast Luffy vaults into the storm clouds, hurls three sky bolts, and strikes with a Void-Thunder Great-Lance. Requires Beast Luffy equipped", rarity: "mythic", cssClass: "bp-victory-beast-storm", previewAccent: "#facc15" },
-  { id: "nika-bonfire-dance", kind: "victory", name: "Bonfire Dance of Liberation", subtitle: "Sun God Nika tosses your foe into a roaring Skypiea bonfire and leads the Drums of Liberation circle dance. Requires Sun God Nika equipped", rarity: "mythic", cssClass: "bp-victory-nika-bonfire", previewAccent: "#fbbf24" },
 ];
 
 export const ALL_COSMETICS: readonly CosmeticItem[] = [
@@ -248,7 +228,7 @@ export interface PassLevelDef {
   paid: PassReward;
 }
 
-export const BATTLE_PASS_S1_LEVELS: readonly PassLevelDef[] = [
+export const BATTLE_PASS_LEVELS: readonly PassLevelDef[] = [
   {
     level: 1,
     free: { type: "berries", amount: 50, label: "50 Berries", sublabel: "Starter pouch", rarity: "common" },
@@ -407,190 +387,6 @@ export const BATTLE_PASS_S1_LEVELS: readonly PassLevelDef[] = [
   },
 ];
 
-// ---------------- 30-Level Season 2 Reward Track ("The Void Century") ----------------
-// Preserves exact Season 1 Berry, Hint, Double XP, Double RP, Streak Protector, Chest, and Mystery Box counts.
-
-export const BATTLE_PASS_S2_LEVELS: readonly PassLevelDef[] = [
-  {
-    level: 1,
-    free: { type: "berries", amount: 50, label: "50 Berries", sublabel: "Starter pouch", rarity: "common" },
-    paid: { type: "name_color", itemId: "dawn-amber", label: "Dawn of the World", sublabel: "Solar Gold Name Color", rarity: "rare" },
-  },
-  {
-    level: 2,
-    free: null,
-    paid: { type: "double_xp", amount: 2, label: "2× Double XP", sublabel: "60m 2× XP Boost", rarity: "epic" },
-  },
-  {
-    level: 3,
-    free: { type: "hint_token", amount: 1, label: "1× Hint Token", sublabel: "Suggested answer", rarity: "uncommon" },
-    paid: { type: "hint_token", amount: 2, label: "2× Hint Tokens", sublabel: "Suggested answers", rarity: "rare" },
-  },
-  {
-    level: 4,
-    free: null,
-    paid: { type: "death_anim", itemId: "drown", label: "Drown", sublabel: "Common Death Animation", rarity: "common" },
-  },
-  {
-    level: 5,
-    free: null,
-    paid: { type: "chest", itemId: "rare", label: "Rare Chest", sublabel: "Treasure chest", rarity: "rare" },
-  },
-  {
-    level: 6,
-    free: { type: "berries", amount: 75, label: "75 Berries", sublabel: "Voyage ration", rarity: "common" },
-    paid: { type: "double_xp", amount: 1, label: "1× Double XP", sublabel: "30m 2× XP Boost", rarity: "epic" },
-  },
-  {
-    level: 7,
-    free: null,
-    paid: { type: "mystery_box", label: "Mystery Box", sublabel: "Random Game Reward", rarity: "epic" },
-  },
-  {
-    level: 8,
-    free: null,
-    paid: { type: "berries", amount: 350, label: "350 Berries", sublabel: "Ancient plunder", rarity: "rare" },
-  },
-  {
-    level: 9,
-    free: { type: "chest", itemId: "uncommon", label: "Uncommon Chest", sublabel: "Treasure chest", rarity: "uncommon" },
-    paid: { type: "name_color", itemId: "ancient-haki", label: "Joy Boy's Haki", sublabel: "Supreme King Name Color", rarity: "epic" },
-  },
-  {
-    level: 10,
-    free: null,
-    paid: { type: "chest", itemId: "rare", label: "Rare Chest", sublabel: "Treasure chest", rarity: "rare" },
-  },
-  {
-    level: 11,
-    free: null,
-    paid: { type: "hint_token", amount: 3, label: "3× Hint Tokens", sublabel: "Suggested answers", rarity: "rare" },
-  },
-  {
-    level: 12,
-    free: { type: "double_xp", amount: 1, label: "1× Double XP", sublabel: "30m 2× XP Boost", rarity: "uncommon" },
-    paid: { type: "character", itemId: "zunesha", label: "Zunesha", sublabel: "Epic · Season 2 Exclusive", rarity: "epic" },
-  },
-  {
-    level: 13,
-    free: null,
-    paid: { type: "mystery_box", label: "Mystery Box", sublabel: "Random Game Reward", rarity: "epic" },
-  },
-  {
-    level: 14,
-    free: null,
-    paid: { type: "berries", amount: 500, label: "500 Berries", sublabel: "Relic vault stash", rarity: "epic" },
-  },
-  {
-    level: 15,
-    free: { type: "chest", itemId: "uncommon", label: "Uncommon Chest", sublabel: "Treasure chest", rarity: "uncommon" },
-    paid: { type: "chest", itemId: "epic", label: "Epic Chest", sublabel: "Treasure chest", rarity: "epic" },
-  },
-  {
-    level: 16,
-    free: null,
-    paid: { type: "name_color", itemId: "voice-of-all-things", label: "Voice of All Things", sublabel: "Millennial Name Color", rarity: "legendary" },
-  },
-  {
-    level: 17,
-    free: null,
-    paid: { type: "hint_token", amount: 3, label: "3× Hint Tokens", sublabel: "Suggested answers", rarity: "epic" },
-  },
-  {
-    level: 18,
-    free: { type: "berries", amount: 100, label: "100 Berries", sublabel: "Mid-season pouch", rarity: "common" },
-    paid: { type: "victory", itemId: "emet-haki-knot", label: "Joy Boy's Haki Knot", sublabel: "Legendary Victory Animation", rarity: "legendary" },
-  },
-  {
-    level: 19,
-    free: null,
-    paid: { type: "berries", amount: 600, label: "600 Berries", sublabel: "Poneglyph expedition fund", rarity: "epic" },
-  },
-  {
-    level: 20,
-    free: null,
-    paid: { type: "chest", itemId: "epic", label: "Epic Chest", sublabel: "Treasure chest", rarity: "epic" },
-  },
-  {
-    level: 21,
-    free: { type: "name_color", itemId: "poneglyph-cyan", label: "Poneglyph Inscription", sublabel: "Basic Name Color", rarity: "common" },
-    paid: { type: "double_xp", amount: 2, label: "2× Double XP", sublabel: "60m 2× XP Boost", rarity: "legendary" },
-  },
-  {
-    level: 22,
-    free: null,
-    paid: { type: "streak_protector", amount: 1, label: "1× Streak Protector", sublabel: "Saves Streak on Loss", rarity: "epic" },
-  },
-  {
-    level: 23,
-    free: null,
-    paid: { type: "character", itemId: "emet", label: "Emet", sublabel: "Legendary · Season 2 Exclusive", rarity: "legendary" },
-  },
-  {
-    level: 24,
-    free: { type: "hint_token", amount: 3, label: "3× Hint Tokens", sublabel: "Suggested answers", rarity: "rare" },
-    paid: { type: "victory", itemId: "nika-bonfire-dance", label: "Bonfire Dance", sublabel: "Mythic Victory Animation", rarity: "mythic" },
-  },
-  {
-    level: 25,
-    free: { type: "chest", itemId: "legendary", label: "Legendary Chest", sublabel: "Treasure chest", rarity: "legendary" },
-    paid: { type: "chest", itemId: "legendary", label: "Legendary Chest", sublabel: "Treasure chest", rarity: "legendary" },
-  },
-  {
-    level: 26,
-    free: null,
-    paid: { type: "berries", amount: 1000, label: "1,000 Berries", sublabel: "Ancient Kingdom war chest", rarity: "legendary" },
-  },
-  {
-    level: 27,
-    free: null,
-    paid: { type: "victory", itemId: "beast-storm-wrath", label: "Wrath of the Storm", sublabel: "Mythic Victory Animation", rarity: "mythic" },
-  },
-  {
-    level: 28,
-    free: { type: "berries", amount: 250, label: "250 Berries", sublabel: "Season treasure", rarity: "uncommon" },
-    paid: { type: "double_rp", amount: 1, label: "2× RP Boost", sublabel: "30m · ranked wins", rarity: "legendary" },
-  },
-  {
-    level: 29,
-    free: { type: "berries", amount: 500, label: "500 Berries", sublabel: "Season treasure", rarity: "uncommon" },
-    paid: { type: "name_color", itemId: "sun-god-liberation", label: "Drums of Liberation", sublabel: "Animated Name Color", rarity: "mythic" },
-  },
-  {
-    level: 30,
-    free: {
-      type: "character",
-      itemId: "nika",
-      label: "Sun God Nika",
-      sublabel: "Mythic · Season 2 Free Finale",
-      rarity: "mythic",
-    },
-    paid: {
-      type: "character",
-      itemId: "beast-luffy",
-      label: "Beast Luffy",
-      sublabel: "1 of 1 Mythic · Season 2 Exclusive",
-      rarity: "mythic",
-    },
-  },
-];
-
-export const BATTLE_PASS_LEVELS: readonly PassLevelDef[] = SEASON_TWO_LIVE
-  ? BATTLE_PASS_S2_LEVELS
-  : BATTLE_PASS_S1_LEVELS;
-
-export function levelsForSeason(season: number): readonly PassLevelDef[] {
-  return season === 2 ? BATTLE_PASS_S2_LEVELS : BATTLE_PASS_S1_LEVELS;
-}
-
-export function endsAtForSeason(season: number): string {
-  return season === 2 ? BATTLE_PASS_S2_ENDS_AT : BATTLE_PASS_S1_ENDS_AT;
-}
-
-export function titleForSeason(season: number): string {
-  return season === 2 ? BATTLE_PASS_S2_TITLE : BATTLE_PASS_S1_TITLE;
-}
-
 export interface EquippedCosmetics {
   captainLevel: number;
   premiumPass: boolean;
@@ -657,10 +453,6 @@ export interface BattlePassStateResponse {
   };
   ownsDavyJones: boolean;
   ownsMaccus: boolean;
-  ownsZunesha?: boolean;
-  ownsEmet?: boolean;
-  ownsBeastLuffy?: boolean;
-  ownsNika?: boolean;
   xpBreakdown: Record<string, number>;
   paypalConfigured: boolean;
   creator: boolean;

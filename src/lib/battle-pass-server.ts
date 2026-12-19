@@ -1,12 +1,5 @@
 import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from "@/data/chest-characters";
-import { SEASON_TWO_LIVE } from "./release";
-import {
-  canEquipColosseumBoxing,
-  COLOSSEUM_FINISHER,
-  COLOSSEUM_WINNER_BADGE,
-  requiredCharacterForVictory,
-  requiredCharacterLabelForVictory,
-} from "./colosseum";
+import { canEquipColosseumBoxing, COLOSSEUM_FINISHER, COLOSSEUM_WINNER_BADGE } from "./colosseum";
 import { randomInt } from "node:crypto";
 import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -79,22 +72,6 @@ import { calculatePlacementXp } from "./level-placement";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = Tx | typeof db;
 
-export function isSeasonPremiumRow(
-  prog: { premiumS1?: number | null; premiumS2?: number | null } | null | undefined,
-  season = BATTLE_PASS_SEASON,
-): boolean {
-  if (!prog) return false;
-  return season === 2 ? (prog.premiumS2 ?? 0) > 0 : (prog.premiumS1 ?? 0) > 0;
-}
-
-export function seasonPremiumUnlockedAt(
-  prog: { premiumUnlockedAt?: Date | null; premiumS2UnlockedAt?: Date | null } | null | undefined,
-  season = BATTLE_PASS_SEASON,
-): Date | null {
-  if (!prog) return null;
-  return season === 2 ? (prog.premiumS2UnlockedAt ?? null) : (prog.premiumUnlockedAt ?? null);
-}
-
 let tablesReady = false;
 let tablesInFlight: Promise<void> | null = null;
 
@@ -106,8 +83,6 @@ async function runSchemaDdl(run: Executor): Promise<void> {
       xp integer NOT NULL DEFAULT 0,
       premium_s1 integer NOT NULL DEFAULT 0,
       premium_unlocked_at timestamptz,
-      premium_s2 integer NOT NULL DEFAULT 0,
-      premium_s2_unlocked_at timestamptz,
       hint_tokens integer NOT NULL DEFAULT 0,
       double_xp_tokens integer NOT NULL DEFAULT 0,
       double_xp_until timestamptz,
@@ -137,8 +112,6 @@ async function runSchemaDdl(run: Executor): Promise<void> {
       PRIMARY KEY (account_id, season, source)
     )
   `);
-  statements.push(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS premium_s2 integer NOT NULL DEFAULT 0`);
-  statements.push(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS premium_s2_unlocked_at timestamptz`);
   statements.push(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS double_rp_tokens integer NOT NULL DEFAULT 0`);
   statements.push(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS double_rp_until timestamptz`);
   statements.push(sql`ALTER TABLE captain_progression ADD COLUMN IF NOT EXISTS streak_protectors integer NOT NULL DEFAULT 0`);
@@ -491,112 +464,6 @@ async function reconcileLuffyLevel30V1(): Promise<void> {
   if (updatedAccountId) invalidateCosmeticCache(updatedAccountId);
 }
 
-/**
- * Batch-redeem Season 2 Battle Pass entitlements earned by Season 1 Immortal captains
- * (`battle_pass_entitlements.season = 2 AND redeemed_at IS NULL`) once Season 2 goes live.
- */
-async function redeemSeason2EntitlementsV1(): Promise<void> {
-  if (!SEASON_TWO_LIVE) return;
-  let redeemedIds: string[] = [];
-  await db.transaction(async (tx) => {
-    const marker = await tx.execute(sql`
-      INSERT INTO battle_pass_migrations (name)
-      VALUES ('s2_immortal_entitlement_redeem_v1')
-      ON CONFLICT DO NOTHING
-      RETURNING name
-    `);
-    if (!marker.rows.length) return;
-
-    const claimed = await tx.execute<{ account_id: string; source: string }>(sql`
-      UPDATE battle_pass_entitlements
-      SET redeemed_at = now()
-      WHERE season = 2 AND redeemed_at IS NULL
-      RETURNING account_id, source
-    `);
-    if (!claimed.rows.length) return;
-
-    const uniqueByAccount = new Map<string, string>();
-    for (const row of claimed.rows) {
-      if (!uniqueByAccount.has(row.account_id)) uniqueByAccount.set(row.account_id, row.source);
-    }
-    for (const [accountId, source] of uniqueByAccount) {
-      await tx.execute(sql`
-        INSERT INTO captain_progression (account_id, premium_s2, premium_s2_unlocked_at, updated_at)
-        VALUES (${accountId}::uuid, 1, now(), now())
-        ON CONFLICT (account_id) DO UPDATE SET
-          premium_s2 = 1,
-          premium_s2_unlocked_at = coalesce(captain_progression.premium_s2_unlocked_at, now()),
-          updated_at = now()
-      `);
-      const orderId = `entitlement:s2:${accountId}`.slice(0, 64);
-      await tx.execute(sql`
-        INSERT INTO battle_pass_purchases (order_id, account_id, provider, amount_cents, status, raw_meta)
-        VALUES (${orderId}, ${accountId}::uuid, 'entitlement', 0, 'COMPLETED', ${JSON.stringify({ season: 2, source })}::jsonb)
-        ON CONFLICT (order_id) DO NOTHING
-      `);
-      redeemedIds.push(accountId);
-    }
-  });
-  for (const id of redeemedIds) invalidateCosmeticCache(id);
-}
-
-/**
- * Ensures any unredeemed `battle_pass_entitlements` row for the active season (e.g. Season 2
- * Immortal promotion recorded after the initial batch migration) is atomically redeemed into
- * active pass ownership (`premium_s2 = 1`).
- */
-export async function ensureSeasonEntitlementRedeemed(
-  accountId: string,
-  season = BATTLE_PASS_SEASON,
-): Promise<boolean> {
-  if (!accountId || accountId.startsWith("~") || season !== 2) return false;
-  await ensureBattlePassTables();
-  const pending = await db.execute<{ source: string }>(sql`
-    SELECT source FROM battle_pass_entitlements
-    WHERE account_id = ${accountId}::uuid AND season = ${season} AND redeemed_at IS NULL
-    LIMIT 1
-  `);
-  if (!pending.rows.length) return false;
-
-  const redeemed = await db.transaction(async (tx) => {
-    await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
-    const claimed = await tx.execute<{ source: string }>(sql`
-      UPDATE battle_pass_entitlements
-      SET redeemed_at = now()
-      WHERE account_id = ${accountId}::uuid AND season = ${season} AND redeemed_at IS NULL
-      RETURNING source
-    `);
-    if (!claimed.rows.length) return false;
-    const source = claimed.rows[0]?.source ?? "immortal_rank";
-    await tx
-      .insert(captainProgression)
-      .values({ accountId, premiumS2: 1, premiumS2UnlockedAt: new Date() })
-      .onConflictDoUpdate({
-        target: captainProgression.accountId,
-        set: {
-          premiumS2: 1,
-          premiumS2UnlockedAt: sql`coalesce(${captainProgression.premiumS2UnlockedAt}, now())`,
-          updatedAt: new Date(),
-        },
-      });
-    const orderId = `entitlement:s${season}:${accountId}`.slice(0, 64);
-    await tx
-      .insert(battlePassPurchases)
-      .values({
-        orderId,
-        accountId,
-        provider: "entitlement",
-        amountCents: 0,
-        status: "COMPLETED",
-        rawMeta: { season, source },
-      })
-      .onConflictDoNothing();
-    return true;
-  });
-  if (redeemed) invalidateCosmeticCache(accountId);
-  return redeemed;
-}
-
 const gBp = globalThis as unknown as {
   __luffillionBpTables?: { ready: boolean; inFlight: Promise<void> | null };
 };
@@ -617,12 +484,6 @@ export async function ensureBattlePassTables(run: Executor = db): Promise<void> 
           WHERE table_schema = 'public'
             AND table_name = 'captain_progression'
             AND column_name = 'placement_v3'
-        )
-        AND EXISTS (
-          SELECT 1 FROM information_schema.columns
-          WHERE table_schema = 'public'
-            AND table_name = 'captain_progression'
-            AND column_name = 'premium_s2'
         ) AS ready
     `);
     if (probe.rows[0]?.ready) {
@@ -635,21 +496,9 @@ export async function ensureBattlePassTables(run: Executor = db): Promise<void> 
   if (bpTablesState.inFlight) return bpTablesState.inFlight;
   bpTablesState.inFlight = (async () => {
     try {
-      // Read-only probe: check schema readiness first (safe even on a brand-new database where
-      // `battle_pass_migrations` does not exist yet at SQL parse time!), then check migrations.
-      const expectedMigrationNames = [
-        "captain_levels_introduced_v3",
-        "s1_reward_remap_2026_12_v1",
-        "s1_reward_fill_2026_12_v2",
-        "s1_placement_1_13_cannon_v3",
-        "s1_free_30_legendary_chest_v4",
-        "s1_lv7_mystery_box_v5",
-        "s1_lv2_koleniko_v6",
-        "s1_immortal_entitlement_v1",
-        "set_luffy_level_30_v1",
-        ...(SEASON_TWO_LIVE ? ["s2_immortal_entitlement_redeem_v1"] : []),
-      ];
-      const fastCheck = await db.execute<{ ddl_ready: boolean }>(sql`
+      // Single read-only probe: if the schema and final migration marker already exist in
+      // Postgres, skip ALL CREATE/ALTER DDL so cold workers never take ACCESS EXCLUSIVE locks!
+      const fastCheck = await db.execute<{ ddl_ready: boolean; all_migrated: boolean }>(sql`
         SELECT
           (
             to_regclass('public.battle_pass_migrations') IS NOT NULL
@@ -660,24 +509,35 @@ export async function ensureBattlePassTables(run: Executor = db): Promise<void> 
                 AND table_name = 'captain_progression'
                 AND column_name = 'placement_v3'
             )
-            AND EXISTS (
-              SELECT 1 FROM information_schema.columns
-              WHERE table_schema = 'public'
-                AND table_name = 'captain_progression'
-                AND column_name = 'premium_s2'
+          ) AS ddl_ready,
+          CASE
+            WHEN to_regclass('public.battle_pass_migrations') IS NOT NULL THEN (
+              SELECT count(*)::int >= 9 FROM battle_pass_migrations
+              WHERE name IN (
+                'captain_levels_introduced_v3',
+                's1_reward_remap_2026_12_v1',
+                's1_reward_fill_2026_12_v2',
+                's1_placement_1_13_cannon_v3',
+                's1_free_30_legendary_chest_v4',
+                's1_lv7_mystery_box_v5',
+                's1_lv2_koleniko_v6',
+                's1_immortal_entitlement_v1',
+                'set_luffy_level_30_v1'
+              )
             )
-          ) AS ddl_ready
+            ELSE false
+          END AS all_migrated
       `);
-      const ddlReady = Boolean(fastCheck.rows[0]?.ddl_ready);
-      if (!ddlReady) {
+      const status = fastCheck.rows[0];
+      if (status?.ddl_ready && status?.all_migrated) {
+        bpTablesState.ready = true;
+        return;
+      }
+      if (!status?.ddl_ready) {
         await runSchemaDdl(db);
       }
       const existing = await db.execute<{ name: string }>(sql`SELECT name FROM battle_pass_migrations`);
       const done = new Set(existing.rows.map(row => row.name));
-      if (ddlReady && expectedMigrationNames.every((name) => done.has(name))) {
-        bpTablesState.ready = true;
-        return;
-      }
       if (!done.has("captain_levels_introduced_v3")) await db.execute(sql`INSERT INTO battle_pass_migrations (name) VALUES ('captain_levels_introduced_v3') ON CONFLICT DO NOTHING`);
       if (!done.has("s1_reward_remap_2026_12_v1")) await reconcileSeason1RewardRemap();
       if (!done.has("s1_reward_fill_2026_12_v2")) await reconcileSeason1RewardFillV2();
@@ -687,7 +547,6 @@ export async function ensureBattlePassTables(run: Executor = db): Promise<void> 
       if (!done.has("s1_lv2_koleniko_v6")) await reconcileSeason1KolenikoV6();
       if (!done.has("s1_immortal_entitlement_v1")) await reconcileImmortalEntitlementsV1();
       if (!done.has("set_luffy_level_30_v1")) await reconcileLuffyLevel30V1();
-      if (SEASON_TWO_LIVE && !done.has("s2_immortal_entitlement_redeem_v1")) await redeemSeason2EntitlementsV1();
       bpTablesState.ready = true;
     } finally {
       bpTablesState.inFlight = null;
@@ -723,7 +582,6 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
           accountId: captainProgression.accountId,
           xp: captainProgression.xp,
           premiumS1: captainProgression.premiumS1,
-          premiumS2: captainProgression.premiumS2,
           nameColor: captainProgression.equippedNameColor,
           frame: captainProgression.equippedFrame,
           banner: captainProgression.equippedBanner,
@@ -762,7 +620,7 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
     if (cosmeticCache.size > 4000) cosmeticCache.clear();
     for (const id of missing) {
       const r = byId.get(id);
-      const premiumPass = isSeasonPremiumRow(r);
+      const premiumPass = Boolean(r && r.premiumS1 > 0);
       const captainLevel = r ? computeLevelProgress(r.xp, premiumPass).captainLevel : 1;
       const rawVictory = r?.victory && r.victory !== "default" ? r.victory : r?.death === COLOSSEUM_FINISHER ? COLOSSEUM_FINISHER : r?.victory;
       const victory = rawVictory && validVictory.has(rawVictory) ? rawVictory : "default";
@@ -1072,10 +930,6 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
       equipped: { nameColor: "default", frame: "default", banner: "default", victory: "default", death: "default", character: "luffy" },
       ownsDavyJones: false,
       ownsMaccus: false,
-      ownsZunesha: false,
-      ownsEmet: false,
-      ownsBeastLuffy: false,
-      ownsNika: false,
       xpBreakdown: {},
       paypalConfigured: isPayPalConfigured(),
       creator: false,
@@ -1083,9 +937,6 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
   }
 
   await ensureCaptainXpBackfilled(accountId);
-  if (BATTLE_PASS_SEASON === 2) {
-    await ensureSeasonEntitlementRedeemed(accountId, BATTLE_PASS_SEASON);
-  }
 
   const [[account], [prog], claims, pendingReplacements, unlockedCosmetics, passCharRows, breakdownRows] = await Promise.all([
     db
@@ -1109,12 +960,7 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
     db
       .select({ id: characterUnlocks.characterId })
       .from(characterUnlocks)
-      .where(
-        and(
-          eq(characterUnlocks.accountId, accountId),
-          inArray(characterUnlocks.characterId, ["davy-jones", "maccus", "zunesha", "emet", "beast-luffy", "nika"]),
-        ),
-      ),
+      .where(and(eq(characterUnlocks.accountId, accountId), inArray(characterUnlocks.characterId, ["davy-jones", "maccus"]))),
     db
       .select({ source: xpLedger.source, total: sql<number>`coalesce(sum(${xpLedger.amount}), 0)::int` })
       .from(xpLedger)
@@ -1123,7 +969,7 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
   ]);
   const ownedPassChars = new Set(passCharRows.map((r) => r.id));
 
-  const premium = isSeasonPremiumRow(prog);
+  const premium = Boolean(prog && prog.premiumS1 > 0);
   const progress = computeLevelProgress(prog?.xp ?? 0, premium);
   const pending = new Set(pendingReplacements.rows.map(row => `${row.track}:${row.level}`));
   const claimedFree = claims.filter((c) => c.track === "free" && !pending.has(`free:${c.level}`)).map((c) => c.level).sort((a, b) => a - b);
@@ -1165,8 +1011,6 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
   const equippedVictory = rawEqVictory && validVictory.has(rawEqVictory) ? rawEqVictory : "default";
   const equippedDeath = prog?.equippedDeath && validDeath.has(prog.equippedDeath) ? prog.equippedDeath : "default";
 
-  const unlockedAtDate = seasonPremiumUnlockedAt(prog);
-
   return {
     signedIn: true,
     season: BATTLE_PASS_SEASON,
@@ -1174,7 +1018,7 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
     priceUsd: BATTLE_PASS_PRICE_USD,
     headStartLevels: BATTLE_PASS_HEAD_START_LEVELS,
     premium,
-    premiumUnlockedAt: unlockedAtDate ? unlockedAtDate.toISOString() : null,
+    premiumUnlockedAt: prog?.premiumUnlockedAt ? prog.premiumUnlockedAt.toISOString() : null,
     progress,
     hintTokens: prog?.hintTokens ?? 0,
     doubleXpTokens: prog?.doubleXpTokens ?? 0,
@@ -1198,10 +1042,6 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
     },
     ownsDavyJones: ownedPassChars.has("davy-jones"),
     ownsMaccus: ownedPassChars.has("maccus"),
-    ownsZunesha: ownedPassChars.has("zunesha"),
-    ownsEmet: ownedPassChars.has("emet"),
-    ownsBeastLuffy: ownedPassChars.has("beast-luffy"),
-    ownsNika: ownedPassChars.has("nika"),
     xpBreakdown,
     paypalConfigured: isPayPalConfigured(),
     creator: account?.usernameKey === "luffy",
@@ -1307,9 +1147,6 @@ async function claimPassSlot(tx: Tx, accountId: string, level: number, track: "f
 
 export async function claimBattlePassReward(accountId: string, level: number, track: "free" | "paid") {
   await ensureCaptainXpBackfilled(accountId);
-  if (BATTLE_PASS_SEASON === 2) {
-    await ensureSeasonEntitlementRedeemed(accountId, BATTLE_PASS_SEASON);
-  }
   const def = BATTLE_PASS_LEVELS.find((l) => l.level === level);
   if (!def) throw new RequestProblem(400, "Invalid Battle Pass level.");
   const reward = track === "free" ? def.free : def.paid;
@@ -1325,9 +1162,9 @@ export async function claimBattlePassReward(accountId: string, level: number, tr
       .where(eq(captainProgression.accountId, accountId))
       .for("update");
     if (!prog) throw new RequestProblem(404, "Progression profile not found.");
-    const premium = isSeasonPremiumRow(prog);
+    const premium = prog.premiumS1 > 0;
     if (track === "paid" && !premium) {
-      throw new RequestProblem(403, `Unlock the $${BATTLE_PASS_PRICE_USD} Season ${BATTLE_PASS_SEASON} Battle Pass to claim Paid Track rewards.`);
+      throw new RequestProblem(403, "Unlock the $2.99 Season 1 Battle Pass to claim Paid Track rewards.");
     }
     const progress = computeLevelProgress(prog.xp, premium);
     if (level > progress.passLevel) {
@@ -1348,9 +1185,6 @@ export async function claimBattlePassReward(accountId: string, level: number, tr
 
 export async function claimAllBattlePassRewards(accountId: string) {
   await ensureCaptainXpBackfilled(accountId);
-  if (BATTLE_PASS_SEASON === 2) {
-    await ensureSeasonEntitlementRedeemed(accountId, BATTLE_PASS_SEASON);
-  }
   const outcome = await db.transaction(async (tx) => {
     // Match Adventure's lock order to prevent reward-claim deadlocks.
     await tx.select({id:accounts.id}).from(accounts).where(eq(accounts.id,accountId)).for("update");
@@ -1360,7 +1194,7 @@ export async function claimAllBattlePassRewards(accountId: string) {
       .where(eq(captainProgression.accountId, accountId))
       .for("update");
     if (!prog) throw new RequestProblem(404, "Progression profile not found.");
-    const premium = isSeasonPremiumRow(prog);
+    const premium = prog.premiumS1 > 0;
     const progress = computeLevelProgress(prog.xp, premium);
     const existing = await tx
       .select({ level: battlePassClaims.level, track: battlePassClaims.track })
@@ -1413,9 +1247,7 @@ export async function equipBattlePassCosmetic(accountId: string, kind: CosmeticK
   const catalog = ALL_COSMETICS.find((c) => c.kind === kind && c.id === itemId);
   if (!catalog) throw new RequestProblem(400, "Unknown cosmetic item.");
 
-  const requiredChar = kind === "victory" ? requiredCharacterForVictory(itemId) : null;
-  if (kind === "victory" && requiredChar) {
-    const reqLabel = requiredCharacterLabelForVictory(itemId) ?? requiredChar;
+  if (kind === "victory" && itemId === COLOSSEUM_FINISHER) {
     // Serialize with character equip so the skin cannot change between validation and equip.
     await db.transaction(async (tx) => {
       const [account] = await tx.select({ character: accounts.equippedCharacter }).from(accounts)
@@ -1423,17 +1255,8 @@ export async function equipBattlePassCosmetic(accountId: string, kind: CosmeticK
       if (!account) throw new RequestProblem(401, "Sign in again to equip your finisher.");
       const [owned] = await tx.select({ itemId: cosmeticUnlocks.itemId }).from(cosmeticUnlocks)
         .where(and(eq(cosmeticUnlocks.accountId, accountId), inArray(cosmeticUnlocks.kind, ["victory", "death_anim"]), eq(cosmeticUnlocks.itemId, itemId))).limit(1);
-      if (!owned) {
-        throw new RequestProblem(
-          403,
-          itemId === COLOSSEUM_FINISHER
-            ? "K.O. is exclusive to the tournament top 3."
-            : `Unlock ${catalog.name} in the Battle Pass first.`,
-        );
-      }
-      if (!canEquipColosseumBoxing(itemId, account.character)) {
-        throw new RequestProblem(400, `Equip ${reqLabel} before equipping ${catalog.name}.`);
-      }
+      if (!owned) throw new RequestProblem(403, "K.O. is exclusive to the tournament top 3.");
+      if (!canEquipColosseumBoxing(itemId, account.character)) throw new RequestProblem(400, "Equip Afro Luffy before equipping K.O.");
       await tx.insert(captainProgression).values({ accountId }).onConflictDoNothing();
       await tx.update(captainProgression).set({ equippedVictory: itemId, updatedAt: new Date() })
         .where(eq(captainProgression.accountId, accountId));
@@ -1722,13 +1545,13 @@ export async function consumeHintToken(accountId: string, payload: UseHintPayloa
 }
 
 /**
- * Unlocks the active Season Premium Pass ($2.99) for `accountId` idempotently.
+ * Unlocks the Season 1 Premium Pass ($2.99) for `accountId` idempotently.
  */
 export async function unlockPremiumBattlePassInTransaction(
   tx: Tx,
   accountId: string,
   orderId: string,
-  provider: "paypal" | "code" | "creator" | "entitlement",
+  provider: "paypal" | "code" | "creator",
   amountCents: number,
   rawMeta?: Record<string, unknown>,
 ) {
@@ -1738,23 +1561,16 @@ export async function unlockPremiumBattlePassInTransaction(
     target: battlePassPurchases.orderId,
     set: { status: "COMPLETED", amountCents, rawMeta: rawMeta ?? null },
   });
-  if (BATTLE_PASS_SEASON === 2) {
-    await tx.insert(captainProgression).values({ accountId, premiumS2: 1, premiumS2UnlockedAt: new Date() })
-      .onConflictDoUpdate({ target: captainProgression.accountId, set: {
-        premiumS2: 1, premiumS2UnlockedAt: sql`coalesce(${captainProgression.premiumS2UnlockedAt}, now())`, updatedAt: new Date(),
-      } });
-  } else {
-    await tx.insert(captainProgression).values({ accountId, premiumS1: 1, premiumUnlockedAt: new Date() })
-      .onConflictDoUpdate({ target: captainProgression.accountId, set: {
-        premiumS1: 1, premiumUnlockedAt: sql`coalesce(${captainProgression.premiumUnlockedAt}, now())`, updatedAt: new Date(),
-      } });
-  }
+  await tx.insert(captainProgression).values({ accountId, premiumS1: 1, premiumUnlockedAt: new Date() })
+    .onConflictDoUpdate({ target: captainProgression.accountId, set: {
+      premiumS1: 1, premiumUnlockedAt: sql`coalesce(${captainProgression.premiumUnlockedAt}, now())`, updatedAt: new Date(),
+    } });
 }
 
 export async function unlockPremiumBattlePass(
   accountId: string,
   orderId: string,
-  provider: "paypal" | "code" | "creator" | "entitlement",
+  provider: "paypal" | "code" | "creator",
   amountCents = BATTLE_PASS_PRICE_CENTS,
   rawMeta?: Record<string, unknown>,
 ) {
@@ -1798,16 +1614,13 @@ async function getPayPalAccessToken(): Promise<string> {
 
 export async function createPayPalBattlePassOrder(accountId: string, originUrl: string, returnPath = "/") {
   await ensureCaptainXpBackfilled(accountId);
-  if (BATTLE_PASS_SEASON === 2) {
-    await ensureSeasonEntitlementRedeemed(accountId, BATTLE_PASS_SEASON);
-  }
   const [prog] = await db
-    .select({ premiumS1: captainProgression.premiumS1, premiumS2: captainProgression.premiumS2 })
+    .select({ premiumS1: captainProgression.premiumS1 })
     .from(captainProgression)
     .where(eq(captainProgression.accountId, accountId))
     .limit(1);
-  if (isSeasonPremiumRow(prog)) {
-    throw new RequestProblem(400, `You already own the Season ${BATTLE_PASS_SEASON} Premium Battle Pass!`);
+  if (prog && prog.premiumS1 > 0) {
+    throw new RequestProblem(400, "You already own the Season 1 Premium Battle Pass!");
   }
 
   if (!isPayPalConfigured()) {
@@ -1832,10 +1645,7 @@ export async function createPayPalBattlePassOrder(accountId: string, originUrl: 
         {
           reference_id: `s${BATTLE_PASS_SEASON}-pass`,
           custom_id: `bp:s${BATTLE_PASS_SEASON}:${accountId}`,
-          description:
-            BATTLE_PASS_SEASON === 2
-              ? "Luffillion Season 2 Battle Pass (30-Tier The Void Century Track)"
-              : "Luffillion Season 1 Battle Pass (30-Tier Mythic Davy Jones Track)",
+          description: `Luffillion Season ${BATTLE_PASS_SEASON} Battle Pass (30-Tier Mythic Davy Jones Track)`,
           amount: {
             currency_code: "USD",
             value: BATTLE_PASS_PRICE_USD,
@@ -1989,15 +1799,12 @@ export async function reconcilePendingPayPalOrders(accountId: string): Promise<b
 
   try {
     await ensureBattlePassTables();
-    if (BATTLE_PASS_SEASON === 2) {
-      await ensureSeasonEntitlementRedeemed(accountId, BATTLE_PASS_SEASON);
-    }
     const [prog] = await db
-      .select({ premiumS1: captainProgression.premiumS1, premiumS2: captainProgression.premiumS2 })
+      .select({ premiumS1: captainProgression.premiumS1 })
       .from(captainProgression)
       .where(eq(captainProgression.accountId, accountId))
       .limit(1);
-    if (isSeasonPremiumRow(prog)) return false;
+    if (prog && prog.premiumS1 > 0) return false;
 
     const pending = await db
       .select({ orderId: battlePassPurchases.orderId })
