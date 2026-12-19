@@ -71,6 +71,21 @@ for (const [i, answers] of [
   [5, ["Robin", "Nico Robin", "Asahija", "Goo", "Captain Goo", "Margarita"]],
   [6, ["Luffy", "Chopper", "Kuma", "Bartholomew Kuma", "Law", "Torao", "Tashigi", "Fujitora", "Sentomaru", "Dorry", "Kinemon", "Igaram", "Mr 8", "Paulie", "Kaku", "Rob Lucci", "Aokiji", "Boa Sandersonia", "Boa Marigold", "Karoo", "Carue", "Tilestone", "Peepley Lulu", "Zambai", "Tamagon", "Kiev", "Schollzo", "Kop", "Dago", "Footbianco", "Ottoland", "Brownbeard", "Neptune", "S Snake", "Kizaru", "Marguerite"]],
 ] as const) for (const answer of answers) assert.ok(checkGuess(run[i], answer), `Q${i + 1}: missing audited answer ${answer}`);
+// Follow-up audit: check names and common aliases independently of the data lists.
+// Shared watch: SBS vol. 74. Nami maps; Usopp designed the flag, Clima-Tact and fires cannon.
+// Dressrosa: chapters 703, 716, 720, 773, 787; Whole Cake: chapters 864, 880, 892.
+// Zou: Wanda attacks Nami before helping; Wano: chapters 990, 998, 1004, 1017.
+// Elbaph: Gaban, Loki and Gunko clash before aiding Straw Hats; Marineford: Koby buys escape time.
+// Involuntary/coerced help still counts under the prompt (e.g. Brulee and tamed Gifters).
+for (const [i, answers] of [
+  [0, ["gunner", "cannoneer", "cartographer", "mapmaker", "lookout", "night watch", "inventor", "gadget maker", "artist", "painter"]],
+  [4, ["Uweshall Notpass"]],
+  [6, ["Nami", "Mihawk", "Dracule Mihawk", "Yamato", "Gin", "Cavendish", "Hakuba", "Hajrudin", "Judge", "Ichiji", "Niji", "Yonji", "Zeus", "X Drake", "Diez Drake", "Pudding", "Violet", "Momonosuke", "Rebecca", "Chinjao", "Don Sai", "Leo", "Wanda", "Brulee", "Brûlée", "Koby", "Big Mom", "Gaban", "Ya san", "Loki", "Gunko", "Shuri", "Bomba", "Bobomba", "Spartan", "Kabu", "Nola", "Nora", "Master of the Sky", "Babanuki", "Daifugo", "Hamlet", "Scorpionlady"]],
+] as const) for (const answer of answers) assert.ok(checkGuess(run[i], answer), `Q${i + 1}: missing follow-up answer ${answer}`);
+for (const [a, b] of [["sniper", "gunner"], ["navigator", "cartographer"], ["inventor", "artist"], ["lookout", "navigator"]]) {
+  assert.notEqual(checkGuess(run[0], a)?.name, checkGuess(run[0], b)?.name, `${a} and ${b} are distinct roles`);
+}
+assert.equal(checkGuess(run[6], "Hakuba")?.name, checkGuess(run[6], "Cavendish")?.name);
 assert.notEqual(checkGuess(run[1], "Big Top")?.name, checkGuess(run[1], "Big Top Blaster")?.name, "These are distinct ships");
 assert.equal(checkGuess(run[6], "Kizaru")?.name, checkGuess(run[6], "Borsalino")?.name);
 assert.equal(checkGuess(run[6], "Kin'emon")?.name, checkGuess(run[6], "Kinemon")?.name);

@@ -13,11 +13,16 @@
       "uncommon": [
         "Doctor|Physician|Medic|Surgeon|Ship Doctor",
         "Sniper|Marksman|Markswoman|Sharpshooter",
-        "Musician"
+        "Musician",
+        "Gunner|Cannoneer|Cannon Gunner",
+        "Cartographer|Mapmaker|Map Maker|Chart Maker"
       ],
       "rare": [
         "Archaeologist|Archeologist",
-        "Shipwright|Shipbuilder|Carpenter"
+        "Shipwright|Shipbuilder|Carpenter",
+        "Lookout|Look Out|Watchman|Watchperson|Night Watch|Watchkeeper",
+        "Inventor|Gadget Maker",
+        "Artist|Painter"
       ],
       "epic": [],
       "luffillion": [
@@ -196,7 +201,7 @@
         "Hototogisu",
         "Nazu Ketagari|Nay Mingheim",
         "Sicily",
-        "Akehende",
+        "Akehende|Uweshall Notpass",
         "Catacombo",
         "Daigin",
         "Yarisugi",
@@ -236,7 +241,12 @@
         "Franky|Cutty Flam",
         "Usopp|Sogeking",
         "Monkey D. Luffy|Luffy|Straw Hat Luffy",
-        "Tony Tony Chopper|Chopper"
+        "Tony Tony Chopper|Chopper",
+        "Nami|Cat Burglar Nami",
+        "Dracule Mihawk|Mihawk|Hawk Eyes|Hawkeye Mihawk",
+        "Yamato",
+        "Koby|Coby|Koby the Hero",
+        "Charlotte Linlin|Big Mom|O Lin|Olin"
       ],
       "uncommon": [
         "Crocodile|Sir Crocodile",
@@ -248,7 +258,21 @@
         "Trafalgar D. Water Law|Trafalgar Law|Law|Torao",
         "Tashigi",
         "Issho|Fujitora|Admiral Fujitora",
-        "Sentomaru"
+        "Sentomaru",
+        "Gin|Demon Man Gin",
+        "Cavendish|Hakuba|Cabbage",
+        "Hajrudin|Hajruddin",
+        "Vinsmoke Judge|Judge|Garuda",
+        "Vinsmoke Ichiji|Ichiji|Sparking Red",
+        "Vinsmoke Niji|Niji|Dengeki Blue",
+        "Vinsmoke Yonji|Yonji|Winch Green",
+        "Zeus",
+        "X Drake|Drake|Diez Drake",
+        "Charlotte Pudding|Pudding",
+        "Viola|Violet",
+        "Kouzuki Momonosuke|Kozuki Momonosuke|Momonosuke|Momo",
+        "Scopper Gaban|Gaban|Ya san|Yasan|Mountain Eater",
+        "Loki|Prince Loki"
       ],
       "rare": [
         "Vinsmoke Sanji|Sanji",
@@ -263,7 +287,14 @@
         "Kaku",
         "Kuzan|Aokiji|Admiral Aokiji",
         "Boa Sandersonia|Sandersonia|Sonia",
-        "Boa Marigold|Marigold"
+        "Boa Marigold|Marigold",
+        "Rebecca",
+        "Chinjao|Don Chinjao|Chinjao the Drill",
+        "Sai|Don Sai",
+        "Leo|Warrior Leo",
+        "Wanda",
+        "Charlotte Brulee|Charlotte Brûlée|Brulee|Brûlée",
+        "Manmayer Gunko|Gunko|Shuri|Princess Shuri"
       ],
       "epic": [
         "Galdino|Mr. 3|Mr 3",
@@ -288,7 +319,16 @@
         "S Snake|S-Snake",
         "Borsalino|Kizaru|Admiral Kizaru",
         "Ottoland",
-        "Marguerite|Margaret"
+        "Marguerite|Margaret",
+        "Spartan",
+        "Kabu",
+        "Nola|Nora|Lord of the Sky|Master of the Sky",
+        "Babanuki",
+        "Daifugo",
+        "Hamlet",
+        "Scorpionlady|Scorpion Lady",
+        "Bomba",
+        "Bobomba"
       ],
       "luffillion": [
         "Bentham|Bon Clay|Bon Kurei|Mr. 2|Mr 2"
