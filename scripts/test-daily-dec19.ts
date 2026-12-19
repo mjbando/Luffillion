@@ -58,13 +58,30 @@ for (const [i, answers] of [
   [5, ["Luffy", "Zoro", "Sanji", "Brook", "Lola", "Risky Brothers", "Spoil"]],
   [6, ["Buggy", "Franky", "Usopp", "Crocodile", "Smoker", "Robin", "Vivi", "Hancock", "Sanji", "Zoro", "Jinbe", "Hachi", "Mr 3", "Perona", "Caesar", "Duval", "Carrot", "Wyper", "Caribou", "Bon Clay"]],
 ] as const) for (const answer of answers) assert.ok(checkGuess(run[i], answer), `Q${i + 1}: missing ${answer}`);
+// Independent audit checklist. Chapters 477 and 483 identify Robin, Goo, Asahija and Margarita as
+// shadow victims; Egana is Margarita's employer, not shown losing his shadow.
+// Cross Guild's rank-based Marine bounties include the named active officers below;
+// a missing personal wanted poster does not make an otherwise serving Marine invalid.
+// Enies Lobby / Egghead / Punk Hazard provide direct fight-then-help examples.
+for (const [i, answers] of [
+  [0, ["combatant", "fighter", "swordfighter", "first mate", "sharpshooter", "medic", "surgeon", "carpenter", "steersperson", "pilot"]],
+  [1, ["Big Top Bluster", "Sabre of Xebec"]],
+  [2, ["Klahadore", "Kuro of a Hundred Plans"]],
+  [4, ["Ronse", "Hototogisu", "Nazu Ketagari", "Nay Mingheim", "Sicily", "Akehende", "Catacombo", "Daigin", "Yarisugi", "Kibin", "Gorilla", "Nezumi", "Ratel", "Glove", "Zotto", "Zott", "Burr", "Stalker", "Makko", "Candre", "Tensei", "Kurouma", "Mashikaku", "Shine", "Asahija", "Ukkari", "Pike", "Bomba", "Bakezo", "Jero", "Gal"]],
+  [5, ["Robin", "Nico Robin", "Asahija", "Goo", "Captain Goo", "Margarita"]],
+  [6, ["Luffy", "Chopper", "Kuma", "Bartholomew Kuma", "Law", "Torao", "Tashigi", "Fujitora", "Sentomaru", "Dorry", "Kinemon", "Igaram", "Mr 8", "Paulie", "Kaku", "Rob Lucci", "Aokiji", "Boa Sandersonia", "Boa Marigold", "Karoo", "Carue", "Tilestone", "Peepley Lulu", "Zambai", "Tamagon", "Kiev", "Schollzo", "Kop", "Dago", "Footbianco", "Ottoland", "Brownbeard", "Neptune", "S Snake", "Kizaru", "Marguerite"]],
+] as const) for (const answer of answers) assert.ok(checkGuess(run[i], answer), `Q${i + 1}: missing audited answer ${answer}`);
+assert.notEqual(checkGuess(run[1], "Big Top")?.name, checkGuess(run[1], "Big Top Blaster")?.name, "These are distinct ships");
+assert.equal(checkGuess(run[6], "Kizaru")?.name, checkGuess(run[6], "Borsalino")?.name);
+assert.equal(checkGuess(run[6], "Kin'emon")?.name, checkGuess(run[6], "Kinemon")?.name);
+
 for (const [i, answers] of [
   [0, ["Luffy", "Marine", "pirate king"]],
   [1, ["Oro Jackson", "Polar Tang", "Baratie"]],
   [2, ["Morgan", "Mihawk", "Smoker", "Enel"]],
   [3, ["Gomu Gomu no Mi", "Mera Mera no Mi", "Hana Hana no Mi"]],
   [4, ["Luffy", "Zoro", "Buggy", "Kuzan", "Bell-mere", "Vergo", "Mihawk"]],
-  [5, ["Nami", "Chopper", "Robin", "Oars"]],
-  [6, ["Arlong", "Doflamingo", "Akainu", "Enel"]],
+  [5, ["Nami", "Chopper", "Oars", "Egana", "Victoria Cindry"]],
+  [6, ["Arlong", "Doflamingo", "Akainu", "Enel", "Whitebeard"]],
 ] as const) for (const answer of answers) assert.equal(checkGuess(run[i], answer), null, `Q${i + 1}: unexpected ${answer}`);
 console.log("December 19: schedule, isolation, earlier prompts, aliases, tiers, and exclusions passed.");

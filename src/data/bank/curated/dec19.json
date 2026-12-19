@@ -6,22 +6,22 @@
     "tiers": {
       "common": [
         "Captain",
-        "Swordsman|Swordswoman|Swordsfighter",
-        "Cook|Chef",
+        "Swordsman|Swordswoman|Swordsfighter|Swordfighter|Swords master|Swordmaster|Combatant|Fighter|Right Hand|Right Hand Man|First Mate|Vice Captain",
+        "Cook|Chef|Ship Cook",
         "Navigator"
       ],
       "uncommon": [
-        "Doctor|Physician",
-        "Sniper|Marksman",
+        "Doctor|Physician|Medic|Surgeon|Ship Doctor",
+        "Sniper|Marksman|Markswoman|Sharpshooter",
         "Musician"
       ],
       "rare": [
         "Archaeologist|Archeologist",
-        "Shipwright|Shipbuilder"
+        "Shipwright|Shipbuilder|Carpenter"
       ],
       "epic": [],
       "luffillion": [
-        "Helmsman|Helmswoman|Steersman|Steerswoman"
+        "Helmsman|Helmswoman|Steersman|Steerswoman|Helmsperson|Steersperson|Pilot"
       ]
     }
   },
@@ -40,10 +40,10 @@
       ],
       "rare": [
         "Queen Mama Chanter|Queen Mama",
-        "Saber of Xebec|Sabre of Xebec"
+        "Saber of Xebec|Sabre of Xebec|Saber of Xebec Ship"
       ],
       "epic": [
-        "Big Top Blaster",
+        "Big Top Blaster|Big Top Bluster",
         "Big Top"
       ],
       "luffillion": [
@@ -63,7 +63,7 @@
       ],
       "uncommon": [
         "Don Krieg|Krieg",
-        "Kuro|Captain Kuro"
+        "Kuro|Captain Kuro|Kuro of a Hundred Plans|Klahadore"
       ],
       "rare": [],
       "epic": [],
@@ -107,7 +107,8 @@
     "tiers": {
       "common": [
         "Monkey D. Luffy|Luffy|Straw Hat Luffy",
-        "Roronoa Zoro|Zoro|Zolo"
+        "Roronoa Zoro|Zoro|Zolo",
+        "Nico Robin|Robin|Miss All Sunday"
       ],
       "uncommon": [
         "Vinsmoke Sanji|Sanji",
@@ -116,7 +117,10 @@
       "rare": [],
       "epic": [
         "Risky Brothers|Risky Brother",
-        "Spoil"
+        "Spoil",
+        "Asahija",
+        "Goo|Captain Goo",
+        "Margarita"
       ],
       "luffillion": [
         "Charlotte Lola|Lola"
@@ -187,7 +191,34 @@
         "Sharinguru",
         "Ripper",
         "Rokkaku",
-        "Lines"
+        "Lines",
+        "Lonz|Ronse",
+        "Hototogisu",
+        "Nazu Ketagari|Nay Mingheim",
+        "Sicily",
+        "Akehende",
+        "Catacombo",
+        "Daigin",
+        "Yarisugi",
+        "Kibin",
+        "Gorilla",
+        "Nezumi|Captain Nezumi",
+        "Ratel",
+        "Glove",
+        "Zotto|Zott|Burr",
+        "Stalker",
+        "Makko",
+        "Candre",
+        "Tensei|Kurouma|Black Horse",
+        "Mashikaku",
+        "Shine",
+        "Asahija",
+        "Ukkari",
+        "Pike",
+        "Bomba",
+        "Bakezo",
+        "Jero",
+        "Gal"
       ],
       "luffillion": [
         "T-Bone|T Bone|TBone|Vice Admiral T Bone"
@@ -203,20 +234,36 @@
       "common": [
         "Buggy|Buggy the Clown",
         "Franky|Cutty Flam",
-        "Usopp|Sogeking"
+        "Usopp|Sogeking",
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy",
+        "Tony Tony Chopper|Chopper"
       ],
       "uncommon": [
         "Crocodile|Sir Crocodile",
         "Smoker|White Hunter Smoker",
         "Nico Robin|Robin",
         "Nefertari Vivi|Vivi|Miss Wednesday",
-        "Boa Hancock|Hancock|Snake Princess"
+        "Boa Hancock|Hancock|Snake Princess",
+        "Bartholomew Kuma|Kuma",
+        "Trafalgar D. Water Law|Trafalgar Law|Law|Torao",
+        "Tashigi",
+        "Issho|Fujitora|Admiral Fujitora",
+        "Sentomaru"
       ],
       "rare": [
         "Vinsmoke Sanji|Sanji",
         "Roronoa Zoro|Zoro|Zolo",
         "Jinbe|Jimbei|Jinbei",
-        "Hatchan|Hachi"
+        "Hatchan|Hachi",
+        "Dorry|Dorry the Blue Ogre",
+        "Kinemon|Kin'emon|Kinemon of the Foxfire|Foxfire Kinemon",
+        "Igaram|Mr. 8|Mr 8",
+        "Paulie|Pauley",
+        "Rob Lucci|Lucci",
+        "Kaku",
+        "Kuzan|Aokiji|Admiral Aokiji",
+        "Boa Sandersonia|Sandersonia|Sonia",
+        "Boa Marigold|Marigold"
       ],
       "epic": [
         "Galdino|Mr. 3|Mr 3",
@@ -225,7 +272,23 @@
         "Duval",
         "Carrot",
         "Wyper|Wiper",
-        "Caribou|Wet Haired Caribou"
+        "Caribou|Wet Haired Caribou",
+        "Karoo|Carue",
+        "Tilestone",
+        "Peepley Lulu|Peeply Lulu|Lulu",
+        "Zambai|Zanbai",
+        "Tamagon",
+        "Kiev",
+        "Schollzo",
+        "Kop",
+        "Dago",
+        "Footbianco",
+        "Brownbeard|Chadros Higelyges",
+        "Neptune|King Neptune",
+        "S Snake|S-Snake",
+        "Borsalino|Kizaru|Admiral Kizaru",
+        "Ottoland",
+        "Marguerite|Margaret"
       ],
       "luffillion": [
         "Bentham|Bon Clay|Bon Kurei|Mr. 2|Mr 2"
