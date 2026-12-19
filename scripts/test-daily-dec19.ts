@@ -16,6 +16,11 @@ assert.equal(run[5].id, "daily-dec19-05");
 assert.equal(run[5].prompt, "Name someone whose shadow Gecko Moria stole.");
 assert.equal(checkGuess(run[4], "T Bone")?.points, 100);
 assert.equal(checkGuess(run[5], "Lola")?.points, 100);
+// Protect the intended top answer for every scheduled question, not just its score.
+for (const [i, answer] of ["Helmsman", "Red Force", "Alvida", "Nikyu Nikyu no Mi", "T-Bone", "Charlotte Lola", "Bentham"].entries()) {
+  assert.equal(run[i].tiers.luffillion[0].split("|")[0], answer);
+  assert.equal(checkGuess(run[i], answer)?.points, 100);
+}
 for (const [i, q] of run.entries()) {
   assert.equal(QUESTION_BANK.filter((entry) => entry.id === q.id).length, 1);
   assert.equal(getQuestionById(q.id, day), q);
@@ -69,7 +74,7 @@ for (const [i, answers] of [
   [2, ["Klahadore", "Kuro of a Hundred Plans"]],
   [4, ["Ronse", "Hototogisu", "Nazu Ketagari", "Nay Mingheim", "Sicily", "Akehende", "Catacombo", "Daigin", "Yarisugi", "Kibin", "Gorilla", "Nezumi", "Ratel", "Glove", "Zotto", "Zott", "Burr", "Stalker", "Makko", "Candre", "Tensei", "Kurouma", "Mashikaku", "Shine", "Asahija", "Ukkari", "Pike", "Bomba", "Bakezo", "Jero", "Gal"]],
   [5, ["Robin", "Nico Robin", "Asahija", "Goo", "Captain Goo", "Margarita"]],
-  [6, ["Luffy", "Chopper", "Kuma", "Bartholomew Kuma", "Law", "Torao", "Tashigi", "Fujitora", "Sentomaru", "Dorry", "Kinemon", "Igaram", "Mr 8", "Paulie", "Kaku", "Rob Lucci", "Aokiji", "Boa Sandersonia", "Boa Marigold", "Karoo", "Carue", "Tilestone", "Peepley Lulu", "Zambai", "Tamagon", "Kiev", "Schollzo", "Kop", "Dago", "Footbianco", "Brownbeard", "Neptune", "S Snake", "Kizaru", "Marguerite"]],
+  [6, ["Luffy", "Chopper", "Kuma", "Bartholomew Kuma", "Law", "Torao", "Tashigi", "Fujitora", "Sentomaru", "Dorry", "Kinemon", "Igaram", "Mr 8", "Paulie", "Kaku", "Rob Lucci", "Aokiji", "Boa Sandersonia", "Boa Marigold", "Karoo", "Carue", "Tilestone", "Peepley Lulu", "Zambai", "Tamagon", "Kiev", "Schollzo", "Kop", "Dago", "Footbianco", "Brownbeard", "Neptune", "S Snake", "Marguerite"]],
 ] as const) for (const answer of answers) assert.ok(checkGuess(run[i], answer), `Q${i + 1}: missing audited answer ${answer}`);
 // Follow-up audit: check names and common aliases independently of the data lists.
 // Shared watch: SBS vol. 74. Nami maps; Usopp designed the flag, Clima-Tact and fires cannon.
@@ -82,16 +87,19 @@ for (const [i, answers] of [
   [4, ["Uweshall Notpass"]],
   [6, ["Nami", "Mihawk", "Dracule Mihawk", "Yamato", "Gin", "Cavendish", "Hakuba", "Hajrudin", "Judge", "Ichiji", "Niji", "Yonji", "Zeus", "X Drake", "Diez Drake", "Pudding", "Violet", "Momonosuke", "Rebecca", "Chinjao", "Don Sai", "Leo", "Wanda", "Brulee", "Brûlée", "Koby", "Big Mom", "Gaban", "Ya san", "Loki", "Gunko", "Shuri", "Spartan", "Nola", "Nora", "Master of the Sky", "Babanuki", "Daifugo", "Hamlet", "Scorpionlady"]],
 ] as const) for (const answer of answers) assert.ok(checkGuess(run[i], answer), `Q${i + 1}: missing follow-up answer ${answer}`);
-for (const [a, b] of [["sniper", "gunner"], ["navigator", "cartographer"], ["inventor", "artist"], ["lookout", "navigator"]]) {
-  assert.notEqual(checkGuess(run[0], a)?.name, checkGuess(run[0], b)?.name, `${a} and ${b} are distinct roles`);
+for (const [a, b] of [["sniper", "gunner"], ["navigator", "cartographer"], ["inventor", "artist"], ["lookout", "navigator"], ["right hand", "swordsman"]]) {
+  const first = checkGuess(run[0], a);
+  const second = checkGuess(run[0], b);
+  assert.ok(first && second, `${a} and ${b} must both be accepted`);
+  assert.notEqual(first.name, second.name, `${a} and ${b} are distinct roles`);
 }
 assert.equal(checkGuess(run[6], "Hakuba")?.name, checkGuess(run[6], "Cavendish")?.name);
 assert.notEqual(checkGuess(run[1], "Big Top")?.name, checkGuess(run[1], "Big Top Blaster")?.name, "These are distinct ships");
-assert.equal(checkGuess(run[6], "Kizaru")?.name, checkGuess(run[6], "Borsalino")?.name);
 assert.equal(checkGuess(run[6], "Kin'emon")?.name, checkGuess(run[6], "Kinemon")?.name);
 
 // Do not infer official first-mate status, present-day service from a flashback, or
 // an individual fight merely from being near or associated with a fighting group.
+// SBS 110 strongly implies Kizaru fed Luffy but does not identify him outright.
 for (const [i, answers] of [
   [0, ["Luffy", "Marine", "pirate king", "first mate", "vice captain"]],
   [1, ["Oro Jackson", "Polar Tang", "Baratie", "Whitebeards Ship"]],
@@ -99,6 +107,6 @@ for (const [i, answers] of [
   [3, ["Gomu Gomu no Mi", "Mera Mera no Mi", "Hana Hana no Mi"]],
   [4, ["Luffy", "Zoro", "Buggy", "Kuzan", "Bell-mere", "Vergo", "Mihawk", "Kadar"]],
   [5, ["Nami", "Chopper", "Oars", "Egana", "Victoria Cindry"]],
-  [6, ["Arlong", "Doflamingo", "Akainu", "Enel", "Whitebeard", "Ottoland", "Kabu", "Bomba", "Bobomba"]],
+  [6, ["Arlong", "Doflamingo", "Akainu", "Enel", "Whitebeard", "Ottoland", "Kabu", "Bomba", "Bobomba", "Kizaru", "Borsalino"]],
 ] as const) for (const answer of answers) assert.equal(checkGuess(run[i], answer), null, `Q${i + 1}: unexpected ${answer}`);
 console.log("December 19: schedule, isolation, earlier prompts, aliases, tiers, and exclusions passed.");

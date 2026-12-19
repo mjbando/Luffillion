@@ -6,7 +6,8 @@
     "tiers": {
       "common": [
         "Captain",
-        "Swordsman|Swordswoman|Swordsfighter|Swordfighter|Swords master|Swordmaster|Combatant|Fighter|Right Hand|Right Hand Man",
+        "Swordsman|Swordswoman|Swordsfighter|Swordfighter|Swords master|Swordmaster|Combatant|Fighter",
+        "Right Hand|Right Hand Man",
         "Cook|Chef|Ship Cook",
         "Navigator"
       ],
@@ -316,7 +317,6 @@
         "Brownbeard|Chadros Higelyges",
         "Neptune|King Neptune",
         "S Snake|S-Snake",
-        "Borsalino|Kizaru|Admiral Kizaru",
         "Marguerite|Margaret",
         "Spartan",
         "Nola|Nora|Lord of the Sky|Master of the Sky",
