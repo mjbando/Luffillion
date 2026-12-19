@@ -125,31 +125,72 @@
   },
   {
     "id": "daily-dec19-06",
-    "prompt": "Name a non-crew member who sailed aboard the Thousand Sunny with the Straw Hats.",
-    "hint": "Guests, allies, and even stowaways count; official Straw Hat crew members do not.",
+    "prompt": "Name a Marine with a bounty.",
+    "hint": "Cross Guild puts bounties on Marines, including by rank. Manga canon only; Marines serving when the bounties began and SWORD members count.",
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Trafalgar D. Water Law|Trafalgar Law|Law",
-        "Carrot"
+        "Monkey D. Garp|Garp|Garp the Fist",
+        "Koby|Coby|Captain Koby",
+        "Akainu|Sakazuki|Fleet Admiral Akainu|Fleet Admiral Sakazuki",
+        "Kizaru|Borsalino|Admiral Kizaru|Admiral Borsalino",
+        "Smoker|White Hunter Smoker",
+        "Tashigi|Captain Tashigi"
       ],
       "uncommon": [
-        "Kin’emon|Kinemon"
+        "Fujitora|Issho|Admiral Fujitora|Admiral Issho",
+        "Ryokugyu|Aramaki|Green Bull|Greenbull|Admiral Ryokugyu",
+        "Sengoku|Sengoku the Buddha",
+        "Tsuru|Vice Admiral Tsuru",
+        "Helmeppo",
+        "Hina|Black Cage Hina"
       ],
       "rare": [
-        "Pedro",
-        "Caesar Clown|Caesar",
-        "Caribou",
-        "Camie|Camie the Mermaid"
+        "X Drake|Drake",
+        "Prince Grus|Grus",
+        "Kujaku",
+        "Hibari",
+        "Sentomaru",
+        "Bogard",
+        "Momonga",
+        "Doll",
+        "Onigumo",
+        "Doberman",
+        "Strawberry",
+        "Bastille",
+        "Dalmatian",
+        "Yamakaji",
+        "Gion|Momousagi|Pink Rabbit",
+        "Tokikake|Chaton|Brown Pig"
       ],
       "epic": [
-        "Hatchan|Hachi",
-        "Pekoms",
-        "Lilith|Vegapunk Lilith",
-        "Pappag|Pappagu"
+        "Bluegrass",
+        "Red King",
+        "Guillotine",
+        "Pomsky",
+        "Tosa",
+        "Urban",
+        "Hound",
+        "Maynard",
+        "John Giant",
+        "Comil",
+        "Lacroix",
+        "Stainless",
+        "Mozambia",
+        "Cancer",
+        "Kadar",
+        "Brannew|Brandnew",
+        "Jango|Django",
+        "Fullbody",
+        "Very Good",
+        "Shu",
+        "Sharinguru",
+        "Ripper",
+        "Rokkaku",
+        "Lines"
       ],
       "luffillion": [
-        "Kozuki Momonosuke|Momonosuke|Momo"
+        "T-Bone|T Bone|TBone|Vice Admiral T Bone"
       ]
     }
   },

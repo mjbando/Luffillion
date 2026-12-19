@@ -24,7 +24,7 @@ export const DAILY_SCHEDULE: Record<string, string[]> = {
   "2026-12-16": ["q-been-wano","daily-dec16-02","q-luffy-moves","daily-dec16-04","daily-dec16-05","q-fly","q-emperors"],
   "2026-12-17": ["daily-dec17-01","daily-dec17-02","daily-dec17-03","daily-dec17-04","daily-dec17-05","daily-dec17-06","daily-dec17-07"],
   "2026-12-18": ["q-oro-jackson","q-fishman-island-locations","q-non-sword-weapon","q-skypiea-shandia","q-galley-franky","q-awakened","q-betrayed"],
-  "2026-12-19": ["daily-dec19-01","daily-dec19-02","daily-dec19-03","daily-dec19-04","daily-dec19-05","daily-dec19-06","daily-dec19-07"],
+  "2026-12-19": ["daily-dec19-01","daily-dec19-02","daily-dec19-03","daily-dec19-04","daily-dec19-06","daily-dec19-05","daily-dec19-07"],
   "2026-12-20": ["q-god-valley","q-skypiea-locations","q-wano-swords","q-vice-admirals","q-masked","q-body","q-first-mates"],
   "2026-12-21": ["q-arc-skypiea","q-reunion-loc","q-uses-sword","q-straw-hat-pirates-ships-crews","q-fought-zoro","q-mythical-zoan-fruit","q-sun-arlong-pirates"],
   "2026-12-22": ["q-arc-jaya","q-new-world","q-emperor-moves","charlotte-family","q-fought-wg","q-met-celestial","q-pre-post-skip"],

@@ -10,6 +10,12 @@ assert.equal(run.length, 7);
 assert.deepEqual(run.map((q) => q.id), DAILY_SCHEDULE[day]);
 assert.equal(new Set(run.map((q) => q.id)).size, 7);
 assert.equal(new Set(run.map((q) => q.prompt)).size, 7);
+assert.equal(run[4].id, "daily-dec19-06");
+assert.equal(run[4].prompt, "Name a Marine with a bounty.");
+assert.equal(run[5].id, "daily-dec19-05");
+assert.equal(run[5].prompt, "Name someone whose shadow Gecko Moria stole.");
+assert.equal(checkGuess(run[4], "T Bone")?.points, 100);
+assert.equal(checkGuess(run[5], "Lola")?.points, 100);
 for (const [i, q] of run.entries()) {
   assert.equal(QUESTION_BANK.filter((entry) => entry.id === q.id).length, 1);
   assert.equal(getQuestionById(q.id, day), q);
@@ -48,8 +54,8 @@ for (const [i, answers] of [
   [1, ["Sunny", "Merry", "Moby Dick", "Red Force", "Queen Mama Chanter", "Saber of Xebec", "Big Top", "Big Top Blaster"]],
   [2, ["Buggy", "Arlong", "Krieg", "Kuro", "Alvida"]],
   [3, ["Op Op Fruit", "Dark Dark Fruit", "String String Fruit", "Sand Sand Fruit", "Love Love Fruit", "Tremor Tremor Fruit", "Chop Chop Fruit", "Shadow Shadow Fruit", "Paw Paw Fruit"]],
-  [4, ["Luffy", "Zoro", "Sanji", "Brook", "Lola", "Risky Brothers", "Spoil"]],
-  [5, ["Law", "Carrot", "Momonosuke", "Kinemon", "Pedro", "Caesar", "Caribou", "Camie", "Hachi", "Pekoms", "Lilith", "Pappag"]],
+  [4, ["Garp", "Koby", "Sakazuki", "Kizaru", "Smoker", "Tashigi", "Fujitora", "Green Bull", "Sengoku", "Tsuru", "Helmeppo", "Hina", "X Drake", "Prince Grus", "Kujaku", "Hibari", "Sentomaru", "T Bone"]],
+  [5, ["Luffy", "Zoro", "Sanji", "Brook", "Lola", "Risky Brothers", "Spoil"]],
   [6, ["Buggy", "Franky", "Usopp", "Crocodile", "Smoker", "Robin", "Vivi", "Hancock", "Sanji", "Zoro", "Jinbe", "Hachi", "Mr 3", "Perona", "Caesar", "Duval", "Carrot", "Wyper", "Caribou", "Bon Clay"]],
 ] as const) for (const answer of answers) assert.ok(checkGuess(run[i], answer), `Q${i + 1}: missing ${answer}`);
 for (const [i, answers] of [
@@ -57,8 +63,8 @@ for (const [i, answers] of [
   [1, ["Oro Jackson", "Polar Tang", "Baratie"]],
   [2, ["Morgan", "Mihawk", "Smoker", "Enel"]],
   [3, ["Gomu Gomu no Mi", "Mera Mera no Mi", "Hana Hana no Mi"]],
-  [4, ["Nami", "Chopper", "Robin", "Oars"]],
-  [5, ["Luffy", "Zoro", "Nami", "Vivi"]],
+  [4, ["Luffy", "Zoro", "Buggy", "Kuzan", "Bell-mere", "Vergo", "Mihawk"]],
+  [5, ["Nami", "Chopper", "Robin", "Oars"]],
   [6, ["Arlong", "Doflamingo", "Akainu", "Enel"]],
 ] as const) for (const answer of answers) assert.equal(checkGuess(run[i], answer), null, `Q${i + 1}: unexpected ${answer}`);
 console.log("December 19: schedule, isolation, earlier prompts, aliases, tiers, and exclusions passed.");
