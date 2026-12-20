@@ -1,4 +1,4 @@
-import type { Progress } from "./voyage";
+import { isOldDec20Progress, type Progress } from "./voyage";
 
 export function voyageHeaders(legacy = false): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -43,7 +43,7 @@ export function readLocalRun(day: string, ids: string[], owner?: string): Progre
     const raw = (owner ? sessionStorage : localStorage).getItem(key(day, owner));
     if (!raw) return null;
     const p = JSON.parse(raw) as Progress;
-    return p.day === day && p.q && typeof p.q === "object" && Array.isArray(p.runs) && p.ids?.join() === ids.join() ? p : null;
+    return !isOldDec20Progress(p) && p.day === day && p.q && typeof p.q === "object" && Array.isArray(p.runs) && p.ids?.join() === ids.join() ? p : null;
   } catch { return null; }
 }
 export function cacheRun(progress: Progress, owner?: string) {
