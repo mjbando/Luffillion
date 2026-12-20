@@ -91,3 +91,16 @@ export function fromRecap(run: FinishedVoyage): Progress | null {
   });
   return fromQuestions(run.day, run.legs.map((leg) => leg.questionId), q);
 }
+
+// December 20 was replaced live. Preserve ambiguous saves rather than reset new players.
+export function isOldDec20Progress(p: Progress): boolean {
+  if (p.day !== "2026-12-20") return false;
+  const first = p.q?.[0];
+  if (!first) return false;
+  if (first.status === "solved" && first.answer) {
+    const captains = ["bartolomeo", "cavendish", "sai", "leo", "ideo", "hajrudin", "orlumbus"];
+    return !captains.includes(first.answer.trim().toLowerCase());
+  }
+  return typeof first.started === "number" && first.started > 0 &&
+    first.started < Date.parse("2026-12-20T05:34:55.836Z");
+}
