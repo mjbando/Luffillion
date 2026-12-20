@@ -151,14 +151,28 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
       ],
       "uncommon": [
         "Uta",
-        "Apoo"
+        "Apoo",
+        "Kozuki Hiyori|Kouzuki Hiyori|Hiyori|Komurasaki"
       ],
       "rare": [
         "Queen",
-        "Big Mom"
+        "Big Mom",
+        "Black Maria",
+        "Conis"
       ],
       "epic": [
-        "Monster"
+        "Monster",
+        "Pisaro",
+        "Byron",
+        "Blakey",
+        "Miles",
+        "Tsugaru Umi",
+        "Jigoku Benten",
+        "Tomatito",
+        "Toko",
+        "Kurozumi Semimaru|Semimaru",
+        "Maria Napole",
+        "Jacksonbanner"
       ],
       "luffillion": [
         "Bonk Punch"
@@ -203,7 +217,8 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
         "Lilith",
         "Atlas",
         "Spandam",
-        "Morgan"
+        "Morgan",
+        "Marguerite"
       ],
       "epic": [
         "Tamago",
@@ -223,7 +238,10 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
         "Higuma",
         "Brannew",
         "Nezumi",
-        "Bluejam"
+        "Bluejam",
+        "Rindo",
+        "Rock",
+        "Scotch"
       ],
       "luffillion": [
         "Daddy Masterson"
@@ -250,12 +268,15 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
         "Thatch",
         "Lucky Roux|Lucky Roo|Roux",
         "Hachi",
-        "Chiffon"
+        "Chiffon",
+        "Carmen"
       ],
       "epic": [
         "Wanze",
         "Terracotta",
-        "Cosette"
+        "Cosette",
+        "Jessica",
+        "Tajio"
       ],
       "luffillion": [
         "Goldberg"
@@ -279,11 +300,27 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
       "rare": [
         "Smoothie",
         "Praline",
-        "Wadatsumi"
+        "Wadatsumi",
+        "Charlotte Amande|Amande",
+        "Colon"
       ],
       "epic": [
         "Big Pan",
-        "Charlotte Citron|Citron"
+        "Charlotte Citron|Citron",
+        "Sapi",
+        "Charlotte Mobile|Mobile",
+        "Charlotte Marble|Marble",
+        "Charlotte Myukuru|Myukuru",
+        "Charlotte Prim|Prim",
+        "Charlotte Mondée|Mondée",
+        "Charlotte Hachée|Hachée",
+        "Charlotte Effilée|Effilée",
+        "Charlotte Mascarpone|Mascarpone",
+        "Charlotte Joscarpone|Joscarpone",
+        "Charlotte Wiro|Wiro",
+        "Charlotte Maple|Maple",
+        "Charlotte De-Chat|De-Chat",
+        "Charlotte Normande|Normande"
       ],
       "luffillion": [
         "Charlotte Cinnamon|Cinnamon"
@@ -315,13 +352,15 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
         "Pythagoras",
         "Atlas",
         "York",
-        "Wapol"
+        "Wapol",
+        "Dr. Indigo|Indigo"
       ],
       "epic": [
         "Lindbergh",
         "Hogback",
         "Bakkin",
-        "Haredas"
+        "Haredas",
+        "Dr. Ratchet|Ratchet"
       ],
       "luffillion": [
         "Dr. Tsukimi|Tsukimi"
