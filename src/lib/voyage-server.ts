@@ -1,7 +1,7 @@
-import { and, eq, isNull, notExists, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
-import { accounts, archiveRuns, checkpoints, runs } from "@/db/schema";
+import { accounts, archiveRuns, bounties, bountyGains, captainProgression, checkpoints, coinLedger, runs, xpLedger } from "@/db/schema";
 import { DAILY_QUESTION_COUNT } from "@/data/tiers";
 import { checkGuess, getDailyRun, todayKey } from "./daily";
 import { RequestProblem } from "./account-server";
@@ -25,6 +25,49 @@ export const ownsRun = (owner: Owner) => owner.accountId
   : and(isNull(runs.accountId), eq(runs.playerId, owner.playerId));
 export const runFields = { day: runs.dayKey, score: runs.score, solved: runs.solved, legs: runs.legs, niche: runs.niche, mistakes: runs.mistakes, beat: runs.beat, rank: runs.rank };
 
+// December 20 was replaced with a new question set (daily-dec20-01..07). Runs
+// saved against the old set are stale: they must not block a replay of the new
+// voyage, and their rewards are reversed before the new voyage is scored.
+// Other days keep their existing behavior untouched.
+const DEC20_DAY = "2026-12-20";
+
+export function isStaleDec20Run(legs: VoyageLeg[] | null | undefined, day: string): boolean {
+  if (day !== DEC20_DAY) return false;
+  const ids = getDailyRun(day).map((question) => question.id);
+  if (!legs) return true;
+  if (!Array.isArray(legs) || legs.length !== ids.length) return true;
+  return legs.some((leg, index) => leg?.questionId !== ids[index]);
+}
+
+/** Undo the bounty, berries and XP paid for a stale December 20 voyage so the replay can earn them again. */
+async function reverseDec20Rewards(tx: any, accountId: string, day: string) {
+  const [gainRow] = await tx.select({ amount: bountyGains.amount }).from(bountyGains)
+    .where(and(eq(bountyGains.accountId, accountId), eq(bountyGains.dayKey, day))).limit(1);
+  if (gainRow) {
+    await tx.update(bounties).set({ total: sql`GREATEST(0, ${bounties.total} - ${gainRow.amount})`, updatedAt: new Date() })
+      .where(eq(bounties.accountId, accountId));
+    await tx.delete(bounties).where(and(eq(bounties.accountId, accountId), eq(bounties.total, 0)));
+    await tx.delete(bountyGains).where(and(eq(bountyGains.accountId, accountId), eq(bountyGains.dayKey, day)));
+  }
+  const [coinRow] = await tx.select({ amount: coinLedger.amount }).from(coinLedger)
+    .where(and(eq(coinLedger.accountId, accountId), eq(coinLedger.source, "daily"), eq(coinLedger.ref, day))).limit(1);
+  if (coinRow) {
+    await tx.update(accounts).set({ coins: sql`GREATEST(0, ${accounts.coins} - ${coinRow.amount})` })
+      .where(eq(accounts.id, accountId));
+    await tx.delete(coinLedger).where(and(eq(coinLedger.accountId, accountId), eq(coinLedger.source, "daily"), eq(coinLedger.ref, day)));
+  }
+  const xpRows = await tx.select({ amount: xpLedger.amount }).from(xpLedger)
+    .where(and(eq(xpLedger.accountId, accountId), eq(xpLedger.ref, day), inArray(xpLedger.source, ["daily", "daily_win", "daily_flawless", "archive"])));
+  if (xpRows.length) {
+    const total = xpRows.reduce((sum: number, row: { amount: number }) => sum + row.amount, 0);
+    if (total > 0) {
+      await tx.update(captainProgression).set({ xp: sql`GREATEST(0, ${captainProgression.xp} - ${total})`, updatedAt: new Date() })
+        .where(eq(captainProgression.accountId, accountId));
+    }
+    await tx.delete(xpLedger).where(and(eq(xpLedger.accountId, accountId), eq(xpLedger.ref, day), inArray(xpLedger.source, ["daily", "daily_win", "daily_flawless", "archive"])));
+  }
+}
+
 export async function dailySave(day: string, owner: Owner | null) {
   if (!owner) return { finished: null, checkpoint: null };
   const [finishedRows, savedRows] = await Promise.all([
@@ -33,7 +76,8 @@ export async function dailySave(day: string, owner: Owner | null) {
       .where(and(eq(checkpoints.accountId, owner.accountId), eq(checkpoints.dayKey, day))).limit(1) : Promise.resolve([]),
   ]);
   const finished = finishedRows[0];
-  if (finished || !owner.accountId) return { finished: finished ?? null, checkpoint: null };
+  if (finished && !isStaleDec20Run(finished.legs, day)) return { finished, checkpoint: null };
+  if (!owner.accountId) return { finished: null, checkpoint: null };
   const saved = savedRows[0];
   return { finished: null, checkpoint: hasCurrentQuestionIds(saved?.progress, day) ? saved.progress : null };
 }
@@ -78,8 +122,8 @@ export function readCheckpoint(raw: unknown): Progress {
 export async function saveCheckpoint(accountId: string, incoming: Progress, importing = false) {
   return db.transaction(async tx => {
     const key = and(eq(checkpoints.accountId, accountId), eq(checkpoints.dayKey, incoming.day));
-    const [complete] = await tx.select({ id: runs.id }).from(runs).where(and(eq(runs.accountId, accountId), eq(runs.dayKey, incoming.day))).limit(1);
-    if (complete) return { complete: true, progress: null, newlyUnlocked: [] as string[] };
+    const [complete] = await tx.select({ id: runs.id, legs: runs.legs }).from(runs).where(and(eq(runs.accountId, accountId), eq(runs.dayKey, incoming.day))).limit(1);
+    if (complete && !isStaleDec20Run(complete.legs, incoming.day)) return { complete: true, progress: null, newlyUnlocked: [] as string[] };
     // Lock only this day's checkpoint row (if any) instead of the entire account row or running full achievement scans.
     const [old] = await tx.select({ p: checkpoints.progress }).from(checkpoints).where(key).for("update");
     const progress = old && hasCurrentQuestionIds(old.p, incoming.day)
@@ -106,6 +150,14 @@ export async function finishVoyage(owner: Owner, day: string, answers: string[],
       await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, owner.accountId)).for("update");
       const [saved] = await tx.select({ p: checkpoints.progress }).from(checkpoints).where(and(eq(checkpoints.accountId, owner.accountId), eq(checkpoints.dayKey, day)));
       checkpoint = hasCurrentQuestionIds(saved?.p, day) ? saved.p : undefined;
+    }
+    // Restart a stale December 20 voyage: drop the old result and reverse its
+    // rewards so this submission scores as a fresh first completion.
+    const [existingRun] = await tx.select({ id: runs.id, legs: runs.legs }).from(runs).where(and(eq(runs.dayKey, day), ownsRun(owner))).limit(1);
+    if (existingRun && isStaleDec20Run(existingRun.legs, day)) {
+      if (owner.accountId) await reverseDec20Rewards(tx, owner.accountId, day);
+      await tx.delete(runs).where(and(eq(runs.dayKey, day), ownsRun(owner)));
+      if (owner.accountId) await tx.delete(checkpoints).where(and(eq(checkpoints.accountId, owner.accountId), eq(checkpoints.dayKey, day)));
     }
     const legs: VoyageLeg[] = getDailyRun(day).map((q, i) => {
       const settled = checkpoint?.q[i];
@@ -202,8 +254,9 @@ export const archiveFields = { day: archiveRuns.dayKey, score: archiveRuns.score
 /** The saved state of a past day for this captain: their live run if they played it that day, else their archive replay. */
 export async function archiveSave(day: string, accountId: string) {
   const [live] = await db.select(runFields).from(runs).where(and(eq(runs.dayKey, day), eq(runs.accountId, accountId))).limit(1);
-  if (live) return { finished: live, replayed: false };
+  if (live && !isStaleDec20Run(live.legs, day)) return { finished: live, replayed: false };
   const [replay] = await db.select(archiveFields).from(archiveRuns).where(and(eq(archiveRuns.dayKey, day), eq(archiveRuns.accountId, accountId))).limit(1);
+  if (replay && isStaleDec20Run(replay.legs, day)) return { finished: null, replayed: false };
   return { finished: replay ? { ...replay, beat: null, rank: null } : null, replayed: Boolean(replay) };
 }
 
@@ -211,8 +264,18 @@ export async function finishArchiveVoyage(accountId: string, day: string, answer
   await ensureBattlePassTables();
   return db.transaction(async tx => {
     await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
-    const [live] = await tx.select({ id: runs.id }).from(runs).where(and(eq(runs.dayKey, day), eq(runs.accountId, accountId))).limit(1);
-    if (live) throw new RequestProblem(409, "You already sailed this voyage on its own day.");
+    const [live] = await tx.select({ id: runs.id, legs: runs.legs }).from(runs).where(and(eq(runs.dayKey, day), eq(runs.accountId, accountId))).limit(1);
+    if (live && !isStaleDec20Run(live.legs, day)) throw new RequestProblem(409, "You already sailed this voyage on its own day.");
+    if (live && isStaleDec20Run(live.legs, day)) {
+      await reverseDec20Rewards(tx, accountId, day);
+      await tx.delete(runs).where(and(eq(runs.dayKey, day), eq(runs.accountId, accountId)));
+      await tx.delete(checkpoints).where(and(eq(checkpoints.accountId, accountId), eq(checkpoints.dayKey, day)));
+    }
+    const [staleReplay] = await tx.select({ legs: archiveRuns.legs }).from(archiveRuns).where(and(eq(archiveRuns.accountId, accountId), eq(archiveRuns.dayKey, day))).limit(1);
+    if (staleReplay && isStaleDec20Run(staleReplay.legs, day)) {
+      await reverseDec20Rewards(tx, accountId, day);
+      await tx.delete(archiveRuns).where(and(eq(archiveRuns.accountId, accountId), eq(archiveRuns.dayKey, day)));
+    }
     const legs: VoyageLeg[] = getDailyRun(day).map((q, i) => {
       const match = answers[i] ? checkGuess(q, answers[i]) : null;
       return { questionId: q.id, prompt: q.prompt, answer: match?.name ?? null, tier: match?.tier ?? null, points: match?.points ?? 0 };

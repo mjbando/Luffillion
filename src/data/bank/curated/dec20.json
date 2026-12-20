@@ -1,0 +1,246 @@
+[
+  {
+    "id": "daily-dec20-01",
+    "prompt": "Name one of the seven captains who received a piece of Luffy's Vivre Card.",
+    "hint": "The seven captains each hold a piece of Luffy's Vivre Card from the Grand Fleet ceremony.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Bartolomeo"
+      ],
+      "uncommon": [
+        "Cavendish",
+        "Don Sai|Sai"
+      ],
+      "rare": [
+        "Leo",
+        "Ideo"
+      ],
+      "epic": [
+        "Hajrudin|Hajruddin"
+      ],
+      "luffillion": [
+        "Orlumbus"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec20-02",
+    "prompt": "Name a character who works or has worked as a shipwright.",
+    "hint": "Builders of ships, real or undercover, past or present.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Franky|Cutty Flam",
+        "Iceburg|Iceberg",
+        "Tom"
+      ],
+      "uncommon": [
+        "Paulie",
+        "Kaku",
+        "Rob Lucci|Lucci",
+        "Blueno",
+        "Kalifa"
+      ],
+      "rare": [
+        "Den",
+        "Tilestone",
+        "Peepley Lulu|Peeply Lulu|Lulu",
+        "Stansen"
+      ],
+      "epic": [
+        "Minatomo"
+      ],
+      "luffillion": [
+        "Gina"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec20-03",
+    "prompt": "Name a character known as a musician or singer.",
+    "hint": "Artists who live for the show, from skeleton musicians to opera singers.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Brook|Soul King",
+        "Uta"
+      ],
+      "uncommon": [
+        "Scratchmen Apoo|Apoo",
+        "Queen",
+        "Charlotte Linlin|Big Mom|O Lin|Olin"
+      ],
+      "rare": [],
+      "epic": [
+        "Monster"
+      ],
+      "luffillion": [
+        "Bonk Punch"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec20-04",
+    "prompt": "Name a character known for gunfighting or long-range shooting.",
+    "hint": "Long-range fighters who shoot from a distance, with guns, cannons, or built-in weapons.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Usopp|Sogeking",
+        "Yasopp",
+        "Benn Beckman|Ben Beckman|Beckman",
+        "Van Augur|Augur|Van Auger|Auger|Van Ogre|Supersonic Van Augur"
+      ],
+      "uncommon": [
+        "Capone Bege|Bege|Capone Gang Bege",
+        "Don Krieg|Krieg",
+        "Lucky Roux|Lucky Roo|Roux",
+        "Franky|Cutty Flam",
+        "Eustass Kid|Kid",
+        "Marshall D. Teach|Blackbeard|Teach|Kurohige",
+        "Izo|Izou",
+        "Donquixote Doflamingo|Doflamingo|Doffy|Joker",
+        "Scratchmen Apoo|Apoo",
+        "Queen",
+        "Vinsmoke Judge|Judge|Garuda",
+        "Baron Tamago|Tamago",
+        "Pekoms"
+      ],
+      "rare": [
+        "Baby 5|Baby Five",
+        "Trebol",
+        "Gladius",
+        "Vito",
+        "Gotti",
+        "Pell",
+        "Curiel",
+        "Wapol",
+        "Babanuki",
+        "Pacifista",
+        "Caribou",
+        "Wyper",
+        "Genbo",
+        "Braham",
+        "York",
+        "Lilith",
+        "Atlas",
+        "Bian",
+        "Bell-mere|Bellmere|Bellemere|Bell-mère",
+        "Fullbody"
+      ],
+      "epic": [
+        "Mr. 5|Mr 5|Gem",
+        "Miss Father's Day|Ms. Father's Day|Miss Fathers Day",
+        "Mr. 7|Mr 7",
+        "Spandam",
+        "Morgan|Axe-Hand Morgan|Captain Morgan",
+        "Higuma",
+        "Brannew|Brandnew",
+        "Nezumi|Captain Nezumi",
+        "Bluejam"
+      ],
+      "luffillion": [
+        "Daddy Masterson"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec20-05",
+    "prompt": "Name a character who is a cook, chef, or confectioner.",
+    "hint": "From the Baratie kitchen to a chocolatier's atelier.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Vinsmoke Sanji|Sanji",
+        "Zeff",
+        "Patty",
+        "Carne"
+      ],
+      "uncommon": [
+        "Charlotte Pudding|Pudding",
+        "Streusen",
+        "Thatch",
+        "Lucky Roux|Lucky Roo|Roux",
+        "Hachi|Hatchan",
+        "Charlotte Chiffon|Chiffon"
+      ],
+      "rare": [
+        "Wanze",
+        "Terracotta"
+      ],
+      "epic": [
+        "Cosette"
+      ],
+      "luffillion": [
+        "Goldberg"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec20-06",
+    "prompt": "Name a character who is a hybrid of two One Piece races.",
+    "hint": "Characters born with two different racial heritages.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Bartholomew Kuma|Kuma",
+        "Charlotte Pudding|Pudding",
+        "Chimney"
+      ],
+      "uncommon": [
+        "Dellinger",
+        "Charlotte Smoothie|Smoothie",
+        "Charlotte Praline|Praline"
+      ],
+      "rare": [
+        "Wadatsumi"
+      ],
+      "epic": [
+        "Big Pan",
+        "Charlotte Citron|Citron"
+      ],
+      "luffillion": [
+        "Charlotte Cinnamon|Cinnamon"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec20-07",
+    "prompt": "Name a character who is a scientist or inventor.",
+    "hint": "MADS members and other mad geniuses who build machines and cures.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Franky|Cutty Flam",
+        "Usopp|Sogeking",
+        "Tony Tony Chopper|Chopper",
+        "Dr. Vegapunk|Vegapunk|Stella"
+      ],
+      "uncommon": [
+        "Caesar Clown|Caesar|Gangster Gastino",
+        "Vinsmoke Judge|Judge|Garuda",
+        "Queen",
+        "Dr. Hiriluk|Hiriluk"
+      ],
+      "rare": [
+        "Lilith",
+        "Edison",
+        "Shaka",
+        "Pythagoras",
+        "Atlas",
+        "York",
+        "Wapol"
+      ],
+      "epic": [
+        "Lindbergh",
+        "Dr. Hogback|Hogback",
+        "Miss Bakkin|Bakkin",
+        "Haredas"
+      ],
+      "luffillion": [
+        "Dr. Tsukimi|Tsukimi"
+      ]
+    }
+  }
+]

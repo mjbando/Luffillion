@@ -60,7 +60,7 @@ import {
 import { rollMysteryBoxReward } from "./mystery-box-server";
 import { creditCoins } from "./currency-server";
 import { RequestProblem } from "./account-server";
-import { getDailyRun, normalize, parseEntries, todayKey } from "./daily";
+import { checkGuess, getDailyRun, normalize, parseEntries, todayKey } from "./daily";
 import { TIER_LABELS } from "@/data/tiers";
 import { adventureFact } from "@/data/adventure/questions";
 import { ADVENTURE_SECONDS } from "@/data/adventure/levels";
@@ -1349,6 +1349,31 @@ export interface UseHintPayload {
   excludeAnswers?: string[];
 }
 
+// December 20, 2026 was replaced with new questions. A hint row keyed to that day
+// is stale when its stored answer no longer resolves against the current question;
+// hints spent after the swap stay valid and untouched.
+function dec20StaleDailyHint(mode: string, day: string, questionIndex: number | undefined, revealedClue: string): boolean {
+  if (mode !== "daily" || day !== "2026-12-20") return false;
+  const q = Number.isInteger(questionIndex) ? getDailyRun(day)[questionIndex!] : undefined;
+  if (!q) return true;
+  let answer: string | null = null;
+  try {
+    const parsed: unknown = JSON.parse(revealedClue);
+    if (parsed && typeof parsed === "object" && "answer" in parsed && typeof (parsed as { answer: unknown }).answer === "string") {
+      answer = (parsed as { answer: string }).answer;
+    }
+  } catch { /* Clues saved before structured hints use the legacy display format. */ }
+  if (!answer) {
+    answer = revealedClue
+      .replace(/^R\d+ · /, "")
+      .replace(/ · (?:Common|Uncommon|Rare|Epic)(?: \(\d+ pts\))?$/, "")
+      .replace(/ · Adventure answer$/, "");
+    // An unparseable clue cannot be tied to the new question; treat it as spent on the old set.
+    if (answer === revealedClue) return true;
+  }
+  return checkGuess(q, answer) === null;
+}
+
 /** Read-only check so an already-unlocked hint stays visible across remounts/reloads without spending. */
 export async function peekHintUsage(accountId: string, payload: UseHintPayload) {
   await ensureBattlePassTables();
@@ -1380,6 +1405,11 @@ export async function peekHintUsage(accountId: string, payload: UseHintPayload) 
     .where(and(eq(hintUsages.accountId, accountId), eq(hintUsages.mode, payload.mode), eq(hintUsages.contextKey, contextKey)))
     .limit(1);
   if (!already) return { clue: null, answer: null };
+  // Hints spent on the pre-swap December 20 questions must not surface.
+  if (payload.mode === "daily") {
+    const day = typeof payload.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(payload.day) ? payload.day : todayKey();
+    if (dec20StaleDailyHint(payload.mode, day, payload.questionIndex, already.revealedClue)) return { clue: null, answer: null };
+  }
 
   try {
     const parsed: unknown = JSON.parse(already.revealedClue);
@@ -1497,6 +1527,20 @@ export async function consumeHintToken(accountId: string, payload: UseHintPayloa
         .where(eq(captainProgression.accountId, accountId)).for("update").limit(1);
       [already] = await tx.select({ revealedClue: hintUsages.revealedClue }).from(hintUsages)
         .where(and(eq(hintUsages.accountId, accountId), eq(hintUsages.mode, payload.mode), eq(hintUsages.contextKey, contextKey))).limit(1);
+    }
+    // A hint spent on the pre-swap December 20 questions is stale: drop the row and
+    // refund the token so the captain can hint the new question instead.
+    if (payload.mode === "daily" && already) {
+      const day = typeof payload.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(payload.day) ? payload.day : todayKey();
+      if (dec20StaleDailyHint(payload.mode, day, payload.questionIndex, already.revealedClue)) {
+        await tx.delete(hintUsages).where(and(eq(hintUsages.accountId, accountId), eq(hintUsages.mode, payload.mode), eq(hintUsages.contextKey, contextKey)));
+        if (prog) {
+          await tx.update(captainProgression).set({ hintTokens: sql`${captainProgression.hintTokens} + 1`, updatedAt: new Date() })
+            .where(eq(captainProgression.accountId, accountId));
+          prog = { hintTokens: prog.hintTokens + 1 };
+        }
+        already = undefined;
+      }
     }
     if (already) {
       let stored: { clue: string; answer: string; round?: number } | null = null;
