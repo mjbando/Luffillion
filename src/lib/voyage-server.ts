@@ -12,7 +12,7 @@ import { creditCoins } from "./currency-server";
 import { creditXp, ensureBattlePassTables, type XpAward } from "./battle-pass-server";
 import { XP_ARCHIVE_VOYAGE, XP_DAILY_FLAWLESS_BONUS, XP_DAILY_VOYAGE, XP_DAILY_WIN_BONUS } from "@/data/battle-pass";
 import { awardBounty, bountyGain } from "./bounty-server";
-import { firstOpen, fromQuestions, mergeProgress, type FinishedVoyage, type Progress, type VoyageLeg } from "./voyage";
+import { isOldDec20Progress, firstOpen, fromQuestions, mergeProgress, type FinishedVoyage, type Progress, type VoyageLeg } from "./voyage";
 import { savedDec17ImuRarity } from "./voyage-rarity";
 
 export interface Owner { accountId: string | null; playerId: string }
@@ -45,7 +45,7 @@ function hasCurrentQuestionIds(raw: unknown, day: string): raw is Progress {
     return false;
   }
   const ids = getDailyRun(day).map((question) => question.id);
-  return raw.ids.length === ids.length && raw.ids.every((id, index) => id === ids[index]);
+  return raw.ids.length === ids.length && raw.ids.every((id, index) => id === ids[index]) && !isOldDec20Progress(raw as unknown as Progress);
 }
 
 // Accept only the current daily set; never trust incoming points, tiers or positions.
