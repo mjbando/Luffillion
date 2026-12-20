@@ -115,24 +115,24 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Franky",
-        "Iceburg",
-        "Tom"
+        "Franky"
       ],
       "uncommon": [
-        "Paulie",
+        "Iceburg",
+        "Tom",
         "Kaku",
-        "Lucci",
+        "Lucci"
+      ],
+      "rare": [
+        "Paulie",
         "Blueno",
         "Kalifa"
       ],
-      "rare": [
+      "epic": [
         "Den",
         "Tilestone",
         "Peepley Lulu",
-        "Stansen"
-      ],
-      "epic": [
+        "Stansen",
         "Minatomo"
       ],
       "luffillion": [
@@ -147,15 +147,16 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Brook",
-        "Uta"
+        "Brook"
       ],
       "uncommon": [
-        "Apoo",
+        "Uta",
+        "Apoo"
+      ],
+      "rare": [
         "Queen",
         "Big Mom"
       ],
-      "rare": [],
       "epic": [
         "Monster"
       ],
@@ -171,54 +172,54 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Usopp",
-        "Yasopp",
-        "Beckman",
-        "Van Augur"
+        "Usopp"
       ],
       "uncommon": [
+        "Yasopp",
+        "Beckman",
+        "Van Augur",
         "Bege",
-        "Krieg",
-        "Lucky Roux|Lucky Roo|Roux",
         "Franky",
         "Kid",
         "Blackbeard",
-        "Izo",
+        "Izo"
+      ],
+      "rare": [
+        "Krieg",
+        "Lucky Roux|Lucky Roo|Roux",
         "Doflamingo",
         "Apoo",
         "Queen",
         "Judge",
-        "Tamago",
-        "Pekoms"
-      ],
-      "rare": [
         "Baby 5",
         "Trebol",
         "Gladius",
-        "Vito",
-        "Gotti",
         "Pell",
-        "Curiel",
         "Wapol",
-        "Babanuki",
         "Pacifista",
         "Caribou",
         "Wyper",
-        "Genbo",
-        "Braham",
         "York",
         "Lilith",
         "Atlas",
-        "Bian",
-        "Bellemere",
-        "Fullbody"
+        "Spandam",
+        "Morgan"
       ],
       "epic": [
+        "Tamago",
+        "Pekoms",
+        "Vito",
+        "Gotti",
+        "Curiel",
+        "Babanuki",
+        "Genbo",
+        "Braham",
+        "Bian",
+        "Bellemere",
+        "Fullbody",
         "Mr. 5",
         "Miss Father’s Day",
         "Mr. 7",
-        "Spandam",
-        "Morgan",
         "Higuma",
         "Brannew",
         "Nezumi",
@@ -236,24 +237,24 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Sanji",
-        "Zeff",
-        "Patty",
-        "Carne"
+        "Sanji"
       ],
       "uncommon": [
-        "Pudding",
+        "Zeff",
+        "Pudding"
+      ],
+      "rare": [
+        "Patty",
+        "Carne",
         "Streusen",
         "Thatch",
         "Lucky Roux|Lucky Roo|Roux",
         "Hachi",
         "Chiffon"
       ],
-      "rare": [
-        "Wanze",
-        "Terracotta"
-      ],
       "epic": [
+        "Wanze",
+        "Terracotta",
         "Cosette"
       ],
       "luffillion": [
@@ -268,16 +269,16 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Kuma",
-        "Pudding",
-        "Chimney"
+        "Kuma"
       ],
       "uncommon": [
-        "Dellinger",
-        "Smoothie",
-        "Praline"
+        "Pudding",
+        "Chimney",
+        "Dellinger"
       ],
       "rare": [
+        "Smoothie",
+        "Praline",
         "Wadatsumi"
       ],
       "epic": [
@@ -296,18 +297,18 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Franky",
-        "Usopp",
-        "Chopper",
         "Vegapunk"
       ],
       "uncommon": [
+        "Franky",
+        "Usopp",
+        "Chopper",
         "Caesar",
         "Judge",
-        "Queen",
-        "Hiriluk"
+        "Queen"
       ],
       "rare": [
+        "Hiriluk",
         "Lilith",
         "Edison",
         "Shaka",
