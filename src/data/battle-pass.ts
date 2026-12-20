@@ -11,8 +11,8 @@ export const BATTLE_PASS_HEAD_START_LEVELS = 0;
  * everything above it has to be earned with XP.
  */
 export const BATTLE_PASS_MAX_PLACEMENT_LEVEL = 15;
-/** Season 1 closes Dec 21, 2026 — mirrors the ranked season end. */
-export const BATTLE_PASS_ENDS_AT = "2026-12-21";
+/** Season 1 closes Dec 24, 2026 — mirrors the ranked season end. */
+export const BATTLE_PASS_ENDS_AT = "2026-12-24T23:00:00Z";
 export const DOUBLE_XP_DURATION_MINUTES = 30;
 export const DOUBLE_XP_DURATION_MS = DOUBLE_XP_DURATION_MINUTES * 60_000;
 export const DOUBLE_RP_DURATION_MS = 30 * 60_000;
