@@ -81,11 +81,260 @@ for (const [id, additions] of Object.entries(DEC16_EXTRA_ANSWERS)) {
 
 const DEC18_OVERRIDES = new Map((DEC18_QUESTIONS as Question[]).map((q) => [q.id, q]));
 
+// December 20 daily-only replacement; shared question bank remains unchanged.
+const DEC20_OVERRIDES = new Map<string, Question>(([
+  {
+    "id": "q-god-valley",
+    "prompt": "Name one of the seven captains who received a piece of Luffy’s Vivre Card.",
+    "hint": "Name a character.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Bartolomeo"
+      ],
+      "uncommon": [
+        "Cavendish",
+        "Sai"
+      ],
+      "rare": [
+        "Leo",
+        "Ideo"
+      ],
+      "epic": [
+        "Hajrudin"
+      ],
+      "luffillion": [
+        "Orlumbus"
+      ]
+    }
+  },
+  {
+    "id": "q-skypiea-locations",
+    "prompt": "Name a character who works or has worked as a shipwright.",
+    "hint": "Name a character.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Franky",
+        "Iceburg",
+        "Tom"
+      ],
+      "uncommon": [
+        "Paulie",
+        "Kaku",
+        "Lucci",
+        "Blueno",
+        "Kalifa"
+      ],
+      "rare": [
+        "Den",
+        "Tilestone",
+        "Peepley Lulu",
+        "Stansen"
+      ],
+      "epic": [
+        "Minatomo"
+      ],
+      "luffillion": [
+        "Gina"
+      ]
+    }
+  },
+  {
+    "id": "q-wano-swords",
+    "prompt": "Name a character known as a musician or singer.",
+    "hint": "Name a character.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Brook",
+        "Uta"
+      ],
+      "uncommon": [
+        "Apoo",
+        "Queen",
+        "Big Mom"
+      ],
+      "rare": [],
+      "epic": [
+        "Monster"
+      ],
+      "luffillion": [
+        "Bonk Punch"
+      ]
+    }
+  },
+  {
+    "id": "q-vice-admirals",
+    "prompt": "Name a character known for gunfighting or long-range shooting.",
+    "hint": "Name a character.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Usopp",
+        "Yasopp",
+        "Beckman",
+        "Van Augur"
+      ],
+      "uncommon": [
+        "Bege",
+        "Krieg",
+        "Lucky Roux|Lucky Roo|Roux",
+        "Franky",
+        "Kid",
+        "Blackbeard",
+        "Izo",
+        "Doflamingo",
+        "Apoo",
+        "Queen",
+        "Judge",
+        "Tamago",
+        "Pekoms"
+      ],
+      "rare": [
+        "Baby 5",
+        "Trebol",
+        "Gladius",
+        "Vito",
+        "Gotti",
+        "Pell",
+        "Curiel",
+        "Wapol",
+        "Babanuki",
+        "Pacifista",
+        "Caribou",
+        "Wyper",
+        "Genbo",
+        "Braham",
+        "York",
+        "Lilith",
+        "Atlas",
+        "Bian",
+        "Bellemere",
+        "Fullbody"
+      ],
+      "epic": [
+        "Mr. 5",
+        "Miss Father’s Day",
+        "Mr. 7",
+        "Spandam",
+        "Morgan",
+        "Higuma",
+        "Brannew",
+        "Nezumi",
+        "Bluejam"
+      ],
+      "luffillion": [
+        "Daddy Masterson"
+      ]
+    }
+  },
+  {
+    "id": "q-masked",
+    "prompt": "Name a character who is a cook, chef, or confectioner.",
+    "hint": "Name a character.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Sanji",
+        "Zeff",
+        "Patty",
+        "Carne"
+      ],
+      "uncommon": [
+        "Pudding",
+        "Streusen",
+        "Thatch",
+        "Lucky Roux|Lucky Roo|Roux",
+        "Hachi",
+        "Chiffon"
+      ],
+      "rare": [
+        "Wanze",
+        "Terracotta"
+      ],
+      "epic": [
+        "Cosette"
+      ],
+      "luffillion": [
+        "Goldberg"
+      ]
+    }
+  },
+  {
+    "id": "q-body",
+    "prompt": "Name a character who is a hybrid of two One Piece races.",
+    "hint": "Name a character.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Kuma",
+        "Pudding",
+        "Chimney"
+      ],
+      "uncommon": [
+        "Dellinger",
+        "Smoothie",
+        "Praline"
+      ],
+      "rare": [
+        "Wadatsumi"
+      ],
+      "epic": [
+        "Big Pan",
+        "Charlotte Citron|Citron"
+      ],
+      "luffillion": [
+        "Charlotte Cinnamon|Cinnamon"
+      ]
+    }
+  },
+  {
+    "id": "q-first-mates",
+    "prompt": "Name a character who is a scientist or inventor.",
+    "hint": "Name a character.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Franky",
+        "Usopp",
+        "Chopper",
+        "Vegapunk"
+      ],
+      "uncommon": [
+        "Caesar",
+        "Judge",
+        "Queen",
+        "Hiriluk"
+      ],
+      "rare": [
+        "Lilith",
+        "Edison",
+        "Shaka",
+        "Pythagoras",
+        "Atlas",
+        "York",
+        "Wapol"
+      ],
+      "epic": [
+        "Lindbergh",
+        "Hogback",
+        "Bakkin",
+        "Haredas"
+      ],
+      "luffillion": [
+        "Dr. Tsukimi|Tsukimi"
+      ]
+    }
+  }
+] as Question[]).map(q => [q.id, q]));
+
 export function getQuestionById(id: string, day?: string): Question | undefined {
   const legacy = day ? LEGACY_DAYS[day] : undefined;
   if (legacy) return legacy.find((q) => q.id === id);
   const override = day === "2026-12-16" ? DEC16_OVERRIDES.get(id)
-    : day === "2026-12-18" ? DEC18_OVERRIDES.get(id) : undefined;
+    : day === "2026-12-18" ? DEC18_OVERRIDES.get(id)
+    : day === "2026-12-20" ? DEC20_OVERRIDES.get(id) : undefined;
   return override ?? QUESTION_BY_ID.get(id);
 }
 
