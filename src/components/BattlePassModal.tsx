@@ -323,7 +323,7 @@ function usePassCountdown(): string | null {
     };
   }, []);
   if (now === null) return null;
-  const left = new Date(`${BATTLE_PASS_ENDS_AT}T05:00:00Z`).getTime() - now;
+  const left = Date.parse(BATTLE_PASS_ENDS_AT) - now;
   if (left <= 0) return "SEASON ENDED";
   const d = Math.floor(left / 86_400_000);
   const h = Math.floor((left % 86_400_000) / 3_600_000);
@@ -468,7 +468,7 @@ export default function BattlePassModal({
 
   if (!open) return null;
 
-  const end = new Date(`${BATTLE_PASS_ENDS_AT}T12:00:00Z`).toLocaleDateString("en-US", {
+  const end = new Date(BATTLE_PASS_ENDS_AT).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
