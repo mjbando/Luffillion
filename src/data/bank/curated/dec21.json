@@ -1,0 +1,297 @@
+[
+  {
+    "id": "daily-dec21-01",
+    "prompt": "Name a character who has given Luffy food.",
+    "hint": "Think of meals and gifts of food.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Sanji",
+        "Tama|Otama|O-Tama"
+      ],
+      "uncommon": [
+        "Rebecca",
+        "Boa Hancock"
+      ],
+      "rare": [
+        "Caribou",
+        "Kizaru|Borsalino"
+      ],
+      "epic": [
+        "Terracotta"
+      ],
+      "luffillion": [
+        "Raizo"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec21-02",
+    "prompt": "Name a location where the entire Straw Hat crew has reunited.",
+    "hint": "All members at the time must reunite.",
+    "matchAs": "locations",
+    "tiers": {
+      "common": [
+        "Sabaody Archipelago|Sabaody"
+      ],
+      "uncommon": [
+        "Wano Country|Wano",
+        "Onigashima"
+      ],
+      "rare": [
+        "Thousand Sunny|Sunny",
+        "Fish-Man Island"
+      ],
+      "epic": [
+        "Going Merry|Merry"
+      ],
+      "luffillion": [
+        "Enies Lobby"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec21-03",
+    "prompt": "Name a character who has worn a crown.",
+    "hint": "Crowns and tiaras count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Brook|Soul King",
+        "Imu|Im-sama"
+      ],
+      "uncommon": [
+        "Perona",
+        "Neptune"
+      ],
+      "rare": [
+        "Mr. 9|Mr9",
+        "Avalo Pizarro",
+        "Elizabello II",
+        "Mansherry"
+      ],
+      "epic": [
+        "Sterry",
+        "Gancho",
+        "Morollon",
+        "Charlotte Broye",
+        "Amadobu",
+        "Aruyutayan V",
+        "Kinderella"
+      ],
+      "luffillion": [
+        "Nanday|Nonday|Nande"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec21-04",
+    "prompt": "Name a character who has attended a wedding.",
+    "hint": "Guests and participants count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Sanji",
+        "Charlotte Pudding|Pudding"
+      ],
+      "uncommon": [
+        "Luffy",
+        "Nami",
+        "Brook",
+        "Jinbe",
+        "Big Mom|Charlotte Linlin",
+        "Capone Bege|Bege",
+        "Absalom"
+      ],
+      "rare": [
+        "Judge|Vinsmoke Judge",
+        "Reiju",
+        "Ichiji",
+        "Niji",
+        "Yonji",
+        "Katakuri",
+        "Perospero",
+        "Smoothie",
+        "Oven",
+        "Daifuku",
+        "Chopper",
+        "Carrot",
+        "Caesar Clown",
+        "Chiffon",
+        "Lola",
+        "Gotti"
+      ],
+      "epic": [
+        "Morgans",
+        "Stussy",
+        "Du Feld",
+        "Drug Peclo",
+        "Giberson",
+        "Umit",
+        "Streusen",
+        "Vito",
+        "Zeus",
+        "Nitro",
+        "Rabiyan"
+      ],
+      "luffillion": [
+        "Capone Pez|Pez"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec21-05",
+    "prompt": "Name a character who has fought Zoro.",
+    "hint": "Physical clashes and interrupted fights count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Mihawk|Dracule Mihawk",
+        "King|Alber",
+        "Kaku",
+        "Pica"
+      ],
+      "uncommon": [
+        "Ryuma",
+        "Daz Bonez|Mr. 1",
+        "Killer|Kamazo",
+        "Kaido",
+        "Rob Lucci|Lucci",
+        "Sanji",
+        "Luffy",
+        "Hatchan|Hachi",
+        "Buggy",
+        "Arlong"
+      ],
+      "rare": [
+        "Kuma|Bartholomew Kuma",
+        "Oars",
+        "Smoker",
+        "Tashigi",
+        "Kizaru|Borsalino",
+        "Fujitora|Issho",
+        "Big Mom|Charlotte Linlin",
+        "Basil Hawkins|Hawkins",
+        "Scratchmen Apoo|Apoo",
+        "S-Hawk",
+        "Cabaji",
+        "Ohm",
+        "Monet",
+        "Ethanbaron V. Nusjuro|Nusjuro",
+        "Kuina",
+        "Morgan|Axe Hand Morgan",
+        "Aokiji|Kuzan",
+        "Queen|Scien",
+        "Jabra",
+        "X Drake",
+        "Vivi|Miss Wednesday",
+        "Gecko Moria|Moria",
+        "Hody Jones|Hody"
+      ],
+      "epic": [
+        "Helmeppo",
+        "Sham",
+        "Buchi",
+        "Miss Monday",
+        "Mr. 9|Mr9",
+        "Igaram|Mr. 8",
+        "Gem|Mr. 5",
+        "Mikita|Miss Valentine",
+        "Braham",
+        "Holy",
+        "Enel",
+        "Hamburg|Hamburger",
+        "Pickles",
+        "Big Pan",
+        "T-Bone|TBone",
+        "Shu",
+        "Baskerville",
+        "PX-4",
+        "PX-7",
+        "Surume",
+        "Neptune",
+        "Dosun",
+        "Hyouzou",
+        "Dragon Number Thirteen",
+        "Brownbeard",
+        "Machvise",
+        "Señor Pink",
+        "Dellinger",
+        "Carrot",
+        "Onimaru|Gyukimaru",
+        "Denjiro|Kyoshiro",
+        "Fujin",
+        "Goki",
+        "Juki",
+        "Prometheus",
+        "Napoleon",
+        "Zeus",
+        "S-Bear",
+        "Shepherd Sommers|Sommers",
+        "Imu",
+        "Perona",
+        "Jewelry Bonney|Bonney",
+        "Helmeppo's wolf"
+      ],
+      "luffillion": [
+        "Original Mr. 7|Mr. 7|Mr7"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec21-06",
+    "prompt": "Name a character who has carried Luffy on their back.",
+    "hint": "Animals and transformations count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Jinbe|Jimbei"
+      ],
+      "uncommon": [
+        "Momonosuke|Momo",
+        "Chopper"
+      ],
+      "rare": [
+        "Ucy",
+        "Komachiyo",
+        "Bon Clay|Mr. 2|Bentham"
+      ],
+      "epic": [
+        "Brownbeard",
+        "Megalo",
+        "Surume",
+        "Hihimaru"
+      ],
+      "luffillion": [
+        "Pierre"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec21-07",
+    "prompt": "Name a character who has physically harmed a Celestial Dragon, excluding members of the Five Elders and God's Knights.",
+    "hint": "Accidental harm and Celestial Dragons harming each other count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy"
+      ],
+      "uncommon": [
+        "Usopp"
+      ],
+      "rare": [
+        "Silvers Rayleigh|Rayleigh",
+        "Sai",
+        "Leo"
+      ],
+      "epic": [
+        "Donquixote Mjosgard|Mjosgard",
+        "Figarland Garling|Garling",
+        "Fisher Tiger|Tiger"
+      ],
+      "luffillion": [
+        "Monkey D. Dragon|Dragon"
+      ]
+    }
+  }
+]
