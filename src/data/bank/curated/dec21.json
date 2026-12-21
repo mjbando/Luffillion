@@ -261,15 +261,18 @@
         "Chopper"
       ],
       "rare": [
-        "Ucy",
+        "Ucy|Moocy|Ushi|Fighting Bull",
         "Komachiyo",
-        "Bon Clay|Mr. 2|Bentham"
+        "Bon Clay|Mr. 2|Bentham",
+        "Laboon",
+        "Monkey D. Garp|Garp"
       ],
       "epic": [
         "Brownbeard",
         "Megalo",
         "Surume",
-        "Hihimaru"
+        "Hihimaru",
+        "Nefertari Cobra|Cobra|King Cobra"
       ],
       "luffillion": [
         "Pierre"
