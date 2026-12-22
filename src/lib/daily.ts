@@ -1,5 +1,5 @@
 import { ORIGINAL_QUESTIONS, QUESTION_BANK, type Question } from "@/data/questions";
-import { DAILY_SCHEDULE } from "@/data/dailySchedule";
+import { DAILY_REPLACEMENT_EXCLUSIONS, DAILY_SCHEDULE } from "@/data/dailySchedule";
 import LEGACY_NOV_23_QUESTIONS from "@/data/legacyNov23.json";
 import LEGACY_NOV_24_QUESTIONS from "@/data/legacyNov24.json";
 import LEGACY_NOV_25_QUESTIONS from "@/data/legacyNov25.json";
@@ -481,7 +481,7 @@ export function getDailyRun(day: string): Question[] {
       ] : prev === "2026-12-17" ? [
         "q-arc-romance-dawn", "q-poneglyph-loc", "q-vegapunk-tech", "q-akazaya",
         "q-straw-hat-epithets", "q-zoan-user", "q-grand-line-travel",
-      ] : DAILY_SCHEDULE[prev]));
+      ] : (DAILY_REPLACEMENT_EXCLUSIONS[prev] ?? DAILY_SCHEDULE[prev])));
     } else {
       exclude.push(...pickRunQuestions([], mulberry32(hash(`luffillion-daily-${prev}`))).map((q) => q.id));
     }

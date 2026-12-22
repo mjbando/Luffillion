@@ -1,0 +1,206 @@
+[
+  {
+    "id": "daily-dec24-01",
+    "prompt": "Name a character whose birthday is between December 22 and December 26, inclusive.",
+    "hint": "Think Christmas Eve, Christmas Day and the dates just around them. Published SBS dates count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Tony Tony Chopper|Chopper|Choppemon|Cotton Candy Lover Chopper"
+      ],
+      "uncommon": [
+        "Drophy|Miss Merry Christmas|Ms Merry Christmas"
+      ],
+      "rare": [
+        "Jesus Burgess|Burgess",
+        "Kouzuki Hiyori|Kozuki Hiyori|Hiyori|Komurasaki"
+      ],
+      "epic": [
+        "Gan Fall|Ganfor|Gan Forr",
+        "Miyagi|Dr Miyagi",
+        "Charlotte Broyé|Charlotte Broye|Broye|Broyé"
+      ],
+      "luffillion": [
+        "Mashikaku"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec24-02",
+    "prompt": "Name one of the 35 islands in Totto Land.",
+    "hint": "The central island and the 34 surrounding islands all count.",
+    "matchAs": "locations",
+    "tiers": {
+      "common": [
+        "Whole Cake Island|WCI|Whole Cake"
+      ],
+      "uncommon": [
+        "Cacao Island|Cocoa Island|Cacao",
+        "Candy Island|Candy"
+      ],
+      "rare": [
+        "Cheese Island|Cheese",
+        "Biscuits Island|Biscuit Island|Biscuits",
+        "Nuts Island|Nuts",
+        "Jam Island|Jam",
+        "Komugi Island|Wheat Island|Komugi",
+        "Ice Island|Ice",
+        "Potato Island|Potato",
+        "Fruits Island|Fruit Island|Fruits"
+      ],
+      "epic": [
+        "100% Island|100%|100 Percent Island|Hundred Percent Island",
+        "Black Island",
+        "Cutlery Island|Cutlery",
+        "Flavor Island|Flavor",
+        "Funwari Island|Funwari",
+        "Futoru Island|Futoru",
+        "Jelly Island|Jelly",
+        "Kibo Island|Kibo",
+        "Kimi Island|Kimi",
+        "Kinko Island|Kinko",
+        "Liqueur Island|Liqueur",
+        "Loving Island|Loving",
+        "Margarine Island|Margarine",
+        "Milenge Island|Milenge",
+        "Noko Island|Noko",
+        "Package Island|Package",
+        "Piepie Island|Piepie",
+        "Poripori Island|Poripori",
+        "Sanshoku Island|Sanshoku",
+        "Tanega Island|Tanega",
+        "Topping Island",
+        "Unique Island|Unique",
+        "Yakigashi Island|Yakigashi"
+      ],
+      "luffillion": [
+        "Rokumitsu Island|Rokumitsu"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec24-03",
+    "prompt": "Name one of Chopper’s original seven transformation Points.",
+    "hint": "Three basic forms and four forms unlocked by a single Rumble Ball.",
+    "tiers": {
+      "common": [
+        "Brain Point|Brain|Brain Boost"
+      ],
+      "uncommon": [
+        "Heavy Point|Heavy|Heavy Boost",
+        "Guard Point|Guard|Guard Boost"
+      ],
+      "rare": [
+        "Arm Point|Arm|Arm Boost",
+        "Horn Point|Horn|Horn Boost"
+      ],
+      "epic": [
+        "Walk Point|Walking Point|Walk|Walk Boost"
+      ],
+      "luffillion": [
+        "Jumping Point|Jump Point|Jumping|Jump|Jumping Boost"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec24-04",
+    "prompt": "Name a character or living object with an Inu Inu no Mi (Dog-Dog Fruit).",
+    "hint": "Every model counts, even mythical ones and the game-exclusive user.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Yamato"
+      ],
+      "uncommon": [
+        "Jabra|Jyabura|Jabura",
+        "Catarina Devon|Devon|Katarina Devon"
+      ],
+      "rare": [
+        "Chaka|Chaka the Jackal",
+        "Lassoo|Lasso|Lassou"
+      ],
+      "epic": [
+        "Bunbuku|Bunbuku the Teapot",
+        "Hound|Vice Admiral Hound"
+      ],
+      "luffillion": [
+        "Pato|Pato the Pen"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec24-05",
+    "prompt": "Name a female Baroque Works agent partnered with Mr. 0, 1, 2, 3, 4 or 5.",
+    "hint": "Give her real name or her Miss codename. One of the six men had no partner.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child"
+      ],
+      "uncommon": [
+        "Drophy|Miss Merry Christmas|Ms Merry Christmas"
+      ],
+      "rare": [
+        "Mikita|Miss Valentine|Ms. Valentine|Miss Valentines Day|Miss Valentine’s Day"
+      ],
+      "epic": [
+        "Marianne|Miss Goldenweek|Miss Golden Week|Ms Golden Week"
+      ],
+      "luffillion": [
+        "Zala|Paula|Miss Doublefinger|Ms. Doublefinger|Miss Double Finger|Ms Double Finger"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec24-06",
+    "prompt": "Name a character rescued by the Going Merry during its final voyage from Enies Lobby.",
+    "hint": "Include the allies and animal aboard as the ship escaped the Buster Call.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro",
+        "Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child"
+      ],
+      "uncommon": [
+        "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro|Zolo",
+        "Nami|Cat Burglar Nami|Onami",
+        "Usopp|Sogeking|Sniper King|God Usopp|Usohachi"
+      ],
+      "rare": [
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji|Sangoro|O-Soba Mask|Soba Mask|Stealth Black",
+        "Tony Tony Chopper|Chopper|Choppemon|Cotton Candy Lover Chopper",
+        "Franky|Cutty Flam|Franosuke|Iron Man Franky"
+      ],
+      "epic": [
+        "Kokoro|Granny Kokoro",
+        "Chimney"
+      ],
+      "luffillion": [
+        "Gonbe|Gombe|Gonbe the Rabbit"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec24-07",
+    "prompt": "Name one of the five characters Kaido pictured behind Luffy after being hit by Red Roc.",
+    "hint": "Think of the five figures in Kaido’s comparison on the rooftop.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Gol D. Roger|Roger|Gold Roger"
+      ],
+      "uncommon": [
+        "Edward Newgate|Whitebeard|Newgate"
+      ],
+      "rare": [
+        "Shanks|Red-Haired Shanks|Red Hair Shanks"
+      ],
+      "epic": [
+        "Kouzuki Oden|Kozuki Oden|Oden"
+      ],
+      "luffillion": [
+        "Rocks D. Xebec|Xebec|Rocks|Rocks D Xebec|Rocks D Zebec"
+      ]
+    }
+  }
+]

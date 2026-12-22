@@ -1,0 +1,168 @@
+[
+  {
+    "id": "daily-dec23-01",
+    "prompt": "Name one of the five Worst Generation pirates who fought Kaido and Big Mom on the rooftop of Onigashima.",
+    "hint": "Think of the opening rooftop lineup before the battle split up.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro"
+      ],
+      "uncommon": [
+        "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro|Zolo"
+      ],
+      "rare": [
+        "Trafalgar D. Water Law|Trafalgar Law|Law"
+      ],
+      "epic": [
+        "Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid"
+      ],
+      "luffillion": [
+        "Killer|Kamazo|Kamazo the Manslayer"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec23-02",
+    "prompt": "Name a CP9 agent who guarded one of the five numbered keys to Robin’s handcuffs in the Tower of Justice.",
+    "hint": "Think of the five separate key battles at Enies Lobby.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Kaku"
+      ],
+      "uncommon": [
+        "Kalifa|Califa"
+      ],
+      "rare": [
+        "Jabra|Jyabura|Jabura"
+      ],
+      "epic": [
+        "Fukurou|Fukuro|Fukurō|Chapapa"
+      ],
+      "luffillion": [
+        "Kumadori"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec23-03",
+    "prompt": "Name a character who was trapped in Crocodile’s Seastone cage at Rain Dinners.",
+    "hint": "One captive had been chasing the others.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro"
+      ],
+      "uncommon": [
+        "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro|Zolo"
+      ],
+      "rare": [
+        "Smoker|White Hunter|Captain Smoker|Vice Admiral Smoker"
+      ],
+      "epic": [
+        "Nami|Cat Burglar Nami|Onami"
+      ],
+      "luffillion": [
+        "Usopp|Sogeking|Sniper King|God Usopp|Usohachi"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec23-04",
+    "prompt": "Name a pirate who ate an Ancient Zoan Devil Fruit from the Ryu Ryu no Mi family.",
+    "hint": "The Dragon-Dragon family includes one airborne prehistoric predator.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "King|Alber|King the Wildfire"
+      ],
+      "uncommon": [
+        "Queen|Queen the Plague"
+      ],
+      "rare": [
+        "X Drake|Drake|Diez Drake",
+        "Ulti"
+      ],
+      "epic": [
+        "Page One|Page 1|Pay Pay"
+      ],
+      "luffillion": [
+        "Sasaki"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec23-05",
+    "prompt": "Name one of the six characters Enel counted as remaining in the ruins of Shandora.",
+    "hint": "Use Enel’s count just before the group pointed at him.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Enel|Eneru|God Enel"
+      ],
+      "uncommon": [
+        "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro|Zolo"
+      ],
+      "rare": [
+        "Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child",
+        "Nami|Cat Burglar Nami|Onami"
+      ],
+      "epic": [
+        "Wyper|Wiper"
+      ],
+      "luffillion": [
+        "Gan Fall|Gan Forr|Ganfor|Ganforu|Gan Fōru"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec23-06",
+    "prompt": "Name a prisoner who escaped Impel Down with Blackbeard and joined his crew.",
+    "hint": "Include the former jailer as well as the Level 6 recruits.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Shiryu|Shiliew|Shiryu of the Rain|Shiryuu"
+      ],
+      "uncommon": [
+        "Sanjuan Wolf|San Juan Wolf"
+      ],
+      "rare": [
+        "Catarina Devon|Devon|Katarina Devon"
+      ],
+      "epic": [
+        "Avalo Pizarro|Pizarro|Avalo Pizzaro"
+      ],
+      "luffillion": [
+        "Vasco Shot|Basco Shot"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec23-07",
+    "prompt": "Name a character who wore the X mark used to identify allies in Alabasta.",
+    "hint": "Count everyone in the group when the bandages went on, including animals.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro",
+        "Nefertari Vivi|Vivi|Miss Wednesday|Ms. Wednesday|Princess Vivi"
+      ],
+      "uncommon": [
+        "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro|Zolo",
+        "Nami|Cat Burglar Nami|Onami"
+      ],
+      "rare": [
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji|Sangoro|O-Soba Mask|Soba Mask|Stealth Black",
+        "Usopp|Sogeking|Sniper King|God Usopp|Usohachi"
+      ],
+      "epic": [
+        "Tony Tony Chopper|Chopper|Choppemon|Cotton Candy Lover Chopper"
+      ],
+      "luffillion": [
+        "Karoo|Carue|Karu|Karoo Duck"
+      ]
+    }
+  }
+]
