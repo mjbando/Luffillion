@@ -27,9 +27,16 @@ export const DAILY_SCHEDULE: Record<string, string[]> = {
   "2026-12-19": ["daily-dec19-01","daily-dec19-02","daily-dec19-03","daily-dec19-04","daily-dec19-06","daily-dec19-05","daily-dec19-07"],
   "2026-12-20": ["q-god-valley","q-skypiea-locations","q-wano-swords","q-vice-admirals","q-masked","q-body","q-first-mates"],
   "2026-12-21": ["daily-dec21-01","daily-dec21-02","daily-dec21-03","daily-dec21-04","daily-dec21-05","daily-dec21-06","daily-dec21-07"],
+  "2026-12-22": ["daily-dec22-01","daily-dec22-02","daily-dec22-03","daily-dec22-04","daily-dec22-05","daily-dec22-06","daily-dec22-07"],
+  "2026-12-23": ["daily-dec23-01","daily-dec23-02","daily-dec23-03","daily-dec23-04","daily-dec23-05","daily-dec23-06","daily-dec23-07"],
+  "2026-12-24": ["daily-dec24-01","daily-dec24-02","daily-dec24-03","daily-dec24-04","daily-dec24-05","daily-dec24-06","daily-dec24-07"],
+  "2026-12-25": ["q-arc-dressrosa","q-sagas-of-op","q-den-den","q-sword-members","q-commanders","q-flashback-only","q-straw-hat-mentor"],
+  "2026-12-26": ["q-arc-egghead","q-thousand-sunny-parts","q-named-attack","q-heart-kid-pirates","q-cover-story","q-non-human","q-mysterious-four"],
+};
+
+// Preserve the original exclusions so these replacements do not change unscheduled days.
+export const DAILY_REPLACEMENT_EXCLUSIONS: Record<string, string[]> = {
   "2026-12-22": ["q-arc-jaya","q-new-world","q-emperor-moves","charlotte-family","q-fought-wg","q-met-celestial","q-pre-post-skip"],
   "2026-12-23": ["q-arc-water7","q-totto-land-locations","q-zoro-moves","q-bounty-hunters","q-has-bounty","q-void-century","q-roger-pirates"],
   "2026-12-24": ["q-been-skypiea","q-wano-locations","q-staff","beast-pirates","q-fought-luffy","q-facial-hair","q-baratie-arlong-characters"],
-  "2026-12-25": ["q-arc-dressrosa","q-sagas-of-op","q-den-den","q-sword-members","q-commanders","q-flashback-only","q-straw-hat-mentor"],
-  "2026-12-26": ["q-arc-egghead","q-thousand-sunny-parts","q-named-attack","q-heart-kid-pirates","q-cover-story","q-non-human","q-mysterious-four"],
 };
