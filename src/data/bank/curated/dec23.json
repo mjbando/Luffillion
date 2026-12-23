@@ -1,8 +1,8 @@
 [
   {
     "id": "daily-dec23-01",
-    "prompt": "Name one of the five Worst Generation pirates who fought Kaido and Big Mom on the rooftop of Onigashima.",
-    "hint": "Think of the opening rooftop lineup before the battle split up.",
+    "prompt": "Name one of the five Worst Generation pirates who teamed up against Kaido and Big Mom on the Onigashima rooftop.",
+    "hint": "Three captains and two right-hand men.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -24,65 +24,248 @@
   },
   {
     "id": "daily-dec23-02",
-    "prompt": "Name a CP9 agent who guarded one of the five numbered keys to Robin’s handcuffs in the Tower of Justice.",
-    "hint": "Think of the five separate key battles at Enies Lobby.",
+    "prompt": "Name a character with a notable scar.",
+    "hint": "On the face or body. Burn scars and stitches count. Tattoos, brands and missing limbs don't.",
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Kaku"
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro",
+        "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro|Zolo",
+        "Shanks|Red-Haired Shanks|Red Hair Shanks"
       ],
       "uncommon": [
-        "Kalifa|Califa"
+        "Crocodile|Sir Crocodile|Mr. 0|Mr 0",
+        "Edward Newgate|Whitebeard|Newgate",
+        "Kaido|Kaidou|Kaido of the Beasts",
+        "Sabo|Flame Emperor Sabo",
+        "Jinbe|Jimbei|Jimbe|Knight of the Sea",
+        "Silvers Rayleigh|Rayleigh|Dark King Rayleigh",
+        "Monkey D. Garp|Garp|Garp the Fist",
+        "Sakazuki|Akainu|Fleet Admiral Akainu",
+        "Kuzan|Aokiji|Admiral Aokiji",
+        "Issho|Fujitora|Admiral Fujitora",
+        "Koby|Coby",
+        "Smoker|White Hunter|Captain Smoker|Vice Admiral Smoker",
+        "Charlotte Katakuri|Katakuri",
+        "Eustass Kid|Eustass Kidd|Kid|Kidd|Captain Kid",
+        "Rob Lucci|Lucci"
       ],
       "rare": [
-        "Jabra|Jyabura|Jabura"
+        "Franky|Cutty Flam|Iron Man Franky",
+        "Brook|Soul King",
+        "Benn Beckman|Ben Beckman|Beckman",
+        "Killer|Kamazo|Kamazo the Manslayer",
+        "Gecko Moria|Moria",
+        "Kozuki Oden|Kouzuki Oden|Oden",
+        "Magellan",
+        "Bellamy|Bellamy the Hyena",
+        "X Drake|Drake|Diez Drake",
+        "Queen|Queen the Plague",
+        "Charlotte Cracker|Cracker",
+        "Charlotte Brûlée|Brulee|Brûlée|Charlotte Brulee",
+        "Kyros|Thunder Soldier",
+        "Harald|King Harald",
+        "Jaygarcia Saturn|Saint Jaygarcia Saturn|Saturn",
+        "Nekomamushi|Cat Viper|Master Cat Viper",
+        "Pedro",
+        "Jesus Burgess|Burgess",
+        "Scopper Gaban|Gaban|Gyaban",
+        "Raizo",
+        "Absalom",
+        "Jabra|Jyabura",
+        "Spandam",
+        "Inazuma",
+        "Laboon",
+        "Genzo",
+        "Shimotsuki Ryuma|Ryuma",
+        "Daz Bonez|Daz Bones|Mr. 1|Mr 1",
+        "Riku Doldo III|King Riku|Riku",
+        "Sentomaru",
+        "Izou|Izo",
+        "Thatch",
+        "Oars",
+        "Douglas Bullet|Bullet",
+        "Higuma",
+        "Koza|Kohza",
+        "Hody Jones|Hody",
+        "Edward Weevil|Weevil"
       ],
       "epic": [
-        "Fukurou|Fukuro|Fukurō|Chapapa"
+        "Hogback|Dr. Hogback|Doctor Hogback",
+        "Pell",
+        "Tamago|Baron Tamago",
+        "Doberman",
+        "Fullbody",
+        "Crocus",
+        "Mont Blanc Noland|Montblanc Noland|Noland",
+        "Farafra",
+        "McKinley",
+        "Very Good",
+        "Makko",
+        "Kibin",
+        "Sicily",
+        "Catacombo",
+        "Cancer",
+        "Mozambia",
+        "Kong|Fleet Admiral Kong",
+        "Kumadori",
+        "Spoil|Old Man Spoil",
+        "Stansen",
+        "Devil Dias",
+        "Byron",
+        "Jean Bart",
+        "Fossa",
+        "Doma",
+        "Demalo Black|Demaro Black",
+        "Trebol",
+        "Abdullah",
+        "Jeet",
+        "Suleiman",
+        "Orlumbus",
+        "Victoria Cindry|Cindry",
+        "Lola (Zombie)|Lola|Warthog Lola",
+        "Urouge",
+        "Heat",
+        "Clapp",
+        "Corgi",
+        "Sheepshead",
+        "Hongo",
+        "Bonk Punch",
+        "Peachbeard",
+        "Spartan",
+        "Inhel",
+        "O-Tsuru|Otsuru|Tsurujo",
+        "Sphinx",
+        "Shimotsuki Kozaburo|Shimotsuki Kouzaburou|Kozaburo",
+        "Isuka",
+        "Yatappe",
+        "Du Feld|Lu Feld|Le Feld",
+        "Shepherd Ju Peter|Saint Shepherd Ju Peter|Ju Peter",
+        "Duval",
+        "Yokozuna",
+        "Mountain God",
+        "Hinokizu|Man Marked by Flames|Man with the Burn Scar|Man with Burn Scars",
+        "Bellett",
+        "Gordon",
+        "Byrnndi World|World",
+        "Ain",
+        "Puzzle|Puzzle the Phoenix",
+        "Pin Joker",
+        "Randolph (Marine)|Randolph",
+        "Buzz",
+        "Benevolent King of the Waves"
       ],
       "luffillion": [
-        "Kumadori"
+        "Yarisugi"
       ]
     }
   },
   {
     "id": "daily-dec23-03",
-    "prompt": "Name a character who was trapped in Crocodile’s Seastone cage at Rain Dinners.",
-    "hint": "One captive had been chasing the others.",
+    "prompt": "Name a character who smokes.",
+    "hint": "Cigarettes, cigars or a pipe. Being shown smoking once is enough.",
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro"
-      ],
-      "uncommon": [
-        "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro|Zolo"
-      ],
-      "rare": [
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji|Sangoro|Soba Mask|Stealth Black",
         "Smoker|White Hunter|Captain Smoker|Vice Admiral Smoker"
       ],
+      "uncommon": [
+        "Crocodile|Sir Crocodile|Mr. 0|Mr 0",
+        "Benn Beckman|Ben Beckman|Beckman",
+        "Sakazuki|Akainu|Fleet Admiral Akainu",
+        "Queen|Queen the Plague",
+        "Capone Bege|Bege|Capone Gang Bege",
+        "Donquixote Rosinante|Corazon|Rosinante",
+        "Paulie"
+      ],
+      "rare": [
+        "Shakuyaku|Shakky",
+        "Hina|Black Cage Hina",
+        "Shiryu|Shiryu of the Rain",
+        "Bell-mère|Bellemere|Bell-mere",
+        "Senor Pink|Señor Pink",
+        "Who's-Who|Whos Who|Who's Who|Whoswho",
+        "Black Maria",
+        "Baby 5",
+        "Borsalino|Kizaru|Admiral Kizaru",
+        "Monkey D. Garp|Garp|Garp the Fist",
+        "Jinbe|Jimbei|Jimbe",
+        "Shiki|Golden Lion Shiki",
+        "Nekomamushi|Cat Viper|Master Cat Viper",
+        "Carmel|Mother Carmel",
+        "Belo Betty",
+        "Mont Blanc Cricket|Montblanc Cricket|Cricket",
+        "Pedro",
+        "Kozuki Hiyori|Kouzuki Hiyori|Hiyori|Komurasaki",
+        "Donquixote Doflamingo|Doflamingo|Doffy|Joker",
+        "Shyarly|Madam Shyarly|Madame Shyarly|Shirley",
+        "Curly Dadan|Dadan",
+        "Wyper|Wiper",
+        "Aramaki|Ryokugyu|Green Bull",
+        "Onigumo",
+        "Yamakaji",
+        "Charlotte Amande|Amande",
+        "Wapol",
+        "Brook|Soul King"
+      ],
       "epic": [
-        "Nami|Cat Burglar Nami|Onami"
+        "Banchi",
+        "Bogard",
+        "Boodle|Mayor Boodle",
+        "Cancer",
+        "Charlotte Dacquoise|Dacquoise",
+        "Charlotte Nusstorte|Nusstorte",
+        "Charlotte Hachée|Hachée|Hachee",
+        "Charlotte Effilée|Effilée|Effilee",
+        "Chesskippa",
+        "Donquino",
+        "Drip",
+        "Forest Boss",
+        "Fossa",
+        "Helmeppo",
+        "Kalifa|Califa",
+        "Keith",
+        "Kobe",
+        "Du Feld|Lu Feld|Le Feld",
+        "Maynard",
+        "Miss Catherina",
+        "Morgan|Axe-Hand Morgan|Captain Morgan",
+        "Mugren",
+        "Nitro",
+        "Rindo",
+        "Rush",
+        "Terry Gilteo",
+        "Thalassa Lucas",
+        "Tokikake",
+        "Turco",
+        "Ubau",
+        "Yosaku",
+        "Zala|Miss Doublefinger",
+        "Shimotsuki Kozaburo|Shimotsuki Kouzaburou|Kozaburo",
+        "Daddy Masterson|Daddy the Father",
+        "Accino|Don Accino"
       ],
       "luffillion": [
-        "Usopp|Sogeking|Sniper King|God Usopp|Usohachi"
+        "Naguri"
       ]
     }
   },
   {
     "id": "daily-dec23-04",
-    "prompt": "Name a pirate who ate an Ancient Zoan Devil Fruit from the Ryu Ryu no Mi family.",
-    "hint": "The Dragon-Dragon family includes one airborne prehistoric predator.",
+    "prompt": "Name a character who can turn into a dinosaur.",
+    "hint": "They all got it from a Devil Fruit. A flying prehistoric reptile counts too.",
     "matchAs": "characters",
     "tiers": {
       "common": [
+        "Queen|Queen the Plague",
         "King|Alber|King the Wildfire"
       ],
       "uncommon": [
-        "Queen|Queen the Plague"
+        "Ulti"
       ],
       "rare": [
-        "X Drake|Drake|Diez Drake",
-        "Ulti"
+        "X Drake|Drake|Diez Drake"
       ],
       "epic": [
         "Page One|Page 1|Pay Pay"
@@ -94,32 +277,63 @@
   },
   {
     "id": "daily-dec23-05",
-    "prompt": "Name one of the six characters Enel counted as remaining in the ruins of Shandora.",
-    "hint": "Use Enel’s count just before the group pointed at him.",
+    "prompt": "Name an animal or beast that Luffy has tamed or befriended.",
+    "hint": "Pets of his friends count if they bonded with his crew. Minks and humans don't.",
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Enel|Eneru|God Enel"
+        "Tony Tony Chopper|Chopper|Choppemon|Cotton Candy Lover Chopper",
+        "Laboon"
       ],
       "uncommon": [
-        "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro|Zolo"
+        "Surume|Kraken|The Kraken",
+        "Karoo|Carue|Karu|Karoo Duck",
+        "Ucy|Moocy|Moo-cy|Fighting Bull|Brutal Bull",
+        "Chouchou|Shushu",
+        "Zunesha|Zunisha|Giant Elephant",
+        "Megalo"
       ],
       "rare": [
-        "Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child",
-        "Nami|Cat Burglar Nami|Onami"
+        "Cerberus|Kerberos|Cerberos",
+        "Momoo|Mohmoo",
+        "Komachiyo",
+        "Hihimaru",
+        "Matsuge|Eyelashes|Eyelash",
+        "Pappag|Pappagu",
+        "Kung-Fu Dugong|Kung Fu Dugong|Kung-Fu Dugongs|Kung Fu Dugongs|Dugong|Dugongs",
+        "Yokozuna",
+        "Pierre",
+        "Su|Sue|Suu",
+        "Shelly|Sherry"
       ],
       "epic": [
-        "Wyper|Wiper"
+        "Billy",
+        "Sodom",
+        "Gomorrah",
+        "Gonbe|Gombe",
+        "Hasami|Scissors|Moving Crab",
+        "Wany|Wani|Warney",
+        "Ryunosuke",
+        "Lapahns|Lapahn|Lapins|Lapin|Hiking Bear Rabbits",
+        "Rusukaina Animals|Ruskaina Animals|Rusukaina Beasts|Ruskaina Beasts|Rusukaina|Ruskaina|Animals of Rusukaina|Animals of Ruskaina|Giant Lion|Rusukaina Lion|Ruskaina Lion|Rusukaina Gorilla|Ruskaina Gorilla|Rusukaina Elephant|Ruskaina Elephant",
+        "First World Beasts|First World Beast|Underworld Beasts|Elbaph Beasts|Elbaf Beasts|Beasts of the Underworld|Loki's Pets|Lokis Pets",
+        "Del Kong|Delkong|Giant Gorilla|Elbaph Gorilla|Underworld Gorilla",
+        "Dasoku|Giant Snake|Elbaph Snake|Underworld Snake",
+        "Mammoth Dense|Mammoth Dance|Giant Mammoth|Elbaph Mammoth|Underworld Mammoth",
+        "Terror Guma|Terror Kuma|Giant Polar Bear|Giant Bear|Elbaph Bear|Underworld Bear",
+        "Giant Wolf|Underworld Wolf|Elbaph Wolf|Giant Wolves|Underworld Wolves",
+        "Chavez",
+        "Ryu|Ryuu|Ryuji|Millennial Dragon|Millennium Dragon|Lord Ryu"
       ],
       "luffillion": [
-        "Gan Fall|Gan Forr|Ganfor|Ganforu|Gan Fōru"
+        "Cloud Wolves|Cloud Wolf|Sky Wolves|Sky Wolf|Skypiea Wolves"
       ]
     }
   },
   {
     "id": "daily-dec23-06",
-    "prompt": "Name a prisoner who escaped Impel Down with Blackbeard and joined his crew.",
-    "hint": "Include the former jailer as well as the Level 6 recruits.",
+    "prompt": "Name an Impel Down inmate or jailer who escaped with Blackbeard and joined his crew.",
+    "hint": "One was a head jailer. The rest were Level 6 prisoners.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -141,13 +355,13 @@
   },
   {
     "id": "daily-dec23-07",
-    "prompt": "Name a character who wore the X mark used to identify allies in Alabasta.",
-    "hint": "Count everyone in the group when the bandages went on, including animals.",
+    "prompt": "Name a member of Luffy's group who wore the secret X mark in Alabasta.",
+    "hint": "It proved who was real when Mr. 2 copied their faces. Animals count.",
     "matchAs": "characters",
     "tiers": {
       "common": [
         "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro",
-        "Nefertari Vivi|Vivi|Miss Wednesday|Ms. Wednesday|Princess Vivi"
+        "Nefertari Vivi|Vivi|Miss Wednesday|Princess Vivi"
       ],
       "uncommon": [
         "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro|Zolo",
