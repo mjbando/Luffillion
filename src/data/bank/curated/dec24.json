@@ -1,80 +1,55 @@
 [
   {
     "id": "daily-dec24-01",
-    "prompt": "Name a character whose birthday is between December 22 and December 26, inclusive.",
-    "hint": "Think Christmas Eve, Christmas Day and the dates just around them. Published SBS dates count.",
+    "prompt": "Name a character who has impersonated a member of the Straw Hat Pirates.",
+    "hint": "A whole fake crew turned up at Sabaody, and a few others borrowed a Straw Hat's face.",
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Tony Tony Chopper|Chopper|Choppemon|Cotton Candy Lover Chopper"
+        "Demaro Black|Black|Fake Luffy|Three-Tongued Demaro Black"
       ],
       "uncommon": [
-        "Drophy|Miss Merry Christmas|Ms Merry Christmas"
+        "Bon Clay|Bentham|Mr. 2|Mr 2|Mr. 2 Bon Clay|Bon Kurei|Bon-chan",
+        "Charlotte Brûlée|Charlotte Brulee|Brulee|Brûlée"
       ],
       "rare": [
-        "Jesus Burgess|Burgess",
-        "Kouzuki Hiyori|Kozuki Hiyori|Hiyori|Komurasaki"
+        "Manjaro|Fake Zoro",
+        "Chocolat|Fake Nami",
+        "Drip|Fake Sanji"
       ],
       "epic": [
-        "Gan Fall|Ganfor|Gan Forr",
-        "Miyagi|Dr Miyagi",
-        "Charlotte Broyé|Charlotte Broye|Broye|Broyé"
+        "Turco|Fake Franky",
+        "Cocoa|Fake Robin",
+        "Nora Gitsune|Nora|Gitsune|Fake Chopper"
       ],
       "luffillion": [
-        "Mashikaku"
+        "Mounblutain|Mountblutain|Fake Usopp|Fake Sogeking"
       ]
     }
   },
   {
     "id": "daily-dec24-02",
-    "prompt": "Name one of the 35 islands in Totto Land.",
-    "hint": "The central island and the 34 surrounding islands all count.",
-    "matchAs": "locations",
+    "prompt": "Name an enemy Luffy fought in Gear 5 during the Wano or Egghead Arcs.",
+    "hint": "One Emperor, a few familiar government faces, and some very old men.",
+    "matchAs": "characters",
     "tiers": {
       "common": [
-        "Whole Cake Island|WCI|Whole Cake"
+        "Kaido|Kaidou|Kaido of the Beasts"
       ],
       "uncommon": [
-        "Cacao Island|Cocoa Island|Cacao",
-        "Candy Island|Candy"
+        "Rob Lucci|Lucci",
+        "Borsalino|Kizaru"
       ],
       "rare": [
-        "Cheese Island|Cheese",
-        "Biscuits Island|Biscuit Island|Biscuits",
-        "Nuts Island|Nuts",
-        "Jam Island|Jam",
-        "Komugi Island|Wheat Island|Komugi",
-        "Ice Island|Ice",
-        "Potato Island|Potato",
-        "Fruits Island|Fruit Island|Fruits"
+        "Jaygarcia Saturn|Saint Jaygarcia Saturn|Saturn|Saint Saturn"
       ],
       "epic": [
-        "100% Island|100%|100 Percent Island|Hundred Percent Island",
-        "Black Island",
-        "Cutlery Island|Cutlery",
-        "Flavor Island|Flavor",
-        "Funwari Island|Funwari",
-        "Futoru Island|Futoru",
-        "Jelly Island|Jelly",
-        "Kibo Island|Kibo",
-        "Kimi Island|Kimi",
-        "Kinko Island|Kinko",
-        "Liqueur Island|Liqueur",
-        "Loving Island|Loving",
-        "Margarine Island|Margarine",
-        "Milenge Island|Milenge",
-        "Noko Island|Noko",
-        "Package Island|Package",
-        "Piepie Island|Piepie",
-        "Poripori Island|Poripori",
-        "Sanshoku Island|Sanshoku",
-        "Tanega Island|Tanega",
-        "Topping Island",
-        "Unique Island|Unique",
-        "Yakigashi Island|Yakigashi"
+        "Shepherd Ju Peter|Ju Peter|Saint Shepherd Ju Peter|Saint Ju Peter|Peter|Saint Peter",
+        "Topman Warcury|Warcury|Saint Topman Warcury|Saint Warcury",
+        "Ethanbaron V. Nusjuro|Nusjuro|Saint Ethanbaron V. Nusjuro|Saint Nusjuro|Ethanbaron Nusjuro"
       ],
       "luffillion": [
-        "Rokumitsu Island|Rokumitsu"
+        "Marcus Mars|Mars|Saint Marcus Mars|Saint Mars"
       ]
     }
   },
@@ -104,50 +79,69 @@
   },
   {
     "id": "daily-dec24-04",
-    "prompt": "Name a character or living object with an Inu Inu no Mi (Dog-Dog Fruit).",
-    "hint": "Every model counts, even mythical ones and the game-exclusive user.",
+    "prompt": "Name a character who has saved Luffy's life.",
+    "hint": "Rescues from drowning, execution, poison, and Admirals all count.",
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Yamato"
+        "Shanks|Red-Haired Shanks|Red Hair Shanks|Akagami",
+        "Portgas D. Ace|Ace|Fire Fist Ace",
+        "Trafalgar D. Water Law|Trafalgar Law|Law|Trafalgar D Water Law"
       ],
       "uncommon": [
-        "Jabra|Jyabura|Jabura",
-        "Catarina Devon|Devon|Katarina Devon"
+        "Roronoa Zoro|Zoro",
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji",
+        "Nami",
+        "Nico Robin|Robin",
+        "Tony Tony Chopper|Chopper",
+        "Jinbe|Jimbei|Jinbei"
       ],
       "rare": [
-        "Chaka|Chaka the Jackal",
-        "Lassoo|Lasso|Lassou"
+        "Monkey D. Dragon|Dragon",
+        "Sabo",
+        "Boa Hancock|Hancock",
+        "Bon Clay|Bentham|Mr. 2|Mr 2|Mr. 2 Bon Clay|Bon Kurei|Bon-chan",
+        "Emporio Ivankov|Ivankov|Iva",
+        "Silvers Rayleigh|Rayleigh",
+        "Bartholomew Kuma|Kuma",
+        "Vinsmoke Reiju|Reiju",
+        "Crocodile|Sir Crocodile|Mr. 0|Mr 0"
       ],
       "epic": [
-        "Bunbuku|Bunbuku the Teapot",
-        "Hound|Vice Admiral Hound"
+        "Buggy|Buggy the Clown",
+        "Kouzuki Momonosuke|Kozuki Momonosuke|Momonosuke|Momo",
+        "Pekoms",
+        "Nojiko",
+        "Marco|Marco the Phoenix"
       ],
       "luffillion": [
-        "Pato|Pato the Pen"
+        "Genzo|Gen"
       ]
     }
   },
   {
     "id": "daily-dec24-05",
-    "prompt": "Name a female Baroque Works agent partnered with Mr. 0, 1, 2, 3, 4 or 5.",
-    "hint": "Give her real name or her Miss codename. One of the six men had no partner.",
+    "prompt": "Name a character who was in the crowd at Gol D. Roger's execution.",
+    "hint": "Many future legends stood in the rain at Loguetown as young pirates and Marines.",
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child"
+        "Shanks|Red-Haired Shanks|Red Hair Shanks|Akagami"
       ],
       "uncommon": [
-        "Drophy|Miss Merry Christmas|Ms Merry Christmas"
+        "Buggy|Buggy the Clown",
+        "Dracule Mihawk|Mihawk|Hawk-Eyes|Hawk Eyes|Hawkeye"
       ],
       "rare": [
-        "Mikita|Miss Valentine|Ms. Valentine|Miss Valentines Day|Miss Valentine’s Day"
+        "Smoker|White Hunter Smoker",
+        "Donquixote Doflamingo|Doflamingo|Doffy"
       ],
       "epic": [
-        "Marianne|Miss Goldenweek|Miss Golden Week|Ms Golden Week"
+        "Crocodile|Sir Crocodile|Mr. 0|Mr 0",
+        "Monkey D. Dragon|Dragon"
       ],
       "luffillion": [
-        "Zala|Paula|Miss Doublefinger|Ms. Doublefinger|Miss Double Finger|Ms Double Finger"
+        "Gecko Moria|Moria|Gekko Moria"
       ]
     }
   },
