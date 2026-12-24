@@ -15,12 +15,17 @@
       "rare": [
         "Manjaro|Fake Zoro",
         "Chocolat|Fake Nami",
-        "Drip|Fake Sanji"
+        "Drip|Fake Sanji",
+        "Sabo|Lucy",
+        "Brook|Soul King|Soul King Brook"
       ],
       "epic": [
         "Turco|Fake Franky",
         "Cocoa|Fake Robin",
-        "Nora Gitsune|Nora|Gitsune|Fake Chopper"
+        "Nora Gitsune|Nora|Gitsune|Fake Chopper",
+        "Niseluffy|Nise Luffy",
+        "Nisezoro|Nise Zoro",
+        "Niseusopp|Nise Usopp"
       ],
       "luffillion": [
         "Mounblutain|Mountblutain|Fake Usopp|Fake Sogeking"
@@ -94,7 +99,9 @@
         "Nami",
         "Nico Robin|Robin",
         "Tony Tony Chopper|Chopper",
-        "Jinbe|Jimbei|Jinbei"
+        "Jinbe|Jimbei|Jinbei",
+        "Edward Newgate|Whitebeard|Newgate",
+        "Yamato"
       ],
       "rare": [
         "Monkey D. Dragon|Dragon",
@@ -105,14 +112,43 @@
         "Silvers Rayleigh|Rayleigh",
         "Bartholomew Kuma|Kuma",
         "Vinsmoke Reiju|Reiju",
-        "Crocodile|Sir Crocodile|Mr. 0|Mr 0"
+        "Crocodile|Sir Crocodile|Mr. 0|Mr 0",
+        "Going Merry|Merry Go|Going Merry Go",
+        "Scopper Gaban|Gaban|Scopper",
+        "Galdino|Mr. 3|Mr 3",
+        "Vista|Flower Sword Vista",
+        "Marguerite|Margaret",
+        "Dorry|Dorry the Blue Ogre",
+        "Brogy|Broggy|Brogy the Red Ogre",
+        "Koby|Coby",
+        "Pedro"
       ],
       "epic": [
         "Buggy|Buggy the Clown",
         "Kouzuki Momonosuke|Kozuki Momonosuke|Momonosuke|Momo",
         "Pekoms",
         "Nojiko",
-        "Marco|Marco the Phoenix"
+        "Marco|Marco the Phoenix",
+        "Hajrudin",
+        "Daz Bonez|Daz Bones|Mr. 1|Mr 1",
+        "Benn Beckman|Ben Beckman|Beckman",
+        "Camie|Keimi|Caimie",
+        "Gatz",
+        "Gin|Gin the Man-Demon",
+        "Gan Fall|Ganfall|Gan Forr|Sky Knight",
+        "Kokoro|Granny Kokoro",
+        "Inazuma",
+        "Shinobu",
+        "Borsalino|Kizaru",
+        "Vinsmoke Ichiji|Ichiji|Sparking Red",
+        "Vinsmoke Niji|Niji|Dengeki Blue",
+        "Vinsmoke Yonji|Yonji|Winch Green",
+        "Sweet Pea|Sweetpea",
+        "Aphelandra",
+        "Belladonna",
+        "Brief|Chief Brief|Captain Brief",
+        "Biera",
+        "Buzz|Bazz"
       ],
       "luffillion": [
         "Genzo|Gen"
@@ -138,7 +174,8 @@
       ],
       "epic": [
         "Crocodile|Sir Crocodile|Mr. 0|Mr 0",
-        "Monkey D. Dragon|Dragon"
+        "Monkey D. Dragon|Dragon",
+        "Raoul"
       ],
       "luffillion": [
         "Gecko Moria|Moria|Gekko Moria"
