@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { accounts, achievementUnlocks, characterUnlocks } from "@/db/schema";
 import { characterById, DEFAULT_CHARACTER, PLAYABLE_CHARACTERS, isCharacterId, isChestCharacter, type CharacterId } from "@/data/playable-characters";
 import { isChestCharacterId } from "@/data/chest-characters";
+import { isSeason2CharacterId, season2Character } from "@/data/season2-characters";
 import { ACHIEVEMENTS } from "./achievements";
 import { evaluateAchievementsFor } from "./achievements-server";
 import { RequestProblem } from "./account-server";
@@ -325,6 +326,11 @@ export async function equippedCharacterFor(accountId: string): Promise<Character
       .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, chosen.id))).limit(1);
     return cacheEquipped(accountId, passUnlock ? chosen.id : DEFAULT_CHARACTER);
   }
+  if (isSeason2CharacterId(chosen.id)) {
+    const [mine] = await db.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
+      .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, chosen.id))).limit(1);
+    return cacheEquipped(accountId, mine ? chosen.id : DEFAULT_CHARACTER);
+  }
   if (isChestCharacter(chosen)) {
     if (!UPDATE_LIVE) return cacheEquipped(accountId, DEFAULT_CHARACTER);
     const [chestUnlock] = await db.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
@@ -340,7 +346,7 @@ export async function chestUnlockedCharactersFor(accountId: string): Promise<Cha
   await ensureScheduledCharacterGrants();
   const rows = await db.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
     .where(eq(characterUnlocks.accountId, accountId));
-  return [...new Set(rows.map((row) => row.id).filter((id): id is CharacterId => isChestCharacterId(id) || isFormerAchievementCharacter(id)).map(currentCharacterId))];
+  return [...new Set(rows.map((row) => row.id).filter((id): id is CharacterId => isChestCharacterId(id) || isSeason2CharacterId(id) || isFormerAchievementCharacter(id)).map(currentCharacterId))];
 }
 
 /** Treasure update: every character this captain can equip, decided on the server. */
@@ -357,7 +363,7 @@ export async function ownedCharacterIdsFor(accountId: string): Promise<Character
     ...PLAYABLE_CHARACTERS.filter((c) => c.id === "gear-6" ? account?.usernameKey === "luffy"
       : (c.id === "davy-jones" || c.id === "maccus" || c.id === "koleniko") ? foundIds.has(c.id)
       : !c.achievementId || earnedIds.has(c.achievementId) || (UPDATE_LIVE && foundIds.has(c.id))).map((c) => c.id),
-    ...(UPDATE_LIVE ? [...foundIds].filter(isChestCharacterId) : []),
+    ...(UPDATE_LIVE ? [...foundIds].filter((id): id is CharacterId => isChestCharacterId(id) || isSeason2CharacterId(id)) : []),
   ];
   // A replaced recruit (the old Jinbe) counts as its replacement.
   return UPDATE_LIVE ? [...new Set(owned.map(currentCharacterId))] : owned;
@@ -384,6 +390,12 @@ export async function equipCharacter(accountId: string, id: unknown) {
     }
     const report = await evaluateAchievementsFor(tx, accountId);
     const character = characterById(id);
+    const season2 = season2Character(id);
+    if (season2) {
+      const [mine] = await tx.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
+        .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, id))).limit(1);
+      if (!mine) throw new RequestProblem(403, season2.how === "pass" ? `Reach ${season2.name}'s tier on the Season II pass first.` : season2.how === "raid" ? "Beat Imu in the weekly raid first." : `Find ${season2.name} in a Celestial Chest first.`);
+    }
     if (isChestCharacter(character)) {
       const [chestUnlock] = await tx.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
         .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, character.id))).limit(1);

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import PixelEmblem, { type EmblemKind } from "./pixel-emblems";
 import CharacterPortrait from "./CharacterPortrait";
-import { ACHIEVEMENTS, formatBerries, type AchievementReport } from "@/lib/achievements";
+import { ACHIEVEMENTS, activeAchievements, formatBerries, type AchievementReport } from "@/lib/achievements";
 import { RETIRED_RECRUITS, TREASURE_ROSTER, rosterEntry } from "@/data/roster";
 import { PLAYABLE_CHARACTERS, characterById, type CharacterId, type PlayableCharacter } from "@/data/playable-characters";
 import { CHEST_CHARACTERS, CHEST_RARITIES, type ChestCharacterRarity } from "@/data/chest-characters";
@@ -12,9 +12,13 @@ import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playClick } from "@/lib/sound";
 import { UPDATE_LIVE } from "@/lib/release";
-import { STRAW_HAT_CREW, type ColosseumHonorStatus, type MilestoneReport, type RankedAchievementStatus, type RankedBerryAchievementStatus, type UnopenedChest } from "@/lib/ranked-achievements";
+import { ACHIEVEMENT_SEASON_2, achievementSeason } from "@/lib/achievement-season";
+import { activeRankedAchievements, STRAW_HAT_CREW, type ColosseumHonorStatus, type MilestoneReport, type RankedAchievementStatus, type RankedBerryAchievementStatus, type UnopenedChest } from "@/lib/ranked-achievements";
 import { COLOSSEUM_WINNER_ACHIEVEMENT } from "@/lib/colosseum";
 import { ColosseumChampionMedallion } from "./ranked/ColosseumChampionBadge";
+import { LaughTaleMedallion } from "./ranked/LaughTaleBadge";
+import { RaidBossMedallion } from "./ranked/RaidBossBadge";
+import { RAID_BOSS_BADGE } from "@/lib/raid-boss";
 
 const STRAW_HAT_IDS: ReadonlySet<string> = new Set(STRAW_HAT_CREW);
 import { berriesLabel } from "@/lib/coins";
@@ -35,6 +39,10 @@ const rankedEmblem = (a: RankedBerryAchievementStatus): EmblemKind => {
     case "showdowns": return "yonko";
     case "crew": return "crew";
     case "straw-hats": return "gold-hat";
+    case "pvp-wins": return "swords";
+    case "flawless": return "no-mistakes";
+    case "chests": return "treasure";
+    case "recruits": return a.target >= 15 ? "explorer" : "crew";
   }
 };
 
@@ -51,6 +59,8 @@ export type AchievementCollection = AchievementReport & {
   milestones?: MilestoneReport;
   unopenedChests?: UnopenedChest[];
   colosseumHonor?: ColosseumHonorStatus;
+  /** Laugh Tale and Weekly Raid, once each exists. */
+  honors?: ColosseumHonorStatus[];
 };
 
 /**
@@ -146,7 +156,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
 
   const earnedIds = new Set(report?.achievements.filter(a => a.unlocked).map(a => a.id) ?? []);
   const earned = earnedIds.size;
-  const total = report?.achievements.length ?? 15;
+  const total = report?.achievements.length ?? activeAchievements().length;
   const badges = report?.achievements.filter(a => filter === "all" || (filter === "earned" ? a.unlocked : !a.unlocked)) ?? [];
   const current = characterById(equippedCharacter);
   const creatorAccount = captain.username.trim().toLowerCase() === "luffy";
@@ -175,7 +185,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
   const ranked = report?.ranked ?? [];
   const rankedBerry = report?.rankedBerryAchievements ?? [];
   const rankedEarned = ranked.filter(a => a.unlocked).length + rankedBerry.filter(a => a.unlocked).length;
-  const rankedTotal = (ranked.length || 3) + (rankedBerry.length || 21);
+  const rankedTotal = (ranked.length || 3) + (rankedBerry.length || activeRankedAchievements().length);
   // Live: each place shows one fixed view. Before launch the original Badges/Characters toggle stays.
   const shown = UPDATE_LIVE ? (mode === "voyage" ? "badges" : mode === "ranked" ? "ranked" : "crew") : view;
   const heading = !UPDATE_LIVE || mode === "voyage" ? "Achievements" : mode === "ranked" ? "Ranked Achievements" : "Characters";
@@ -217,13 +227,16 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
       <button type="button" aria-pressed={view === "crew"} onClick={() => { playClick(); setView("crew"); }} className={`h-9 text-lg ${view === "crew" ? "bg-[#24364e] text-amber-200" : "text-slate-400 hover:text-white"}`}>Characters · {recruitCount}/{totalCharacters}</button>
     </div>}
     {UPDATE_LIVE && <div className="mt-3"/>}
+    {UPDATE_LIVE && mode !== "characters" && achievementSeason() === 2 && <p className="mb-3 border-l-2 border-cyan-300 bg-cyan-300/[.06] px-2.5 py-1.5 text-base leading-tight text-cyan-100">
+      <b className="font-pixel-display text-sm text-white">SEASON {ACHIEVEMENT_SEASON_2.number}</b> · New achievements, and everyone starts from zero. Only what you do this season counts. Season 1 berries you hadn&apos;t claimed were added to your balance.
+    </p>}
     {error && <p role="alert" className="mb-3 border-l-2 border-rose-400 px-2 py-1 text-base text-rose-200">{error} <button type="button" onClick={() => { playClick(); setRetry(n => n + 1); }} className="underline">Retry</button></p>}
     {notice && <p role="status" className="mb-3 border-l-2 border-emerald-400 px-2 py-1 text-base text-emerald-200">{notice}</p>}
     {!report && !error && <p role="status" className="py-6 text-center text-cyan-200">Reading your achievements and crew…</p>}
 
     {shown === "ranked" && UPDATE_LIVE ? <>
-      <h3 className="mb-1 font-pixel-display text-base text-amber-100">Tournament Honors</h3>
-      <p className="mb-3 text-base leading-tight text-slate-400">Exclusive Colosseum Champion emblem earned only by the Top 3 gladiators in a Dressrosa Colosseum tournament.</p>
+      <h3 className="mb-1 font-pixel-display text-base text-amber-100">Honors</h3>
+      <p className="mb-3 text-base leading-tight text-slate-400">Badges that show next to your name and on your profile. They stay with you every season.</p>
       {report && (() => {
         const honor = report.colosseumHonor ?? {
           id: COLOSSEUM_WINNER_ACHIEVEMENT.id,
@@ -266,11 +279,25 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
                 <p className="mt-1.5 text-xs leading-snug text-slate-400">{honor.detail}</p>
               </div>
             </article>
+            {report.honors?.map((h) => { const raid = h.id === RAID_BOSS_BADGE, Medal = raid ? RaidBossMedallion : LaughTaleMedallion; return (
+              <article key={h.id} data-ranked-achievement={h.id} data-earned={h.unlocked} className={`achievement-card mt-2 flex gap-3 border p-3 ${h.unlocked ? `achievement-earned border-amber-300/80 ${raid ? "raid-boss-showcase" : "laugh-tale-showcase"}` : "border-white/10"}`}>
+                <div className={`grid h-16 w-16 shrink-0 place-items-center border ${h.unlocked ? "border-amber-300/60 bg-[#0b0a18]" : "border-white/10 bg-[#081326]"}`}><Medal size={52} dim={!h.unlocked} /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className={`font-pixel-display text-base leading-snug ${h.unlocked ? "text-amber-100" : "text-slate-200"}`}>{h.title}</h3>
+                    <span className={`shrink-0 text-xs tracking-wider ${h.unlocked ? "text-amber-300" : "text-slate-500"}`}>{h.unlocked ? "✓ EARNED" : raid ? "◇ WEEKLY RAID" : "◇ ADVENTURE"}</span>
+                  </div>
+                  <p className="mt-0.5 text-base leading-tight text-slate-300">{h.description}</p>
+                  {h.unlocked && <p className="mt-1 text-sm text-emerald-300">Earned{h.unlockedAt ? ` · ${dateLabel(h.unlockedAt)}` : ""}</p>}
+                  <p className="mt-1.5 text-xs leading-snug text-slate-400">{h.detail}</p>
+                </div>
+              </article>
+            ); })}
           </div>
         );
       })()}
       <h3 className="mb-1 font-pixel-display text-base text-amber-100">Berry Bounties</h3>
-      <p className="mb-3 text-base leading-tight text-slate-400">Ranked battles only (bot battles count, friendly battles don&apos;t). Claim the berries, then spend them in the Shop.</p>
+      <p className="mb-3 text-base leading-tight text-slate-400">{achievementSeason() === 2 ? "Bot battles count, friendly battles don't. Claim the berries, then spend them in the Shop." : "Ranked battles only (bot battles count, friendly battles don't). Claim the berries, then spend them in the Shop."}</p>
       {report && <div className="mb-5 space-y-2" aria-label="Ranked berry achievements">
         {rankedBerry.map(a => {
           const claimable = a.unlocked && !a.claimed;
@@ -281,7 +308,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
               <p className="mt-0.5 text-base leading-tight text-slate-400">{a.description}</p>
               <p className="mt-1 text-base leading-tight">Reward: <span className={a.unlocked ? "text-amber-200" : "text-slate-300"}>฿{a.berries.toLocaleString()} berries</span></p>
               {a.unlocked ? <p className="mt-1 text-sm text-emerald-300">Earned{a.unlockedAt ? ` · ${dateLabel(a.unlockedAt)}` : ""}{a.claimed && <span className="text-slate-400"> · berries claimed</span>}</p> : <>
-                {a.target > 1 && <p className="mt-1 text-sm leading-tight text-cyan-200/70">{a.goal === "crew" ? `${a.progress}/${a.target} characters unlocked` : a.goal === "straw-hats" ? `${a.progress}/${a.target} Straw Hats recruited` : a.goal === "wins" ? `${a.progress}/${a.target} ranked wins` : a.goal === "streak" ? `Current streak: ${a.progress}/${a.target} wins in a row` : a.goal === "answer-streak" ? `Current streak: ${a.progress}/${a.target} correct answers` : `Current run: ${a.progress}/${a.target} Showdowns won`}</p>}
+                {a.target > 1 && <p className="mt-1 text-sm leading-tight text-cyan-200/70">{a.goal === "crew" ? `${a.progress}/${a.target} characters unlocked` : a.goal === "straw-hats" ? `${a.progress}/${a.target} Straw Hats recruited` : a.goal === "chests" ? `${a.progress}/${a.target} chests opened` : a.goal === "recruits" ? `${a.progress}/${a.target} new characters` : a.goal === "pvp-wins" ? `${a.progress}/${a.target} wins against real players` : a.goal === "wins" ? `${a.progress}/${a.target} ranked wins` : a.goal === "streak" ? `Current streak: ${a.progress}/${a.target} wins in a row` : a.goal === "answer-streak" ? `Current streak: ${a.progress}/${a.target} correct answers` : `Current run: ${a.progress}/${a.target} Showdowns won`}</p>}
                 {a.target > 1 && <div role="progressbar" aria-label={`${a.title} progress`} aria-valuemin={0} aria-valuemax={a.target} aria-valuenow={a.progress} className="mt-1 h-1 bg-[#24334a]">
                   <div className="h-full bg-cyan-400/80 transition-[width]" style={{ width: `${Math.min(100, a.progress / a.target * 100)}%` }}/>
                 </div>}

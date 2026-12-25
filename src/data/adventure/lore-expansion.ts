@@ -27,7 +27,7 @@ Which Marine captain is locked inside Crocodile's Seastone cage alongside the St
     core: `What name is given to the dial-powered skyboard used by Sky Islanders? :: Waver
 Which Shandian warrior fights with dual pistols? :: Braham
 Which Shandian warrior wields a lance? :: Kamakiri
-Which Shandian warrior carries an axe? :: Genbo
+Which Shandian warrior fights beside Wyper, Braham and Kamakiri? :: Genbo|Laki|Raki
 What shell devices native to the Sky Islands store energy, sound, light, or wind? :: Dials|Dial|Sky Dials
 What is the name of Kalgara's daughter? :: Mousse
 Which group patrols Angel Island as its police force? :: White Berets
@@ -129,7 +129,7 @@ What emotion do Perona's Negative Hollows force their targets to feel? :: Despai
   marineford: {
     core: ``,
     lore: ``,
-    deep: `Which giant Vice Admiral has his helmet shattered and head slammed by Whitebeard during the battle? :: Ronse
+    deep: `Which giant Vice Admiral has his helmet shattered and head slammed by Whitebeard during the battle? :: Ronse|Lonz
 Which giant Marine Vice Admiral is knocked down by Whitebeard's quake tilt after rallying the Marines? :: John Giant
 What is the name of the elevated scaffold where Ace is held in chains at Marineford? :: Execution Platform|Marineford Execution Platform|Scaffold`,
   },

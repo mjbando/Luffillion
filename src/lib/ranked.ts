@@ -1,8 +1,9 @@
+import { rankedSeasonAt } from "./achievement-season";
 import type { Tier } from "@/data/tiers";
 
 export const RANKED_SECONDS = 10;
 /** Bots are offered only after a captain has waited in the matchmaking queue. */
-export const BOT_OFFER_SECONDS = 20;
+export const BOT_OFFER_SECONDS = 15;
 export function botOfferAvailable(queuedAtMs: number | null, nowMs: number): boolean {
   return queuedAtMs !== null && queuedAtMs <= nowMs && nowMs - queuedAtMs >= BOT_OFFER_SECONDS * 1000;
 }
@@ -90,10 +91,47 @@ export function rankFloorFor(points: number): number {
 }
 
 export function streakBonusFor(winStreak: number): number {
-  if (winStreak >= 10) return 50;
-  if (winStreak >= 5) return 20;
-  if (winStreak >= 3) return 10;
+  if (winStreak >= 10) return 20;
+  if (winStreak >= 5) return 10;
+  if (winStreak >= 3) return 5;
   return 0;
+}
+
+// ---------- Longer modes pay more ----------
+export type RankedGameMode = "classic" | "showdown" | "davyback" | "roulette";
+/** About how many minutes one ranked match of each mode lasts. */
+export const MODE_MINUTES: Record<RankedGameMode, number> = { classic: 3, showdown: 3, roulette: 5, davyback: 6 };
+/** Classic pays the normal RP. Every minute a mode runs past it adds 10%, up to 50%. */
+export function modeRpFactor(mode: RankedGameMode = "classic"): number {
+  return Math.min(1.5, Math.max(1, 1 + (MODE_MINUTES[mode] - MODE_MINUTES.classic) * 0.1));
+}
+
+// ---------- Playing the same captain over and over ----------
+/** [matches already played against one captain this season, share of the RP a win still pays]. Straight lines in between. */
+export const REPEAT_STEPS: readonly (readonly [number, number])[] = [[20, 1], [50, 0.75], [75, 0.5], [100, 0.1]];
+/**
+ * Share of the RP you still win against a captain you have already played `met` times this season.
+ * Losses always cost the full amount, so trading wins on two devices ends up losing RP.
+ * Players are never told about this: see `publicDelta`.
+ */
+export function repeatOpponentFactor(met: number): number {
+  for (let i = 0; i < REPEAT_STEPS.length; i++) {
+    const [at, share] = REPEAT_STEPS[i];
+    if (met > at) continue;
+    if (i === 0) return share;
+    const [from, before] = REPEAT_STEPS[i - 1];
+    return Math.max(share, before + ((share - before) * (met - from)) / (at - from));
+  }
+  return REPEAT_STEPS[REPEAT_STEPS.length - 1][1];
+}
+/** What a player may see of a result: RP held back for a repeated rival is simply part of the base. */
+export function publicDelta(d: PlayerDeltaBreakdown): PlayerDeltaBreakdown {
+  if (!d.repeatPenalty) return d;
+  const { repeatPenalty, ...rest } = d, extras = ["streakBonus", "topRankBonus", "modeBonus"] as const;
+  let left = repeatPenalty;
+  const base = Math.max(1, rest.baseDelta - left); left -= rest.baseDelta - base; rest.baseDelta = base;
+  for (const k of extras) { const cut = Math.min(left, rest[k] ?? 0); if (cut > 0) { rest[k] = (rest[k] ?? 0) - cut; left -= cut; } }
+  return rest;
 }
 
 export interface PlayerDeltaBreakdown {
@@ -110,6 +148,10 @@ export interface PlayerDeltaBreakdown {
   bountyGain?: number;
   /** Extra RP for beating the #1 ranked captain (the win's RP is doubled). */
   topRankBonus?: number;
+  /** Extra RP for a mode that takes longer than Classic. */
+  modeBonus?: number;
+  /** RP held back because these two keep playing each other. Never sent to players. */
+  repeatPenalty?: number;
   /** Extra positive RP awarded by an active Battle Pass 2× RP boost. */
   rpBoostBonus?: number;
   /** The loss would have dropped you out of your rank, so it stopped at the rank's lowest RP. */
@@ -125,21 +167,22 @@ export const TOP_RANK_WIN_MULTIPLIER = 2;
 
 // ---------- Season ----------
 /**
- * Ranked Season 1 runs Sat Nov 28, 2026 2:00 PM EST to Thu Dec 24, 2026 6:00 PM EST.
- * When it ends the leaderboard freezes and no new ranked (or bot) battles can start; friendly
- * battles still work. Resets and rewards for Season 2 are decided separately.
+ * The ranked season on the clock (dates live in achievement-season.ts). When a season ends the
+ * leaderboard freezes and no new ranked (or bot) battles can start; friendly battles still work.
+ * When the next one starts, everyone's rank is reset once (season-reset-server.ts) and Ranked opens.
  */
 export const RANKED_SEASON = {
-  number: 1,
-  startsAt: Date.parse("2026-11-28T19:00:00Z"),
-  endsAt: Date.parse("2026-12-24T23:00:00Z"),
-} as const;
+  get number(): number { return rankedSeasonAt().number; },
+  get name(): string { return rankedSeasonAt().name; },
+  get startsAt(): number { return rankedSeasonAt().startsAt; },
+  get endsAt(): number { return rankedSeasonAt().endsAt; },
+};
 
 export function rankedSeasonOver(now: number = Date.now()): boolean {
-  return now >= RANKED_SEASON.endsAt;
+  return now >= rankedSeasonAt(now).endsAt;
 }
 
-export const RANKED_SEASON_OVER_MESSAGE = `Season ${RANKED_SEASON.number} has ended. Ranked battles are closed until Season ${RANKED_SEASON.number + 1}.`;
+export const rankedSeasonOverMessage = () => `Season ${RANKED_SEASON.number} has ended. Ranked battles are closed until Season ${RANKED_SEASON.number + 1}.`;
 
 // ---------- Bounty (Season 1) ----------
 // Bounty only comes from winning ranked battles (bot battles included) and never goes down.
@@ -193,29 +236,17 @@ export function titleClass(title: string | null | undefined): string {
 }
 
 // ---------- Practice bot difficulty ----------
-/** Bot level for a captain who hasn't won a ranked battle yet: forgiving, without going AFK. */
-export const BOT_FIRST_WIN_LEVEL = -0.35;
-/** Bronze bots start just below Silver (0.16) so they put up a real fight and climb with your win streak. */
-const BOT_BRONZE_BASE = 0.10;
+/** One step for every rank from Bronze to the top: easy in Bronze, and harder with each rank above it. */
+const BOT_LADDER = [-0.7, -0.35, 0, 0.25, 0.45, 0.62, 0.74, 0.8, 0.85, 0.89, 0.92, 0.95] as const;
 export const BOT_HARD_STREAK = 5;
-export const BOT_RARE_ONLY_STREAK = 7;
-export const BOT_EPIC_ONLY_STREAK = 10;
+export const BOT_RARE_ONLY_STREAK = Infinity;
+export const BOT_EPIC_ONLY_STREAK = Infinity;
 const BOT_RARE_OR_BETTER: readonly Tier[] = ["rare", "epic", "luffillion"];
 const BOT_EPIC_OR_BETTER: readonly Tier[] = ["epic", "luffillion"];
 
-/**
- * -1 (easiest) to 0.95 (hardest). Climbs with your rank tier and with every win in your
- * current streak, with clear jumps at 5+, 7+, and 10+ wins in a row. Captains with no ranked
- * wins yet get a forgiving starter bot.
- */
-export function botDifficulty(points: number, winStreak: number, wins = 1): number {
-  if (wins <= 0) return BOT_FIRST_WIN_LEVEL;
-  if (winStreak >= BOT_EPIC_ONLY_STREAK) return 0.95;
-  const tier = rankIndexFor(points);
-  const base = tier === 0 ? BOT_BRONZE_BASE : 0.06 + tier * 0.1;
-  const linear = base + Math.max(0, winStreak) * 0.05;
-  const floor = winStreak >= BOT_RARE_ONLY_STREAK ? 0.75 : winStreak >= BOT_HARD_STREAK ? 0.55 : BOT_FIRST_WIN_LEVEL;
-  return Math.max(floor, Math.min(0.95, linear));
+/** -1 (easiest) to 0.95 (hardest). A bot always plays at the level of your rank, whatever your streak. */
+export function botDifficulty(points: number, _winStreak = 0, _wins = 1): number {
+  return BOT_LADDER[Math.min(BOT_LADDER.length - 1, rankIndexFor(points))];
 }
 
 /** At a 7+ win streak the bot never misses; at 7+ it only pulls Rare+, and at 10+ only Epic+. */
@@ -229,17 +260,8 @@ export function botAllowedTiersForStreak(winStreak: number): readonly Tier[] | n
   return null;
 }
 
-/**
- * Bronze showdown answer rate set by hand by win streak: 75%, 78%, 81%, 84%, 87% at 0-4 wins in a row,
- * at least 90% at 5-6, and 100% from 7 on. Returns null to use the normal botStyle rate.
- */
-export function botShowdownChanceFor(points: number, winStreak: number, wins: number): number | null {
-  if (botGuaranteedHitForStreak(winStreak)) return 1;
-  if (wins <= 0 || rankIndexFor(points) !== 0) return null;
-  const set = [0.75, 0.78, 0.81, 0.84, 0.87];
-  if (winStreak < set.length) return set[Math.max(0, winStreak)];
-  return Math.max(0.9, botStyle(botDifficulty(points, winStreak, wins)).showdownChance);
-}
+/** Showdown rounds follow the same ladder, so there is nothing to override. */
+export function botShowdownChanceFor(_points: number, _winStreak: number, _wins: number): number | null { return null; }
 /**
  * How a bot of difficulty `d` plays: answer chances, how niche its picks are, and how fast it answers.
  * 0 to 0.95 is the normal range. Below 0 the bot gets easier still: it misses more rounds, picks
@@ -339,6 +361,8 @@ export function computeSingleDelta(
   oldStreak: number,
   outcome: "win" | "loss" | "draw",
   beatTopRanked = false,
+  /** The mode that was played, and how many times you two have already met this season. */
+  { mode = "classic", met = 0 }: { mode?: RankedGameMode; met?: number } = {},
 ): PlayerDeltaBreakdown {
   const oldRp = Math.max(0, playerPoints);
   const baseDelta = baseRankDelta(oldRp, opponentPoints, outcome);
@@ -350,14 +374,19 @@ export function computeSingleDelta(
   } else if (outcome === "loss") {
     newStreak = 0;
   }
+  const modeBonus = outcome === "loss" ? 0 : Math.round(baseDelta * (modeRpFactor(mode) - 1));
   // Beating the #1 ranked captain doubles everything the win pays.
-  const topRankBonus = outcome === "win" && beatTopRanked ? (baseDelta + streakBonus) * (TOP_RANK_WIN_MULTIPLIER - 1) : 0;
+  const topRankBonus = outcome === "win" && beatTopRanked ? (baseDelta + modeBonus + streakBonus) * (TOP_RANK_WIN_MULTIPLIER - 1) : 0;
+  const gain = baseDelta + modeBonus + streakBonus + topRankBonus;
+  const repeatPenalty = outcome === "loss" ? 0 : gain - Math.max(1, Math.round(gain * repeatOpponentFactor(met)));
 
-  const raw = oldRp + baseDelta + streakBonus + topRankBonus;
+  const raw = oldRp + gain - repeatPenalty;
   const newPoints = Math.max(rankFloorFor(oldRp), raw); // Never below your rank's lowest RP
   return {
     ...(raw < newPoints ? { rankProtected: true } : {}),
     ...(topRankBonus > 0 ? { topRankBonus } : {}),
+    ...(modeBonus > 0 ? { modeBonus } : {}),
+    ...(repeatPenalty > 0 ? { repeatPenalty } : {}),
     oldPoints: oldRp,
     newPoints,
     delta: newPoints - oldRp,

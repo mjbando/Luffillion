@@ -197,7 +197,7 @@ export const EXTRA_QUESTIONS: Question[] = [
       rare: [
         "Fukaboshi", "Ryuboshi", "Manboshi", "Kuroobi", "Chew|Choo", "Aladdin", "Wadatsumi", "Vander Decken IX|Vander Decken",
         "Shyarly|Madam Shyarly", "Dosun", "Zeo", "Daruma", "Ikaros Much", "Hyouzou|Hyozou", "Hammond", "Macro", "Gyaro", "Tansui",
-        "Jack|Jack the Drought", "Kawamatsu", "Sasaki|Kokoro", "Dellinger", "S-Shark|S Shark",
+        "Jack|Jack the Drought", "Kawamatsu", "Sasaki", "Dellinger", "S-Shark|S Shark",
       ],
       epic: [
         "Ishilly", "Hiramera", "Seira", "Meroie", "Kairen", "Octopako", "Take", "Shioyaki", "Pisaro", "Charlotte Praline|Praline", "Mero",

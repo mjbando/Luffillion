@@ -1,3 +1,5 @@
+import { isSeason2CharacterId } from "@/data/season2-characters";
+import { season2Portrait, season2Runner } from "./season2-sprites";
 import { PLAYABLE_CHARACTERS, type AchievementCharacterId, type BattleCharacterId, type CharacterId } from "@/data/playable-characters";
 import { chestCharacterById, isChestCharacterId } from "@/data/chest-characters";
 import { isColosseumGladiatorId } from "@/data/colosseum-gladiators";
@@ -235,6 +237,7 @@ const cached = Object.fromEntries(PLAYABLE_CHARACTERS.filter(c => c.id !== "luff
 }])) as Record<Exclude<AchievementCharacterId, "luffy">, { idle: RunnerSprite; left: RunnerSprite; right: RunnerSprite }>;
 
 export function runnerSprite(characterId: BattleCharacterId, running = false, time = 0): RunnerSprite {
+  if (isSeason2CharacterId(characterId)) return season2Runner(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 1 : 2) : 0);
   if (isColosseumGladiatorId(characterId)) {
     return colosseumGladiatorRunner(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   }
@@ -250,6 +253,7 @@ export function runnerSprite(characterId: BattleCharacterId, running = false, ti
 
 /** Sprite for SVG portraits: mythic and legendary recruits use their high-detail (2×) art. */
 export function portraitSprite(characterId: BattleCharacterId, running = false, time = 0): RunnerSprite {
+  if (isSeason2CharacterId(characterId)) return season2Portrait(characterId);
   if (isColosseumGladiatorId(characterId)) {
     return colosseumGladiatorPortrait(characterId, 0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   }
@@ -278,6 +282,7 @@ const portraitAuraCache = new Map<BattleCharacterId, RunnerSprite[]>();
  * the glow can flicker on its own: none for Epics, one for Legendaries, three for Mythics.
  */
 export function portraitAuraFrames(characterId: BattleCharacterId): RunnerSprite[] {
+  if (isSeason2CharacterId(characterId)) return [];
   if (isColosseumGladiatorId(characterId)) {
     return (gladiatorFinisherForCharacter(characterId) || characterId === "chinjao-drill")
       ? [1, 2, 3].map((f) => colosseumGladiatorPortrait(characterId, f))

@@ -1,0 +1,220 @@
+import { hintFor } from "../arena";
+import { CHARACTERS_QUESTION } from "@/data/bank/characters";
+import type { Question } from "@/data/questions";
+import { acceptGuess, checkGuess, parseEntries, warmQuestion, type ParsedEntry } from "@/lib/daily";
+import { SecondGuess } from "@/lib/second-guess";
+import { RANKED_QUESTIONS } from "@/lib/ranked-questions";
+import type { RaidSound } from "../raid/sound";
+import type { Link, Move } from "../link";
+import * as D from "./data";
+import type { EventId, Rival, Role, Trick } from "./data";
+import type { Fest, Mate, Side } from "./fest";
+
+export type Stage = "draft" | "watch" | "wheel" | "champ" | "how" | "race" | "ball" | "shot" | "box" | "cannon" | "hide" | "steal" | "final" | "end";
+const edge = (c: Card) => D.EDGE[c.rarity];
+export interface Card { id: string; name: string; role: Role; rarity: D.Rarity; side: Side | null; tired: boolean; stolen: boolean }
+export interface View {
+  /** The "did you mean" answer that Enter will send. */
+  near?: string;
+  stage: Stage; cards: Card[]; turn: Side; left: number; total: number; banner: { big: string; small: string; tone: string } | null; say: { who: Side; text: string } | null; results: Side[]; event: EventId | null; wheel: number; spin: number; count: number;
+  question: string; hint: string; feed: { t: string; tier: string; who: Side; n: number }[]; options: string[]; picked: number; right: number; foePick: number; a: number; b: number; meter: number; doubles: number; frozen: number; ink: number; foeStall: number;
+  shot: { mode: "shoot" | "block"; at: number; width: number; speed: number; t0: number; stop: number | null; ok: boolean } | null; pair: [string, string, number, string, string, number] | null; call: number; streak: number; shown: boolean; hidden: string; shadow: string; grow: number;
+  stats: { answers: number; best: ParsedEntry | null; streak: number; stolen: number; lost: number }; won: boolean;
+}
+export interface Options { rival: Rival; events: EventId[] | null; from: "start" | "final"; /** Another captain on the other end. */ link?: Link }
+class Over extends Error {}
+const any = <T,>(L: readonly T[], R: () => number = Math.random) => L[Math.floor(R() * L.length)], mixUp = <T,>(L: readonly T[], R: () => number = Math.random) => L.map((x) => [R(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]), other = (s: Side): Side => (s === "you" ? "foe" : "you");
+const TIERS = ["common", "uncommon", "rare", "epic", "luffillion"];
+
+/** Runs one Davy Back Fight from the draft to the last flag. The screen reads `v` and calls the input methods. */
+export class Match {
+  v: View; clock = 0; dead = false; auto = false; private waits: { t: number; go: () => void; no: (e: Error) => void }[] = []; private skipNow = false; private chosen = ""; q: Question | null = null; private deck: Question[]; private used = new Set<string>(); private got = 0; private quick: string[][]; private n = 0; private pull: ((e: ParsedEntry) => void) | null = null; private foeMeter = 0; private foeDouble = 0; private foeTrickAt = 0; private combo = 0; target = ""; private shadows: (typeof D.SHADOWS)[number][]; private playing = false;
+  constructor(public s: Fest, public a: RaidSound, public o: Options, private change: () => void) {
+    this.v = { stage: "draft", cards: [], turn: "you", left: 0, total: 1, banner: null, say: null, results: [], event: null, wheel: 0, spin: 0, count: 0, question: "", hint: "", feed: [], options: [], picked: -1, right: -1, foePick: -1, a: 0, b: 0, meter: 0, doubles: 0, frozen: 0, ink: 0, foeStall: 0, shot: null, pair: null, call: 0, streak: 0, shown: false, hidden: "", shadow: "", grow: 1, stats: { answers: 0, best: null, streak: 0, stolen: 0, lost: 0 }, won: false };
+    this.net = o.link ?? null; const R = this.net?.rng("setup") ?? Math.random; this.shadows = mixUp(D.SHADOWS, R);
+    this.deck = mixUp(RANKED_QUESTIONS.filter((q) => q.prompt.length < 70 && parseEntries(q).length >= 22), R); this.quick = mixUp(D.QUICK, R).map((q) => [...q]);
+  }
+  // ---------- two captains ----------
+  private net: Link | null = null; private asked = 0; private heard: Move[] = []; private told = new Map<string, Move>(); private x2: Record<Side, boolean> | null = null;
+  private roll(key: string) { return this.net?.rng(key) ?? Math.random; }
+  private hear(m: Move) {
+    const { s, a, v } = this; if (m.k === "set") { this.told.set(String(m.at), m); return; }
+    if (m.k === "trick") { if (!this.playing) return; const k = m.t as Trick; if (k === "double") a.play("double", 0.6); else if (k === "beam") { v.frozen = 7; s.beam("foe"); a.play("beam", 1); } else if (k === "ink") { v.ink = this.clock; a.play("ink", 1); s.shake(5); } else return; this.banner(D.TRICKS[k].name, `${this.o.rival.name} used a trick!`, "#d08cff", 1.2); return; }
+    this.heard.push(m);
+  }
+  /** Goes on once both captains are here, so neither starts behind. */
+  private async meet(at: string) { const N = this.net; if (!N) return; N.arrive(at); await this.held(() => N.meet(at)); }
+  private async held(done: () => boolean) { while (!done()) { this.net!.hold(true); await this.wait(0.03); } this.net!.hold(false); }
+  /** Something each captain decides once: a pick, a guess, a shot. */
+  private put(at: string, d: Record<string, unknown>) { this.net?.send({ k: "set", at, ...d }); }
+  private async got1(at: string) { await this.held(() => this.told.has(at)); return this.told.get(at)!; }
+  /** The first captain's screen says who won something both were racing for. */
+  private async rule(at: string, mine: () => Side) { const N = this.net!; if (N.host) { await this.wait(0.4); this.pull2?.(); const w = mine(); this.put(at, { side: w === "you" ? "p1" : "p2" }); return w; } return (await this.got1(at)).side === N.role ? "you" as Side : "foe" as Side; }
+  /** Takes in the last of the other captain's rows before the ruling. */
+  private pull2: (() => void) | null = null;
+  private foeRows(go: (e: ParsedEntry, d: number) => void) { for (const m of this.heard.splice(0)) if (m.k === "row") { const tier = TIERS.includes(String(m.tier)) ? String(m.tier) : "common"; go({ name: String(m.name ?? "").slice(0, 40), tier } as unknown as ParsedEntry, Math.max(0, Math.min(3, Number(m.by) || 0))); } }
+  private set(p: Partial<View>) { Object.assign(this.v, p); this.change(); }
+  private wait(d: number) { return new Promise<void>((go, no) => { if (this.dead) no(new Over()); else this.waits.push({ t: this.clock + d, go, no }); }); }
+  private soon(d: number, f: () => void) { void this.wait(d).then(f, () => undefined); }
+  private async until(done: () => boolean, d: number, tick?: (left: number) => void, quiet = false) { const end = this.clock + d; this.set({ total: d, left: d }); let beat = Math.ceil(d); while (this.clock < end && !done()) { await this.wait(0.03); const left = Math.max(0, end - this.clock); this.v.left = left; if (Math.ceil(left) < beat) { beat = Math.ceil(left); if (!quiet && beat <= 3 && beat > 0 && d > 4) this.a.play("tick", 0.8, 1 + (3 - beat) * 0.14); } tick?.(left); this.change(); } }
+  tick(dt: number) { if (this.net) for (const m of this.net.take()) this.hear(m); this.clock += Math.min(dt, 0.1); if (!this.waits.length) return; const L = this.waits.filter((w) => w.t <= this.clock); if (!L.length) return; this.waits = this.waits.filter((w) => w.t > this.clock); for (const w of L) w.go(); }
+  stop() { this.dead = true; this.net?.hold(false); for (const w of this.waits) w.no(new Over()); this.waits = []; }
+  private banner(big: string, small = "", tone = "#ffe28a", d = 1.6) { const b = { big, small, tone }; this.set({ banner: b }); this.soon(d, () => { if (this.v.banner === b) this.set({ banner: null }); }); }
+  private say(text: string, d = 2.6) { if (this.net) return; const x = { who: "foe" as Side, text }; this.set({ say: x }); this.soon(d, () => { if (this.v.say === x) this.set({ say: null }); }); }
+  crew(s: Side) { return this.v.cards.filter((c) => c.side === s); }
+  private mate(id: string) { return this.s.crew.find((m) => m.id === id)!; }
+  /** The average edge of everyone on the rope. */
+  private might(s: Side) { const L = this.crew(s); return L.reduce((n, c) => n + edge(c), 0) / Math.max(1, L.length); }
+  get skill() { return this.o.rival.skill; }
+
+  async run() {
+    try {
+      await this.draft(); await this.open(); const order = this.o.events ?? mixUp(["race", "ball", "box", "cannon"] as EventId[], this.roll("events")).slice(0, 3);
+      if (this.o.from === "start") for (const e of order) await this.event(e);
+      await this.final();
+    } catch (e) { if (!(e instanceof Over)) throw e; }
+  }
+
+  // ---------- the draft ----------
+  private async draft() {
+    const { s, v, a } = this; s.go("harbor"); a.music("m1", 0.8); const R = this.roll("draft"), roles = Object.keys(D.ROLES) as Role[], jobs = [...roles, ...roles, ...mixUp(roles, R).slice(0, 2)], deal = mixUp(D.DEAL, R), taken = new Set<string>(this.net ? [] : [this.o.rival.name]);
+    // Two of every job and a fixed spread of rarities; when a job has nobody that rare left, the nearest rarity stands in.
+    v.cards = mixUp(jobs.map((role, i): Card => { const want = D.RARITIES.indexOf(deal[i]), far = (id: string) => Math.abs(D.RARITIES.indexOf(D.rarityOf(id)) - want), c = mixUp(D.ROSTER.filter((x) => x[2] === role && !taken.has(x[1])), R).sort((a, b) => far(a[0]) - far(b[0]))[0]; taken.add(c[1]); return { id: c[0], name: c[1], role, rarity: D.rarityOf(c[0]), side: null, tired: false, stolen: false }; }), R); this.set({ stage: "draft" }); for (const d of [2.5, 9, 15]) this.soon(d, () => a.play("gull", 0.8, 0.9 + Math.random() * 0.3)); this.say(this.o.rival.hello, 3.6);
+    await this.meet("draft"); const order: Side[] = (this.roll("coin")() < 0.5) === (this.net?.host ?? true) ? ["you", "foe", "foe", "you", "you", "foe", "foe", "you", "you", "foe"] : ["foe", "you", "you", "foe", "foe", "you", "you", "foe", "foe", "you"];
+    for (const t of order) {
+      this.chosen = ""; this.set({ turn: t }); const free = v.cards.filter((c) => !c.side); let c: Card;
+      if (t === "you") { await this.until(() => !!this.chosen, 14); c = free.find((x) => x.id === this.chosen) ?? any(free); this.put(`pick${free.length}`, { id: c.id }); } else if (this.net) { const m = await this.got1(`pick${free.length}`); c = free.find((x) => x.id === m.id) ?? free[0]; } else { await this.wait(0.55 + Math.random() * 0.5); const have = new Set(this.crew("foe").map((x) => x.role)), fresh = free.filter((x) => !have.has(x.role)); const L = fresh.length ? fresh : free; c = Math.random() < 0.25 + this.skill * 0.5 ? [...L].sort((x, y) => edge(y) - edge(x))[0] : any(L); }
+      c.side = t; const m = await s.mate(c.id, c.name, t); if (this.dead) throw new Over(); m.hop = 190; m.x = 0; s.crew.push(m); s.muster(0.4); s.tween(m, { hop: 0 }, 0.4, "in"); a.play("join", 0.9, t === "you" ? 1 : 0.85); s.later(0.4, () => { const [x, y] = s.spot(m); s.shake(3); s.motes.smoke(x, y + 18, 6, 70, "#e8dcc8"); s.pop(x, y - 16, c.name, D.ROLES[c.role].color, 14, 1); }); this.change();
+    }
+    await this.wait(0.7);
+  }
+  private async open() {
+    const { s, a } = this; this.set({ stage: "watch" }); a.duck(0.12, 4.4); a.play("open", 1); s.roar(0.8, 4); this.banner("THE OPENING VOW", "Three coins to the sea", "#ffd84a", 2);
+    for (let i = 0; i < 3; i++) s.later(0.2 + i * 0.34, () => { const x0 = (i - 1) * 30; a.play("coin", 0.7, 1 + i * 0.12); s.play(1, (c, k, p) => { const f = s.A.bits.coin[Math.floor(p * 16) % 4]; c.drawImage(f, x0 - 9 + (i - 1) * 20 * k, -6 - Math.sin(k * Math.PI) * 110 + k * 54, 18, 18); }, { z: 4, add: false }); s.later(1, () => { s.splash(x0 + (i - 1) * 20, 50, 0.8); }); });
+    await this.wait(2.35); s.boom(0, -40, 1.6); s.flash("#ffffff", 0.5); s.confetti(0, -90, 120, 90); s.roar(1, 3); this.banner("DAVY BACK FIGHT!", "Win an event, steal a crewmate", "#ff7a4a", 2.1); await this.wait(2.2);
+  }
+
+  // ---------- one event, from the wheel to the theft ----------
+  private async event(e: EventId) {
+    const { s, a, v } = this, E = D.EVENTS[e], order: EventId[] = ["race", "ball", "box", "cannon"], at = v.results.length, slot = order.indexOf(e) + (this.roll(`slot${at}`)() < 0.5 ? 4 : 0), turns = 5, end = turns * 360 + 360 - slot * 45 - 22.5 + (Math.random() - 0.5) * 26; Object.assign(v, { event: null, a: 0, b: 0, feed: [], wheel: 0, spin: 0 }); this.set({ stage: "wheel" }); await this.wait(0.35);
+    this.set({ wheel: end, spin: 3.1 }); let last = 0; const t0 = this.clock; while (this.clock - t0 < 3.1) { await this.wait(0.03); const k = Math.min(1, (this.clock - t0) / 3.1), r = end * (1 - Math.pow(1 - k, 3.2)); if (Math.floor(r / 45) !== last) { last = Math.floor(r / 45); a.play("spin", 0.8, 0.8 + k * 0.5); } }
+    a.play("land", 0.9); a.duck(0.3, 1.2); this.set({ event: e }); this.banner(E.name, E.line, "#ffd84a", 1.7); s.confetti(0, -80, 40); await this.wait(1.7);
+    // who goes
+    const mine = this.crew("you"), fresh = mine.filter((c) => !c.tired), best = (L: Card[]) => L.find((c) => c.role === E.role) ?? L.find((c) => c.role === "trickster") ?? any(L); this.chosen = ""; this.set({ stage: "champ" }); await this.until(() => !!this.chosen, 13); let pickedFoe: Card | undefined; const me = mine.find((c) => c.id === this.chosen) ?? best(fresh.length ? fresh : mine), theirs = this.crew("foe"), tf = theirs.filter((c) => !c.tired), late = this.net ? (this.put(`champ${at}`, { id: me.id }), await this.got1(`champ${at}`)) : null; pickedFoe = late ? theirs.find((c) => c.id === late.id) ?? theirs[0] : undefined; const foe = pickedFoe ?? (Math.random() < 0.35 + this.skill * 0.6 ? best(tf.length ? tf : theirs) : any(tf.length ? tf : theirs)); me.tired = foe.tired = true;
+    a.play("whistle", 0.5); await s.change(e, () => { s.champ = { you: this.mate(me.id), foe: this.mate(foe.id) }; s.crew.forEach((m) => { m.x = 0; m.y = 60; }); if (e === "cannon") s.muster(0.01); s.st.d = E.day; Object.assign(s.race, { a: 0, b: 0, va: 0, vb: 0, view: 0, frozenA: 0, frozenB: 0 }); Object.assign(s.ball, { b: 0, fly: 0 }); Object.assign(s.box, { ax: 0, bx: 0, ar: 0, br: 0, ady: 0, bdy: 0, ag: 0, bg: 0, af: 0, bf: 0, who: null, reveal: 0, color: 0 }); Object.assign(s.gun, { a: 0, b: 0 }); });
+    this.skipNow = false; Object.assign(v, { meter: me.role === "trickster" ? 1 : 0, doubles: 0, frozen: 0, ink: 0, foeStall: 0, streak: 0, hint: "", options: [], question: "", pair: null }); this.foeMeter = foe.role === "trickster" ? 1 : 0; this.foeDouble = 0; this.foeTrickAt = 0; this.combo = 0; a.music(e === "race" || e === "ball" ? "m2" : "m3", 0.8); this.set({ stage: "how" }); await this.until(() => this.skipNow, 9, undefined, true); await this.meet(`go${at}`); this.heard = []; this.x2 = this.net ? { you: false, foe: false } : null;
+    this.set({ stage: "watch" }); for (let i = 3; i > 0; i--) { this.set({ count: i }); a.play("count", 1, 1 + (3 - i) * 0.12); await this.wait(0.62); } this.set({ count: 0 }); a.play(e === "box" ? "bell" : "go", 1); s.roar(1, 1.5); s.shake(4); this.banner(e === "box" ? "FIGHT!" : "GO!", "", "#ffd84a", 0.7); this.playing = true;
+    const win = await { race: () => this.race(me, foe), ball: () => this.ball(me, foe), box: () => this.box(me, foe), cannon: () => this.cannon(me, foe) }[e](); this.playing = false; Object.assign(v, { frozen: 0, ink: 0, foeStall: 0 }); s.race.frozenA = s.race.frozenB = 0;
+    v.results.push(win); this.set({ stage: "watch" }); this.banner(win === "you" ? "YOU WIN!" : `${this.o.rival.name.toUpperCase()} WINS`, win === "you" ? "Take one of their crew" : "They get one of yours", win === "you" ? "#ffd84a" : "#ff6a5a", 2.2); a.play(win === "you" ? "cheer" : "lose", 1); this.say(any(win === "you" ? this.o.rival.lose : this.o.rival.win), 3); if (win === "you") s.confetti(0, -60, 90, 80); await this.wait(2.3); await this.theft(win, E.day);
+  }
+  private async theft(win: Side, day: number) {
+    const { s, a, v } = this; await s.change("harbor", () => { s.st.d = day + 0.12; s.muster(0.01); }); a.music("m1", 0.8); const lose = other(win), L = this.crew(lose); this.chosen = ""; v.hidden = "";
+    const at = v.results.length; if (win === "you") { if (this.net) { this.set({ stage: "watch" }); if (L.length > 1) { this.banner("THEY ARE HIDING SOMEONE", "Then you steal", "#ffd84a", 2); v.hidden = String((await this.got1(`hide${at}`)).id ?? ""); } } else if (L.length > 1) v.hidden = any(L).id; this.set({ stage: "steal" }); await this.until(() => !!this.chosen, 14, () => { s.mark = this.mate(this.target) ?? null; }); }
+    else { if (L.length > 1) { this.set({ stage: "hide" }); await this.until(() => !!this.chosen, 9, () => { s.mark = this.mate(this.target) ?? null; }); v.hidden = this.chosen || ""; this.put(`hide${at}`, { id: v.hidden }); } this.set({ stage: "watch" }); this.say(any(this.o.rival.steal), 2.6); await this.wait(0.9); }
+    const free = L.filter((c) => c.id !== v.hidden), fresh = free.filter((c) => !c.tired), taken = this.net && win === "foe" ? await this.got1(`steal${at}`) : null, c = win === "you" ? free.find((x) => x.id === this.chosen) ?? any(free) : (taken && free.find((x) => x.id === taken.id)) || any(fresh.length ? fresh : free); if (win === "you") this.put(`steal${at}`, { id: c.id }); this.target = ""; this.set({ stage: "watch" }); a.play("hook", 1); s.later(0.88, () => a.play("steal", 1)); a.duck(0.35, 3); const d = s.steal(this.mate(c.id), win); await this.wait(1.95); c.side = win; c.stolen = !c.stolen; c.tired = false; v.stats[win === "you" ? "stolen" : "lost"]++; this.banner(win === "you" ? `${c.name.toUpperCase()} JOINS YOU` : `YOU LOST ${c.name.toUpperCase()}`, `${this.crew("you").length} against ${this.crew("foe").length}`, win === "you" ? "#ffd84a" : "#ff6a5a", 1.9); await this.wait(d - 1.4);
+  }
+
+  // ---------- shared by every event ----------
+  /** Keeps both sides' tricks running; returns false while the rival is stuck. */
+  private tricks(dt: number) {
+    const v = this.v, s = this.s; if (v.frozen > 0) { v.frozen = Math.max(0, v.frozen - dt * 1.6); if (!v.frozen) this.freed(); } if (v.ink && this.clock > v.ink + 6) v.ink = 0; if (v.foeStall > 0) v.foeStall = Math.max(0, v.foeStall - dt); s.race.frozenA = v.frozen; s.race.frozenB = v.foeStall;
+    if (this.net) return true; if (this.foeMeter >= 1) { this.foeTrickAt ||= this.clock + 1.5 + Math.random() * 3; if (this.clock > this.foeTrickAt) { this.foeMeter = 0; this.foeTrickAt = 0; const k = any(["beam", "ink", "double"] as Trick[]); if (k === "double") { this.foeDouble = 2; this.a.play("double", 0.6); } else if (k === "beam") { v.frozen = 7; s.beam("foe"); this.a.play("beam", 1); } else { v.ink = this.clock; this.a.play("ink", 1); s.shake(5); } this.banner(D.TRICKS[k].name, `${this.o.rival.name} used a trick!`, "#d08cff", 1.2); } } return v.foeStall <= 0;
+  }
+  private freed() { this.a.play("free", 0.8); this.change(); }
+  tap() { const v = this.v; if (v.frozen > 0) { v.frozen = Math.max(0, v.frozen - 1); this.a.play("pick", 0.5, 1.2 + (7 - v.frozen) * 0.08); if (!v.frozen) this.freed(); this.change(); } }
+  wiped() { this.set({ ink: 0 }); }
+  trick(k: Trick) { const v = this.v; if (!this.playing || v.meter < 1 || v.frozen > 0) return; v.meter = 0; this.net?.send({ k: "trick", t: k }); if (k === "double") { v.doubles = 2; this.a.play("double", 1); this.s.flash("#ffd84a", 0.3); } else { v.foeStall = k === "beam" ? 4.5 : 3.6; if (k === "beam") { this.s.beam("you"); this.a.play("beam", 1); } else { this.a.play("ink", 1); this.s.shake(4); const x = this.s.vw * 0.28; this.s.play(1, (c, q) => { c.fillStyle = "#0a0614"; c.globalAlpha = 1 - q; for (let i = 0; i < 12; i++) { c.beginPath(); c.arc(x + Math.cos(i * 2.4) * 34 * Math.min(1, q * 5) * (0.4 + (i % 3) * 0.3), 14 + Math.sin(i * 2.4) * 28 * Math.min(1, q * 5) + q * 20, 7 + (i % 4) * 3, 0, 7); c.fill(); } }, { z: 4, add: false }); } } this.banner(D.TRICKS[k].name + "!", D.TRICKS[k].does, "#d08cff", 1); }
+  private charge(n: number) { const v = this.v, was = v.meter; v.meter = Math.min(1, v.meter + n); if (v.meter >= 1 && was < 1) this.a.play("ready", 0.9); }
+  private twice(s: Side) { if (this.x2 && (this.v.stage === "ball" || this.v.stage === "box" || this.v.stage === "cannon")) { const on = this.x2[s]; if (on && s === "you" && this.v.doubles > 0) this.v.doubles--; this.x2[s] = false; return on ? 2 : 1; } if (s === "you") { if (this.v.doubles > 0) { this.v.doubles--; return 2; } } else if (this.foeDouble > 0) { this.foeDouble--; return 2; } return 1; }
+  private streak(ok: boolean) { this.combo = ok ? this.combo + 1 : 0; this.v.streak = this.combo; this.v.stats.streak = Math.max(this.v.stats.streak, this.combo); if (ok) this.v.stats.answers++; }
+  private again = new SecondGuess();
+  private nextQ() { this.again.clear(); this.v.near = ""; this.q = this.deck[(this.net ? this.asked++ : this.n++) % this.deck.length]; warmQuestion(this.q); this.used.clear(); this.got = 0; this.set({ question: this.q.prompt }); }
+  /** What a hint would say now. */
+  hint() { return this.v.stage === "box" ? (this.v.shown ? null : this.target || null) : hintFor(this.q, this.used); }
+  swap() { if ((this.v.stage === "race" || this.v.stage === "final") && !this.v.frozen) { this.a.play("pick", 0.8, 0.8); this.nextQ(); } }
+  private feed(t: string, tier: string, who: Side) { this.v.feed = [{ t, tier, who, n: this.clock }, ...this.v.feed].slice(0, 6); }
+  /** Typed answers: the race, the final and the shadow board all come through here. */
+  answer(typed: string): "good" | "bad" | "old" | "off" {
+    const v = this.v, a = this.a; if (v.frozen > 0 || !this.playing) return "off"; if (v.stage === "box" ? v.shown : !this.q || (v.stage !== "race" && v.stage !== "final")) return "off"; const text = this.again.take(typed); v.near = ""; if (!text) return "off";
+    if (v.stage === "box") { if (v.shown) return "off"; const g = acceptGuess(CHARACTERS_QUESTION, text), t = checkGuess(CHARACTERS_QUESTION, this.target); if (g && t && g.name === t.name) { if (this.chosen) return "off"; this.chosen = "you"; if (this.net) { this.guessT = this.clock - this.askedAt; this.x2!.you = v.doubles > 0; this.put(this.askAt, { ok: true, t: this.guessT, x2: this.x2!.you }); } return "good"; } a.play("bad", 0.8); v.near = g ? "" : this.again.miss(CHARACTERS_QUESTION, text); this.change(); return "bad"; }
+    if (!this.q || (v.stage !== "race" && v.stage !== "final")) return "off"; const e = acceptGuess(this.q, text); if (!e) { v.near = this.again.miss(this.q, text); a.play("bad", 0.8); this.streak(false); this.change(); return "bad"; } if (this.used.has(e.name)) { a.play("bad", 0.5, 1.4); return "old"; }
+    this.used.add(e.name); this.got++; this.streak(true); const rank = TIERS.indexOf(e.tier); if (!v.stats.best || rank > TIERS.indexOf(v.stats.best.tier)) v.stats.best = e; this.feed(e.name, e.tier, "you"); a.play(rank > 2 ? "epic" : rank > 0 ? "rare" : "good", 0.9, 1 + Math.min(5, this.combo) * 0.03); this.charge(D.METER[e.tier] ?? 0.3); this.pull?.(e); if (this.got >= 4) this.soon(0.15, () => { if (this.playing) this.nextQ(); }); this.change(); return "good";
+  }
+  private foeWord(): ParsedEntry { const E = parseEntries(this.q!), r = Math.random(), k = this.skill, tier = r < 0.62 - k * 0.24 ? "common" : r < 0.88 - k * 0.12 ? "uncommon" : r < 0.98 - k * 0.05 ? "rare" : "epic", L = E.filter((e) => e.tier === tier); return any(L.length ? L : E); }
+  private gap(behind: number) { return (9.4 - this.skill * 6.6) * (0.65 + Math.random() * 0.7) * (behind > 0.25 ? 0.86 : behind < -0.25 ? 1.12 : 1); }
+
+  // ---------- the donut race ----------
+  private async race(me: Card, foe: Card): Promise<Side> {
+    const { s, a, v } = this, r = s.race; this.set({ stage: "race" }); this.nextQ(); let ga = 0, gb = 0, next = this.clock + 2 + this.gap(0) * 0.7, win: Side | null = null; let mineTier = ""; const go = (w: Side, e: ParsedEntry, k: number) => { const d = (D.ROW[e.tier] ?? 0.07) * k * this.twice(w); mineTier = w === "you" ? e.tier : ""; if (w === "you") this.net?.send({ k: "row", name: e.name, tier: e.tier, by: d }); row(w, d); }, row = (w: Side, d: number) => { if (w === "you") ga = Math.min(1, ga + d); else gb = Math.min(1, gb + d); s.row(w, d); a.play(d > 0.11 ? "surge" : "oar", w === "you" ? 1 : 0.45); if (w === "you" && mineTier) { const e = { tier: mineTier }; s.pop(0, 0, `${D.TIER_NAME[e.tier] || "ROW!"}`, D.TIER_COLOR[e.tier] ?? "#fff", d > 0.11 ? 26 : 18); if (d > 0.11) s.roar(0.9, 1.2); } }; let half = false;
+    if (this.net) { next = Infinity; this.pull2 = () => this.foeRows((e, d) => { this.feed(e.name, e.tier, "foe"); row("foe", Math.min(0.6, d)); }); }
+    const T = this.net ? 76 : 75; this.pull = (e) => go("you", e, (me.role === "racer" ? 1.25 : 1) * (1 + edge(me))); await this.until(() => !!win || !!this.told.get(`race${v.results.length}`), T, () => { this.pull2?.(); const dt = 0.03; const ok = this.tricks(dt); if (!ok) next = Math.max(next, this.clock + 0.4 + v.foeStall * 0.1); if (this.clock > next) { const e = this.foeWord(); this.feed(e.name, e.tier, "foe"); this.foeMeter += (D.METER[e.tier] ?? 0.3) * 0.55; go("foe", e, (foe.role === "racer" ? 1.25 : 1) * (1 + edge(foe))); next = this.clock + this.gap(ga - gb); } r.a += (ga - r.a) * 0.09; r.b += (gb - r.b) * 0.09; v.a = r.a; v.b = r.b; if (!half && Math.max(ga, gb) > 0.7) { half = true; this.banner("FINAL STRETCH!", "", "#ffd84a", 1.1); a.play("whistle", 0.6); s.roar(1, 3); } if (r.a > 0.985 || r.b > 0.985) win = r.a >= r.b ? "you" : "foe"; }); this.pull = null; const w: Side = this.net ? await this.rule(`race${v.results.length}`, () => (ga === gb ? r.a >= r.b : ga > gb) ? "you" : "foe") : win ?? (r.a >= r.b ? "you" : "foe"); this.pull2 = null; s.roar(1, 3); s.confetti(60, -60, 80, 70); return w;
+  }
+
+  private askAt = ""; private askedAt = 0; private myGuess = -1;
+  // ---------- the groggy ring ----------
+  pick(i: number) { const v = this.v; if (v.stage !== "ball" || v.picked >= 0 || v.right >= 0 || v.frozen > 0 || v.foePick === -2) return; v.picked = i; const ok = v.options[i] === this.target; if (this.net) { this.x2!.you = this.v.doubles > 0; this.guessT = this.clock - this.askedAt; this.put(this.askAt, { i, ok, t: this.guessT, x2: this.x2!.you }); } this.a.play(ok ? "good" : "bad", 0.9); this.streak(ok); if (ok) this.charge(0.34); this.change(); }
+  private async ball(me: Card, foe: Card): Promise<Side> {
+    const { s, a, v } = this; let pos = 0;
+    for (let n = 0; n < 16 && v.a < 2 && v.b < 2; n++) {
+      const [text, ...L] = this.quick[this.n++ % this.quick.length]; this.target = L[0]; const at = this.askAt = `ball${v.results.length}-${n}`; if (this.net) { await this.meet(at); this.askedAt = this.clock; this.x2 = { you: false, foe: false }; } Object.assign(v, { question: text, options: mixUp(L, this.roll(at)), picked: -1, right: -1, foePick: -1 }); this.set({ stage: "ball" }); let foeAt = this.clock + 1.7 + (1.15 - this.skill) * 4.2 * (0.55 + Math.random() * 0.7), who: Side | null = null, foeWrong = false; const good = v.options.indexOf(L[0]);
+      if (this.net) who = await this.versus(at, good); else await this.until(() => !!who || (v.picked >= 0 && foeWrong), 8, () => { const ok = this.tricks(0.03); if (!ok) foeAt = Math.max(foeAt, this.clock + 0.6); if (v.picked === good) who = "you"; else if (!foeWrong && this.clock > foeAt) { if (Math.random() < 0.5 + this.skill * 0.48) { who = "foe"; v.foePick = good; this.foeMeter += 0.2; } else { foeWrong = true; v.foePick = (good + 1 + Math.floor(Math.random() * 3)) % 4; } } });
+      this.set({ right: good }); if (who) { const step = this.twice(who); pos = Math.max(-2, Math.min(2, pos + (who === "you" ? step : -step))); a.play("pass", 1); s.tween(s.ball, { b: pos * 0.5 }, 0.45, "back"); s.pop(0, 10, who === "you" ? "YOUR BALL!" : "THEIR BALL!", who === "you" ? "#ffd84a" : "#ff8a7a", 17); } else a.play("gasp", 0.5);
+      await this.wait(1);
+      if (Math.abs(pos) === 2) {
+        const mine = pos > 0, wide = 0.2 + (me.role === "shooter" ? 0.1 : 0) - (this.net ? 0 : mine ? this.skill * 0.05 : foe.role === "shooter" ? 0.05 : 0) + (edge(me) - edge(foe)) * 0.45, sh = { mode: mine ? "shoot" as const : "block" as const, at: 0.26 + this.roll(at + "goal")() * 0.48, width: wide, speed: 0.75 + (this.net ? 0.5 : this.skill) * 0.35, t0: this.clock, stop: null as number | null, ok: false }; v.shot = sh; this.set({ stage: "shot" }); a.play("mystery", 0.6); a.duck(0.4, 2); await this.until(() => sh.stop !== null, 5); const x = sh.stop ?? -1; sh.ok = Math.abs(x - sh.at) <= sh.width / 2; this.change(); let theirs = false, closer = true; if (this.net) { const off = Math.abs(x - sh.at) / sh.width; this.put(at + "shot", { ok: sh.ok, off }); const f = await this.got1(at + "shot"); theirs = f.ok === true; closer = off < Number(f.off) || (off === Number(f.off) && mine); } a.play("kick", 1); /* two captains: a good shot still goes in unless the keeper was closer to the middle */ const goal = mine ? sh.ok && !(theirs && !closer) : this.net ? theirs && !(sh.ok && closer) : !sh.ok; s.shot(mine ? "you" : "foe", goal, this.net ? !goal && (mine ? theirs : sh.ok) : sh.ok); this.soon(0.48, () => a.play(goal ? "goal" : "save", 1)); if (goal) this.soon(0.5, () => { if (mine) v.a++; else v.b++; this.banner("GOAL!", `${v.a} - ${v.b}`, mine ? "#ffd84a" : "#ff6a5a", 1.4); }); else this.soon(0.5, () => this.banner(mine ? "SAVED!" : "WHAT A BLOCK!", "", mine ? "#ff6a5a" : "#ffd84a", 1.2)); await this.wait(2); v.shot = null; pos = 0; s.tween(s.ball, { b: 0 }, 0.4);
+      }
+    } if (this.net && v.a === v.b && !pos) return this.roll(`tie${v.results.length}`)() < 0.5 === this.net.host ? "you" : "foe"; return v.a > v.b || (v.a === v.b && pos >= 0) ? "you" : "foe";
+  }
+  /** Both captains answer the same question. The faster right answer takes it, by each one's own clock, so a slow connection costs nothing. */
+  private async versus(at: string, good: number): Promise<Side | null> {
+    const { v } = this, foe = () => this.told.get(at), done = () => { const f = foe(); return v.picked >= 0 && v.picked !== good && !!f || (v.picked === good && !!f) || (!!f?.ok && v.picked < 0 && this.clock - this.askedAt > Number(f.t) + 0.12); };
+    await this.until(done, 8, () => { this.tricks(0.03); const f = foe(); if (f && v.foePick === -1 && !f.ok && !f.none) v.foePick = Number(f.i); });
+    if (v.picked < 0) { v.right = good; this.put(at, { i: -1, ok: false, none: true, t: 99 }); }
+    const f = await this.got1(at), mine = v.picked === good, theirs = f.ok === true; this.x2!.foe = f.x2 === true; if (theirs) v.foePick = good; if (!mine && !theirs) return null; if (mine !== theirs) return mine ? "you" : "foe"; const d = Number(f.t) - this.guessT; return (d === 0 ? this.net!.host : d > 0) ? "you" : "foe";
+  }
+  private guessT = 0;
+  shoot() { const q = this.v.shot; if (!q || q.stop !== null) return; q.stop = this.needle(); this.change(); }
+  needle() { const q = this.v.shot; if (!q) return 0; if (q.stop !== null) return q.stop; const t = ((this.clock - q.t0) * q.speed) % 2; return t < 1 ? t : 2 - t; }
+
+  // ---------- the combat ring ----------
+  private async box(me: Card, foe: Card): Promise<Side> {
+    const { s, a, v } = this, b = s.box; v.a = v.b = 100; this.playing = true;
+    for (let n = 0; n < 9 && v.a > 0 && v.b > 0; n++) {
+      const [id, name] = this.shadows[this.n++ % this.shadows.length], who = await s.mate(id, name, "foe"); if (this.dead) throw new Over(); const at0 = this.askAt = `box${v.results.length}-${n}`; if (this.net) { await this.meet(at0); this.askedAt = this.clock; this.x2 = { you: false, foe: false }; } this.target = name; this.chosen = ""; Object.assign(b, { who, reveal: 0, color: 0 }); Object.assign(v, { shown: false, hint: "", shadow: "" }); this.again.clear(); v.near = ""; this.set({ stage: "box", question: "Who's that pirate?" }); a.play("mystery", 0.6); const T = 10, k = this.skill, can = Math.random() < 0.6 + k * 0.38; let at = this.clock + T * (0.92 - k * 0.42) * (0.72 + Math.random() * 0.5), left = T; if (!can || this.net) at = 1e9;
+      const early = () => { const f = this.told.get(at0); return !!f?.ok && this.clock - this.askedAt > Number(f.t) + 0.12; }; await this.until(() => !!this.chosen || early(), T, (l) => { left = l; const p = 1 - l / T; b.reveal = p; b.color = Math.max(0, p - 0.5) * 1.3; if (p > 0.4 && !v.hint) v.hint = name.replace(/[^ .']/g, "_").replace("_", name[0]); if (!this.tricks(0.03)) at = Math.max(at, this.clock + 0.5); if (this.clock > at && !this.chosen) this.chosen = "foe"; });
+      let w = this.chosen as Side | ""; if (this.net) { v.shown = true; if (w !== "you") this.put(at0, { ok: false, t: 99 }); const f = await this.got1(at0), mine = w === "you", theirs = f.ok === true, d = Number(f.t) - this.guessT; this.x2!.foe = f.x2 === true; w = mine && theirs ? ((d === 0 ? this.net.host : d > 0) ? "you" : "foe") : mine ? "you" : theirs ? "foe" : ""; if (w) left = Math.max(0, T - (w === "you" ? this.guessT : Number(f.t))); } const f = left / T; b.color = 1; b.reveal = 1; v.shown = true; this.set({ shadow: name }); a.play("reveal", 0.8);
+      if (w) { const d = Math.round((16 + 26 * f) * ((w === "you" ? me : foe).role === "brawler" ? 1.3 : 1) * (1 + edge(w === "you" ? me : foe))) * this.twice(w), big = d >= 34; if (w === "you") { this.streak(true); this.charge(0.36); } else { this.streak(false); this.foeMeter += 0.3; } a.play(big ? "mega" : "punch", 1); const t = s.punch(w, big ? 0.9 : 0.35); await this.wait(big ? 0.5 : 0.2); if (w === "you") v.b = Math.max(0, v.b - d); else v.a = Math.max(0, v.a - d); s.pop(w === "you" ? 46 : -46, -30, String(d), w === "you" ? "#ffd84a" : "#ff6a5a", big ? 32 : 22); this.change(); if (v.a <= 0 || v.b <= 0) { s.ko(w === "you" ? "foe" : "you"); a.play("ko", 1); a.duck(0.2, 3); this.banner("K.O.!", "", "#ffd84a", 2); await this.wait(2.4); break; } await this.wait(Math.max(1.5, t)); }
+      else { a.play("gasp", 0.6); this.streak(false); await this.wait(1.6); }
+    } return v.a > v.b || (v.a === v.b && (!this.net || this.net.host)) ? "you" : "foe";
+  }
+
+  // ---------- cannon call ----------
+  call(n: 1 | -1) { const v = this.v; if (v.stage !== "cannon" || v.call || v.shown || v.frozen > 0) return; this.a.play("pick", 0.9, n > 0 ? 1.2 : 0.8); if (this.net) { this.x2!.you = v.doubles > 0; this.put(this.askAt, { n, x2: this.x2!.you }); } this.set({ call: n }); }
+  private async cannon(me: Card, foe: Card): Promise<Side> {
+    const { s, a, v } = this, HULL = 12, L = mixUp(D.BOUNTIES, this.roll(`bounty${v.results.length}`)); let i = 1, A = L[0], fs = 0; const bank = { you: 0, foe: 0 }, more = (w: Side, n: number, c: Card) => { if (n) bank[w] += n * edge(c) * 1.5; if (bank[w] < 1) return n; bank[w]--; return n + 1; }; /* a rare gunner now and then lands one more */ v.a = v.b = HULL;
+    for (let n = 0; n < 16 && v.a > 0 && v.b > 0; n++) {
+      let B = L[i++ % L.length]; for (let g = 0; g < 40 && (B[0] === A[0] || Math.max(A[2], B[2]) / Math.min(A[2], B[2]) < 1.08); g++) B = L[i++ % L.length]; const up = B[2] > A[2] ? 1 : -1, close = Math.max(A[2], B[2]) / Math.min(A[2], B[2]) < 1.5; let foeAt = this.clock + 1.5 + Math.random() * 2; const foeOk = Math.random() < (close ? 0.42 : 0.56) + this.skill * 0.38; let fd = false;
+      const at = this.askAt = `call${v.results.length}-${n}`; if (this.net) { await this.meet(at); this.askedAt = this.clock; this.x2 = { you: false, foe: false }; } Object.assign(v, { pair: [A[0], A[1], A[2], B[0], B[1], B[2]], call: 0, shown: false }); this.set({ stage: "cannon", question: `Is ${B[1]}'s bounty higher or lower?` }); await this.until(() => !!v.call && (this.net ? this.told.has(at) : fd), 6.5, () => { if (!this.tricks(0.03)) foeAt = Math.max(foeAt, this.clock + 0.4); else if (!this.net && this.clock > foeAt) fd = true; });
+      let theirs = false; if (this.net) { if (!v.call) { v.shown = true; this.put(at, { n: 0 }); } const f = await this.got1(at); fd = !!f.n; theirs = f.n === up; this.x2!.foe = f.x2 === true; } const ok = v.call === up, fok = this.net ? theirs : fd && foeOk; v.shown = true; this.streak(ok); fs = fok ? fs + 1 : 0; if (ok) this.charge(0.3); if (fok) this.foeMeter += 0.2; this.change(); a.play(ok ? "good" : "bad", 0.9); await this.wait(0.55);
+      const dy = more("you", ok ? (1 + Math.min(2, this.combo - 1) + (me.role === "gunner" ? 1 : 0)) * this.twice("you") : 0, me), df = more("foe", fok ? (1 + Math.min(2, fs - 1) + (foe.role === "gunner" ? 1 : 0)) * this.twice("foe") : 0, foe); for (const [w, d] of [["you", dy], ["foe", df]] as const) { const shots = Math.max(1, Math.min(6, d)); if (w === "foe" && !fok && !fd) continue; s.fire(w, shots, d > 0); for (let q = 0; q < shots; q++) { a.play("cannon", w === "you" ? 0.9 : 0.6, 0.9 + Math.random() * 0.2, q * 0.13); a.play(d ? "hit" : "splash", w === "you" ? 0.8 : 0.6, 0.9 + Math.random() * 0.2, 0.5 + q * 0.13); } }
+      if (dy > 2) this.banner(this.combo >= 3 ? "FULL VOLLEY!" : "DIRECT HIT!", `${this.combo} in a row`, "#ffd84a", 1); await this.wait(0.75); v.b = Math.max(0, v.b - dy); v.a = Math.max(0, v.a - df); s.gun.b = Math.round(((HULL - v.b) / HULL) * 9); s.gun.a = Math.round(((HULL - v.a) / HULL) * 9); this.change(); await this.wait(0.8); A = B; if (v.a <= 0 && v.b <= 0) { if (dy > df || (dy === df && (!this.net || this.roll(at)() < 0.5 === this.net.host))) v.a = 1; else v.b = 1; }
+    } const w: Side = v.a > v.b || (v.a === v.b && (!this.net || this.net.host)) ? "you" : "foe"; if (Math.min(v.a, v.b) <= 0) { const S = s.ship; s.tween(S, w === "you" ? { yb: 60, rb: 0.24 } : { ya: 60, ra: -0.24 }, 2, "in"); a.play("bigsplash", 1); s.later(0.4, () => s.boom((w === "you" ? 1 : -1) * 90, 20, 1.6)); await this.wait(1.9); this.soon(2.8, () => Object.assign(S, { ya: 0, yb: 0, ra: 0, rb: 0 })); } return w;
+  }
+
+  // ---------- winner takes the crew ----------
+  private async final() {
+    const { s, a, v } = this, my = this.crew("you").length, fo = this.crew("foe").length, pull = { you: this.might("you"), foe: this.might("foe") }; a.music("", 0.6); this.set({ stage: "watch", event: null }); this.banner("THE LAST FIGHT", "Winner takes the whole crew", "#5affc0", 2.6); a.play("grow", 1); await this.wait(1.2); await s.change("final", () => { s.st.d = 3; s.st.storm = 0; s.st.whirl = 0; s.tug.p = 0; s.tug.show = 0; s.muster(0.01); }); s.tween(s.st, { storm: 0.85, whirl: 1 }, 1.6); s.tween(s.tug, { show: 1 }, 2); a.play("grow", 1); s.shake(8); await this.wait(1.3); a.music("m4", 0.5); this.skipNow = false; this.set({ stage: "how" }); await this.until(() => this.skipNow, 9, undefined, true); await this.meet("final"); this.heard = []; this.x2 = null;
+    this.set({ stage: "watch" }); for (let i = 3; i > 0; i--) { this.set({ count: i }); a.play("count", 1, 1 + (3 - i) * 0.12); await this.wait(0.62); } this.set({ count: 0 }); a.play("go", 1);
+    let p = (my - fo) * 0.06 + (pull.you - pull.foe) * 0.5; s.tween(s.tug, { p }, 0.8, "back"); this.banner("HEAVE!", my === fo ? "Even crews" : my > fo ? `${my} pull with you. You start ahead!` : `Only ${my} pull with you. Dig deep!`, "#5affc0", 1.6); Object.assign(v, { meter: this.crew("you").some((c) => c.role === "trickster") ? 0.6 : 0, doubles: 0, frozen: 0, ink: 0, feed: [], grow: 1 }); this.foeMeter = 0; this.foeDouble = 0; this.combo = 0; this.nextQ(); this.playing = true; this.set({ stage: "final" });
+    const heave = (w: Side, e: ParsedEntry) => { const n = w === "you" ? my : fo, d = (D.PULL[e.tier] ?? 0.1) * (1 + (n - 5) * 0.08) * (1 + pull[w]) * v.grow * this.twice(w); if (w === "you") this.net?.send({ k: "row", name: e.name, tier: e.tier, by: d }); tug(w, d, e.tier); }, tug = (w: Side, d: number, tier: string) => { p += w === "you" ? d : -d; s.heave(w === "you" ? d : -d); a.play("heave", w === "you" ? 1 : 0.6, w === "you" ? 1 : 0.88); if (w === "you") s.pop(0, -30, D.TIER_NAME[tier] || "HEAVE!", D.TIER_COLOR[tier] ?? "#fff", d > 0.2 ? 28 : 19); }; this.pull = (e) => heave("you", e); let next = this.clock + 2.4 + this.gap(0) * 0.6, stage = 0; if (this.net) { next = Infinity; this.pull2 = () => this.foeRows((e, d) => { this.feed(e.name, e.tier, "foe"); tug("foe", d, e.tier); }); } const t0 = this.clock; const G = [1, 1.35, 1.8, 2.5, 3.5, 5];
+    await this.until(() => this.net && !this.net.host ? this.told.has("flag") : Math.abs(p) >= 1, this.net && !this.net.host ? 175 : 150, () => { this.pull2?.(); const ok = this.tricks(0.03); if (!ok) next = Math.max(next, this.clock + 0.4); if (this.clock > next && Math.abs(p) < 1) { const e = this.foeWord(); this.feed(e.name, e.tier, "foe"); this.foeMeter += (D.METER[e.tier] ?? 0.3) * 0.5; heave("foe", e); next = this.clock + this.gap(p) * 1.04; } const g = Math.min(5, Math.floor((this.clock - t0) / 15)); if (g > stage && Math.abs(p) < 1) { stage = g; v.grow = G[g]; a.play("grow", 1); s.shake(8); this.banner("THE WHIRLPOOL GROWS", `Every pull is ${G[g]}x stronger`, "#5affc0", 1.5); } v.a = Math.max(0, Math.min(1, (p + 1) / 2)); v.b = 1 - v.a; }, true);
+    this.pull = null; this.playing = false; Object.assign(v, { frozen: 0, ink: 0, foeStall: 0 }); const win: Side = this.net ? await this.rule("flag", () => (p >= 0 ? "you" : "foe")) : p >= 0 ? "you" : "foe"; this.pull2 = null; v.won = win === "you"; this.net?.report({ won: v.won, lives: v.won ? 1 : 0, stolen: v.stats.stolen, lost: v.stats.lost }); this.set({ stage: "watch", say: null }); a.music("", 0.5); a.play("swallow", 1); s.endTug(win); await this.wait(2.4); this.banner(v.won ? "THE FLAG IS YOURS!" : "THE FLAG IS LOST", "", v.won ? "#ffd84a" : "#ff6a5a", 2); await this.wait(1.2);
+    for (const c of v.cards) if (c.side && c.side !== win) { c.side = win; c.stolen = !c.stolen; } await s.change("harbor", () => { for (const m of s.crew) if (m.side !== win) { m.side = win; m.stolen = !m.stolen; } s.st.d = 3; s.tug.p = 0; s.parade(win); }); a.play(v.won ? "win" : "lose", 1); for (let i = 0; i < 9; i++) this.soon(0.7 + i * 1.26, () => a.play("firework", 0.5, 0.9 + Math.random() * 0.25)); this.say(this.o.rival.end[v.won ? 1 : 0], 6); this.set({ stage: "end" }); this.soon(v.won ? 5.6 : 2.2, () => a.music("m1", 1));
+  }
+
+  // ---------- plain taps ----------
+  aim(id: string) { this.target = id; this.a.play("pick", 0.5); this.change(); }
+  choose(id: string) { const v = this.v, c = v.cards.find((x) => x.id === id); if (!c || this.chosen) return; if (v.stage === "draft") { if (v.turn !== "you" || c.side) return; } else if (v.stage === "champ") { if (c.side !== "you" || (c.tired && this.crew("you").some((x) => !x.tired))) return; } else if (v.stage === "hide") { if (c.side !== "you") return; } else if (v.stage === "steal") { if (c.side !== "foe" || id === v.hidden) return; } else return; this.chosen = id; this.a.play("pick", 1); this.change(); }
+  skip() { this.skipNow = true; }
+}
+export type { Mate };

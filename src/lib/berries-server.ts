@@ -1,13 +1,18 @@
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql, ne, notInArray } from "drizzle-orm";
 import { db } from "@/db";
-import { accounts, achievementUnlocks, coinLedger, rankedMatches, rankedProfiles } from "@/db/schema";
+import { accounts, achievementUnlocks, characterUnlocks, coinLedger, rankedMatches, rankedProfiles, treasureChestOpenings } from "@/db/schema";
 import { ownedCharacterIdsFor } from "./crew-server";
 import { creditCoins } from "./currency-server";
 import { RequestProblem } from "./account-server";
 import { UPDATE_LIVE } from "./release";
 import { RANKED_SEASON } from "./ranked";
+import { ACHIEVEMENT_SEASON_2, achievementSeason } from "./achievement-season";
+import { ensureSeasonReset, seasonOpenedAt, seasonRef } from "./season-reset-server";
 import {
+  activeRankedAchievements,
   BOUNTY_MILESTONES,
+  OUTSIDE_BATTLE_GOALS,
+  rankedAchievementById,
   RANKED_BERRY_ACHIEVEMENTS,
   STRAW_HAT_CREW,
   type MilestoneReport,
@@ -43,7 +48,7 @@ export async function loadMilestones(tx: Executor, accountId: string): Promise<M
   const [bounty, claimed] = await Promise.all([rankedBountyFor(tx, accountId), claimedRefs(tx, accountId, MILESTONE_SOURCE)]);
   return {
     bounty,
-    milestones: BOUNTY_MILESTONES.map((m) => ({ ...m, reached: bounty >= m.bounty, claimed: claimed.has(String(m.bounty)) })),
+    milestones: BOUNTY_MILESTONES.map((m) => ({ ...m, reached: bounty >= m.bounty, claimed: claimed.has(seasonRef(m.bounty)) })),
   };
 }
 
@@ -54,18 +59,37 @@ export async function claimMilestone(accountId: string, bounty: unknown) {
     await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
     const total = await rankedBountyFor(tx, accountId);
     if (total < milestone.bounty) throw new RequestProblem(403, "Raise your bounty to reach this milestone first.");
-    const paid = await creditCoins(tx, accountId, { source: MILESTONE_SOURCE, ref: String(milestone.bounty), amount: milestone.berries });
+    const paid = await creditCoins(tx, accountId, { source: MILESTONE_SOURCE, ref: seasonRef(milestone.bounty), amount: milestone.berries });
     return { paid, berries: await balanceOf(tx, accountId), milestones: await loadMilestones(tx, accountId) };
   });
 }
 
 // ---------- Ranked achievements that pay berries ----------
 
-const ANSWER_STREAK_GOALS = RANKED_BERRY_ACHIEVEMENTS.filter((a) => a.goal === "answer-streak");
+export interface SeasonRecord { wins: number; pvpWins: number; streak: number; bestStreak: number }
+/** A captain's ranked and bot battles since the new season opened (friendly battles don't count). */
+export async function seasonRecordFor(tx: Executor, accountId: string): Promise<SeasonRecord> {
+  const result = await tx.execute<{ won: boolean; lost: boolean; bot: boolean; shielded: boolean }>(sql`
+    SELECT coalesce(winner_id = ${accountId}::uuid, false) AS won,
+           (is_draw = 0 AND winner_id IS DISTINCT FROM ${accountId}::uuid) AS lost,
+           coalesce(state->>'mode', 'ranked') = 'bot' AS bot,
+           coalesce((state->'result'->(CASE WHEN player1_id = ${accountId}::uuid THEN 'p1' ELSE 'p2' END)->>'streakProtected')::boolean, false) AS shielded
+    FROM ranked_matches
+    WHERE (player1_id = ${accountId}::uuid OR player2_id = ${accountId}::uuid) AND status = 'finished'
+      AND created_at >= ${new Date(seasonOpenedAt()).toISOString()}::timestamptz
+      AND coalesce(state->>'mode', 'ranked') <> 'friendly'
+    ORDER BY updated_at, id`);
+  const record: SeasonRecord = { wins: 0, pvpWins: 0, streak: 0, bestStreak: 0 };
+  for (const row of result.rows) {
+    if (row.won) { record.wins++; if (!row.bot) record.pvpWins++; record.streak++; record.bestStreak = Math.max(record.bestStreak, record.streak); }
+    else if (row.lost && !row.shielded) record.streak = 0;
+  }
+  return record;
+}
 
 /** Records a ranked berry achievement as earned (idempotent). Returns true if newly earned. */
 export async function unlockRankedBerryAchievement(tx: Executor, accountId: string, id: string): Promise<boolean> {
-  if (!UPDATE_LIVE || !RANKED_BERRY_ACHIEVEMENTS.some((a) => a.id === id)) return false;
+  if (!UPDATE_LIVE || !rankedAchievementById(id)) return false;
   const inserted = await tx.insert(achievementUnlocks).values({ accountId, achievementId: id }).onConflictDoNothing()
     .returning({ id: achievementUnlocks.achievementId });
   return inserted.length > 0;
@@ -77,7 +101,7 @@ export async function unlockRankedBerryAchievements(
   unlocks: readonly { accountId: string; achievementId: string }[],
 ): Promise<void> {
   if (!UPDATE_LIVE || !unlocks.length) return;
-  const valid = unlocks.filter((u) => RANKED_BERRY_ACHIEVEMENTS.some((a) => a.id === u.achievementId));
+  const valid = unlocks.filter((u) => rankedAchievementById(u.achievementId));
   if (!valid.length) return;
   await tx.insert(achievementUnlocks).values(valid).onConflictDoNothing();
 }
@@ -104,8 +128,9 @@ export async function recordRankedAnswer(tx: Tx, accountId: string, correct: boo
     `);
     return 0;
   }
-  const goals = ANSWER_STREAK_GOALS.length
-    ? sql`VALUES ${sql.join(ANSWER_STREAK_GOALS.map((def) => sql`(${def.id}::text, ${def.target}::integer)`), sql`, `)}`
+  const streakGoals = activeRankedAchievements().filter((a) => a.goal === "answer-streak");
+  const goals = streakGoals.length
+    ? sql`VALUES ${sql.join(streakGoals.map((def) => sql`(${def.id}::text, ${def.target}::integer)`), sql`, `)}`
     : sql`SELECT NULL::text, NULL::integer WHERE false`;
   const result = await tx.execute<{ current_streak: number }>(sql`
     WITH streak AS (
@@ -146,7 +171,60 @@ async function lifetimeRankedWins(tx: Executor, accountId: string): Promise<numb
   return row?.n ?? 0;
 }
 
+/** Season 1 is over: ranked achievements earned in it and never claimed are paid out, once. */
+async function payFinishedRankedSeason(tx: Executor, accountId: string, claimed: ReadonlySet<string>): Promise<void> {
+  const unpaid = RANKED_BERRY_ACHIEVEMENTS.filter((a) => !claimed.has(a.id));
+  if (!unpaid.length) return;
+  const earned = new Set((await tx.select({ id: achievementUnlocks.achievementId }).from(achievementUnlocks)
+    .where(and(eq(achievementUnlocks.accountId, accountId), inArray(achievementUnlocks.achievementId, unpaid.map((a) => a.id))))).map((row) => row.id));
+  const owed = unpaid.filter((a) => earned.has(a.id));
+  if (!owed.length) return;
+  const settle = async (t: Tx) => { await creditCoins(t, accountId, owed.map((a) => ({ source: RANKED_BADGE_SOURCE, ref: a.id, amount: a.berries }))); };
+  if (tx === db) await db.transaction(settle); else await settle(tx as Tx);
+}
+
+/** The new season's list: everything is measured from the day it opened. */
+async function loadSeasonRanked(tx: Executor, accountId: string): Promise<RankedBerryAchievementStatus[]> {
+  await ensureSeasonReset();
+  const defs = activeRankedAchievements(), since = new Date(seasonOpenedAt());
+  const [unlocks, claimed, [profile], answerRow, record, [chests], [recruits]] = await Promise.all([
+    tx.select({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt }).from(achievementUnlocks)
+      .where(and(eq(achievementUnlocks.accountId, accountId), inArray(achievementUnlocks.achievementId, defs.map((a) => a.id)))),
+    claimedRefs(tx, accountId, RANKED_BADGE_SOURCE),
+    tx.select({ showdownStreak: rankedProfiles.showdownStreak }).from(rankedProfiles).where(eq(rankedProfiles.accountId, accountId)).limit(1),
+    tx.execute<{ current_streak: number }>(sql`SELECT current_streak FROM ranked_answer_streaks WHERE account_id = ${accountId}`),
+    seasonRecordFor(tx, accountId),
+    tx.select({ n: sql<number>`count(*)::int` }).from(treasureChestOpenings)
+      .where(and(eq(treasureChestOpenings.accountId, accountId), gte(treasureChestOpenings.createdAt, since))),
+    tx.select({ n: sql<number>`count(*)::int` }).from(characterUnlocks)
+      .where(and(eq(characterUnlocks.accountId, accountId), gte(characterUnlocks.unlockedAt, since), notInArray(characterUnlocks.characterId, ["koleniko", "maccus", "davy-jones"]), ne(characterUnlocks.source, "mystery_box"))) // left over from the Season 1 pass, not new,
+  ]);
+  await payFinishedRankedSeason(tx, accountId, claimed);
+  const unlockedAt = new Map(unlocks.map((row) => [row.id, row.at]));
+  // `have` decides the unlock; `shown` is the progress bar (a streak shows the one you're on).
+  const measured: Partial<Record<string, { have: number; shown: number }>> = {
+    "wins": { have: record.wins, shown: record.wins },
+    "pvp-wins": { have: record.pvpWins, shown: record.pvpWins },
+    "streak": { have: record.bestStreak, shown: record.streak },
+    "chests": { have: chests?.n ?? 0, shown: chests?.n ?? 0 },
+    "recruits": { have: recruits?.n ?? 0, shown: recruits?.n ?? 0 },
+  };
+  const live: Partial<Record<string, number>> = { "answer-streak": Number(answerRow.rows[0]?.current_streak ?? 0), "showdowns": profile?.showdownStreak ?? 0 };
+  for (const def of defs) {
+    const have = measured[def.goal]?.have;
+    if (have === undefined || have < def.target || unlockedAt.has(def.id)) continue;
+    await unlockRankedBerryAchievement(tx, accountId, def.id);
+    unlockedAt.set(def.id, new Date());
+  }
+  return defs.map((def) => {
+    const at = unlockedAt.get(def.id);
+    const progress = at ? def.target : measured[def.goal]?.shown ?? live[def.goal] ?? 0;
+    return { ...def, unlocked: Boolean(at), unlockedAt: at?.toISOString() ?? null, claimed: claimed.has(def.id), progress: Math.min(progress, def.target) };
+  });
+}
+
 export async function loadRankedBerryAchievements(tx: Executor, accountId: string, ownedIds?: readonly string[]): Promise<RankedBerryAchievementStatus[]> {
+  if (UPDATE_LIVE && achievementSeason() === 2) return loadSeasonRanked(tx, accountId);
   const owned = new Set<string>(ownedIds ?? await ownedCharacterIdsFor(accountId));
   const crew = [...owned].filter((id) => id !== "luffy" && id !== "gear-6").length;
   const strawHats = STRAW_HAT_CREW.filter((id) => id === "luffy" || owned.has(id)).length;
@@ -185,7 +263,9 @@ export async function loadRankedBerryAchievements(tx: Executor, accountId: strin
 }
 
 export async function claimRankedBerryAchievement(accountId: string, id: unknown) {
-  const def = RANKED_BERRY_ACHIEVEMENTS.find((a) => a.id === id);
+  const def = activeRankedAchievements().find((a) => a.id === id);
+  if (UPDATE_LIVE && !def && typeof id === "string" && rankedAchievementById(id))
+    throw new RequestProblem(409, "That season has ended. Anything you hadn't claimed was added to your berries. Reload to see the new achievements.");
   if (!UPDATE_LIVE || !def) throw new RequestProblem(400, "Choose a ranked achievement to claim.");
   return db.transaction(async (tx) => {
     await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
@@ -209,7 +289,7 @@ export async function recordShowdownResult(tx: Tx, winnerId: string | null, lose
     return false;
   }
   const allIds = [...new Set([winnerId, ...loserIds])];
-  const def = RANKED_BERRY_ACHIEVEMENTS.find((a) => a.goal === "showdowns")!;
+  const def = activeRankedAchievements().find((a) => a.goal === "showdowns")!;
   const result = await tx.execute<{ unlocked: number }>(sql`
     WITH updated AS (
       UPDATE ranked_profiles
@@ -234,7 +314,7 @@ export async function rankedBerryUnlocksSince(tx: Executor, accountId: string, s
   if (!UPDATE_LIVE || accountId.startsWith("~")) return [];
   const rows = await tx.select({ id: achievementUnlocks.achievementId }).from(achievementUnlocks).where(and(
     eq(achievementUnlocks.accountId, accountId),
-    inArray(achievementUnlocks.achievementId, RANKED_BERRY_ACHIEVEMENTS.filter((a) => !["crew", "straw-hats", "day-most-wanted", "day-top3"].includes(a.goal)).map((a) => a.id)),
+    inArray(achievementUnlocks.achievementId, activeRankedAchievements().filter((a) => !OUTSIDE_BATTLE_GOALS.includes(a.goal)).map((a) => a.id)),
     gte(achievementUnlocks.unlockedAt, since),
   ));
   return rows.map((row) => row.id);

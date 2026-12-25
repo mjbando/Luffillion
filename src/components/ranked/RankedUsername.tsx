@@ -2,8 +2,12 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { RankedLeaderboardEntry } from "@/lib/ranked-types";
+import "../../app/ranked/void-ink.css";
 import { cosmeticById, type EquippedCosmetics } from "@/data/battle-pass";
 import { ColosseumChampionTag } from "./ColosseumChampionBadge";
+import { LaughTaleTag } from "./LaughTaleBadge";
+import { SeasonTag } from "./SeasonBadge";
+import { RaidBossTag } from "./RaidBossBadge";
 
 /** Leaderboard positions (top 50) by lowercase username, shared by every name on the Ranked screens. */
 const LadderContext = createContext<ReadonlyMap<string, { rank: number; pirateKing: boolean }>>(new Map());
@@ -23,7 +27,8 @@ export function LadderProvider({ leaderboard, children }: { leaderboard?: Ranked
 /**
  * A captain's name with its tags: DEV for the developer, a gold "Pirate King · #1 Ranked" on the
  * leaderboard/lobby (or a sleek "#1" badge in-game when `inGame` is true), "#N Ranked" for the
- * rest of the top 50, and the Top-3 (#1/#2/#3) Colosseum Champion trophy emblem.
+ * rest of the top 50, the Top-3 (#1/#2/#3) Colosseum Champion trophy emblem, and the Laugh Tale skull
+ * for clearing all of Adventure.
  */
 export default function RankedUsername({
   username,
@@ -53,10 +58,14 @@ export default function RankedUsername({
   const colosseumWinner = !plain && Boolean(cosmetics?.colosseumWinner);
   const colosseumPlace: 1 | 2 | 3 =
     cosmetics?.colosseumPlace === 2 || cosmetics?.colosseumPlace === 3 ? cosmetics.colosseumPlace : 1;
+  const laughTale = !plain && Boolean(cosmetics?.laughTale);
+  const raidBoss = !plain && Boolean(cosmetics?.raidBoss);
   const label = [
     username,
     isDeveloper && "developer",
     colosseumWinner && `Colosseum #${colosseumPlace} Winner`,
+    laughTale && "reached Laugh Tale",
+    raidBoss && "Raid Boss Slayer",
     tag && (ladder?.pirateKing ? "Pirate King · #1 Ranked" : tag),
   ].filter(Boolean).join(", ");
   const nameColor = cosmetics ? cosmeticById("name_color", cosmetics.nameColor).cssClass : "";
@@ -83,6 +92,9 @@ export default function RankedUsername({
       )}
       {inGame && ladderNode}
       {colosseumWinner && <ColosseumChampionTag place={colosseumPlace} />}
+      {laughTale && <LaughTaleTag />}
+      {raidBoss && <RaidBossTag />}
+      {!plain && cosmetics?.seasonBadge && <SeasonTag badge={cosmetics.seasonBadge} />}
       {!inGame && ladderNode}
     </span>
   );

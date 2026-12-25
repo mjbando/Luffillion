@@ -4,6 +4,7 @@ import { LAUGH_TALE_AT } from "@/data/arcs";
 import { DAILY_QUESTION_COUNT, MAX_POINTS } from "@/data/tiers";
 import type { Progress } from "./voyage";
 import { UPDATE_LIVE } from "./release";
+import { achievementSeason } from "./achievement-season";
 
 export interface AchievementDef {
   id: string;
@@ -13,6 +14,8 @@ export interface AchievementDef {
   emblem: EmblemKind;
   /** Which progress rule decides this achievement (see evaluateAchievements). */
   goal: string;
+  /** Seasonal achievements: how much of `goal` is needed. */
+  target?: number;
   /** Legacy system: the character recruited by this achievement. */
   rewardCharacter?: CharacterId;
   /** Treasure-update system: berries this achievement pays once claimed (bounty only comes from Ranked). */
@@ -80,7 +83,42 @@ export const BOUNTY_ACHIEVEMENTS: AchievementDef[] = [
     title: "Pirate King", description: "Finish #1 on the Daily Leaderboard.", detail: "Hold the highest score when the daily leaderboard closes. Tied winners share #1. At least one other player must finish." },
 ];
 
+/** What a seasonal achievement can measure. Everything counts from the start of the season. */
+export type SeasonGoal = "voyages" | "best-score" | "good-voyages" | "rare-run" | "flawless" | "streak" | "correct" | "epics" | "luffillions" | "beaten" | "first-place";
+const season = (id: string, goal: SeasonGoal, target: number, berries: number, emblem: EmblemKind, title: string, description: string, detail: string): AchievementDef =>
+  ({ id: `s2-${id}`, goal, target, berries, emblem, title, description, detail });
+
+/** Season 2. The season lasts about 39 days, so every target can be reached inside it. */
+export const SEASON_2_ACHIEVEMENTS: AchievementDef[] = [
+  season("set-sail", "voyages", 1, 50, "first-voyage", "Set Sail", "Complete your first voyage of the season.", "Finish all seven questions, answered or timed out. Archive voyages count too."),
+  season("rookie-pirate", "voyages", 10, 150, "rookie", "Rookie Pirate", "Complete 10 voyages.", "They don't have to be in a row. Archive voyages count too."),
+  season("grand-line-explorer", "voyages", 20, 400, "explorer", "Grand Line Explorer", "Complete 20 voyages.", "They don't have to be in a row. Archive voyages count too."),
+  season("new-world-veteran", "voyages", 35, 1_000, "will", "New World Veteran", "Complete 35 voyages.", "Missed a day? Catch up in the Archive. Those voyages count too."),
+  season("rising-star", "best-score", HIGH_SCORE_TARGET, 50, "rising", "Rising Star", `Score ${HIGH_SCORE_TARGET} or higher.`, `Earn at least ${HIGH_SCORE_TARGET} points in a single voyage.`),
+  season("laugh-tale", "best-score", LAUGH_TALE_AT, 100, "treasure", "Laugh Tale", `Reach Laugh Tale (${LAUGH_TALE_AT} points).`, `Earn at least ${LAUGH_TALE_AT} points in a single voyage.`),
+  season("voice-of-all-things", "best-score", 600, 250, "seal", "Voice of All Things", "Score 600 or higher.", "Earn at least 600 of the 700 possible points in a single voyage."),
+  season("steady-course", "good-voyages", 10, 300, "crew", "Steady Course", `Score ${HIGH_SCORE_TARGET} or higher in 10 voyages.`, "They don't have to be in a row. Archive voyages count too."),
+  season("perfect-run", "rare-run", 7, 200, "perfect", "Perfect Run", "Answer all 7 questions with Rare answers or better.", "All seven answers in a single voyage must be Rare, Epic or One in a Luffillion. Wrong guesses are allowed."),
+  season("no-mistakes", "flawless", 1, 75, "no-mistakes", "No Mistakes", "Complete a voyage without a wrong answer.", "Seven correct answers, zero rejected guesses and no timeouts."),
+  season("flawless-navigator", "flawless", 5, 300, "swords", "Flawless Navigator", "Complete 5 voyages without a wrong answer.", "Seven correct answers, zero rejected guesses and no timeouts, five times. They don't have to be in a row."),
+  season("daily-dedication", "streak", 7, 250, "dedicated", "Daily Dedication", "Play 7 days in a row.", "Play the Daily Voyage on seven days in a row. Days follow the game's Eastern reset."),
+  season("unstoppable", "streak", 21, 800, "flame", "Unstoppable", "Play 21 days in a row.", "Play the Daily Voyage on twenty-one days in a row. Days follow the game's Eastern reset."),
+  season("encyclopedia", "correct", 100, 200, "encyclopedia", "Encyclopedia", "Answer 100 questions correctly.", "Adds up across all your voyages this season, including the one you're on."),
+  season("living-poneglyph", "correct", 200, 400, "wanted", "Living Poneglyph", "Answer 200 questions correctly.", "Adds up across all your voyages this season, including the one you're on."),
+  season("deep-lore", "epics", 25, 400, "deep-lore", "Deep Lore", "Find 25 Epic answers or better.", "Epic and One in a Luffillion answers count, across all your voyages this season."),
+  season("golden-hat", "luffillions", 1, 150, "gold-hat", "Golden Hat", "Find a One in a Luffillion answer in a voyage.", "Any 100-point answer in a Daily or Archive voyage."),
+  season("yonko-status", "beaten", 90, 150, "yonko", "Yonko Status", "Beat 90% of players in a Daily Voyage.", "Score higher than at least 90% of the other players. Awarded after the daily leaderboard closes. Ties don't count."),
+  season("pirate-king", "first-place", 1, 300, "pirate-king", "Pirate King", "Finish #1 on the Daily Leaderboard.", "Hold the highest score when the daily leaderboard closes. Tied winners share #1. At least one other player must finish."),
+];
+
+/** The original set (before the treasure update, or Season 1). */
 export const ACHIEVEMENTS: AchievementDef[] = UPDATE_LIVE ? BOUNTY_ACHIEVEMENTS : LEGACY_ACHIEVEMENTS;
+
+/** The set captains are working on right now. */
+export const activeAchievements = (now?: number): AchievementDef[] =>
+  UPDATE_LIVE && achievementSeason(now) === 2 ? SEASON_2_ACHIEVEMENTS : ACHIEVEMENTS;
+/** Looks an achievement up in every season. */
+export const achievementById = (id: string) => ACHIEVEMENTS.find(a => a.id === id) ?? SEASON_2_ACHIEVEMENTS.find(a => a.id === id);
 
 export const formatBerries = (n: number) => `฿${n.toLocaleString("en-US")}`;
 
@@ -150,6 +188,7 @@ export function evaluateAchievements(
   checkpoints: Progress[] = [],
   /** Past voyages replayed from the Archive: they count like voyages, but never for streaks or leaderboards. */
   archiveRows: RunLike[] = [],
+  defs: readonly AchievementDef[] = ACHIEVEMENTS,
 ): AchievementReport {
   const daily = [...new Map(rows.map(row => [row.dayKey, row])).values()];
   const dailyDays = new Set(daily.map(row => row.dayKey));
@@ -199,9 +238,31 @@ export function evaluateAchievements(
     "rare-perfect": { n: bestRareRun, target: 7, label: `${bestRareRun} / 7 Rare-or-better answers in your best voyage` },
     "epic-lore": { n: totalEpic, target: 50, label: `${totalEpic} / 50 Epic-or-better answers` },
   };
+  const count = (n: number) => complete.filter(r => r.score >= n).length;
+  const flawlessRuns = complete.filter(r => r.solved === DAILY_QUESTION_COUNT && r.mistakes === 0).length;
+  const luffillions = complete.reduce((sum, r) => sum + (r.legs ? r.legs.filter(l => l.tier === "luffillion").length : 0), 0)
+    + successes.filter(q => q.tier === "luffillion").length;
+  const seasonal: Record<SeasonGoal, { n: number; label: (target: number) => string }> = {
+    "voyages": { n: complete.length, label: t => `${complete.length} / ${t} voyages` },
+    "best-score": { n: currentBest, label: t => `${currentBest} / ${t} points in one voyage` },
+    "good-voyages": { n: count(HIGH_SCORE_TARGET), label: t => `${count(HIGH_SCORE_TARGET)} / ${t} voyages at ${HIGH_SCORE_TARGET}+` },
+    "rare-run": { n: bestRareRun, label: t => `${bestRareRun} / ${t} Rare-or-better answers in your best voyage` },
+    "flawless": { n: flawlessRuns, label: t => `${flawlessRuns} / ${t} voyages without a mistake` },
+    "streak": { n: streak, label: t => `${streak} / ${t} days in a row` },
+    "correct": { n: totalCorrect, label: t => `${totalCorrect} / ${t} correct answers` },
+    "epics": { n: totalEpic, label: t => `${totalEpic} / ${t} Epic-or-better answers` },
+    "luffillions": { n: luffillions, label: () => luffillions ? "100-point answer found" : "Find a 100-point answer" },
+    "beaten": { n: bestBeat, label: t => competitive.length ? `${Math.floor(bestBeat * 10) / 10}% beaten · target ${t}%` : leagueLabel },
+    "first-place": { n: king ? 1 : 0, label: () => king ? "#1 on a closed daily leaderboard" : leagueLabel },
+  };
+  const goalOf = (def: AchievementDef) => {
+    if (!def.target) return goals[def.goal];
+    const metric = seasonal[def.goal as SeasonGoal];
+    return { n: metric.n, target: def.target, label: metric.label(def.target) };
+  };
   const recorded = (def: AchievementDef) => existing.get(def.id) ?? (def.legacyId ? existing.get(def.legacyId) : undefined);
-  const achievements = ACHIEVEMENTS.map(def => {
-    const goal = goals[def.goal];
+  const achievements = defs.map(def => {
+    const goal = goalOf(def);
     const unlockedAt = recorded(def);
     const unlocked = !!unlockedAt || goal.n >= goal.target;
     const claimable = !!def.legacyId && !existing.has(def.id) && existing.has(def.legacyId);

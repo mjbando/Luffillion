@@ -16,7 +16,7 @@ export interface RedeemResult {
   coins: number;
   unopenedChests: UnopenedChest[];
   characterNew: boolean;
-  /** True when this code unlocked the Season 1 Battle Pass (+15 levels) for the captain. */
+  /** True when this code unlocked the Season II Pass for the captain. */
   unlockedBattlePass?: boolean;
   reward: { characterId: string | null };
 }
@@ -86,6 +86,17 @@ export default function RedeemCodes({ onRedeemed }: { onRedeemed: (result: Redee
   );
 }
 
+/** The creator's code maker on its own. Everyone else sees nothing. */
+export function CreatorCodes() {
+  const [codes, setCodes] = useState<CodeSummary[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    voyageRequest<{ creator: boolean; codes: CodeSummary[] }>("/api/codes").then((d) => { if (live && d.creator) setCodes(d.codes); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return codes && <section className="vs-ledger"><CodeMaker codes={codes} onCodes={setCodes} /></section>;
+}
+
 /** Creator-only: make new codes and switch old ones off. */
 function CodeMaker({ codes, onCodes }: { codes: CodeSummary[]; onCodes: (codes: CodeSummary[]) => void }) {
   const [form, setForm] = useState({ code: "", berries: "500", chestRarity: "rare" as ChestRarity, chestCount: "0", characterId: "", maxUses: "", expiresInDays: "" });
@@ -136,7 +147,7 @@ function CodeMaker({ codes, onCodes }: { codes: CodeSummary[]; onCodes: (codes: 
         <label className="flex flex-col gap-1">Character (optional)
           <select value={form.characterId} onChange={set("characterId")} className={field}>
             <option value="">None</option>
-            <option value={BATTLE_PASS_CODE_SENTINEL}>PASS · Season 1 Battle Pass</option>
+            <option value={BATTLE_PASS_CODE_SENTINEL}>PASS · Season II Pass</option>
             {TREASURE_ROSTER.filter(c => !TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(c.id)).map((c) => <option key={c.id} value={c.id}>{label(c.rarity)} · {c.name}</option>)}
           </select>
         </label>

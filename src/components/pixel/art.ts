@@ -530,6 +530,6 @@ export function drawGround(c: Ctx, W: number, H: number, groundY: number, cam: n
   rect(c, 0, groundY + 14, W, 2, shade(scene.ground, 0.7));
 }
 
-export function drawDust(c: Ctx, p: { x: number; y: number; vx: number; vy: number; life: number }) {
-  rect(c, p.x, p.y, 2, 2, `rgba(240,230,210,${Math.max(0, p.life / 24)})`);
+export function drawDust(c: Ctx, p: { x: number; y: number; vx: number; vy: number; life: number }, tint = "240,230,210") {
+  rect(c, p.x, p.y, 2, 2, `rgba(${tint},${Math.max(0, p.life / 24)})`);
 }

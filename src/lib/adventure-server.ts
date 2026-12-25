@@ -2,16 +2,17 @@ import { answerFreeHint } from "@/lib/question-hint";
 import { randomInt, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { accounts, adventureAttempts, adventureClears, adventureProgress } from "@/db/schema";
+import { accounts, achievementUnlocks, adventureAttempts, adventureClears, adventureProgress } from "@/db/schema";
 import { ADVENTURE_POINTS, ADVENTURE_QUESTIONS, ADVENTURE_SECONDS, ADVENTURE_SAGAS, ARC_NAMES, adventureLevel } from "@/data/adventure/levels";
 import { adventureFact, answerAdventure, levelQuestions, suggestAdventure } from "@/data/adventure/questions";
 import { bossQuestionsForLevel, bossQuestion } from "@/data/adventure/boss-questions";
-import { checkGuess, suggestGuess } from "@/lib/daily";
+import { acceptGuess, suggestGuess } from "@/lib/daily";
 import type { Question } from "@/data/questions";
 import { RequestProblem } from "./account-server";
 import { COINS_PER_ADVENTURE_LEVEL } from "./coins";
 import { creditCoins } from "./currency-server";
-import { creditXp, ensureBattlePassTables } from "./battle-pass-server";
+import { LAUGH_TALE_BADGE, LAUGH_TALE_LEVEL } from "./laugh-tale";
+import { creditXp, ensureBattlePassTables, invalidateCosmeticCache } from "./battle-pass-server";
 import { rollMysteryBoxReward } from "./mystery-box-server";
 import type { MysteryBoxRoll } from "@/data/battle-pass";
 import { XP_ADVENTURE_CLEAR, XP_ADVENTURE_PLAYED } from "@/data/battle-pass";
@@ -90,6 +91,11 @@ async function writeAttempt(tx: Tx, attempt: Attempt): Promise<Attempt> {
       await creditXp(tx, attempt.accountId, { source: "adventure", ref: String(attempt.level), amount: XP_ADVENTURE_CLEAR }, true);
       await tx.insert(adventureProgress).values({accountId:attempt.accountId,completed:Math.max(completed,attempt.level)})
         .onConflictDoUpdate({target:adventureProgress.accountId,set:{completed:Math.max(completed,attempt.level),updatedAt:new Date()}});
+      // The last island: a badge next to their name, kept for good.
+      if (attempt.level===LAUGH_TALE_LEVEL) {
+        await tx.insert(achievementUnlocks).values({accountId:attempt.accountId,achievementId:LAUGH_TALE_BADGE}).onConflictDoNothing();
+        invalidateCosmeticCache(attempt.accountId);
+      }
     }
     // A completed, nonempty attempt earns play XP whether or not it was cleared;
     // the clear bonus above is still once per level.
@@ -262,7 +268,7 @@ export async function adventureAction(accountId: string, body: Record<string,unk
         round.attempts++;
         if(isBossRun(attempt.state)) {
           const q=bossMatchQuestion(attempt.state.questionIds[0]);
-          const match=checkGuess(q,body.guess.trim());
+          const match=acceptGuess(q,body.guess.trim());
           const answers=round.bossAnswers??(round.bossAnswers=[]);
           if(match && answers.includes(match.name)) feedback={kind:"duplicate"};
           else if(match) {

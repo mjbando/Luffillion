@@ -1,4 +1,5 @@
 import { ORIGINAL_QUESTIONS, QUESTION_BANK, type Question } from "@/data/questions";
+import { applyDailyAudit } from "@/data/bank/ranked-audit";
 import { DAILY_REPLACEMENT_EXCLUSIONS, DAILY_SCHEDULE } from "@/data/dailySchedule";
 import LEGACY_NOV_23_QUESTIONS from "@/data/legacyNov23.json";
 import LEGACY_NOV_24_QUESTIONS from "@/data/legacyNov24.json";
@@ -68,7 +69,8 @@ function mulberry32(seed: number) {
   };
 }
 
-const QUESTION_BY_ID = new Map<string, Question>(QUESTION_BANK.map((q) => [q.id, q]));
+const PLAYED_IDS = new Set(Object.entries(DAILY_SCHEDULE).filter(([day]) => day < "2026-12-25").flatMap(([, ids]) => ids));
+const QUESTION_BY_ID = new Map<string, Question>(QUESTION_BANK.map((q) => [q.id, applyDailyAudit(q, PLAYED_IDS.has(q.id))]));
 
 // Additive, day-scoped answer expansions retain the scheduled IDs, so saved runs
 // keep working while shared questions and other dates remain untouched.
@@ -820,6 +822,7 @@ function getIndex(question: Question): Map<string, ParsedEntry> {
 /** Builds a question's answer and spell-check indexes ahead of the first guess. */
 export function warmQuestion(question: Question): void {
   getFuzzyKeys(question);
+  getKnownNames();
 }
 
 export function checkGuess(question: Question, guess: string): ParsedEntry | null {
@@ -908,6 +911,7 @@ function phonetic(s: string): string {
 interface FuzzyKey {
   entry: ParsedEntry;
   raw: string;
+  words: string[];
   ph: string;
   tokens: { tok: string; ph: string }[];
 }
@@ -924,6 +928,7 @@ function getFuzzyKeys(question: Question): FuzzyKey[] {
     out.push({
       entry,
       raw,
+      words: candidate.split(" "),
       ph: phonetic(candidate),
       tokens: candidate
         .split(" ")
@@ -979,4 +984,89 @@ export function suggestGuess(question: Question, guess: string): string | null {
   }
   const found = best as { entry: ParsedEntry; score: number } | null;
   return found ? found.entry.name : null;
+}
+
+// ---------- Slight misspellings count as the answer ----------
+/** How many typos still count, by the length of the real answer. Anything looser is only a "did you mean?". */
+function slightDistance(len: number): number {
+  if (len < 4) return 0;
+  if (len <= 7) return 1;
+  if (len <= 12) return 2;
+  return 3;
+}
+
+const digits = (s: string) => s.replace(/\D+/g, " ").trim();
+
+/** Every name in the game with every other spelling listed beside it, so a real name is never taken for a typo. */
+interface KnownNames {
+  same: Map<string, Set<string>>;
+  byLength: Map<number, string[]>;
+}
+let knownNames: KnownNames | null = null;
+function getKnownNames(): KnownNames {
+  if (knownNames) return knownNames;
+  const same = new Map<string, Set<string>>();
+  for (const q of QUESTION_BANK) {
+    for (const entry of parseEntries(q)) {
+      const keys = entry.keys.map(compact);
+      for (const key of keys) {
+        const set = same.get(key) ?? new Set<string>();
+        for (const other of keys) set.add(other);
+        same.set(key, set);
+      }
+    }
+  }
+  const byLength = new Map<number, string[]>();
+  for (const key of same.keys()) byLength.set(key.length, [...(byLength.get(key.length) ?? []), key]);
+  return (knownNames = { same, byLength });
+}
+
+/** True when the typed text is, or is at least as close to, the name of something else in the game. */
+function namesSomethingElse(typed: string, entry: ParsedEntry, distance: number): boolean {
+  const { same, byLength } = getKnownNames();
+  const own = new Set(entry.keys.map(compact));
+  const isOwn = (key: string) => {
+    if (own.has(key)) return true;
+    for (const other of same.get(key) ?? []) if (own.has(other)) return true;
+    return false;
+  };
+  for (let len = typed.length - distance; len <= typed.length + distance; len++) {
+    for (const key of byLength.get(len) ?? []) {
+      if (levenshtein(typed, key, distance) <= distance && !isOwn(key)) return true;
+    }
+  }
+  return false;
+}
+
+/** The answer behind a slight misspelling ("Doflamigo", "Raleigh"), or null when the guess is further off than that. */
+function slightMisspelling(question: Question, guess: string): ParsedEntry | null {
+  const key = normalize(guess);
+  const typed = compact(key);
+  if (typed.length < 4) return null;
+  const letterQuestion = /--starts-[a-z]$/.test(question.id);
+  const sound = phonetic(key);
+  const words = key.split(" ");
+  let best: { entry: ParsedEntry; distance: number } | null = null;
+  for (const fk of getFuzzyKeys(question)) {
+    // "Mr. 5" and "Mr. 7" are one letter apart and two different people.
+    if (digits(fk.raw) !== digits(typed)) continue;
+    if ((letterQuestion || fk.raw.length <= 5) && fk.raw[0] !== typed[0]) continue;
+    // One more letter is forgiven when the two still sound the same ("Kidd" for "Kid").
+    const max = slightDistance(fk.raw.length) + (sound.length >= 3 && sound === fk.ph ? 1 : 0);
+    if (!max) continue;
+    const distance = levenshtein(typed, fk.raw, max);
+    if (distance > max) continue;
+    // Every word has to be close by itself: "Akainu and Kizaru" is not a typo of "Akainu and Aokiji".
+    if (words.length === fk.words.length && words.length > 1 &&
+      words.some((word, i) => word !== fk.words[i] && levenshtein(word, fk.words[i], 2) > Math.max(1, slightDistance(fk.words[i].length)))) continue;
+    if (!best || distance < best.distance ||
+      (distance === best.distance && fk.entry.points < best.entry.points)) best = { entry: fk.entry, distance };
+  }
+  if (!best || (best.distance > 0 && namesSomethingElse(typed, best.entry, best.distance))) return null;
+  return best.entry;
+}
+
+/** What a player's typed guess counts as: an exact answer, or a slight misspelling of one. */
+export function acceptGuess(question: Question, guess: string): ParsedEntry | null {
+  return checkGuess(question, guess) ?? slightMisspelling(question, guess);
 }

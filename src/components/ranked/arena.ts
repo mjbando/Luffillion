@@ -1,0 +1,35 @@
+import type { ArenaReport } from "@/lib/ranked-vote";
+import type { HintPurse } from "./ArenaHint";
+import { parseEntries } from "@/lib/daily";
+import type { Link } from "./link";
+import type { Question } from "@/data/questions";
+/** An answer that would be accepted right now, for a hint. Never the rarest kind, the same as in every other mode. */
+export function hintFor(q: Question | null, used: ReadonlySet<string> = new Set()): string | null { const L = q ? parseEntries(q).filter((e) => e.tier !== "luffillion" && !used.has(e.name)) : [], short = L.filter((e) => e.name.length < 24); return (short.length ? short : L)[Math.floor(Math.random() * (short.length || L.length))]?.name ?? null; }
+/** A battle that already knows who is fighting. It skips its own title screen and opens on the fight. */
+export interface Arena { /** The captain had the sound off before the match. */ muted?: boolean;
+  you: { name: string; character: string };
+  /** skill runs from 0 (a Bronze bot) to 1 (the top of the ladder). */
+  foe: { name: string; character: string; skill: number; finisher?: string };
+  /** Another captain is on the other end. Without it the rival is played by the computer. */
+  link?: Link;
+  finisher?: string;
+  /** The captain's hint tokens. One can be spent in a battle. */
+  hint?: HintPurse;
+  /** Settles when the battle is on screen, so the count-in is not used up behind the vote. */
+  open?: Promise<void>;
+  /** What the button on the last screen says. */
+  next: string;
+  onEnd: (r: ArenaReport) => void;
+  onQuit: () => void;
+}
+const mix = (a: number, b: number, k: number) => a + (b - a) * Math.max(0, Math.min(1, k));
+const LINES = {
+  hello: ["Let's see what you know.", "Good luck. You'll need it!", "Ready when you are.", "Don't blink."],
+  win: ["Too slow!", "That one's mine.", "Keep up!"], lose: ["Ow! Lucky shot.", "Not bad.", "You'll pay for that!"], pass: ["Your turn!", "Catch!", "Not me!"], steal: ["You're with me now!", "Welcome aboard!"],
+  end: [["Good fight!", "GG. Rematch?"], ["Well played!", "You earned that one."]],
+};
+const one = (l: readonly string[]) => l[Math.floor(Math.random() * l.length)];
+/** Any captain as a rival, playing at the level of their rank. */
+export function arenaRival(f: Arena["foe"]) {
+  const k = f.skill; return { id: f.character, name: f.name, tag: "", color: "#ff8a6a", skill: mix(0.12, 0.9, k), think: mix(4.7, 1.75, k), blank: mix(0.3, 0.035, k), hello: one(LINES.hello), pass: LINES.pass, hit: LINES.lose, win: LINES.win, lose: LINES.lose, hurt: LINES.lose, steal: LINES.steal, end: [one(LINES.end[0]), one(LINES.end[1])] as [string, string] };
+}

@@ -1,0 +1,428 @@
+[
+  {
+    "id": "daily-dec25-01",
+    "prompt": "Dreaming of a white Christmas! Name an island where it snows.",
+    "hint": "Doctors, scientists and giants all live somewhere snowy.",
+    "matchAs": "locations",
+    "tiers": {
+      "common": [
+        "Drum Island|Drum Kingdom|Drum|Sakura Kingdom|Cherry Blossom Kingdom|Drum Castle|Drum Rockies|Bighorn|Cocoa Weed|Gyasta|Robelle|Black Drum Kingdom|Evil Black Drum Kingdom"
+      ],
+      "uncommon": [
+        "Punk Hazard|Ice Lands",
+        "Elbaph|Elbaf|Warland|Underworld|Elbaph Island"
+      ],
+      "rare": [
+        "Wano Country|Wano|Ringo|Land of Wano|Wano Kuni",
+        "Egghead|Egghead Island|Egg Head",
+        "Onigashima|Onigashima Skull Dome|Skull Dome"
+      ],
+      "epic": [
+        "Swallow Island|Swallow",
+        "Minion Island|Minion",
+        "Karakuri Island|Baldimore|Future Land Baldimore|Future Country Baldimore|Karakuri",
+        "Tequila Wolf|Tequila Wolf Bridge",
+        "Merveille|Merveille Islands",
+        "Lovely Land",
+        "Drake’s winter battlefield",
+        "Mountain blizzard island"
+      ],
+      "luffillion": [
+        "Yukiryu Island|Yukiryu|Snow Dragon Island"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec25-02",
+    "prompt": "Santa needs a new reindeer! Name a character with horns or antlers.",
+    "hint": "Real horns, Devil Fruit horns and horned headgear all count.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Tony Tony Chopper|Chopper|Tony Chopper|Choppemon|Cotton Candy Lover Chopper|Chobro|Bropper",
+        "Kaido|Kaidou|Kaido of the Beasts|King of the Beasts"
+      ],
+      "uncommon": [
+        "Yamato|Kozuki Yamato|Yamato Kozuki",
+        "Ulti",
+        "Gecko Moria|Moria|Moriah|Gekko Moria|Gekko Moriah|Gecko Moriah",
+        "Magellan",
+        "Loki|Prince Loki"
+      ],
+      "rare": [
+        "Black Maria|Maria",
+        "Oars|Oars Zombie|Zombie 900|Oz|Oz Zombie|Zombie No. 900",
+        "Little Oars Jr.|Little Oars Junior|Oars Jr|Oars Junior",
+        "Harald|King Harald|Harald of Elbaf",
+        "Jack|Jack the Drought",
+        "Sasaki|Overflowing Sasaki",
+        "Who's-Who|Whos Who|Whoswho|Whos Who|Whos-Who|Who's Who",
+        "Page One|Page 1|Pay-Pay",
+        "Hannyabal",
+        "Dorry|Dorry the Blue Ogre|Blue Ogre Dorry",
+        "Brogy|Broggy|Brogy the Red Ogre|Red Ogre Brogy",
+        "Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo|Shogun Momonosuke",
+        "Dalton|Bison Dalton|King Dalton",
+        "Minotaurus"
+      ],
+      "epic": [
+        "Dellinger",
+        "Hajrudin|Hajrudin the New Giant|Mercenary Hajrudin",
+        "Merry|Butler Merry",
+        "Atmos|Atomosu|Water Buffalo",
+        "Motobaro|Duval's Bull",
+        "Ucy|Moocy|Fighting Bull|Brutal Bull|Moo-cy",
+        "Saint Jaygarcia Saturn|Jaygarcia Saturn|Saturn|Saint Saturn",
+        "Sheepshead",
+        "Minorhinoceros",
+        "Momoo|Mohmoo",
+        "Blueno",
+        "Jaki",
+        "Fuga",
+        "Zanki",
+        "Inbi",
+        "Nangi",
+        "Goki|Gokki",
+        "Juki",
+        "Rokki",
+        "Hatcha|Haccha",
+        "Kunyun",
+        "Sodom",
+        "Gomorrah|Gomora",
+        "Milky|Milky the Reindeer",
+        "Miyagi",
+        "Hitsugisukan",
+        "Saint Rimoshifu Killingham|Rimoshifu Killingham|Killingham|Saint Killingham",
+        "Oimo",
+        "Kashii|Kashi",
+        "Vasco Shot|Shot|Heavy Drinker|Heavy Drinker Vasco Shot",
+        "Buffalo",
+        "Morley",
+        "Going Merry|Merry Go|Going Merry Go",
+        "Holdem|Holed'em|Kamijiro",
+        "Speed|Horselina",
+        "Babanuki",
+        "Daifugo",
+        "Solitaire|Solitare",
+        "Dobon",
+        "Briscola",
+        "Fourtricks",
+        "Hamlet",
+        "Mizerka|Gorishiro",
+        "Poker",
+        "Sarahebi",
+        "Bao Huang",
+        "Ginrummy|Gin Rummy",
+        "Alpacaman|Alpaca-Man|Arupakaman",
+        "Madilloman",
+        "Gazelleman",
+        "Mouseman",
+        "Batman",
+        "Beetleman",
+        "Caucasusman",
+        "Saitank",
+        "Dragon Number Thirteen|Dragon Number 13|Punk Hazard Dragon 13",
+        "Dragon Number Twenty-One|Dragon Number 21"
+      ],
+      "luffillion": [
+        "Roddy|Roddy the Bull"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec25-03",
+    "prompt": "Time for Christmas dessert! Name a character named after a dessert, candy or sweet treat.",
+    "hint": "One family fills most of the table, but the family name Charlotte doesn't count by itself.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Charlotte Pudding|Pudding"
+      ],
+      "uncommon": [
+        "Charlotte Cracker|Cracker",
+        "Charlotte Smoothie|Smoothie",
+        "Charlotte Brulee|Brulee|Charlotte Brûlée|Brûlée|Brulee",
+        "Charlotte Chiffon|Chiffon",
+        "Sugar|Sugar Beets|Sugar Beet"
+      ],
+      "rare": [
+        "Charlotte Daifuku|Daifuku",
+        "Charlotte Praline|Praline",
+        "Charlotte Galette|Galette",
+        "Charlotte Mont-d'Or|Mont-d'Or|Mont dOr|Mont-d'Or|Mont d'Or|Montdor|Charlotte Mont d'Or|Charlotte Montdor",
+        "Charlotte Compote|Compote",
+        "Charlotte Opera|Shārotto Opera|Opera",
+        "Charlotte Custard|Custard",
+        "Charlotte Flampe|Flampe|Charlotte Flambe|Flambe|Flampe",
+        "Charlotte Snack|Snack",
+        "Charlotte Amande|Shārotto Amando|Demon Lady|Amande",
+        "Charlotte Brownie|Brownie",
+        "Mother Carmel|Carmel|Carmel|Sister Carmel|Mountain Witch",
+        "Mont Blanc Noland|Montblanc Noland|Noland|Liar Noland",
+        "Mont Blanc Cricket|Montblanc Cricket|Cricket",
+        "Streusen",
+        "Capone Pez|Pez|Pez"
+      ],
+      "epic": [
+        "Charlotte Joconde|Joconde",
+        "Charlotte Mascarpone|Mascarpone",
+        "Charlotte Dolce|Dolce",
+        "Charlotte Dragee|Dragee",
+        "Charlotte Angel|Shārotto Enzeru|Angel",
+        "Mousse",
+        "Mocha",
+        "Charlotte Cinnamon|Cinnamon",
+        "Charlotte Tablet|Tablet",
+        "Charlotte Dacquoise|Dacquoise",
+        "Charlotte Panna|Panna",
+        "Charlotte Normande|Normande",
+        "Charlotte Nusstorte|Nusstorte",
+        "Charlotte Saint-Marc|Saint-Marc|Saint Marc|Charlotte Saint Marc",
+        "Charlotte Montb|Montb",
+        "Charlotte Marble|Marble",
+        "Charlotte Maple|Maple|Charlotte Mapple",
+        "Charlotte Bavarois|Bavarois",
+        "Charlotte Joscarpone|Joscarpone",
+        "Charlotte Raisin|Raisin",
+        "Charlotte Noisette|Noisette",
+        "Chocolat|Fake Nami",
+        "Cocoa|Fake Robin",
+        "Charlotte Chiboust|Chiboust",
+        "Charlotte Nougat|Nougat",
+        "Charlotte Wafers|Wafers|Charlotte Gaufrette|Gaufrette",
+        "Charlotte Kanten|Kanten",
+        "Charlotte Mash|Mash",
+        "Charlotte Anglais|Charlotte Anglaise|Shārotto Angure|Anglais",
+        "Charlotte Broyé|Broyé|Charlotte Broyée",
+        "Charlotte De-Chat|De-Chat|De Chat|Charlotte De Chat",
+        "Charlotte Wiro|Wiro",
+        "Charlotte Kato|Kato",
+        "Charlotte Mozart|Mozart",
+        "Buche",
+        "Yokan",
+        "Mochi",
+        "Candy",
+        "Caramel",
+        "Savarin",
+        "Purin",
+        "Pudding Pudding",
+        "Choco Police",
+        "Honey Queen",
+        "Gum",
+        "Pound"
+      ],
+      "luffillion": [
+        "Charlotte Zuccotto|Zuccotto"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec25-04",
+    "prompt": "Christmas carols! Name a character who sings or plays an instrument.",
+    "hint": "Pirate crews love a musician. A few surprising villains can hold a tune too.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Brook|Soul King|Soul King Brook|Bonekichi|Dead Bones Brook|Humming Brook",
+        "Uta|Diva Uta"
+      ],
+      "uncommon": [
+        "Scratchmen Apoo|Apoo|Roar of the Sea",
+        "Usopp|Sogeking|Soge King|Sniper King|God Usopp|Usohachi|Usoland",
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Straw Hat|Mugiwara|Luffytaro|Luffyland|Lucy|Gladiator Lucy"
+      ],
+      "rare": [
+        "Franky|Cutty Flam|Franosuke|Iron Man Franky|Cyborg Franky|Fraland",
+        "Queen|Queen the Plague|Scien",
+        "Big Mom|Charlotte Linlin|Linlin|Charlotte Linlin|Linlin|O-Lin",
+        "Bonk Punch",
+        "Monster",
+        "Gordon|King Gordon",
+        "Gild Tesoro|Tesoro|Monster of the New World",
+        "Kozuki Hiyori|Hiyori|Komurasaki|Oiran Komurasaki",
+        "Laboon",
+        "Yorki",
+        "Carina"
+      ],
+      "epic": [
+        "Conis",
+        "Hatchan|Hachi|Hachi",
+        "Enel|Eneru|God Enel|Kami Enel",
+        "Bon Clay|Bentham|Mr. 2|Mr 2|Bon Kurei|Mr. 2 Bon Kurei|Bentham|Mr. 2|Mr 2|Mr. 2 Bon Clay|Mr 2 Bon Clay|Mr. 2 Bon Kurei",
+        "Camie|Keimi|Caimie",
+        "Pappag|Pappagu|Monsieur Pappag|Monsieur Pappagu",
+        "Emporio Ivankov|Ivankov|Iva|Miracle Person",
+        "Shanks|Red-Haired Shanks|Red Hair Shanks|Figarland Shanks|Saint Figarland Shanks",
+        "Igaram|Igarappoi|Igaramu|Mr 8",
+        "Shimotsuki Ryuma|Ryuma|Sword God Ryuma|King Ryuma",
+        "Kurozumi Semimaru|Semimaru",
+        "Zeus|Nami's Zeus",
+        "Prometheus",
+        "Mizuta Mawaritosuki",
+        "Bandsman",
+        "Disc J|Disk J",
+        "DJ Gappa"
+      ],
+      "luffillion": [
+        "Mizuta Madaisuki"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec25-05",
+    "prompt": "Unwrap a present! Name something one character gave another as a gift.",
+    "hint": "Think of hats, swords, ships and Devil Fruits.",
+    "tiers": {
+      "common": [
+        "Straw Hat|Luffy's Straw Hat|Luffy's Hat|Shanks' Hat|Shanks's Hat|Hat|Roger's Straw Hat|Roger's Hat"
+      ],
+      "uncommon": [
+        "Going Merry|Merry|Merry Go|Going Merry Go",
+        "Chopper's Hat|Pink Hat|Chopper's Pink Hat|Choppers Hat|Hiriluk's Hat",
+        "Wado Ichimonji|Wado|Kuina's Sword|Zoro's White Sword|White Sword",
+        "Thousand Sunny|Sunny|Sunny Go|Thousand Sunny Go"
+      ],
+      "rare": [
+        "Vivre Card|Ace's Vivre Card|Life Paper|Lola's Vivre Card|Big Mom's Vivre Card|Rayleigh's Vivre Card",
+        "Enma|Oden's Sword",
+        "Shusui|Ryuma's Sword|Black Blade Shusui",
+        "Ope Ope no Mi|Op-Op Fruit|Ope Ope Fruit|Law's Devil Fruit",
+        "Clima-Tact|Clima Tact|Perfect Clima-Tact|Weather Staff",
+        "Log Pose|Crocus' Log Pose",
+        "Raid Suit|Sanji's Raid Suit|Stealth Black Suit|Raid Suit Canister",
+        "Uo Uo no Mi, Model: Seiryu|Uo Uo no Mi|Fish-Fish Fruit|Fish Fish Fruit|Kaido's Devil Fruit",
+        "Poisonous Mushroom|Mushroom|Amiudake|Chopper's Mushroom|Poison Mushroom|Amiudake Mushroom"
+      ],
+      "epic": [
+        "Sandai Kitetsu|Third Generation Kitetsu|Kitetsu III",
+        "Yubashiri|Yubashiri Sword",
+        "Tangerine Trees|Tangerines|Tangerine Tree|Mikan Trees|Mikan|Nami's Tangerine Trees|Mandarin Trees",
+        "Eternal Pose|Eternal Log Pose|Alabasta Eternal Pose",
+        "Pop Greens|Pop Green|Seeds",
+        "Tama's Rice|Rice|Bowl of Rice|Kibi Dango|Dango",
+        "Ame no Habakiri|Ame-no-Habakiri",
+        "Nidai Kitetsu|Second Generation Kitetsu|Kitetsu II",
+        "Tamatebako|Tamate Box|Treasure Box",
+        "Takoyaki|Hatchan's Takoyaki",
+        "Bonney's Necklace|Necklace|Sapphire Necklace|Sapphire|Pendant|Bonney's Pendant",
+        "Pizza",
+        "Zeff's Food|Food|Meat|Sanji's Food",
+        "Hiriluk's Flag|Pirate Flag|Flag|Hiriluk's Pirate Flag",
+        "Flying Merry|Chicken Merry|Merry's Wings"
+      ],
+      "luffillion": [
+        "Nami's Bracelet|Nojiko's Bracelet|Bracelet|Bangle"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec25-06",
+    "prompt": "Santa Claus auditions! Name a character with a white or grey beard or mustache.",
+    "hint": "Old pirates, old Marines and very old elders are all welcome.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Whitebeard|Edward Newgate|Newgate|Edward Newgate|Newgate"
+      ],
+      "uncommon": [
+        "Monkey D. Garp|Garp|Garp the Fist|Hero of the Marines|Garp|Garp the Fist|Vice Admiral Garp",
+        "Sengoku|Sengoku the Buddha|Fleet Admiral Sengoku|Fleet Admiral Sengoku|Admiral Sengoku|Sengoku the Buddha|Buddha Sengoku",
+        "Silvers Rayleigh|Rayleigh|Dark King|Dark King Rayleigh"
+      ],
+      "rare": [
+        "Chinjao|Don Chinjao|Chinjao the Drill",
+        "Gan Fall|Ganfall|Gan Forr|Sky Knight",
+        "Professor Clover|Clover",
+        "Crocus",
+        "Saint Marcus Mars|Marcus Mars|Mars|Saint Mars",
+        "Saint Jaygarcia Saturn|Jaygarcia Saturn|Saturn|Saint Saturn",
+        "Saint Topman Warcury|Topman Warcury|Warcury|Saint Warcury",
+        "Saint Figarland Garling|Figarland Garling|Garling|Saint Garling",
+        "Scopper Gaban|Gaban|Gyaban|Ya-san|Scopper Gyaban",
+        "Dr. Vegapunk|Doctor Vegapunk|Vegapunk|Stella|Vegapunk|Stella",
+        "Riku Doldo III|King Riku|Ricky|Gladiator Ricky|Riku",
+        "Hyogoro|Hyogoro of the Flower|Old Man Hyo|Boss Hyogoro",
+        "Dr. Hiriluk|Doctor Hiriluk|Hiriluk|Hiluluk|Hiruluk|Hiriluk|Hiluluk|Hiruluk|Doctor Hiriluk|Doctor Hiluluk|Dr. Hiluluk|Dr. Hiruluk"
+      ],
+      "epic": [
+        "Lao G|Lao-G|LaoG",
+        "Jarul|Jarl|Mountain Beard Jarul",
+        "Jorul|Jorl|Waterfall Beard Jorul",
+        "Streusen",
+        "Kozuki Sukiyaki|Kouzuki Sukiyaki|Sukiyaki|Tenguyama Hitetsu|Tengu Hitetsu|Hitetsu",
+        "Woop Slap",
+        "Boodle|Mayor Boodle",
+        "Shimotsuki Kozaburo|Shimotsuki Kouzaburou|Kozaburo",
+        "Toto",
+        "Saint Shepherd Ju Peter|Shepherd Ju Peter|Ju Peter|Saint Ju Peter",
+        "Miyagi"
+      ],
+      "luffillion": [
+        "Tonjit"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec25-07",
+    "prompt": "Someone has to pull the sleigh! Name a creature a character has ridden.",
+    "hint": "Ducks, dragons, bulls and even a crocodile have given somebody a lift.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Karoo|Carue|Karu|Karoo Duck",
+        "Tony Tony Chopper|Chopper|Tony Chopper|Choppemon|Cotton Candy Lover Chopper|Chobro|Bropper"
+      ],
+      "uncommon": [
+        "Zunesha|Zou",
+        "Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo|Shogun Momonosuke",
+        "Zeus|Nami's Zeus",
+        "Ucy|Moocy|Fighting Bull|Brutal Bull|Moo-cy"
+      ],
+      "rare": [
+        "Matsuge|Eyelashes|Camel",
+        "Megalo",
+        "Surume|Kraken|The Kraken",
+        "Pierre",
+        "Komachiyo",
+        "Richie|Ritchie|Captain Richie",
+        "Salome",
+        "Farul|Faruru",
+        "Kingbaum|King Baum",
+        "Yagara Bull|Yagara|Bull|Rabuka|King Bull",
+        "Motobaro|Duval's Bull",
+        "Shelly|Sherry",
+        "Super Spot-Billed Duck|Super Spot-Billed Ducks|Super Sonic Ducks|Spot-Billed Duck|Ducks",
+        "Pell|Pell the Falcon",
+        "Speed|Horselina",
+        "Stronger|Doc Q's horse"
+      ],
+      "epic": [
+        "Wany|Warney|Wani",
+        "Sodom",
+        "Gomorrah|Gomora",
+        "Kentauros",
+        "Hikoichi",
+        "Bourbon Jr.|Bourbon Junior|Bourbon",
+        "Cowboy",
+        "Ivan X|Iwan X",
+        "Stomp",
+        "Fuza",
+        "Flying Fish",
+        "Scissors|Hasami|Moving Crab|Hikkoshi Crab",
+        "White Walkie",
+        "Banchi",
+        "Miss Friday|Ms. Friday",
+        "Momoo|Mohmoo",
+        "Noble Croc|Noble Crocodile",
+        "Rabiyan",
+        "Kumashi|Kumacy|Zombie Kumashi|Zombie Kumacy",
+        "Ryunosuke|Ryūnosuke|Kanjuro's dragon",
+        "Billy",
+        "Hihimaru"
+      ],
+      "luffillion": [
+        "Robson"
+      ]
+    }
+  }
+]

@@ -272,7 +272,7 @@ function installDemoApi(): () => void {
               : opponent.cosmetics,
       },
       round: { roundNumber: 1, prompt: "Name a Straw Hat Pirate.", hint: "Preview practice: try Luffy, Zoro, Nami, Usopp, Sanji, Chopper, Robin, Franky, Brook or Jinbe.", phase: "answering", startsAt: now - 1000, endsAt: now + 60000, bonusSeconds: 0, yourPick: null, opponentLocked: false, showdown: false },
-      lastReveal: null, history: [], showdownMeter: 0, result: null };
+      lastReveal: null, history: [], showdownMeter: 0, result: null, vote: null, gameMode: "classic", botSkill: null };
   }
   function finish(guess: string) {
     if (!game || game.status !== "active" || !game.round) return;

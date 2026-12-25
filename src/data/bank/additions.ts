@@ -517,7 +517,7 @@ export const ANSWER_ALIASES: Record<string, Record<string, string[]>> = {
     "Buggy": ["Buggy the Clown", "Buggy the Star Clown", "Emperor Buggy", "Genius Jester", "Buggy D. Clown"],
     "Crocodile": ["Sir Crocodile", "Mr. 0", "Mr 0", "Desert King"],
     "Dracule Mihawk": ["Mihawk", "Hawk-Eyes", "Hawk Eyes", "Hawk-Eye", "Hawk Eye", "Hawk-Eye Mihawk", "Hawkeye", "Marine Hunter"],
-    "Daz Bonez": ["Daz Bones", "Das Bones", "Daz", "Mr. 1", "Mr 1", "Mister 1", "The Killer"],
+    "Daz Bonez": ["Daz Bones", "Das Bones", "Daz", "Mr. 1", "Mr 1", "Mister 1"],
     "Galdino": ["Mr. 3", "Mr 3", "Mister 3", "Loan Shark Galdino"],
     "Alvida": ["Iron Mace Alvida", "Lady Alvida", "Slip-Slip Alvida"],
     "Richie": ["Ritchie", "Captain Richie"],

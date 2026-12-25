@@ -1,8 +1,10 @@
 import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, achievementUnlocks, archiveRuns, checkpoints, coinLedger, runs } from "@/db/schema";
-import { BOUNTY_ACHIEVEMENTS, evaluateAchievements, type AchievementReport, type RunLike } from "./achievements";
+import { activeAchievements, BOUNTY_ACHIEVEMENTS, evaluateAchievements, SEASON_2_ACHIEVEMENTS, type AchievementReport, type RunLike } from "./achievements";
+import { ACHIEVEMENT_SEASON_2, achievementSeason } from "./achievement-season";
 import { creditCoins } from "./currency-server";
+import { seasonOpenedAt } from "./season-reset-server";
 import { achievementXpAmount, creditXp, ensureBattlePassTables } from "./battle-pass-server";
 import { todayKey } from "./daily";
 import { RequestProblem } from "./account-server";
@@ -28,7 +30,7 @@ export async function evaluateAchievementsFor(tx: AchievementDB, accountId: stri
   const isRootPool = tx === db;
   let rows: RunLike[];
   let active: { progress: RunLike extends never ? never : typeof checkpoints.$inferSelect["progress"] }[];
-  let archived: RunLike[];
+  let archived: (RunLike & { createdAt: Date })[];
   let unlocked: { id: string; at: Date }[];
 
   if (isRootPool) {
@@ -39,8 +41,8 @@ export async function evaluateAchievementsFor(tx: AchievementDB, accountId: stri
       db.select({ progress: checkpoints.progress }).from(checkpoints)
         .where(and(eq(checkpoints.accountId, accountId), lte(checkpoints.dayKey, today))),
       UPDATE_LIVE ? db.select({ dayKey: archiveRuns.dayKey, score: archiveRuns.score, solved: archiveRuns.solved,
-        niche: archiveRuns.niche, mistakes: archiveRuns.mistakes, legs: archiveRuns.legs,
-      }).from(archiveRuns).where(eq(archiveRuns.accountId, accountId)) : Promise.resolve([] as RunLike[]),
+        niche: archiveRuns.niche, mistakes: archiveRuns.mistakes, legs: archiveRuns.legs, createdAt: archiveRuns.createdAt,
+      }).from(archiveRuns).where(eq(archiveRuns.accountId, accountId)) : Promise.resolve([] as (RunLike & { createdAt: Date })[]),
       db.select({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt })
         .from(achievementUnlocks).where(eq(achievementUnlocks.accountId, accountId)),
     ]);
@@ -51,7 +53,7 @@ export async function evaluateAchievementsFor(tx: AchievementDB, accountId: stri
     active = await tx.select({ progress: checkpoints.progress }).from(checkpoints)
       .where(and(eq(checkpoints.accountId, accountId), lte(checkpoints.dayKey, today)));
     archived = UPDATE_LIVE ? await tx.select({ dayKey: archiveRuns.dayKey, score: archiveRuns.score, solved: archiveRuns.solved,
-      niche: archiveRuns.niche, mistakes: archiveRuns.mistakes, legs: archiveRuns.legs,
+      niche: archiveRuns.niche, mistakes: archiveRuns.mistakes, legs: archiveRuns.legs, createdAt: archiveRuns.createdAt,
     }).from(archiveRuns).where(eq(archiveRuns.accountId, accountId)) : [];
     unlocked = await tx.select({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt })
       .from(achievementUnlocks).where(eq(achievementUnlocks.accountId, accountId));
@@ -80,37 +82,71 @@ export async function evaluateAchievementsFor(tx: AchievementDB, accountId: stri
     };
   }
 
-  const report = evaluateAchievements(rows, existing, active.map(a => a.progress), archived);
+  // A new season only counts what was played in it: voyages from its first day, and Archive
+  // voyages replayed since it opened.
+  const newSeason = UPDATE_LIVE && achievementSeason() === 2;
+  const { firstDay } = ACHIEVEMENT_SEASON_2, startsAt = seasonOpenedAt();
+  if (newSeason) await payFinishedSeason(tx, accountId, evaluateAchievements(rows.filter(r => r.dayKey < firstDay), existing,
+    active.map(a => a.progress).filter(p => p.day < firstDay), archived.filter(r => r.createdAt.getTime() < startsAt), BOUNTY_ACHIEVEMENTS));
+  const defs = activeAchievements();
+  const counted = newSeason ? rows.filter(r => r.dayKey >= firstDay) : rows;
+  const underway = active.map(a => a.progress).filter(p => !newSeason || p.day >= firstDay);
+  const replayed = newSeason ? archived.filter(r => r.createdAt.getTime() >= startsAt) : archived;
+
+  const report = evaluateAchievements(counted, existing, underway, replayed, defs);
   const inserted = report.newlyUnlocked.length ? await tx.insert(achievementUnlocks)
     .values(report.newlyUnlocked.map(id => ({ accountId, achievementId: id })))
     .onConflictDoNothing().returning({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt }) : [];
   for (const row of inserted) existing.set(row.id, row.at);
   if (inserted.length) {
     const xpAwards = inserted.map((row) => {
-      const goal = row.id.replace(/^bounty-/, "");
+      const goal = row.id.replace(/^bounty-/, ""); // Season 2 ids keep their prefix, so their XP is new too
       return { source: "achievement" as const, ref: goal, amount: achievementXpAmount(goal) };
     });
     await creditXp(tx, accountId, xpAwards, true);
   }
-  const result = evaluateAchievements(rows, existing, active.map(a => a.progress), archived);
+  const result = evaluateAchievements(counted, existing, underway, replayed, defs);
   // Each earned achievement's berries can be claimed once (including ones earned before the update).
   const claimed = UPDATE_LIVE ? new Set((await tx.select({ ref: coinLedger.ref }).from(coinLedger)
     .where(and(eq(coinLedger.accountId, accountId), eq(coinLedger.source, VOYAGE_BADGE_SOURCE)))).map(row => row.ref)) : new Set<string>();
-  const achievements = result.achievements.map(a => UPDATE_LIVE
-    ? { ...a, claimed: claimed.has(a.id), claimable: a.unlocked && !!a.berries && !claimed.has(a.id) }
-    : a);
+  // The daily voyage has no achievements list to claim from, so whatever is owed is paid here, once each.
+  const owed = UPDATE_LIVE ? result.achievements.filter(a => a.unlocked && a.berries && !claimed.has(a.id)) : [];
+  if (owed.length) {
+    const pay = (t: Parameters<Parameters<typeof db.transaction>[0]>[0]) =>
+      creditCoins(t, accountId, owed.map(a => ({ source: VOYAGE_BADGE_SOURCE, ref: a.id, amount: a.berries! })));
+    if (tx === db) await db.transaction(pay); else await pay(tx as Parameters<typeof pay>[0]);
+    for (const a of owed) claimed.add(a.id);
+  }
+  const achievements = result.achievements.map(a => UPDATE_LIVE ? { ...a, claimed: claimed.has(a.id), claimable: false } : a);
   return { achievements, newlyUnlocked: inserted.map(row => row.id) };
 }
 
 /** coin_ledger source for Daily Voyage achievement rewards (ref = achievement id). */
 export const VOYAGE_BADGE_SOURCE = "voyage-badge" as const;
 
+/** Season 1 is over: everything earned in it and never claimed is paid out, once. */
+async function payFinishedSeason(tx: AchievementDB, accountId: string, report: AchievementReport): Promise<void> {
+  const earned = report.achievements.filter(a => a.unlocked && a.berries);
+  if (!earned.length) return;
+  const paid = new Set((await tx.select({ ref: coinLedger.ref }).from(coinLedger)
+    .where(and(eq(coinLedger.accountId, accountId), eq(coinLedger.source, VOYAGE_BADGE_SOURCE)))).map(row => row.ref));
+  const owed = earned.filter(a => !paid.has(a.id));
+  if (!owed.length) return;
+  const settle = async (t: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
+    await t.insert(achievementUnlocks).values(owed.map(a => ({ accountId, achievementId: a.id }))).onConflictDoNothing();
+    await creditCoins(t, accountId, owed.map(a => ({ source: VOYAGE_BADGE_SOURCE, ref: a.id, amount: a.berries! })));
+  };
+  if (tx === db) await db.transaction(settle); else await settle(tx as Parameters<typeof settle>[0]);
+}
+
 /**
  * Claim a Daily Voyage achievement's berries (once). Works for achievements earned before the
  * update too: the captain keeps the character it gave them and the new id is recorded.
  */
 export async function claimVoyageAchievement(accountId: string, id: unknown): Promise<AchievementReport & { paid: number }> {
-  const def = BOUNTY_ACHIEVEMENTS.find((a) => a.id === id);
+  const def = activeAchievements().find((a) => a.id === id);
+  if (UPDATE_LIVE && !def && [...BOUNTY_ACHIEVEMENTS, ...SEASON_2_ACHIEVEMENTS].some((a) => a.id === id))
+    throw new RequestProblem(409, "That season has ended. Anything you hadn't claimed was added to your berries. Reload to see the new achievements.");
   if (!UPDATE_LIVE || !def?.berries) throw new RequestProblem(400, "There's nothing to claim for that achievement.");
   await ensureBattlePassTables();
   return db.transaction(async tx => {

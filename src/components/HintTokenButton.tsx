@@ -13,6 +13,8 @@ interface Props {
   attemptId?: string;
   matchId?: string;
   excludeAnswers?: string[];
+  /** Answers already given to a question that wants several. A hint that is one of them is finished. */
+  answered?: string[];
   disabled?: boolean;
   /** Optional separate disable condition for submitting a revealed hint (e.g. timer expired). */
   fillDisabled?: boolean;
@@ -37,7 +39,7 @@ function setRankedHintCache(matchId: string, entry: RankedHintCacheEntry) {
  * Ranked allows one token per whole match — the server enforces that.
  */
 export default function HintTokenButton({
-  mode, tokens, day, questionIndex, attemptId, matchId, excludeAnswers = [], disabled, fillDisabled, className = "", onConsumed, onUseAnswer,
+  mode, tokens, day, questionIndex, attemptId, matchId, excludeAnswers = [], answered, disabled, fillDisabled, className = "", onConsumed, onUseAnswer,
 }: Props) {
   const rankedRound = (questionIndex ?? 0) + 1;
   const cachedRanked = mode === "ranked" && matchId ? rankedMatchHintCache.get(matchId) : undefined;
@@ -187,7 +189,8 @@ export default function HintTokenButton({
           {matchExhausted ? "Hint used this match" : <>Suggest answer {busy ? "…" : `(${remaining})`}</>}
         </button>
       )}
-      {clue && (
+      {clue && answered?.includes(clue.answer) && <button type="button" className="bp-hint-btn" disabled><Lightbulb size={12} aria-hidden /> Hint used</button>}
+      {clue && !answered?.includes(clue.answer) && (
         <div role="status">
           <button
             ref={useBtnRef}

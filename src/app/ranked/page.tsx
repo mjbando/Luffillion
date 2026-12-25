@@ -4,6 +4,19 @@ import RankedComingSoon from "@/components/ranked/RankedComingSoon";
 import { RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
 import "./ranked.css";
 import "./davy-jones.css";
+import "./void-art.css";
+import "./void-sprites.css";
+import "./void-ink.css";
+import "./void-celestials.css";
+import "./void.css";
+import "./void-rooms.css";
+import "./void-compact.css";
+import "@/components/ranked/finish/finish.css";
+import "@/components/treasure.css";
+import "@/components/chests.css";
+import "@/components/ranked/vote/vote.css";
+import "@/components/ranked/season-badge.css";
+import "@/components/ranked/champion.css";
 
 export const metadata: Metadata = {
   title: "Online Ranked Battle · Luffillion",

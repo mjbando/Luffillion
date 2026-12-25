@@ -1,3 +1,5 @@
+import { VOTE_COUNT_MS, advanceVote, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
+import { luffillionFinds, momentsEarned } from "./ranked-moments";
 import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, isColosseumTournamentDay } from "./colosseum";
 import { readColosseum, recordColosseumWinAtomic } from "./colosseum-server";
 import { pickColosseumTournamentBot } from "@/data/colosseum-gladiators";
@@ -5,16 +7,21 @@ import { assertNotRankedBanned, ensureRankedModerationTables, isRankedBanned, on
 import { questionHintWithoutAnswers } from "@/lib/question-hint";
 import { and, asc, desc, eq, gt, gte, ilike, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { accounts, achievementUnlocks, adventureProgress, captainProgression, rankedChallenges, rankedDailyHonors, rankedFriends, rankedMatches, rankedProfiles } from "@/db/schema";
+import { accounts, achievementUnlocks, adventureClears, adventureProgress, captainProgression, rankedChallenges, rankedDailyHonors, rankedFriends, rankedMatches, rankedProfiles } from "@/db/schema";
 import { UPDATE_LIVE } from "./release";
 import { isBattleCharacterId, isCharacterId, DEFAULT_CHARACTER, type CharacterId } from "@/data/playable-characters";
 import type { Tier } from "@/data/tiers";
 import type { Question } from "@/data/questions";
 import { RANKED_QUESTIONS, getRankedQuestion } from "./ranked-questions";
-import { ACHIEVEMENTS } from "./achievements";
+import { activeAchievements } from "./achievements";
+import { ACHIEVEMENT_SEASON_2, achievementSeason, SEASON_1 } from "./achievement-season";
+import { LAUGH_TALE_ACHIEVEMENT, LAUGH_TALE_BADGE, LAUGH_TALE_LEVEL } from "./laugh-tale";
+import { RAID_BOSS_ACHIEVEMENT, RAID_BOSS_BADGE } from "./raid-boss";
+import { badgeState } from "./badges-server";
+import { ensureSeasonReset, seasonOpenedAt, seasonRef } from "./season-reset-server";
 import { grantRankChests } from "./treasure-server";
 import { onlineCaptains, touchPresence } from "./presence-server";
-import { checkGuess, getQuestionById, parseEntries, suggestGuess, todayKey, warmQuestion } from "./daily";
+import { acceptGuess, getQuestionById, parseEntries, suggestGuess, todayKey, warmQuestion } from "./daily";
 
 /** A Ranked question by id (falls back to the main bank for matches started before the Ranked pool). */
 const rankedQuestion = (id: string): Question | undefined => getRankedQuestion(id) ?? getQuestionById(id);
@@ -23,8 +30,8 @@ import { COINS_PER_RANKED_WIN } from "./coins";
 import { cosmeticsForAccount, cosmeticsForAccounts, ensureBattlePassTables, hintTokensForAccounts, invalidateCosmeticCache, type XpAward } from "./battle-pass-server";
 import { DEFAULT_EQUIPPED_COSMETICS, rankedXpFactor, XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
 import { ensureScheduledCharacterGrants, equippedCharacterFor } from "./crew-server";
-import { RANKED_ACHIEVEMENTS, RANKED_BERRY_ACHIEVEMENTS, RANK_CHEST_SOURCE } from "./ranked-achievements";
-import { recordRankedAnswer, recordShowdownResult, resetRankedAnswerStreaks, unlockRankedBerryAchievement, unlockRankedBerryAchievements } from "./berries-server";
+import { activeRankedAchievements, OUTSIDE_BATTLE_GOALS, RANKED_ACHIEVEMENTS, rankedAchievementFor, rankOfChestRef, RANK_CHEST_SOURCE } from "./ranked-achievements";
+import { recordRankedAnswer, recordShowdownResult, resetRankedAnswerStreaks, seasonRecordFor, unlockRankedBerryAchievement, unlockRankedBerryAchievements } from "./berries-server";
 import {
   RANKED_INTRO_MS,
   RANKED_MAX_ROUNDS,
@@ -49,13 +56,14 @@ import {
   bountyTitle,
   computeBotDelta,
   computeSingleDelta,
+  publicDelta,
   rankedBountyGain,
   rankIndexFor,
   rankTierFor,
   type PlayerDeltaBreakdown,
   rankedSeasonOver,
   RANKED_SEASON,
-  RANKED_SEASON_OVER_MESSAGE,
+  rankedSeasonOverMessage,
 } from "./ranked";
 import type {
   OnlinePlayerSummary,
@@ -232,6 +240,7 @@ async function createBotMatch(tx: Tx, humanId: string): Promise<MatchRow> {
   const questions = pickMatchQuestions();
   const state: RankedMatchState = {
     mode: "bot",
+    vote: openVote(now, true),
     botLevel,
     ...(botShowdownChance !== undefined ? { botShowdownChance } : {}),
     p1: human,
@@ -266,6 +275,16 @@ async function createBotMatch(tx: Tx, humanId: string): Promise<MatchRow> {
   const [created] = await tx.insert(rankedMatches).values({ player1Id: humanId, player2Id: botId, status: "active", state }).returning();
   return created;
 }
+
+/** The start of the ranked season on the clock. For Season 2 that is the moment everyone was reset. */
+const rankedOpenedAt = () => (achievementSeason() === 2 ? seasonOpenedAt() : RANKED_SEASON.startsAt);
+
+/** Two captains vote and share every battle, the same as against a bot. RANKED_ARENA_PVP=0 puts them back on Classic only. */
+const ARENA_PVP = process.env.RANKED_ARENA_PVP !== "0";
+/** How long the server waits for the second captain's word on who won. */
+const ARENA_WORD_MS = 12_000;
+/** Longest an arena battle may stay open, and the shortest one that can be won. */
+const ARENA_MAX_MS = 20 * 60_000, ARENA_MIN_WIN_MS = 25_000;
 
 const isUuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 
@@ -388,6 +407,7 @@ async function createMatch(tx: Tx, p1Id: string, p2Id: string, mode: "ranked" | 
 
   const state: RankedMatchState = {
     mode,
+    ...(ARENA_PVP ? { vote: openVote(now, false) } : {}),
     p1: p1Card,
     p2: p2Card,
     questionIds: questions.map((q) => q.id),
@@ -442,8 +462,8 @@ async function createMatch(tx: Tx, p1Id: string, p2Id: string, mode: "ranked" | 
   return created;
 }
 
-const MATCH_BERRY_ACHIEVEMENT_IDS = RANKED_BERRY_ACHIEVEMENTS
-  .filter((a) => !["crew", "straw-hats", "day-most-wanted", "day-top3"].includes(a.goal))
+const matchBerryAchievementIds = () => activeRankedAchievements()
+  .filter((a) => !OUTSIDE_BATTLE_GOALS.includes(a.goal))
   .map((a) => a.id);
 
 const rankChestTierMin = (tier: string) => RANK_TIERS.find((t) => t.id === tier)?.min ?? Infinity;
@@ -455,7 +475,8 @@ async function finalizeMatch(
   reason: "knockout" | "rounds" | "forfeit",
 ): Promise<MatchRow> {
   if (match.status !== "active") return match;
-  const seasonEnded = rankedSeasonOver();
+  // A battle left over from last season can still be settled, but it never moves this season's ranks.
+  const seasonEnded = rankedSeasonOver() || match.createdAt.getTime() < rankedOpenedAt();
   const friendly = match.state.mode === "friendly" || seasonEnded;
   const vsBot = match.state.mode === "bot";
   const canEarnColosseumWin = eligibleWinner(match.state.mode, outcome, seasonEnded);
@@ -535,12 +556,12 @@ async function finalizeMatch(
       prior_berry_unlocks: string[] | null;
       top_ranked_id: string | null;
     };
-    const priorUnlocksExpr = UPDATE_LIVE && MATCH_BERRY_ACHIEVEMENT_IDS.length
+    const priorUnlocksExpr = UPDATE_LIVE
       ? sql`(
           SELECT to_jsonb(coalesce(array_agg(au.achievement_id), ARRAY[]::text[]))
           FROM achievement_unlocks au
           WHERE au.account_id = rp.account_id
-            AND au.achievement_id IN (${sql.join(MATCH_BERRY_ACHIEVEMENT_IDS.map((id) => sql`${id}`), sql`, `)})
+            AND au.achievement_id IN (${sql.join(matchBerryAchievementIds().map((id) => sql`${id}`), sql`, `)})
             AND au.unlocked_at >= ${fresh.createdAt.toISOString()}::timestamptz
         )`
       : sql`'[]'::jsonb`;
@@ -592,22 +613,35 @@ async function finalizeMatch(
     const s2 = rowMap.get(fresh.player2Id);
     const rp2Points = s2?.points ?? fresh.state.p2?.rankPoints ?? s1.points;
     const topRankedId = s1.top_ranked_id ?? null;
+    // How often these two have already finished a ranked match this season, not counting this one.
+    const metRes = vsBot || !s2 ? null : await tx.execute<{ met: number }>(sql`
+      SELECT count(*)::int AS met FROM ranked_matches m
+      WHERE m.status = 'finished' AND m.id <> ${fresh.id}
+        AND coalesce(m.state->>'mode', 'ranked') NOT IN ('friendly', 'bot')
+        AND m.created_at >= ${new Date(rankedOpenedAt()).toISOString()}::timestamptz
+        AND ((m.player1_id = ${fresh.player1Id}::uuid AND m.player2_id = ${fresh.player2Id}::uuid)
+          OR (m.player1_id = ${fresh.player2Id}::uuid AND m.player2_id = ${fresh.player1Id}::uuid))
+    `);
+    const pay = { met: Number(metRes?.rows[0]?.met ?? 0), mode: fresh.state.gameMode };
 
     p1Delta = vsBot
       ? computeBotDelta(s1.points, s1.win_streak, p1Outcome, rp2Points)
-      : computeSingleDelta(s1.points, rp2Points, s1.win_streak, p1Outcome, topRankedId === fresh.player2Id);
+      : computeSingleDelta(s1.points, rp2Points, s1.win_streak, p1Outcome, topRankedId === fresh.player2Id, pay);
     p2Delta = vsBot || !s2
       ? noRankChange(rp2Points, 0)
-      : computeSingleDelta(s2.points, s1.points, s2.win_streak, p2Outcome, topRankedId === fresh.player1Id);
+      : computeSingleDelta(s2.points, s1.points, s2.win_streak, p2Outcome, topRankedId === fresh.player1Id, pay);
 
     const toTime = (v: Date | string | null | undefined) => (v ? new Date(v).getTime() : 0);
+    // A boost that was running at any point in the battle pays, even if it ran out before the last answer.
+    const boostFrom = Math.min(nowMs, toTime(fresh.createdAt) || nowMs);
     const sides = [
       { id: fresh.player1Id, row: s1, oppPoints: rp2Points, outcome: p1Outcome, delta: p1Delta, lives: fresh.state.p1.lives, comeback: fresh.state.comeback?.p1 },
       ...(vsBot || !s2 ? [] : [{ id: fresh.player2Id, row: s2, oppPoints: s1.points, outcome: p2Outcome, delta: p2Delta, lives: fresh.state.p2.lives, comeback: fresh.state.comeback?.p2 }]),
     ];
 
-    const winGoals = RANKED_BERRY_ACHIEVEMENTS.filter((a) => a.goal === "wins");
-    const streakGoals = RANKED_BERRY_ACHIEVEMENTS.filter((a) => a.goal === "streak");
+    const newSeason = achievementSeason() === 2;
+    const winGoals = activeRankedAchievements().filter((a) => a.goal === "wins");
+    const streakGoals = activeRankedAchievements().filter((a) => a.goal === "streak");
     const isBotMatch = fresh.state.mode === "bot" || fresh.player2Id.startsWith("~");
     const forfeitedEarly = reason === "forfeit" && Object.keys(fresh.state.rounds ?? {}).length <= 1;
 
@@ -618,7 +652,7 @@ async function finalizeMatch(
 
     for (const side of sides) {
       const won = side.outcome === "win";
-      if (won && side.delta.delta > 0 && toTime(side.row.double_rp_until) > nowMs) {
+      if (won && side.delta.delta > 0 && toTime(side.row.double_rp_until) > boostFrom) {
         const bonus = side.delta.delta;
         side.delta.rpBoostBonus = bonus;
         side.delta.delta += bonus;
@@ -629,13 +663,13 @@ async function finalizeMatch(
         side.delta.streakProtected = true;
       }
 
-      const flawless = reason !== "forfeit" && side.lives >= RANKED_STARTING_LIVES;
+      const flawless = reason !== "forfeit" && (fresh.state.gameMode ?? "classic") === "classic" && side.lives >= RANKED_STARTING_LIVES;
       side.delta.bountyGain = won ? rankedBountyGain(side.row.points, side.oppPoints, flawless) : 0;
 
       if (UPDATE_LIVE && !side.id.startsWith("~")) {
         for (const a of RANKED_ACHIEVEMENTS) {
           if (rankChestTierMin(a.tier) <= Math.max(0, side.delta.newPoints)) {
-            chestRows.push({ accountId: side.id, chestRarity: a.chest, ref: a.tier });
+            chestRows.push({ accountId: side.id, chestRarity: a.chest, ref: seasonRef(a.tier) });
           }
         }
       }
@@ -644,12 +678,19 @@ async function finalizeMatch(
       if (won) {
         wonSideId = side.id;
         if (UPDATE_LIVE) {
+          // A new season counts its own wins; this battle isn't saved yet, so it is added here.
+          const record = newSeason && !side.id.startsWith("~") ? await seasonRecordFor(tx, side.id) : null;
+          const wins = record ? record.wins + 1 : side.row.wins + 1;
+          const streak = record ? record.streak + 1 : side.delta.newStreak;
+          const pvpWins = record && !isBotMatch ? record.pvpWins + 1 : 0;
           const earnedIds = [
-            ...streakGoals.filter((goal) => side.delta.newStreak >= goal.target).map((goal) => goal.id),
-            ...winGoals.filter((goal) => side.row.wins + 1 >= goal.target).map((goal) => goal.id),
-            ...(rankIndexFor(side.oppPoints) > rankIndexFor(side.row.points) ? ["ranked-giant-slayer"] : []),
-            ...(side.comeback ? ["ranked-comeback"] : []),
-          ];
+            ...streakGoals.filter((goal) => streak >= goal.target).map((goal) => goal.id),
+            ...winGoals.filter((goal) => wins >= goal.target).map((goal) => goal.id),
+            ...activeRankedAchievements().filter((goal) => goal.goal === "pvp-wins" && pvpWins >= goal.target).map((goal) => goal.id),
+            ...(rankIndexFor(side.oppPoints) > rankIndexFor(side.row.points) ? [rankedAchievementFor("giant-slayer")] : []),
+            ...(side.comeback ? [rankedAchievementFor("comeback")] : []),
+            ...(flawless ? [rankedAchievementFor("flawless")] : []),
+          ].filter((id): id is string => id !== null);
           for (const achievementId of earnedIds) {
             winAchievementRows.push({ accountId: side.id, achievementId });
           }
@@ -748,7 +789,7 @@ async function finalizeMatch(
       const won = side.outcome === "win";
       const earnedRankIds = w1.chests
         .filter((c) => c.accountId === side.id)
-        .map((c) => `rank-${c.ref}`);
+        .map((c) => `rank-${rankOfChestRef(c.ref)}`);
       const priorBerry = !side.id.startsWith("~") && Array.isArray(side.row.prior_berry_unlocks)
         ? side.row.prior_berry_unlocks
         : [];
@@ -769,12 +810,12 @@ async function finalizeMatch(
         xpAwards.push({ source: "ranked_win", ref: fresh.id, amount: isBotMatch ? XP_RANKED_WIN_BOT : XP_RANKED_WIN_PVP });
       }
       for (const badgeId of allEarned) {
-        xpAwards.push({ source: "ranked_badge", ref: `match:${badgeId}`, amount: XP_ACHIEVEMENT_STANDARD });
+        xpAwards.push({ source: "ranked_badge", ref: `match:${badgeId.startsWith("rank-") ? seasonRef(badgeId) : badgeId}`, amount: XP_ACHIEVEMENT_STANDARD });
       }
       const validAwards = xpAwards.filter((a) => a.ref && Number.isSafeInteger(a.amount) && a.amount > 0);
       if (!validAwards.length) continue;
 
-      const multiplier = toTime(side.row.double_xp_until) > nowMs ? 2 : 1;
+      const multiplier = toTime(side.row.double_xp_until) > boostFrom ? 2 : 1;
       const battleFactor = validAwards.some((a) => a.source === "ranked_play")
         ? rankedXpFactor(Number(side.row.daily_ranked_plays ?? 0))
         : 1;
@@ -844,6 +885,25 @@ async function finalizeMatch(
     else if (outcome === "p2") p2Delta.colosseumWin = true;
   }
 
+  const moments: { p1: string[]; p2: string[] } = { p1: [], p2: [] };
+  if (!friendly) {
+    for (const [side, id, result] of [["p1", fresh.player1Id, p1Outcome], ["p2", fresh.player2Id, p2Outcome]] as const) {
+      if (vsBot && side === "p2") continue;
+      let finds = luffillionFinds(fresh.state, side);
+      if (finds) {
+        const before = await tx.execute<{ n: number }>(sql`
+          SELECT count(*)::int AS n FROM ranked_matches m, jsonb_each(m.state->'rounds') r
+          WHERE m.status = 'finished' AND coalesce(m.state->>'mode', 'ranked') <> 'friendly' AND m.id <> ${fresh.id}
+            AND ((m.player1_id = ${id}::uuid AND r.value->'p1'->>'tier' = 'luffillion') OR (m.player2_id = ${id}::uuid AND r.value->'p2'->>'tier' = 'luffillion'))`);
+        finds += Number(before.rows[0]?.n ?? 0);
+      }
+      const earned = momentsEarned(fresh.state, side, result === "win", reason === "forfeit", finds);
+      if (!earned.length) continue;
+      const added = await tx.insert(achievementUnlocks).values(earned.map((achievementId) => ({ accountId: id, achievementId }))).onConflictDoNothing().returning({ id: achievementUnlocks.achievementId });
+      moments[side] = added.map((a) => a.id);
+    }
+  }
+
   const nextState: RankedMatchState = {
     ...fresh.state,
     p1: {
@@ -867,6 +927,7 @@ async function finalizeMatch(
       p2: p2Delta,
       rewards: { p1: p1Rewards, p2: p2Rewards },
       xpEarned: { p1: p1XpEarned, p2: p2XpEarned },
+      moments,
     },
   };
   const [saved] = await tx
@@ -885,6 +946,42 @@ async function finalizeMatch(
   return saved;
 }
 
+/**
+ * Who won a shared battle. Both captains' screens report it. Nobody lies about losing, so when they disagree
+ * and both say they won, it counts as a draw. When only one has spoken, the other gets a moment to answer.
+ */
+function arenaVerdict(state: RankedMatchState, now: number): "p1" | "p2" | "draw" | null {
+  const a = state.arena; if (!a || state.mode === "bot" || (!a.p1 && !a.p2)) return null;
+  if (a.p1 && a.p2) return a.p1.won === a.p2.won ? "draw" : a.p1.won ? "p1" : "p2";
+  if (now - (a.toldAt ?? now) < ARENA_WORD_MS) return null;
+  return a.p1 ? (a.p1.won ? "p1" : "p2") : a.p2!.won ? "p2" : "p1";
+}
+async function settleArena(tx: Tx, match: MatchRow, outcome: "p1" | "p2" | "draw"): Promise<MatchRow> {
+  const state: RankedMatchState = structuredClone(match.state);
+  for (const side of ["p1", "p2"] as const) state[side].lives = outcome === "draw" ? 0 : outcome === side ? Math.max(1, state.arena?.[side]?.lives ?? 1) : 0;
+  return finalizeMatch(tx, { ...match, state }, outcome, "knockout");
+}
+async function recordArena(tx: Tx, match: MatchRow, role: "p1" | "p2", body: Record<string, unknown>, now: number): Promise<MatchRow> {
+  const state: RankedMatchState = structuredClone(match.state), n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), won = body.won === true;
+  if (!state.arena) throw new RequestProblem(409, "This battle isn't played there.");
+  if (state.arena[role]) return match;
+  if (won && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
+  state.arena[role] = { won, lives: won ? Math.max(1, n(body.lives, 3)) : 0, stolen: n(body.stolen, 5), lost: n(body.lost, 5) }; state.arena.toldAt ??= now;
+  return advanceMatch(tx, { ...match, state }, now, true);
+}
+const lockArena = (tx: Tx, accountId: string, matchId: string) => tx.select().from(rankedMatches)
+  .where(and(eq(rankedMatches.id, matchId), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)))).for("update").limit(1);
+/** One captain's screen says how a shared battle ended. Returns whether the match is still open. */
+export async function reportArena(accountId: string, matchId: string, body: Record<string, unknown>): Promise<boolean> {
+  const m = await db.transaction(async (tx) => { const [raw] = await lockArena(tx, accountId, matchId); if (!raw || raw.status !== "active") return raw; return recordArena(tx, raw, raw.player1Id === accountId ? "p1" : "p2", body, Date.now()); });
+  if (m?.status !== "active") cachedBattleLeaderboard = null; return m?.status === "active";
+}
+/** The other captain has been gone too long. The caller has already checked that. */
+export async function claimArena(accountId: string, matchId: string): Promise<boolean> {
+  const m = await db.transaction(async (tx) => { const [raw] = await lockArena(tx, accountId, matchId); if (!raw || raw.status !== "active") return raw; const settled = await advanceMatch(tx, raw); return settled.status !== "active" ? settled : finalizeMatch(tx, settled, settled.player1Id === accountId ? "p1" : "p2", "forfeit"); });
+  if (m?.status !== "active") cachedBattleLeaderboard = null; return m?.status === "active";
+}
+
 async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, forcePersist = false): Promise<MatchRow> {
   if (match.status !== "active") return match;
   const now = nowOverride ?? Date.now();
@@ -892,6 +989,28 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
 
   let current = match;
   const state: RankedMatchState = structuredClone(current.state);
+
+  // The vote comes first. Classic opens its first round when the result has been shown.
+  if (state.vote && !state.gameMode) {
+    const chosen = advanceVote(state.vote, now);
+    if (chosen) {
+      state.gameMode = state.vote.result!;
+      const opens = state.vote.opensAt!;
+      if (state.gameMode === "classic") {
+        const start = opens + VOTE_COUNT_MS, end = start + RANKED_SECONDS * 1000, r = state.rounds[0];
+        Object.assign(state, { roundStartAt: start, roundEndAt: end });
+        Object.assign(r, { startedAt: start, endsAt: end, p1EndsAt: end, p2EndsAt: end, ...(state.mode === "bot" ? { botPick: planBotPick(r.questionId, start, end, false, state.botLevel, state.botShowdownChance, state.p1.winStreak) } : {}) });
+      } else {
+        state.arena = { startedAt: opens };
+        Object.assign(state, { rounds: {}, roundStartAt: opens, roundEndAt: opens + ARENA_MAX_MS });
+      }
+    }
+    const [saved] = await tx.update(rankedMatches).set({ state, updatedAt: new Date(now) }).where(eq(rankedMatches.id, current.id)).returning();
+    return saved ?? current;
+  }
+
+  const settled = arenaVerdict(state, now);
+  if (settled) return settleArena(tx, current, settled);
 
   // Safety timeout if a match sits stale far beyond all rounds
   if (now - current.updatedAt.getTime() > MATCH_STALE_ABORT_MS && now > state.roundEndAt + MATCH_STALE_ABORT_MS) {
@@ -968,8 +1087,8 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
       const missed = [!p1Answered ? current.player1Id : null, !bot && !p2Answered ? current.player2Id : null].filter((id): id is string => Boolean(id));
       await resetRankedAnswerStreaks(tx, missed);
       const luffillionUnlocks = [
-        ...(r.p1?.tier === "luffillion" ? [{ accountId: current.player1Id, achievementId: "ranked-luffillion" }] : []),
-        ...(!bot && r.p2?.tier === "luffillion" ? [{ accountId: current.player2Id, achievementId: "ranked-luffillion" }] : []),
+        ...(r.p1?.tier === "luffillion" ? [{ accountId: current.player1Id, achievementId: rankedAchievementFor("luffillion")! }] : []),
+        ...(!bot && r.p2?.tier === "luffillion" ? [{ accountId: current.player2Id, achievementId: rankedAchievementFor("luffillion")! }] : []),
       ];
       await unlockRankedBerryAchievements(tx, luffillionUnlocks);
       if (r.showdown && loser === "both") await recordShowdownResult(tx, null, [current.player1Id, current.player2Id].filter(human));
@@ -1066,8 +1185,9 @@ function serializeMatch(match: MatchRow, viewerId: string, now: number): RankedM
     if (r && r.resolvedAt) history.push(toReveal(i, r, youRole));
   }
 
+  const voting = Boolean(state.vote && match.status === "active" && now < (state.vote.opensAt ?? Infinity));
   let roundView: RankedMatchView["round"] = null;
-  if (match.status === "active") {
+  if (match.status === "active" && !voting) {
     const r = state.rounds[state.roundIndex];
     if (r) {
       const q = rankedQuestion(r.questionId);
@@ -1098,10 +1218,11 @@ function serializeMatch(match: MatchRow, viewerId: string, now: number): RankedM
     resultView = {
       outcome,
       reason: raw.reason,
-      you: youRole === "p1" ? raw.p1 : raw.p2,
-      opponent: youRole === "p1" ? raw.p2 : raw.p1,
+      you: publicDelta(youRole === "p1" ? raw.p1 : raw.p2),
+      opponent: publicDelta(youRole === "p1" ? raw.p2 : raw.p1),
       rewards: (youRole === "p1" ? raw.rewards?.p1 : raw.rewards?.p2) ?? [],
       xpEarned: youRole === "p1" ? raw.xpEarned?.p1 : raw.xpEarned?.p2,
+      moments: (youRole === "p1" ? raw.moments?.p1 : raw.moments?.p2) ?? [],
     };
   }
 
@@ -1115,6 +1236,9 @@ function serializeMatch(match: MatchRow, viewerId: string, now: number): RankedM
     round: roundView,
     lastReveal: history.length ? history[history.length - 1] : null,
     history,
+    vote: voting && state.vote ? voteView(state.vote, youRole) : null,
+    gameMode: state.gameMode ?? "classic",
+    botSkill: state.mode === "bot" ? Math.max(0, Math.min(1, ((state.botLevel ?? 0) + 0.9) / 1.85)) : null,
     showdownMeter: Math.min(RANKED_SHOWDOWN_STREAK, state.bothAnsweredStreak ?? 0),
     result: resultView,
   };
@@ -1179,6 +1303,7 @@ export async function readRankedPublicProfile(accountId: string): Promise<Ranked
       bestStreak: rankedProfiles.bestStreak,
       bounty: rankedProfiles.bounty,
       advCompleted: adventureProgress.completed,
+      advUpdatedAt: adventureProgress.updatedAt,
     })
     .from(accounts)
     // Captains who never played Ranked still have a public card (Most Wanted can be anyone).
@@ -1190,17 +1315,24 @@ export async function readRankedPublicProfile(accountId: string): Promise<Ranked
   if (!row) throw new RequestProblem(404, "Captain profile not found.");
   const points = row.points ?? 0;
 
+  const badge = await badgeState(accountId), seasons = badge.finishes;
   const unlockedRows = await db
     .select({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt })
     .from(achievementUnlocks)
     .where(eq(achievementUnlocks.accountId, accountId));
   const unlockedAt = new Map(unlockedRows.map((achievement) => [achievement.id, achievement.at]));
   const colosseumUnlocked = unlockedAt.get(COLOSSEUM_WINNER_BADGE);
+  // The badge is earned in Adventure alone. Captains who got there before it existed are dated to that clear.
+  const raidBossAt = unlockedAt.get(RAID_BOSS_BADGE);
+  let laughTaleAt = unlockedAt.get(LAUGH_TALE_BADGE);
+  if (!laughTaleAt && (row.advCompleted ?? 0) >= LAUGH_TALE_LEVEL) {
+    const [clear] = await db.select({ at: adventureClears.clearedAt }).from(adventureClears)
+      .where(and(eq(adventureClears.accountId, accountId), eq(adventureClears.level, LAUGH_TALE_LEVEL))).limit(1);
+    laughTaleAt = clear?.at ?? row.advUpdatedAt ?? undefined;
+  }
   const tier = rankTierFor(points);
-  const rawCosmetics = await cosmeticsForAccount(row.accountId);
-  const cosmetics = colosseumUnlocked && !rawCosmetics.colosseumWinner
-    ? { ...rawCosmetics, colosseumWinner: true }
-    : rawCosmetics;
+  // The badges on the card are the ones worn; everything earned is still in the achievements list below.
+  const cosmetics = { ...(await cosmeticsForAccount(row.accountId)), colosseumWinner: badge.worn.includes("colosseum"), laughTale: badge.worn.includes("laugh-tale"), raidBoss: badge.worn.includes("raid-boss") };
 
   return {
     accountId: row.accountId,
@@ -1217,7 +1349,9 @@ export async function readRankedPublicProfile(accountId: string): Promise<Ranked
     bestStreak: row.bestStreak ?? 0,
     characterId: isCharacterId(row.equippedCharacter) ? row.equippedCharacter : DEFAULT_CHARACTER,
     cosmetics,
-    colosseumWinner: Boolean(colosseumUnlocked),
+    colosseumWinner: badge.worn.includes("colosseum"),
+    seasons,
+    seasonBadge: badge.onProfile && badge.worn.includes("season") ? seasons.find((s) => s.season === badge.season) ?? null : null,
     achievements: [
       ...(colosseumUnlocked
         ? [{
@@ -1228,7 +1362,25 @@ export async function readRankedPublicProfile(accountId: string): Promise<Ranked
             unlockedAt: colosseumUnlocked.toISOString(),
           }]
         : []),
-      ...ACHIEVEMENTS.flatMap((achievement) => {
+      ...(raidBossAt
+        ? [{
+            id: RAID_BOSS_ACHIEVEMENT.id,
+            title: RAID_BOSS_ACHIEVEMENT.title,
+            description: RAID_BOSS_ACHIEVEMENT.description,
+            emblem: RAID_BOSS_ACHIEVEMENT.emblem,
+            unlockedAt: raidBossAt.toISOString(),
+          }]
+        : []),
+      ...(laughTaleAt
+        ? [{
+            id: LAUGH_TALE_ACHIEVEMENT.id,
+            title: LAUGH_TALE_ACHIEVEMENT.title,
+            description: LAUGH_TALE_ACHIEVEMENT.description,
+            emblem: LAUGH_TALE_ACHIEVEMENT.emblem,
+            unlockedAt: laughTaleAt.toISOString(),
+          }]
+        : []),
+      ...activeAchievements().flatMap((achievement) => {
         const unlocked = unlockedAt.get(achievement.id) ?? (achievement.legacyId ? unlockedAt.get(achievement.legacyId) : undefined);
         return unlocked
           ? [{
@@ -1282,12 +1434,14 @@ function dayEndsAt(day: string): Date {
 }
 
 /**
- * The ranked leaderboard's top 3 as it stood at `cutoff`, rebuilt from finished battles. Only
- * Season 1 battles count: everyone was reset to 0 RP at launch, so older results don't apply.
+ * The ranked leaderboard's top 3 as it stood when `day` ended, rebuilt from finished battles. Only
+ * battles from that day's season count: everyone is reset to 0 RP when a season starts.
  */
-async function topThreeAt(tx: Tx, cutoff: Date): Promise<string[]> {
+async function topThreeAt(tx: Tx, day: string): Promise<string[]> {
   await ensureRankedModerationTables(tx);
-  const seasonStart = new Date(RANKED_SEASON.startsAt);
+  // Dec 24 belongs to Season 1: its honors go to the final Season 1 standings.
+  const season = day >= ACHIEVEMENT_SEASON_2.firstDay ? ACHIEVEMENT_SEASON_2 : SEASON_1;
+  const seasonStart = new Date(season === SEASON_1 ? season.startsAt : seasonOpenedAt()), cutoff = new Date(Math.min(dayEndsAt(day).getTime(), season === SEASON_1 ? seasonOpenedAt() : Infinity));
   const result = await tx.execute(sql`
     WITH m AS (
       SELECT updated_at, player1_id AS acc, (state->'result'->'p1'->>'newPoints')::int AS pts, winner_id
@@ -1321,6 +1475,7 @@ let honorsInFlight: Promise<void> | null = null;
 
 export async function settleRankedDailyHonors(): Promise<void> {
   if (!UPDATE_LIVE) return;
+  await ensureSeasonReset();
   const today = todayKey();
   if (honorsCheckedOn === today) return;
   if (honorsInFlight) return honorsInFlight;
@@ -1334,12 +1489,13 @@ export async function settleRankedDailyHonors(): Promise<void> {
         for (const day of days) {
           if (settled.has(day)) continue;
           await db.transaction(async (tx) => {
-            const winners = await topThreeAt(tx, dayEndsAt(day));
+            const winners = await topThreeAt(tx, day);
             const fresh = await tx.insert(rankedDailyHonors).values({ dayKey: day, winners }).onConflictDoNothing()
               .returning({ day: rankedDailyHonors.dayKey });
             if (!fresh.length) return; // another request settled it first
-            if (winners[0]) await unlockRankedBerryAchievement(tx, winners[0], "ranked-day-most-wanted");
-            for (const id of winners) await unlockRankedBerryAchievement(tx, id, "ranked-day-top3");
+            const prefix = day >= ACHIEVEMENT_SEASON_2.firstDay ? "s2-" : "";
+            if (winners[0]) await unlockRankedBerryAchievement(tx, winners[0], `${prefix}ranked-day-most-wanted`);
+            for (const id of winners) await unlockRankedBerryAchievement(tx, id, `${prefix}ranked-day-top3`);
           });
         }
       }
@@ -1564,7 +1720,7 @@ async function buildLobbyData(
         and(
           eq(rankedMatches.status, "finished"),
           or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
-          gte(rankedMatches.updatedAt, new Date(RANKED_SEASON.startsAt)), // Season 1 only (records reset at launch)
+          gte(rankedMatches.updatedAt, new Date(rankedOpenedAt())), // this season only (records reset when it starts)
         ),
       )
       .orderBy(desc(rankedMatches.updatedAt))
@@ -1804,6 +1960,8 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
 function matchNeedsAdvance(match: MatchRow, now: number): boolean {
   if (match.status !== "active") return false;
   const state = match.state;
+  if (state.vote && !state.gameMode) return voteNeedsAdvance(state.vote, now);
+  if (arenaVerdict(state, now)) return true;
   if (now - match.updatedAt.getTime() > MATCH_STALE_ABORT_MS && now > state.roundEndAt + MATCH_STALE_ABORT_MS) {
     return true;
   }
@@ -2037,7 +2195,7 @@ async function saveRankedGuess(
       .where(eq(rankedMatches.id, match.id)).returning();
     return saved ?? match;
   }
-  const milestones = RANKED_BERRY_ACHIEVEMENTS.filter(def => def.goal === "answer-streak");
+  const milestones = activeRankedAchievements().filter(def => def.goal === "answer-streak");
   const goals = milestones.length
     ? sql`VALUES ${sql.join(milestones.map(def => sql`(${def.id}::text, ${def.target}::integer)`), sql`, `)}`
     : sql`SELECT NULL::text, NULL::integer WHERE false`;
@@ -2155,6 +2313,7 @@ export async function rankedAction(
       const role: "p1" | "p2" = match.player1Id === accountId ? "p1" : "p2";
       const state: RankedMatchState = structuredClone(match.state);
       const r = state.rounds[state.roundIndex];
+      if (state.vote && !state.gameMode) throw new RequestProblem(409, "Vote for a battle first.");
       if (!r || now < r.startedAt) {
         throw new RequestProblem(409, "Wait for the round timer to start.");
       }
@@ -2178,7 +2337,7 @@ export async function rankedAction(
       if (role === "p1") r.p1Attempts++;
       else r.p2Attempts++;
 
-      const hit = checkGuess(question, guess);
+      const hit = acceptGuess(question, guess);
       if (!hit) {
         const saveStart = performance.now();
         const saved = await saveRankedGuess(tx, match, state, accountId, false, nowDate);
@@ -2246,6 +2405,36 @@ export async function rankedAction(
     return fastBattlePayload(outcome.match, accountId, feedback);
   }
 
+  if (action === "vote" || action === "arenaResult") {
+    const matchId = body.matchId;
+    if (!isUuid(matchId)) throw new RequestProblem(400, "Invalid match.");
+    const match = await db.transaction(async (tx) => {
+      const [raw] = await tx.select().from(rankedMatches)
+        .where(and(eq(rankedMatches.id, matchId), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId))))
+        .for("update").limit(1);
+      if (!raw) throw new RequestProblem(404, "Match not found.");
+      const now = Date.now(), role: "p1" | "p2" = raw.player1Id === accountId ? "p1" : "p2";
+      const current = await advanceMatch(tx, raw, now);
+      if (current.status !== "active") return current;
+      const state: RankedMatchState = structuredClone(current.state);
+      if (action === "vote") {
+        if (!isVoteMode(body.mode)) throw new RequestProblem(400, "Pick one of the battles.");
+        if (!state.vote || state.gameMode) return current;
+        state.vote[role] = body.mode;
+        return advanceMatch(tx, { ...current, state }, now, true);
+      }
+      if (!state.arena || !state.gameMode || state.gameMode === "classic") throw new RequestProblem(409, "This battle isn't played there.");
+      if (state.mode !== "bot") return recordArena(tx, current, role, body, now);
+      const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), won = body.won === true;
+      if (won && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
+      state.arena[role] = { won, lives: n(body.lives, 3), stolen: n(body.stolen, 5), lost: n(body.lost, 5) };
+      const foe = role === "p1" ? "p2" : "p1"; state[role].lives = won ? Math.max(1, n(body.lives, 3)) : 0; state[foe].lives = won ? 0 : 1;
+      return finalizeMatch(tx, { ...current, state }, won ? role : foe, "knockout");
+    });
+    if (match.status !== "active") cachedBattleLeaderboard = null;
+    return fastBattlePayload(match, accountId);
+  }
+
   if (action === "forfeit") {
     const matchId = body.matchId;
     if (!isUuid(matchId)) throw new RequestProblem(400, "Invalid match.");
@@ -2285,7 +2474,7 @@ export async function rankedAction(
         return fastBattlePayload(advanced, accountId);
       }
     }
-    if (rankedSeasonOver()) throw new RequestProblem(409, RANKED_SEASON_OVER_MESSAGE);
+    if (rankedSeasonOver()) throw new RequestProblem(409, rankedSeasonOverMessage());
     const nowDate = new Date();
     lastSeenTouchAt.set(accountId, nowDate.getTime());
     await db
@@ -2324,13 +2513,13 @@ export async function rankedAction(
     if (action === "playBot") {
       const current = await getLiveMatch();
       if (current) return fastBattlePayload(current, accountId);
-      if (rankedSeasonOver()) throw new RequestProblem(409, RANKED_SEASON_OVER_MESSAGE);
+      if (rankedSeasonOver()) throw new RequestProblem(409, rankedSeasonOverMessage());
       // A direct API call must follow the same queue wait as the lobby UI.
       await lockAccounts(tx, [accountId]);
       const [profile] = await tx.select({ queuedAt: rankedProfiles.queuedAt })
         .from(rankedProfiles).where(eq(rankedProfiles.accountId, accountId)).limit(1);
       if (!botOfferAvailable(profile?.queuedAt?.getTime() ?? null, now) || !profile?.queuedAt || profile.queuedAt.getTime() <= now - ONLINE_MS) {
-        throw new RequestProblem(409, "Join matchmaking and wait 20 seconds before playing a bot.");
+        throw new RequestProblem(409, "Join matchmaking and wait 15 seconds before playing a bot.");
       }
       const match = await createBotMatch(tx, accountId);
       return fastBattlePayload(match, accountId);

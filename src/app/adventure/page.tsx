@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Adventure from "@/components/adventure/Adventure";
-import "./adventure.css";
+import LostVoyage from "@/components/adventure/LostVoyage";
 
-export const metadata: Metadata = {title:"Grand Line Adventure · Luffillion",description:"A 100-level One Piece journey. Clear islands, conquer ten saga bosses, and earn the title Pirate King."};
-export default function AdventurePage(){return <Adventure/>;}
+export const metadata: Metadata = { title: "The Lost Voyage · Luffillion", description: "Sixty levels through twenty places of One Piece, from Foosha Village to the Ancient Kingdom. Answer to win, find ten relics, and sail again on a harder voyage." };
+export default function AdventurePage() { return <LostVoyage />; }

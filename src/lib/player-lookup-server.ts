@@ -1050,7 +1050,7 @@ export async function inspectPlayer(id: string) {
     },
     recovery,
     progression: progress ?? null,
-    levels: computeLevelProgress(progress?.xp ?? 0, Boolean(progress?.premiumS1)),
+    levels: computeLevelProgress(progress?.xp ?? 0, false),
     ranked: ranked ?? null,
     rankedAudit,
     rankedTelemetry,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { JOURNEY_MAX, SAGAS, SAGA_LENGTH, sagaIndexAt } from "@/data/arcs";
 import { startRunSound } from "@/lib/sound";
 import { TIER_CONFIG, type Tier } from "@/data/tiers";
@@ -9,6 +9,8 @@ import { runnerSprite } from "./pixel/runners";
 import { characterById, DEFAULT_CHARACTER, type CharacterId } from "@/data/playable-characters";
 import { drawSignpost, type Env } from "./pixel/sagas";
 import { drawVoyageScene } from "./pixel/voyage-scene";
+import { drawChristmasScene, drawChristmasSign, warmChristmas } from "./pixel/christmas-voyage";
+import { drawNightScene, drawRunnerLight, isNightVoyage } from "./pixel/night-voyage";
 import { seaKingForVoyage } from "./pixel/voyage-motion";
 import { drawLaughArrival, LAUGH_ARRIVAL_MS } from "./pixel/laugh-arrival";
 
@@ -35,6 +37,7 @@ interface Props {
   goldHat?: boolean; // earned upon landing a One in a Luffillion answer for this run
   sightingKey?: string; // day and player identity, used only for the visual selection
   onStatus?: (status: WorldStatus) => void;
+  christmas?: boolean; // the same twelve arcs, dressed for the season
 }
 
 const PX = 4; // CSS pixels per art pixel
@@ -58,7 +61,7 @@ const smooth = (x: number) => {
 
 // Full-screen pixel world. Luffy's position is cumulative across the day:
 // each correct answer moves him forward by the points earned, through 12 sagas.
-export default function PixelWorld({ signal, initialPos, goldHat = false, characterId = DEFAULT_CHARACTER, onStatus, storageKey, sightingKey }: Props) {
+export default function PixelWorld({ signal, initialPos, goldHat = false, characterId = DEFAULT_CHARACTER, onStatus, storageKey, sightingKey, christmas = false }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const runRef = useRef({ from: initialPos, to: initialPos, start: 0, dur: 1, running: false, pos: initialPos });
   const statusRef = useRef(onStatus);
@@ -67,6 +70,11 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
   }, [onStatus]);
   const characterRef = useRef(characterId);
   useEffect(() => { characterRef.current = characterId; }, [characterId]);
+  // Dark from 7 PM to 7 AM Eastern. It changes with a slow fade while you play, never a restart.
+  const [night, setNight] = useState(() => isNightVoyage());
+  useEffect(() => { const id = window.setInterval(() => setNight(isNightVoyage()), 15_000); return () => window.clearInterval(id); }, []);
+  const nightRef = useRef({ on: night, k: night ? 1 : 0, at: 0 });
+  useEffect(() => { nightRef.current.on = night; }, [night]);
   const goldHatRef = useRef(goldHat);
   useEffect(() => {
     goldHatRef.current = goldHat;
@@ -160,8 +168,17 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
     };
     resize();
     window.addEventListener("resize", resize);
+    const stopWarm = christmas ? warmChristmas(canvas.width, canvas.height, SAGAS.map((s, k) => [k ? worldX(s.at) : 0, k === SAGAS.length - 1 ? WORLD_END : worldX(s.at + SAGA_LENGTH)]), sagaIndexAt(runRef.current.pos)) : undefined;
 
     let lastDrawAt = 0;
+
+    let night: HTMLCanvasElement | null = null;
+    /** Straight onto the world once it is dark; through a copy of its own while the light is changing. */
+    const paintNight = (k: number, env: Env, x0: number, x1: number, amount: number) => {
+      if (amount >= 1) { drawNightScene(k, env, x0, x1, christmas); return; }
+      night ??= document.createElement("canvas"); night.width = env.W; night.height = env.H; const g = night.getContext("2d"); if (!g) return;
+      g.imageSmoothingEnabled = false; drawNightScene(k, { ...env, c: g }, x0, x1, christmas); env.c.save(); env.c.globalAlpha = amount; env.c.drawImage(night, 0, 0); env.c.restore();
+    };
 
     const frame = (t: number) => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") {
@@ -174,13 +191,16 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       const targetPreview = Math.max(0, Math.min(lxPreview - canvas.width * 0.3, WORLD_END - canvas.width));
       const shake = shakeRef.current;
       const shakingNow = !reducedMotion && shake.dur > 0 && t - shake.start < shake.dur;
-      const busyMotion = r.running || celebratingNow || shakingNow || cam < 0 || Math.abs(targetPreview - cam) > 0.15 || dust.length > 0;
+      const dusk = nightRef.current, fading = dusk.k !== (dusk.on ? 1 : 0);
+      const busyMotion = fading || r.running || celebratingNow || shakingNow || cam < 0 || Math.abs(targetPreview - cam) > 0.15 || dust.length > 0;
       // Full 60/120fps while running, celebrating, or panning; ~15fps while standing idle.
       if (!busyMotion && t - lastDrawAt < 66) {
         raf = requestAnimationFrame(frame);
         return;
       }
       lastDrawAt = t;
+      // Nightfall and daybreak take four seconds.
+      if (fading) { const step = reducedMotion ? 1 : Math.min(100, dusk.at ? t - dusk.at : 16) / 4000; dusk.k = Math.max(0, Math.min(1, dusk.k + (dusk.on ? step : -step))); dusk.at = t; } else dusk.at = 0;
 
       if (r.running) {
         const p = Math.min(1, (t - r.start) / r.dur);
@@ -235,7 +255,8 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
         c.beginPath();
         c.rect(sx0, 0, sx1 - sx0, H);
         c.clip();
-        drawVoyageScene(k, env, Math.max(x0, 0), x1);
+        if (dusk.k < 1) (christmas ? drawChristmasScene : drawVoyageScene)(k, env, Math.max(x0, 0), x1);
+        if (dusk.k > 0) paintNight(k, env, Math.max(x0, 0), x1, dusk.k);
         c.restore();
       }
 
@@ -255,7 +276,8 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       for (let k = 1; k < SAGAS.length; k++) {
         const sx = Math.round(worldX(SAGAS[k].at) - renderCam);
         if (sx < -20 || sx > W + 20) continue;
-        drawSignpost(c, sx, gy, k + 1, r.pos >= SAGAS[k].at, t);
+        if (christmas) drawChristmasSign(env, sx, k + 1, r.pos >= SAGAS[k].at);
+        else drawSignpost(c, sx, gy, k + 1, r.pos >= SAGAS[k].at, t);
       }
 
       // The equipped character changes live; its appearance never restarts the run.
@@ -294,8 +316,9 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
         d.y += d.vy;
         d.life -= 1;
         if (d.life <= 0) dust.splice(i, 1);
-        else drawDust(c, d);
+        else drawDust(c, d, christmas ? "255,255,255" : undefined);
       }
+      if (dusk.k > 0.5) drawRunnerLight(env, sx + sprite.width / 2, sy + sprite.height * 0.55);
       drawSprite(c, sprite.rows, sx, sy, sprite.palette);
       if (goldHatRef.current) drawGoldHat(c, sx + sprite.goldHat.x, sy + sprite.goldHat.y, t);
 
@@ -326,11 +349,12 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
     document.addEventListener("visibilitychange", onVis);
     raf = requestAnimationFrame(frame);
     return () => {
+      stopWarm?.();
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [storageKey, sightingKey]);
+  }, [storageKey, sightingKey, christmas]);
 
   return (
     <canvas
@@ -340,6 +364,8 @@ export default function PixelWorld({ signal, initialPos, goldHat = false, charac
       aria-label={`${characterById(characterId).name}'s journey through the sagas of One Piece`}
       data-character={characterId}
       data-gold-hat={goldHat}
+      data-christmas={christmas || undefined}
+      data-night={night || undefined}
     />
   );
 }

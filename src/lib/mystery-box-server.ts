@@ -46,7 +46,7 @@ export async function rollMysteryBoxReward(tx:Tx, accountId:string, ref:string, 
   }
   if(option.kind==='double_xp') {
     await tx.update(captainProgression).set({doubleXpTokens:sql`${captainProgression.doubleXpTokens} + 1`,updatedAt:new Date()}).where(eq(captainProgression.accountId,accountId));
-    return {kind:'double_xp',amount:1,label:'2× XP Boost',sublabel:'60 minutes of double XP',rarity:option.rarity};
+    return {kind:'double_xp',amount:1,label:'2× XP Boost',sublabel:'30 minutes of double XP',rarity:option.rarity};
   }
   await tx.update(captainProgression).set({doubleRpTokens:sql`${captainProgression.doubleRpTokens} + 1`,updatedAt:new Date()}).where(eq(captainProgression.accountId,accountId));
   return {kind:'double_rp',amount:1,label:'2× RP Boost',sublabel:'30 minutes · doubles RP on Ranked wins',rarity:option.rarity};

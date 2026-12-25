@@ -1,6 +1,7 @@
 import { failure, privateJson, RequestProblem } from "@/lib/account-server";
 import { getRankedModerationVersion } from "@/lib/ranked-moderation-server";
 import { readMostWanted } from "@/lib/ranked-server";
+import { ensureSeasonReset } from "@/lib/season-reset-server";
 import { UPDATE_LIVE } from "@/lib/release";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,7 @@ let cachedMostWanted: { data: Awaited<ReturnType<typeof readMostWanted>>; expire
 export async function GET() {
   try {
     if (!UPDATE_LIVE) throw new RequestProblem(404, "Coming soon.");
+    await ensureSeasonReset();
     const now = Date.now();
     const version = getRankedModerationVersion();
     if (cachedMostWanted && now < cachedMostWanted.expiresAt && cachedMostWanted.version === version) {

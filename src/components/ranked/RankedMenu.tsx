@@ -191,6 +191,7 @@ export default function RankedMenu({ captain, onSignIn, onChanged }: {
     <nav className="rk-menu" aria-label="Ranked menu">
       {TABS.map(t => <button key={t.id} type="button" data-ranked-menu={t.id} onClick={e => show(t.id, e.currentTarget)}
         aria-haspopup="dialog" aria-expanded={open === t.id} className="rk-menu-btn px-btn">
+        <span className="ab-tile" style={{ backgroundImage: `var(--a-m_${t.id})` }} aria-hidden="true">{t.id === "characters" && <CharacterPortrait characterId={equipped} size={104} />}</span>
         <span className="rk-menu-icon"><TabIcon id={t.id} characterId={equipped} /></span>
         <span className="rk-menu-label">{t.label}</span>
         {badge[t.id] > 0 && <span className="rk-menu-badge" aria-label={`${badge[t.id]} waiting`}>{badge[t.id]}</span>}
