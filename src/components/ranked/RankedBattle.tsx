@@ -1267,8 +1267,10 @@ export default function RankedBattle({
   const finishedOutcome = match.status === "finished" ? match.result?.outcome : undefined;
   const finishedReason = match.status === "finished" ? match.result?.reason : undefined;
   const isForfeit = finishedReason === "forfeit";
+  /** The other battles have an ending of their own, so they go straight to the results: no stage, no victory animation. */
+  const plain = match.gameMode !== "classic";
   const krakenSide: "left" | "right" | null =
-    match.status === "finished" && finishedReason && !isForfeit
+    match.status === "finished" && finishedReason && !isForfeit && !plain
       ? finishedOutcome === "win" && youVictoryChoice === "summon-kraken"
         ? "right"
         : finishedOutcome === "loss" && oppVictoryChoice === "summon-kraken"
@@ -1276,7 +1278,7 @@ export default function RankedBattle({
           : null
       : null;
   const boxingSide: "left" | "right" | null =
-    match.status === "finished" && finishedReason && !isForfeit && finishedOutcome !== "draw"
+    match.status === "finished" && finishedReason && !isForfeit && !plain && finishedOutcome !== "draw"
       ? finishedOutcome === "win" && youVictoryChoice === "colosseum-boxing"
         ? "right"
         : finishedOutcome === "loss" && oppVictoryChoice === "colosseum-boxing"
@@ -1284,7 +1286,7 @@ export default function RankedBattle({
           : null
       : null;
   const chinjaoSide: "left" | "right" | null =
-    match.status === "finished" && finishedReason && !isForfeit && finishedOutcome !== "draw"
+    match.status === "finished" && finishedReason && !isForfeit && !plain && finishedOutcome !== "draw"
       ? finishedOutcome === "win" && youVictoryChoice === CHINJAO_DRILL_FINISHER
         ? "right"
         : finishedOutcome === "loss" && oppVictoryChoice === CHINJAO_DRILL_FINISHER
@@ -1292,7 +1294,7 @@ export default function RankedBattle({
           : null
       : null;
   const colBossFinisher: NewColosseumBossFinisherId | null =
-    match.status === "finished" && finishedReason && !isForfeit && finishedOutcome !== "draw"
+    match.status === "finished" && finishedReason && !isForfeit && !plain && finishedOutcome !== "draw"
       ? finishedOutcome === "win" && isNewColosseumBossFinisher(youVictoryChoice)
         ? youVictoryChoice
         : finishedOutcome === "loss" && isNewColosseumBossFinisher(oppVictoryChoice)
@@ -1356,7 +1358,7 @@ export default function RankedBattle({
     if (!finishedOutcome || finishedSoundRef.current === match.id) return;
     finishedSoundRef.current = match.id;
     if (finishedOutcome !== "win" && finishedOutcome !== "loss") return;
-    const delay = krakenSide ? 3800 : boxingSide || chinjaoSide || colBossSide ? 4450 : hasCustomEndDeath ? 2650 : 900;
+    const delay = krakenSide ? 3800 : boxingSide || chinjaoSide || colBossSide ? 4450 : hasCustomEndDeath ? 2650 : plain ? 250 : 900;
     outcomeSoundTimer.current = setTimeout(() => {
       outcomeSoundTimer.current = null;
       if (finishedOutcome === "win") playVictory(); else playDefeat();
@@ -1488,6 +1490,7 @@ export default function RankedBattle({
       </header>
 
       <div className="rk-battle-page">
+        {!plain && <>
         {/* ---------- HUD ---------- */}
         <section className="rk-hud" aria-label="Battle status">
           <HudSide player={match.you} side="left" breakingKey={youHurt ? revealKey : null} />
@@ -1619,6 +1622,7 @@ export default function RankedBattle({
             {result && <div className={`rk-result-banner is-${result.outcome}`}><span>{finishedTitle}</span></div>}
           </div>
         </section>
+        </>}
 
         {error && (
           <p role="alert" className="rk-error mx-auto max-w-2xl">

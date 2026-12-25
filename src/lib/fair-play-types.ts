@@ -12,4 +12,4 @@ export interface FairPlayReport {
   others: number;
 }
 export interface InboxMessage { id: string; season: number; from: string; characterId: CharacterId | null; skin: import("./skin-request").SkinRequest; sentAt: string; done: boolean }
-export interface FairPlayDeskData { messages?: InboxMessage[]; flags: FairPlayFlag[]; reports: FairPlayReport[]; checkedAt: string }
+export interface FairPlayDeskData { messages?: InboxMessage[]; flags: FairPlayFlag[]; reports: FairPlayReport[]; checkedAt: string; /** The match check is still running. */ checking?: boolean; checkFailed?: boolean }

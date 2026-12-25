@@ -54,6 +54,9 @@ export default function FairPlayButton({ captain }: { captain: Captain | null | 
     try { setData(await voyageRequest<FairPlayDeskData>(`/api/analytics/fair-play${fresh ? "?fresh=1" : ""}`)); setError(""); } catch (e) { setError(oops(e)); }
   }, []);
   useEffect(() => { if (!mine) return; const id = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(id); }, [mine, load]);
+  // The match check can take a few seconds the first time. Look again until it is done.
+  const checking = !!data?.checking;
+  useEffect(() => { if (!mine || !checking) return; const id = window.setTimeout(() => void load(), 3000); return () => window.clearTimeout(id); }, [mine, checking, data, load]);
   if (!mine) return null;
   const waiting = data ? (data.messages ?? []).filter((m) => !m.done).length + data.flags.length + data.reports.filter((r) => !r.done).length : 0;
   return (
@@ -121,7 +124,7 @@ function Desk({ data, error, setData, reload, onClose }: { data: FairPlayDeskDat
               </div>
               <div className="mt-3">{m.done ? <span className="text-emerald-300">Done</span> : <button type="button" disabled={!!busy} onClick={() => void act("messageDone", m.id, "Marked as done.")} className="rk-btn-muted h-9 px-3 text-base disabled:opacity-50">MARK DONE</button>}</div>
             </li>))}</ul>)}
-          {data && tab === "flags" && (flags.length === 0 ? <p className="py-8 text-center text-slate-400">Nobody looks suspicious right now.</p> : <ul className="space-y-3">{flags.map((f) => (
+          {data && tab === "flags" && (flags.length === 0 ? <p className="py-8 text-center text-slate-400">{data.checking ? "Checking the last 30 days of matches…" : data.checkFailed ? "The match check didn't finish. It will try again when you open this next." : "Nobody looks suspicious right now."}</p> : <ul className="space-y-3">{flags.map((f) => (
             <li key={f.accountId} className={`border bg-[#0f1c31] p-3 ${f.level === "high" ? "border-rose-400/60" : "border-amber-300/40"}`}>
               <div className="flex items-start gap-3">
                 <CharacterPortrait characterId={f.characterId} size={48} className="shrink-0" />

@@ -16,7 +16,9 @@ export class RaidSound {
     this.out = c.createGain(); const cmp = c.createDynamicsCompressor(); cmp.threshold.value = -10; cmp.ratio.value = 5; cmp.attack.value = 0.003; cmp.release.value = 0.2; this.out.connect(cmp).connect(c.destination); this.out.gain.value = this.muted ? 0 : 0.95;
     this.mus = c.createGain(); this.lp = c.createBiquadFilter(); this.lp.type = "lowpass"; this.lp.frequency.value = 18000; this.mus.connect(this.lp).connect(this.out); this.mus.gain.value = 0.62; this.fx = c.createGain(); this.fx.gain.value = 0.72; this.fx.connect(this.out);
     const one = async (n: string) => { this.buf[n] = await c.decodeAudioData(await this.get(n)); if (n === this.want) this.music(n, 0.6); };
-    await Promise.all([one("sfx"), one("m1")]); this.ready = true; void Promise.all(this.tracks.filter((n) => n !== "m1").map(one)).catch(() => undefined);
+    const first = Promise.all([one("sfx"), one("m1")]).catch(() => undefined).then(() => { this.ready = true; void Promise.all(this.tracks.filter((n) => n !== "m1").map(one)).catch(() => undefined); });
+    // A slow line never holds up a battle: whatever isn't here in time joins in when it lands.
+    await Promise.race([first, new Promise((ok) => window.setTimeout(ok, 1500))]);
   }
   mute(m: boolean) { this.muted = m; if (this.ctx) this.out.gain.setTargetAtTime(m ? 0 : 0.95, this.ctx.currentTime, 0.03); }
   play(n: string, vol = 1, rate = 1, delay = 0) {

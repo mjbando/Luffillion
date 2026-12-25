@@ -16,7 +16,7 @@ const rest = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 export class Link {
   role: "p1" | "p2" = "p1"; live = true; away = 0; dead = false;
   /** Set when the battle can't go on: the other captain left, or it was already open somewhere else. */
-  over = ""; private n = 0; private from = 0; private out: { n: number; d: Move }[] = []; private box: Move[] = []; private met = new Set<string>(); private told: Outcome | null = null; private reported = false; private ticked = performance.now(); private note: HTMLElement | null = null; private waitedFrom = 0; private wake: (() => void) | null = null; private fails = 0; private lastOk = performance.now(); private screen = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  over = ""; private n = 1; private from = 0; private out: { n: number; d: Move }[] = []; private box: Move[] = []; private met = new Set<string>(); private told: Outcome | null = null; private reported = false; private ticked = performance.now(); private note: HTMLElement | null = null; private waitedFrom = 0; private wake: (() => void) | null = null; private fails = 0; private lastOk = performance.now(); private screen = Math.random().toString(36).slice(2) + Date.now().toString(36);
   constructor(public id: string, public foe: string) {}
   /** The first captain settles anything the two screens could see differently. */
   get host() { return this.role === "p1"; }
@@ -29,9 +29,9 @@ export class Link {
     for (const m of d.moves) if (m.n === this.from + 1) { this.from = m.n; if (m.d.k === "sync") this.met.add(String(m.d.at)); else this.box.push(m.d); } return d;
   }
   /** Takes the seat, then keeps talking until the battle is put away. */
-  async open() { for (;;) { this.ticked = performance.now(); try { await this.ask({ join: true }); break; } catch (e) { if (this.over || this.dead) throw e; await rest(700); } } void this.listen(); void this.speak(); }
+  async open() { for (;;) { this.ticked = performance.now(); try { await this.ask({ join: true, send: [{ n: 1, d: { k: "sync", at: "in" } }] }); break; } catch (e) { if (this.over || this.dead) throw e; await rest(700); } } void this.listen(); void this.speak(); }
   /** Both screens are loaded and talking. */
-  async ready() { await this.open(); this.arrive("in"); while (!this.meet("in") && !this.dead && !this.over) { this.ticked = performance.now(); await rest(60); } }
+  async ready() { await this.open(); while (!this.meet("in") && !this.dead && !this.over) { this.ticked = performance.now(); await rest(60); } }
   private async listen() { while (!this.dead) { try { const d = await this.ask({ wait: 900, claim: this.away > AWAY_MS }); if (!d.moves.length && !d.live) await rest(700); else if (d.moves.length) await rest(30); } catch { this.fails++; if (this.over) return; await rest(Math.min(2500, 300 * this.fails)); } } }
   private async speak() { while (!this.dead) { const tell = this.told && !this.reported && this.live; if (!this.out.length && !tell) { await new Promise<void>((ok) => { this.wake = ok; window.setTimeout(ok, 500); }); this.wake = null; continue; } const L = this.out.slice(0, 40); try { await this.ask({ send: L, ...(tell ? { report: this.told } : {}) }); this.out = this.out.filter((m) => m.n > (L.at(-1)?.n ?? 0)); if (tell) this.reported = true; } catch { if (this.over) return; await rest(400); } } }
   send(m: Move) { if (this.dead) return; this.out.push({ n: ++this.n, d: m }); this.wake?.(); }
