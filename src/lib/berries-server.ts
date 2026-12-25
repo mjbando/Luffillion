@@ -1,3 +1,4 @@
+import { CREATOR_CHARACTERS } from "@/data/playable-characters";
 import { and, eq, gte, inArray, sql, ne, notInArray } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, achievementUnlocks, characterUnlocks, coinLedger, rankedMatches, rankedProfiles, treasureChestOpenings } from "@/db/schema";
@@ -154,7 +155,7 @@ export async function recordRankedAnswer(tx: Tx, accountId: string, correct: boo
 /** Characters owned beyond the starting Luffy (the creator-only Gear 6 doesn't count either). */
 export async function unlockedCharacterCount(accountId: string): Promise<number> {
   const owned = await ownedCharacterIdsFor(accountId);
-  return owned.filter((id) => id !== "luffy" && id !== "gear-6").length;
+  return owned.filter((id) => id !== "luffy" && !CREATOR_CHARACTERS.has(id)).length;
 }
 
 /**
@@ -226,7 +227,7 @@ async function loadSeasonRanked(tx: Executor, accountId: string): Promise<Ranked
 export async function loadRankedBerryAchievements(tx: Executor, accountId: string, ownedIds?: readonly string[]): Promise<RankedBerryAchievementStatus[]> {
   if (UPDATE_LIVE && achievementSeason() === 2) return loadSeasonRanked(tx, accountId);
   const owned = new Set<string>(ownedIds ?? await ownedCharacterIdsFor(accountId));
-  const crew = [...owned].filter((id) => id !== "luffy" && id !== "gear-6").length;
+  const crew = [...owned].filter((id) => id !== "luffy" && !CREATOR_CHARACTERS.has(id)).length;
   const strawHats = STRAW_HAT_CREW.filter((id) => id === "luffy" || owned.has(id)).length;
   const characterProgress = (goal: string) => goal === "crew" ? crew : goal === "straw-hats" ? strawHats : null;
   // Character goals are re-checked whenever the list is read; owning characters never goes backwards.

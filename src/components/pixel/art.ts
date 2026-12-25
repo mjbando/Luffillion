@@ -111,6 +111,17 @@ const LUFFY_IDLE = [
   "....kkk..kkk....",
 ];
 
+/** The same captain in a straw hat of solid gold: the creator's own skin. The red band stays. */
+export const GOLDEN_LUFFY_PAL: Record<string, string> = { ...LUFFY_PAL, k: "#1b1b2f", o: "#4a2500", y: "#ffd700", Y: "#f59e0b", h: "#fffbe6" };
+const GOLDEN_HAT = [
+  "......oooo......",
+  ".....ohhyYo.....",
+  "..ooyyrrrrYYoo..",
+  ".ohhyyyyyyyyYYo.",
+  "..oooooooooooo..",
+];
+export const goldenLuffyFrame = (running: boolean, t: number): string[] => [...GOLDEN_HAT, ...luffyFrame(running, t).slice(5)];
+
 const LUFFY_RUN_A = [
   ...LUFFY_IDLE.slice(0, 14),
   "...kwk....kwk...",

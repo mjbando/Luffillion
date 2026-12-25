@@ -4,7 +4,7 @@ import { PLAYABLE_CHARACTERS, type AchievementCharacterId, type BattleCharacterI
 import { chestCharacterById, isChestCharacterId } from "@/data/chest-characters";
 import { isColosseumGladiatorId } from "@/data/colosseum-gladiators";
 import { colosseumGladiatorPortrait, colosseumGladiatorRunner, gladiatorFinisherForCharacter } from "./colosseum-gladiators-hd";
-import { LUFFY_PAL, luffyFrame } from "./art";
+import { GOLDEN_LUFFY_PAL, goldenLuffyFrame, LUFFY_PAL, luffyFrame } from "./art";
 
 export type { RunnerSprite } from "./kit";
 import type { RunnerSprite } from "./kit";
@@ -25,7 +25,7 @@ function katana(p: Pixels, x: number, y: number, grip: string, long = 12) {
   p.r(x, y, 2, long, ink).r(x, y + 1, 1, long - 5, silver).r(x - 2, y + long - 4, 5, 1, gold).r(x, y + long - 3, 2, 4, grip);
 }
 
-function drawRecruit(id: Exclude<AchievementCharacterId, "luffy">, pose: Pose): RunnerSprite {
+function drawRecruit(id: Exclude<AchievementCharacterId, "luffy" | "golden-luffy">, pose: Pose): RunnerSprite {
   let p: Pixels;
   switch (id) {
     case "chopper": {
@@ -224,17 +224,18 @@ function drawRecruit(id: Exclude<AchievementCharacterId, "luffy">, pose: Pose): 
   }
 }
 
+const goldenCached = ([[false, 0], [true, 0], [true, 110]] as const).map(([running, t]): RunnerSprite => ({ width: 16, height: 16, rows: goldenLuffyFrame(running, t), palette: GOLDEN_LUFFY_PAL, goldHat: { x: 0, y: 0 } }));
 const luffyCached = {
   idle: { width: 16, height: 16, rows: luffyFrame(false, 0), palette: LUFFY_PAL, goldHat: { x: 0, y: 0 } } satisfies RunnerSprite,
   left: { width: 16, height: 16, rows: luffyFrame(true, 0), palette: LUFFY_PAL, goldHat: { x: 0, y: 0 } } satisfies RunnerSprite,
   right: { width: 16, height: 16, rows: luffyFrame(true, 110), palette: LUFFY_PAL, goldHat: { x: 0, y: 0 } } satisfies RunnerSprite,
 };
 
-const cached = Object.fromEntries(PLAYABLE_CHARACTERS.filter(c => c.id !== "luffy").map(c => [c.id, {
-  idle: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy">, -1),
-  left: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy">, 0),
-  right: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy">, 1),
-}])) as Record<Exclude<AchievementCharacterId, "luffy">, { idle: RunnerSprite; left: RunnerSprite; right: RunnerSprite }>;
+const cached = Object.fromEntries(PLAYABLE_CHARACTERS.filter(c => c.id !== "luffy" && c.id !== "golden-luffy").map(c => [c.id, {
+  idle: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy" | "golden-luffy">, -1),
+  left: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy" | "golden-luffy">, 0),
+  right: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy" | "golden-luffy">, 1),
+}])) as Record<Exclude<AchievementCharacterId, "luffy" | "golden-luffy">, { idle: RunnerSprite; left: RunnerSprite; right: RunnerSprite }>;
 
 export function runnerSprite(characterId: BattleCharacterId, running = false, time = 0): RunnerSprite {
   if (isSeason2CharacterId(characterId)) return season2Runner(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 1 : 2) : 0);
@@ -246,6 +247,7 @@ export function runnerSprite(characterId: BattleCharacterId, running = false, ti
   if (characterId === "davy-jones") return davyJonesRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "maccus") return maccusRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (isChestCharacterId(characterId)) return chestSprite(characterId, running ? Math.floor(time / 110) % 2 === 0 ? 1 : 2 : 0);
+  if (characterId === "golden-luffy") return goldenCached[running ? (Math.floor(time / 110) % 2 === 0 ? 1 : 2) : 0];
   if (characterId === "luffy") return running ? (Math.floor(time / 110) % 2 === 0 ? luffyCached.left : luffyCached.right) : luffyCached.idle;
   const sprites = cached[characterId];
   return running ? Math.floor(time / 110) % 2 === 0 ? sprites.left : sprites.right : sprites.idle;

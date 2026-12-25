@@ -3,7 +3,7 @@ import { reportRouteFailure, reportSlowRoute } from "@/lib/route-diagnostics";
 import { and, desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { currentCharacterId, isFormerAchievementCharacter, rosterEntry } from "@/data/roster";
-import { characterById, PLAYABLE_CHARACTERS, type CharacterId } from "@/data/playable-characters";
+import { characterById, CREATOR_CHARACTERS, ownsCreatorCharacters, PLAYABLE_CHARACTERS, type CharacterId } from "@/data/playable-characters";
 import { isChestCharacterId } from "@/data/chest-characters";
 import { CELESTIAL_CHEST_PRICE, isSeason2CharacterId } from "@/data/season2-characters";
 import { db } from "@/db";
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
     const achievementIds = new Set(achievements.map((row) => row.achievementId));
     const unlockedCharacterIds = [
       ...PLAYABLE_CHARACTERS
-        .filter((character) => character.id !== "gear-6" || account.usernameKey === "luffy")
+        .filter((character) => !CREATOR_CHARACTERS.has(character.id) || ownsCreatorCharacters(account.usernameKey))
         .filter((character) => !character.achievementId || achievementIds.has(character.achievementId)
           || (isFormerAchievementCharacter(character.id) && chestIds.has(character.id)))
         .map((character) => character.id),

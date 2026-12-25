@@ -59,7 +59,7 @@ function RankEmblem({ points, size = 48, label }: { points: number; size?: numbe
 
 const ROULETTE_IDS: CharacterId[] = PLAYABLE_CHARACTERS
   // gear-6 and Season 1 Battle Pass exclusives stay out of the silhouette spinner (no spoilers).
-  .filter((c) => c.id !== "gear-6" && c.id !== "davy-jones" && c.id !== "maccus" && c.id !== "koleniko" && !RETIRED_RECRUITS.has(c.id))
+  .filter((c) => c.id !== "gear-6" && c.id !== "golden-luffy" && c.id !== "davy-jones" && c.id !== "maccus" && c.id !== "koleniko" && !RETIRED_RECRUITS.has(c.id))
   .map((c) => c.id);
 
 /** Isolated silhouette spinner so cycling challengers never re-renders the 50-row leaderboard. */
