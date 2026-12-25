@@ -16,17 +16,21 @@ interface Fx { t0: number; d: number; z: number; add: boolean; f: (c: Ctx, k: nu
 interface Tw { o: Record<string, number>; to: Record<string, number>; from: Record<string, number> | null; t0: number; d: number; e: Ease }
 export type Reaction = { ok: boolean; move: Move | null; perfect?: boolean; ward?: boolean };
 
-const spriteCache = new Map<string, Promise<{ img: Img; frames: number; scale: number }>>();
+const spriteCache = new Map<string, Promise<{ img: Img; frames: number; scale: number; /** How much taller the picture is than the captain in it, haki included. */ grow: number }>>();
 /** A captain's own game sprite as a canvas; the animated celestial strips come from the page's art sheet. */
 export function loadSprite(id: string) {
   let p = spriteCache.get(id);
   if (!p) {
     p = (async () => {
-      const css = getComputedStyle(document.documentElement).getPropertyValue(id.startsWith("celestial-") ? `--a-c-${id.slice(10)}` : `--a-s-${id}`).trim(), url = /url\(["']?(.*?)["']?\)/.exec(css)?.[1];
-      if (url) { const i = new Image(); i.src = url; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; c.getContext("2d")!.drawImage(i, 0, 0); return { img: c, frames: 32, scale: 0.86 }; }
+      const sky = id.startsWith("celestial-"), art = (n: string) => /url\(["']?(.*?)["']?\)/.exec(getComputedStyle(document.documentElement).getPropertyValue(n).trim())?.[1], url = art(sky ? `--a-c-${id.slice(10)}` : `--a-s-${id}`), haki = url && art(`--a-h-${sky ? id.slice(10) : id}`);
+      if (url) { const open = async (u: string) => { const i = new Image(); i.src = u; await i.decode(); return i; }, [i, k] = await Promise.all([open(url), haki ? open(haki).catch(() => null) : null]), c = document.createElement("canvas"), g = c.getContext("2d")!, w = i.width / 32;
+        if (!k) { c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0); return { img: c, frames: 32, scale: 0.86, grow: 1 }; }
+        // Haki reaches past the captain at the sides and top. The feet stay on the last row, so everyone still stands on the ground.
+        const kw = k.width / 32, side = (kw - w) / 2, top = side; c.width = k.width; c.height = i.height + top; for (let f = 0; f < 32; f++) { g.drawImage(i, f * w, 0, w, i.height, f * kw + side, top, w, i.height); g.drawImage(k, f * kw, 0, kw, c.height, f * kw, 0, kw, c.height); }
+        return { img: c, frames: 32, scale: 0.86, grow: c.height / i.height }; }
       const s = portraitSprite(id as never) as RunnerSprite, c = document.createElement("canvas"); c.width = s.width; c.height = s.height; const g = c.getContext("2d")!;
       for (const rows of s.layers ? [s.layers.aura, s.layers.body] : [s.rows]) rows.forEach((r, y) => [...r].forEach((k, x) => { const q = s.palette[k]; if (q) { g.fillStyle = q; g.fillRect(x, y, 1, 1); } }));
-      const hd = (s.scale ?? 1) > 1; return { img: c, frames: 1, scale: hd ? min(1.05, 68 / s.height) : s.height < 19 ? 3 : 2.5 };
+      const hd = (s.scale ?? 1) > 1; return { img: c, frames: 1, scale: hd ? min(1.05, 68 / s.height) : s.height < 19 ? 3 : 2.5, grow: 1 };
     })(); spriteCache.set(id, p);
   }
   return p;

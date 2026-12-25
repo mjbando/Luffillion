@@ -33,6 +33,7 @@ import { DonationDialog, PixelHeart } from "./Donation";
 import PixelSpeaker from "./PixelSpeaker";
 import MatchAnalyticsButton from "./MatchAnalytics";
 import { COINS_PER_DAILY_VOYAGE } from "@/lib/coins";
+import { useLoading } from "./loading/LoadingGate";
 import { OVERFLOW_MAINTENANCE_MESSAGE, RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
 import ArchivePanel from "./ArchivePanel";
 import HintTokenButton from "./HintTokenButton";
@@ -176,6 +177,7 @@ export default function Game({
   const [claimRewardPrompt, setClaimRewardPrompt] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
+  useLoading(!loadError && (!daily || !progress), "home");
   /** Season 1 Battle Pass: XP toast after finishing the voyage. */
   const [bpState, setBpState] = useState<BattlePassPlayerState | null>(null);
   const [xpToasts, setXpToasts] = useState<{ id: number; amount: number }[]>([]);
@@ -877,8 +879,8 @@ export default function Game({
 
   if (!daily || !progress) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#05070f]">
-        <div className="animate-pulse text-amber-200">Setting sail…</div>
+      <div className="grid min-h-screen place-items-center bg-[linear-gradient(#081434,#0a2444)]">
+        <p className="sr-only">Setting sail…</p>
       </div>
     );
   }

@@ -136,7 +136,7 @@ export interface CosmeticItem {
   kind: CosmeticKind;
   name: string;
   subtitle: string;
-  rarity: "common" | "rare" | "epic" | "legendary" | "mythic";
+  rarity: "common" | "rare" | "epic" | "legendary" | "mythic" | "celestial";
   cssClass: string;
   previewAccent: string;
 }
@@ -185,7 +185,7 @@ export const VICTORY_ANIMATIONS: readonly CosmeticItem[] = [
 export const SEASON2_COSMETICS: readonly CosmeticItem[] = [
   ...VOID_LEVELS.flatMap((l) => [l.free, l.paid]).flatMap((r) => r?.type === "name_color" ? [{ id: r.itemId, kind: "name_color" as const, name: r.label, subtitle: r.sublabel, rarity: r.rarity as CosmeticItem["rarity"], cssClass: `bp-name-${r.itemId}`, previewAccent: r.accent ?? "#f8fafc" }] : []),
   { id: "haki-knot", kind: "victory", name: "Joy Boy’s Final Gift", subtitle: "Emet’s ranked finisher", rarity: "mythic", cssClass: "", previewAccent: "#ff9393" },
-  { id: "thunder-hunt", kind: "victory", name: "Heaven’s Judgment", subtitle: "Beast Luffy’s ranked finisher", rarity: "mythic", cssClass: "", previewAccent: "#89faff" },
+  { id: "thunder-hunt", kind: "victory", name: "Heaven’s Judgment", subtitle: "Beast Luffy’s ranked finisher", rarity: "celestial", cssClass: "", previewAccent: "#89faff" },
 ];
 /** Who has to be equipped for each of Season II's finishers. */
 export const SEASON2_WEARER: Readonly<Record<string, string>> = { "haki-knot": "emet", "thunder-hunt": "beast-luffy" };
@@ -225,6 +225,7 @@ export type PassRewardType =
   | "banner"
   | "victory"
   | "character"
+  | "devil_fruit"
   | "placeholder";
 
 export interface PassReward {
@@ -465,6 +466,8 @@ export interface BattlePassStateResponse {
   claimedPaid: number[];
   claimableCount: number;
   ownedCosmetics: Record<CosmeticKind, string[]>;
+  /** Celestial devil fruits won for Devil Fruit Roulette. */
+  fruits?: import("@/lib/celestial-fruits").CelestialFruit[];
   equipped: {
     nameColor: string;
     frame: string;

@@ -2,3 +2,15 @@
 .vc-sprite { display: inline-block; flex: none; background-size: 3200% 100%; background-repeat: no-repeat; image-rendering: pixelated; animation: vc-strip 2.4s steps(32) infinite; }
 .vc-sprite.is-emet { animation-duration: 3.2s; } .vc-sprite.is-zunesha { animation-duration: 4.8s; }
 @keyframes vc-strip { to { background-position-x: calc(100% * 32 / 31); } }
+/* Haki. Each captain's own strip of it, 32 frames in step with the body, reaching past the edges of the sprite. Epics get a quiet rim, mythics and celestials a burning one. Each celestial has something of their own in it: eyes for Imu, runes for Harald, molten steel for Kong, a dragon for Ryuma. */
+:root{--a-h-zunesha:url(/art/haki-zunesha-673df088.webp);--a-h-emet:url(/art/haki-emet-76f5c3f6.webp);--a-h-beast-luffy:url(/art/haki-beast-luffy-0b562327.webp);--a-h-imu:url(/art/haki-imu-540a6ce0.webp);--a-h-king-harald:url(/art/haki-king-harald-ecf1f8e5.webp);--a-h-kong:url(/art/haki-kong-02c8db9e.webp);--a-h-ryuma:url(/art/haki-ryuma-02eb0879.webp);}
+.vc-sprite { position: relative; } .vc-sprite::before { content: ""; position: absolute; pointer-events: none; background: var(--h) 0 0 / 3200% 100% no-repeat; image-rendering: pixelated; animation: vc-strip 2.4s steps(32) infinite; }
+.vc-sprite.is-emet::before { animation-duration: 3.2s; } .vc-sprite.is-zunesha::before { animation-duration: 4.8s; }
+.vc-sprite[data-portrait="zunesha"]::before { --h: var(--a-h-zunesha); left: -5.128%; width: 110.256%; top: -5.128%; height: 108.974%; }
+.vc-sprite[data-portrait="emet"]::before { --h: var(--a-h-emet); left: -13.514%; width: 127.027%; top: -13.514%; height: 121.622%; }
+.vc-sprite[data-portrait="beast-luffy"]::before { --h: var(--a-h-beast-luffy); left: -13.158%; width: 126.316%; top: -13.158%; height: 121.053%; }
+.vc-sprite[data-portrait="celestial-imu"]::before { --h: var(--a-h-imu); left: -9.615%; width: 119.231%; top: -10.870%; height: 117.391%; }
+.vc-sprite[data-portrait="celestial-king-harald"]::before { --h: var(--a-h-king-harald); left: -9.615%; width: 119.231%; top: -10.870%; height: 117.391%; }
+.vc-sprite[data-portrait="celestial-kong"]::before { --h: var(--a-h-kong); left: -9.615%; width: 119.231%; top: -10.870%; height: 117.391%; }
+.vc-sprite[data-portrait="celestial-ryuma"]::before { --h: var(--a-h-ryuma); left: -9.615%; width: 119.231%; top: -10.870%; height: 117.391%; }
+@media (prefers-reduced-motion: reduce) { .vc-sprite::before { animation: none; } }

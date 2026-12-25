@@ -621,15 +621,15 @@ export default function RankedLobby({
               <details className="rk-ladder-details">
                 <summary>More information <span aria-hidden="true">▾</span></summary>
                 <div className="mt-3 space-y-1 text-sm text-slate-400">
-                <p>• Win: +30 RP vs an even captain. Upsets pay big (up to +100); beating lower ranks pays less.</p>
-                <p>• Loss: -20 RP vs an even captain. Within your rank it stays between -12 and -28 depending on the RP gap; losing to lower ranks costs more (up to -80), losing to higher ranks costs little.</p>
+                <p>• Win: +30 RP against your own rank. Beat a higher rank for +37, +45 or +56 (1, 2 or 3 ranks up); a lower rank pays +24, +20 or +16.</p>
+                <p>• Loss: -20 RP against your own rank. Losing to a higher rank costs only 16, 13 or 11; losing to a lower rank costs 25, 30 or 37.</p>
                 <p>• Beat the #1 ranked captain: double RP for that win.</p>
                 <p>• Rank protection: once you reach a rank you can&apos;t drop out of it (Silver never goes below 250 RP, Gold below 500, and so on).</p>
                 <p>• Draw: +10 RP, more vs stronger captains.</p>
-                <p>• Rank gap and RP gap both count.</p>
+                <p>• Within the same rank, the RP between you moves this by 3 at most.</p>
                 <p>• Win streaks: +10 RP (3 wins), +20 RP (5 wins), +50 RP (10 wins), plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
                 <p>• Rank chests: reach a rank to earn its treasure chest (Bronze is free for everyone, Legend is mythic).</p>
-                <p>• Matchmaking: closest rank first, usually within {RANKED_MAX_TIER_GAP} matchmaking ranks. Legend divisions count as one rank.</p>
+                <p>• Matchmaking: closest rank first, and never more than {RANKED_MAX_TIER_GAP} ranks apart. Legend divisions count as one rank.</p>
                 <p>• Bot battles (half RP): bots get increasingly more difficult according to your win streak.</p>
                 <p>• Battle XP: full for the first 10 Ranked or bot matches each day, half for the next 10, and one quarter after that. Resets at midnight Eastern. Early forfeits award no battle XP to either side. Achievement XP is unaffected; 2× XP doubles what you earn.</p>
                 <p>• Bounty (never goes down): +฿10,000 a win, +฿5,000 more if you keep every life. Beat a captain 1 rank above you for ฿50,000, or 2+ ranks above for ฿100,000.</p>

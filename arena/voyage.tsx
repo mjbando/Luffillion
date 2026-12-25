@@ -9,6 +9,6 @@ const show = () => ask<Loaded>("/api/voyage").then((d) => {
     finish: async (id, r) => { const x = await post<Awaited<ReturnType<VoyageCloud["finish"]>>>({ action: "finish", run: id, ...r }); tell({ arena: "saved" }); return x; }, again: async () => (await post<{ save: VoyageCloud["save"] }>({ action: "again" })).save,
   } : undefined;
   if (d.signedIn && d.boxes.length) tell({ arena: "note", text: `Your unopened Adventure boxes were opened for you: ${d.boxes.join(", ")}.` });
-  root.render(<QuestGame sound={get} soundInfo={info} art={art} cloud={cloud} hint={d.signedIn ? { left: d.hints, spend: async () => (await post<{ hintTokens: number }>({ action: "hint", run })).hintTokens } : undefined} onLeave={quit} />);
-}, (e: Error) => root.render(<div className="ir-sorry"><p>{e.message}</p><button type="button" onClick={() => void show()}>TRY AGAIN</button><button type="button" onClick={quit}>BACK</button></div>));
+  root.render(<QuestGame sound={get} soundInfo={info} art={art} cloud={cloud} hint={d.signedIn ? { left: d.hints, spend: async () => (await post<{ hintTokens: number }>({ action: "hint", run })).hintTokens } : undefined} onLeave={quit} />); requestAnimationFrame(() => tell({ arena: "ready" }));
+}, (e: Error) => { tell({ arena: "ready" }); root.render(<div className="ir-sorry"><p>{e.message}</p><button type="button" onClick={() => void show()}>TRY AGAIN</button><button type="button" onClick={quit}>BACK</button></div>); });
 void show();

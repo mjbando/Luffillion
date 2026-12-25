@@ -52,7 +52,6 @@ export default function Showdown({ username, sound, soundInfo, onLeave, preview 
     <div ref={root} className={`sd ${tight ? "is-tight" : ""}`} data-stage={stage} data-hot={v?.stage === "rally" && v.side === 0 ? v.phase : undefined}>
       <div ref={wrap} className="sd-world" aria-hidden="true"><canvas ref={bg} /><canvas ref={fg} /></div>
       {v?.stage === "rally" && v.side === 0 && <i className="sd-edge" data-p={v.phase} aria-hidden="true" />}
-      {!v && arena && <p className="sd-say" role="status">Loading the cannon…</p>}
       {!v && !arena && <section className="sd-title"><h1><b>EXECUTION</b><span>GROUNDS</span></h1><p className="sd-sub">The cannon is on you. Say an answer to cool the bomb and swing it to your rival.</p>
         <div className="sd-pick" role="group" aria-label="Choose your fighter">{D.PLAYERS.slice(0, 6).map(([id, name], i) => <button key={id} type="button" aria-pressed={!D.FINISHES[fin].who && i === me} aria-label={name} title={name} onClick={() => { setMe(i); if (D.FINISHES[fin].who) setFin(0); }}><Face id={id} /></button>)}</div>
         <div className="sd-rivals" role="group" aria-label="Choose your rival">{D.RIVALS.map((r, i) => <button key={r.id} type="button" aria-pressed={i === rival} onClick={() => setRival(i)} style={css({ "--c": r.color })}><Face id={r.id} /><p><b>{r.name}</b><span>{r.tag}</span></p></button>)}</div>

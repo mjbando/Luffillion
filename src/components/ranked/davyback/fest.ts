@@ -33,7 +33,7 @@ export class Fest {
   shake(a: number) { this.shakeA = min(14, max(this.shakeA, a)); }
   flash(h: string, a: number, d = 0.35) { const n = parseInt(h.slice(1), 16); Object.assign(this.st, { fr: (n >> 16) / 255, fg: ((n >> 8) & 255) / 255, fb: (n & 255) / 255 }); this.st.fa = a; this.tween(this.st, { fa: 0 }, d, "out"); }
   roar(k = 1, d = 1.6) { this.cheer = max(this.cheer, k); this.tween(this as unknown as { cheer: number }, { cheer: 0.3 }, d, "io", 0.3); }
-  async mate(id: string, name: string, side: Side): Promise<Mate> { const { img, frames, scale } = await loadSprite(id), fw = img.width / frames, h = min(74, img.height * scale); return { id, name, img, white: solid(img, "#ffffff"), black: solid(img, "#0a0418"), fw, frames, h, w: fw * (h / img.height), side, stolen: false, x: 0, y: 0, hop: 0, rot: 0, show: 1, ph: random() * 9 }; }
+  async mate(id: string, name: string, side: Side): Promise<Mate> { const { img, frames, scale, grow } = await loadSprite(id), fw = img.width / frames, h = min(74 * grow, img.height * scale); return { id, name, img, white: solid(img, "#ffffff"), black: solid(img, "#0a0418"), fw, frames, h, w: fw * (h / img.height), side, stolen: false, x: 0, y: 0, hop: 0, rot: 0, show: 1, ph: random() * 9 }; }
   /** Sends everyone to their place on deck. */
   muster(d = 0.6) { for (const s of ["you", "foe"] as const) { const L = this.crew.filter((m) => m.side === s), n = L.length; L.forEach((m, i) => { const row = n > 6 && i % 2, x = (n < 2 ? 0 : i / (n - 1) - 0.5) * -124 * sgn(s) * (n < 4 ? 0.7 : 1); this.tween(m, { x, y: row ? -7 : 0, rot: 0 }, d); }); } }
 

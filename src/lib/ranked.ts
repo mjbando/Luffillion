@@ -298,18 +298,16 @@ export function botStyle(d: number) {
 }
 
 /** Ranked matchmaking only pairs captains at most this many rank tiers apart. */
-export const RANKED_MAX_TIER_GAP = 2;
+export const RANKED_MAX_TIER_GAP = 3;
 
-/** Legend divisions are one matchmaking rank; Platinum and every Legend division can meet. */
+/** Legend divisions are one matchmaking rank. */
 export function matchmakingRankIndex(points: number): number {
   return Math.min(rankIndexFor(points), rankIndexFor(LEGEND_MIN));
 }
 export function canMatchRanks(a: number, b: number, allRanksCollide = false): boolean {
   if (allRanksCollide) return true;
   const x = matchmakingRankIndex(a), y = matchmakingRankIndex(b);
-  const platinum = rankIndexFor(1000), legend = rankIndexFor(LEGEND_MIN);
-  return Math.abs(x - y) <= RANKED_MAX_TIER_GAP ||
-    (x === platinum && y === legend) || (y === platinum && x === legend);
+  return Math.abs(x - y) <= RANKED_MAX_TIER_GAP;
 }
 
 
@@ -318,38 +316,31 @@ export const RP_EVEN_WIN = 30;
 export const RP_EVEN_LOSS = 20;
 export const RP_EVEN_DRAW = 10;
 
-/**
- * How much stronger the opponent is, in "rank tiers": each tier of difference
- * counts 0.8, and every 400 RP of difference adds another 1.0 on top, so both
- * rank and RP matter. Positive = opponent is stronger. Clamped to +/-3.
- */
-export function strengthGap(playerPoints: number, opponentPoints: number): number {
-  const self = Math.max(0, playerPoints);
-  const opp = Math.max(0, opponentPoints);
-  const tierGap = rankIndexFor(opp) - rankIndexFor(self);
-  const gap = tierGap * 0.8 + (opp - self) / 400;
-  return Math.max(-3, Math.min(3, gap));
+/** How many ranks the opponent stands above you (below you when negative), up to the most that can meet. */
+export function rankGap(playerPoints: number, opponentPoints: number): number {
+  return Math.max(-RANKED_MAX_TIER_GAP, Math.min(RANKED_MAX_TIER_GAP, rankIndexFor(opponentPoints) - rankIndexFor(playerPoints)));
 }
 
 /**
- * Base RP change before streak bonuses. Everything scales smoothly with the
- * strength gap g:
- *  - Win:  30 * 2^(0.6g)   upsets pay big (2 ranks up is about +70 to +100), easy wins pay little (min +8)
- *  - Loss: 20 * 2^(-0.75g) losing to a weaker captain hurts (up to -80), losing to a stronger one barely (min -4)
- *          Same rank: stays near -20, nudged by the RP gap (see sameRankLoss).
- *  - Draw: 10 * 2^(0.5g)   holding a stronger captain to a draw is worth more
+ * Base RP change before streak bonuses. Only the difference in rank moves it, one step per rank:
+ *
+ *   opponent is   3 lower  2 lower  1 lower   same   1 higher  2 higher  3 higher
+ *   win             +16      +20      +24      +30     +37       +45       +56
+ *   loss            -37      -30      -25      -20     -16       -13       -11
+ *
+ * Two captains of the same rank stay near +30 and -20, nudged a little by the RP between them.
  */
 export function baseRankDelta(playerPoints: number, opponentPoints: number, outcome: "win" | "loss" | "draw"): number {
-  if (outcome === "loss" && rankIndexFor(playerPoints) === rankIndexFor(opponentPoints)) return -sameRankLoss(playerPoints, opponentPoints);
-  const g = strengthGap(playerPoints, opponentPoints);
-  if (outcome === "win") return Math.max(8, Math.min(100, Math.round(RP_EVEN_WIN * 2 ** (0.6 * g))));
-  if (outcome === "loss") return -Math.max(4, Math.min(80, Math.round(RP_EVEN_LOSS * 2 ** (-0.75 * g))));
-  return Math.max(3, Math.min(25, Math.round(RP_EVEN_DRAW * 2 ** (0.5 * g))));
+  const gap = rankGap(playerPoints, opponentPoints), above = Math.max(-150, Math.min(150, Math.max(0, opponentPoints) - Math.max(0, playerPoints)));
+  if (!gap && outcome === "loss") return -sameRankLoss(playerPoints, opponentPoints);
+  if (outcome === "win") return Math.round(RP_EVEN_WIN * 2 ** (0.3 * gap)) + (gap ? 0 : Math.round(above / 50));
+  if (outcome === "loss") return -Math.round(RP_EVEN_LOSS * 2 ** (-0.3 * gap));
+  return Math.round(RP_EVEN_DRAW * 2 ** (0.3 * gap));
 }
 
-/** Same-rank losses stay close to the even -20: 1 RP more or less per 50 RP of gap, between -12 and -28. */
-export const SAME_RANK_LOSS_MIN = 12;
-export const SAME_RANK_LOSS_MAX = 28;
+/** Same-rank losses stay close to the even -20: 1 RP more or less per 50 RP of gap, between -17 and -23. */
+export const SAME_RANK_LOSS_MIN = 17;
+export const SAME_RANK_LOSS_MAX = 23;
 export function sameRankLoss(playerPoints: number, opponentPoints: number): number {
   const gap = Math.max(0, playerPoints) - Math.max(0, opponentPoints); // > 0: lost to a lower-RP captain
   return Math.max(SAME_RANK_LOSS_MIN, Math.min(SAME_RANK_LOSS_MAX, Math.round(RP_EVEN_LOSS + gap / 50)));

@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Volume2 } from "lucide-react";
 import Badges from "./Badges";
+import FruitIcon from "../../roulette/FruitIcon";
+import { CELESTIAL_FRUITS } from "@/lib/celestial-fruits";
 import { VOID_LEVELS } from "../void-pass-data";
 import { clock, Notice, Pill, RARITY, RoomHead, Section, SubTabs, useNow } from "../VoidWindow";
 import { SignIn } from "../VoidMenu";
@@ -15,7 +17,7 @@ const SOUND: Record<string, () => void> = { drown: playDrownFinish, plank: playP
 const DEATH_LEVEL: Record<string, number> = { drown: 4, plank: 18, cannon: 24 };
 const FX_ART: Record<string, string> = { drown: "fx_drown", plank: "fx_plank", cannon: "fx_cannon", "colosseum-boxing": "fx_ko", "summon-kraken": "fx_kraken", "haki-knot": "s-gift", "thunder-hunt": "s-judgment" };
 const tierOf = (id: string) => VOID_LEVELS.find((l) => l.paid.itemId === id || l.free?.itemId === id)?.level;
-const S2_WINS = [{ id: "haki-knot", name: "Joy Boy’s Final Gift", subtitle: "Emet’s ranked finisher", rarity: "mythic", wearer: "emet", who: "Emet" }, { id: "thunder-hunt", name: "Heaven’s Judgment", subtitle: "Beast Luffy’s ranked finisher", rarity: "mythic", wearer: "beast-luffy", who: "Beast Luffy" }];
+const S2_WINS = [{ id: "haki-knot", name: "Joy Boy’s Final Gift", subtitle: "Emet’s ranked finisher", rarity: "mythic", wearer: "emet", who: "Emet" }, { id: "thunder-hunt", name: "Heaven’s Judgment", subtitle: "Beast Luffy’s ranked finisher", rarity: "celestial", wearer: "beast-luffy", who: "Beast Luffy" }];
 const S2_INKS = VOID_LEVELS.flatMap((l) => [l.free, l.paid].filter((r) => r?.type === "name_color").map((r) => ({ id: r!.itemId, name: r!.label, subtitle: r!.sublabel, rarity: r!.rarity, cssClass: `bp-name-${r!.itemId}`, accent: r!.accent })));
 
 export default function Boosts({ captain, onSignIn, onChanged }: { captain: Captain | null; onSignIn: () => void; onChanged?: () => void }) {
@@ -51,6 +53,7 @@ export default function Boosts({ captain, onSignIn, onChanged }: { captain: Capt
           <article className="vb-jug" style={{ "--tone": "#e4c68a" } as CSSProperties}><i style={{ backgroundImage: "var(--a-big_hint)" }} aria-hidden="true" /><b className="vb-n">×{s.hintTokens}</b><h4>Hint tokens</h4><p>Suggested answers. One per match.</p><span className="vb-auto">USED IN BATTLE</span></article>
           <article className="vb-jug" style={{ "--tone": "#6cb4ff" } as CSSProperties}><i style={{ backgroundImage: "var(--a-big_protector)" }} aria-hidden="true" /><b className="vb-n">×{s.streakProtectors}</b><h4>Streak shields</h4><p>Saves your win streak on a loss</p><span className="vb-auto">AUTOMATIC</span></article>
         </div></Section>}
+        {part === "boosts" && <Section title="Celestial devil fruits" note="Only for Devil Fruit Roulette. Once you win one, it equips itself and can turn up on your wheel."><div className="vb-fruits">{CELESTIAL_FRUITS.map((f) => { const own = !!s.fruits?.includes(f.id); return <article key={f.id} data-on={own || undefined}><FruitIcon id={f.id} size={92} dim={!own} /><div><Pill rarity="celestial" /><h4>{f.name}</h4><p>{f.does}</p><b>{own ? "✓ EQUIPPED" : f.tag}</b></div></article>; })}</div></Section>}
         {part === "round" && <Section title="Round death animations" note="Plays when you take a life."><div className="vb-grid">{DEATH_ANIMATIONS.map((it) => { const own = it.id === "default" || s.ownedCosmetics.death_anim.includes(it.id); return card("death_anim", it, own, s.equipped.death === it.id, own ? "" : `PASS LV. ${DEATH_LEVEL[it.id]}`); })}</div></Section>}
         {part === "win" && <Section title="Match victory animations" note="Plays when you win the match."><div className="vb-grid is-five">
           {VICTORY_ANIMATIONS.map((it) => { const own = it.id === "default" || s.ownedCosmetics.victory.includes(it.id), wear = canEquipColosseumBoxing(it.id, s.equipped.character); return card("victory", it, own, s.equipped.victory === it.id, !own ? (it.id === "colosseum-boxing" ? "COLOSSEUM TOP 3" : "PASS LV. 30") : wear ? "" : "NEEDS AFRO LUFFY"); })}

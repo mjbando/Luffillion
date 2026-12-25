@@ -28,7 +28,7 @@ export class Plaza {
   play(d: number, f: Fx["f"], o: { z?: number; add?: boolean; delay?: number } = {}) { this.fx.push({ t0: this.t + (o.delay ?? 0), d, z: o.z ?? 3, add: o.add ?? true, f }); }
   shake(a: number) { this.shakeA = min(16, max(this.shakeA, a)); }
   flash(h: string, a: number, d = 0.35) { const n = parseInt(h.slice(1), 16); Object.assign(this.st, { fr: (n >> 16) / 255, fg: ((n >> 8) & 255) / 255, fb: (n & 255) / 255, fa: a }); this.tween(this.st, { fa: 0 }, d, "out"); }
-  async runner(id: string, name: string, big = 1): Promise<Runner> { const { img, frames, scale } = await loadSprite(id), fw = img.width / frames, h = min(72, img.height * scale) * big; return { id, name, img, white: solid(img, "#ffffff"), fw, frames, h, w: fw * (h / img.height), x: 0, y: 0, lift: 0, rot: 0, sx: 1, sy: 1, flash: 0, a: 1, z: 1, ph: random() * 9 }; }
+  async runner(id: string, name: string, big = 1): Promise<Runner> { const { img, frames, scale, grow } = await loadSprite(id), fw = img.width / frames, h = min(72 * grow, img.height * scale) * big; return { id, name, img, white: solid(img, "#ffffff"), fw, frames, h, w: fw * (h / img.height), x: 0, y: 0, lift: 0, rot: 0, sx: 1, sy: 1, flash: 0, a: 1, z: 1, ph: random() * 9 }; }
   /** Where each pirate stands. */
   spot(side: number): [number, number] { const x = min(this.vw / 2 - 48, 128); return [side ? x : -x, 41]; }
   at(side: number): [number, number] { const r = this.men[side], [x, y] = this.spot(side); return r ? [x + r.x, y + r.y] : [x, y]; }

@@ -55,7 +55,6 @@ export default function DavyBack({ username, sound, soundInfo, onLeave, preview 
     <div ref={root} className={`db ${tight ? "is-tight" : ""}`} data-stage={stage}>
       <div ref={wrap} className="db-world" aria-hidden="true"><canvas ref={bg} /><canvas ref={fg} /></div>
 
-      {!v && arena && <p className="db-say" role="status">Raising the sails…</p>}
       {!v && !arena && <section className="db-title">
         <h1><span>DAVY BACK</span><b>FIGHT</b></h1><p className="db-sub">Three wild events. Steal their crew. Winner takes everyone.</p>
         <div className="db-rivals" role="group" aria-label="Choose your rival">{D.RIVALS.map((r, i) => <button key={r.id} type="button" aria-pressed={i === rival} onClick={() => setRival(i)} style={css({ "--c": r.color })}><Face id={r.id} /><b>{r.name}</b><span>{r.tag}</span></button>)}</div>

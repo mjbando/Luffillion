@@ -69,3 +69,5 @@
 .ir-will[data-full="true"] u { animation: ir-dot 1s steps(2) infinite; } .ir-end:not(.is-won) { justify-content: flex-end; background: linear-gradient(#0a000200 18%, #0a0002b0 48%, #0a0002f2 78%); } .ir-end:not(.is-won) h1 { color: #ff4a5e; }
 
 .ir-trouble { margin: 10px auto 0; max-width: 560px; padding: 8px 14px; background: #5a1622; color: #fff; font-size: 19px; line-height: 1.15; text-align: center; }
+
+.fruit-icon { display: inline-block; flex: none; background: center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 7px #ff2450bb); } @media (max-width: 620px) { .ir-prize, .ir-loot { flex-wrap: wrap; justify-content: center; text-align: center; } }

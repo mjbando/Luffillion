@@ -10,6 +10,7 @@ import FilmedFinish from "./FilmedFinish";
 import ArenaPage from "../ArenaPage";
 import ModeVote from "./vote/ModeVote";
 import ArenaFrame from "./vote/ArenaFrame";
+import { useLoading } from "../loading/LoadingGate";
 import { fetchArena } from "./vote/fetch-arena";
 import { botDifficulty } from "@/lib/ranked";
 import CaptainLog from "../CaptainLog";
@@ -79,6 +80,7 @@ export default function Ranked() {
   const [busy, setBusy] = useState(false);
   const [pendingAction, setPendingAction] = useState("");
   const [error, setError] = useState("");
+  useLoading(!data && !error, "ranked");
   const [muted, setMutedState] = useState(false);
   const [raid, setRaid] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -443,7 +445,7 @@ export default function Ranked() {
     return (
       <main className="rk-loading">
         <span className="rk-eyebrow">LUFFILLION ONLINE RANKED</span>
-        <h1>Scanning the Grand Line…</h1>
+        <h1>{error ? "The Grand Line is rough" : "Scanning the Grand Line…"}</h1>
         {error && (
           <>
             <p role="alert">{error}</p>

@@ -7,9 +7,9 @@ import type { Question } from "@/data/questions";
 export function hintFor(q: Question | null, used: ReadonlySet<string> = new Set()): string | null { const L = q ? parseEntries(q).filter((e) => e.tier !== "luffillion" && !used.has(e.name)) : [], short = L.filter((e) => e.name.length < 24); return (short.length ? short : L)[Math.floor(Math.random() * (short.length || L.length))]?.name ?? null; }
 /** A battle that already knows who is fighting. It skips its own title screen and opens on the fight. */
 export interface Arena { /** The captain had the sound off before the match. */ muted?: boolean;
-  you: { name: string; character: string };
+  you: { name: string; character: string; fruits?: import("@/lib/celestial-fruits").CelestialFruit[] };
   /** skill runs from 0 (a Bronze bot) to 1 (the top of the ladder). */
-  foe: { name: string; character: string; skill: number; finisher?: string };
+  foe: { name: string; character: string; skill: number; finisher?: string; fruits?: import("@/lib/celestial-fruits").CelestialFruit[] };
   /** Another captain is on the other end. Without it the rival is played by the computer. */
   link?: Link;
   finisher?: string;
