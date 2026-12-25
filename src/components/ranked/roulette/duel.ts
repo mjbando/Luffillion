@@ -2,8 +2,7 @@ import type { Question } from "@/data/questions";
 import { hintFor } from "../arena";
 import { acceptGuess, parseEntries, warmQuestion, type ParsedEntry } from "@/lib/daily";
 import { SecondGuess } from "@/lib/second-guess";
-import { RANKED_QUESTIONS } from "@/lib/ranked-questions";
-import { QUICK } from "../davyback/data";
+import { Deck, nameDeck, pickDeck, recent, type Pick, type Seen } from "../questions";
 import type { RaidSound } from "../raid/sound";
 import type { Link, Move } from "../link";
 import * as D from "./data";
@@ -31,11 +30,11 @@ const fresh = (): Body => ({ hp: D.HEALTH, late: D.HEALTH, fruit: null, awake: f
 
 /** Runs one match: spin, eat, fight, and decide whether to push your luck. The screen reads `v` and calls the input methods. */
 export class Duel {
-  v: View; clock = 0; dead = false; private waits: { t: number; go: () => void; no: (e: Error) => void }[] = []; private chosen: string | number | null = null; private holding = false; private power = 0; busy = false; private playing = false; q: Question | null = null; private deck: Question[]; private quick: string[][]; private who: (readonly [string, string, string])[]; private n = 0; used = new Set<string>(); private got = 0; target = ""; private bag: Style[] = []; private foeAt = 0; private foeUlt = 0; private burnAt = 0; private over: Side | null = null; private starLeft = 0; private cracked = 0;
+  v: View; clock = 0; dead = false; private waits: { t: number; go: () => void; no: (e: Error) => void }[] = []; private chosen: string | number | null = null; private holding = false; private power = 0; busy = false; private playing = false; q: Question | null = null; private names: Deck<Question>; private quick: Deck<Pick>; private who: Deck<D.Meal>; used = new Set<string>(); target = ""; private bag: Style[] = []; private foeAt = 0; private foeUlt = 0; private burnAt = 0; private over: Side | null = null; private starLeft = 0; private cracked = 0;
   constructor(public s: Hall, public a: RaidSound, public o: Options, private change: () => void) {
     this.v = { stage: "watch", round: 0, you: fresh(), foe: fresh(), left: 0, total: 1, banner: null, say: null, count: 0, style: "name", cine: null, near: [], prizes: [], hold: 0, question: "", face: "", options: [], picked: -1, right: -1, feed: [], star: null, bomb: null, sun: null, mash: null, foeSpins: true, stats: { answers: 0, best: null, streak: 0, finishers: 0, eaten: [], dealt: 0 }, won: false };
     this.net = o.link ?? null; const R = this.net?.rng("setup") ?? Math.random;
-    this.deck = mixUp(RANKED_QUESTIONS.filter((q) => q.prompt.length < 70 && parseEntries(q).length >= 22), R); this.quick = mixUp(QUICK, R).map((q) => [...q]); this.who = mixUp(D.EATERS, R);
+    this.names = nameDeck(R, 12, 72); this.quick = pickDeck(R); this.who = new Deck("eat", D.MEALS, (m) => m.key, R);
   }
   get skill() { return this.o.rival.skill; } get stake() { return D.STAKES[Math.min(this.v.round, D.STAKES.length) - 1] ?? 1; }
   // ---------- two captains ----------
@@ -47,6 +46,7 @@ export class Duel {
     if (m.k === "set") this.told.set(String(m.at), m);
     else if (m.k === "hit") { this.done = Number(m.e) || 0; this.foeStrike(m); }
     else if (m.k === "ult") { this.done = Number(m.e) || 0; this.ultQ.push(m); }
+    else if (m.k === "nextq") { if (Number(m.r) === this.v.round && this.playing) this.turnPage(); }
     else if (m.k === "boom") { if (v.bomb === "foe") this.explode(); }
     else if (m.k === "fall") { if (v.star === "foe") this.fall(); }
     else if (m.k === "sun") { if (v.sun === "foe") { s.sun.n = Math.max(0, Math.min(6, Number(m.n) || 0)); this.sunburst(); } }
@@ -81,6 +81,8 @@ export class Duel {
 
   async run() { try { await this.intro(); for (this.v.round = 1; this.v.round <= D.ROUNDS; this.v.round++) { await this.round(); if (this.over || this.v.round === D.ROUNDS) break; } await this.finish(this.over ?? (this.v.you.hp > this.v.foe.hp || (this.v.you.hp === this.v.foe.hp && (!this.net || this.net.host)) ? "foe" : "you")); } catch (e) { if (!(e instanceof Over)) throw e; } }
   private async intro() {
+    // Whatever either captain was asked lately goes to the back of the pile, the same way on both screens.
+    if (this.net) { const kinds = ["name", "pick", "eat"], mine = recent(kinds); this.put("asked", { seen: mine }); const all = [mine, (await this.got1("asked")).seen as Seen]; for (const d of [this.names, this.quick, this.who]) d.sort(all); }
     const { s, a, o } = this; a.music("", 0.5); a.play("open", 1); s.tween(s.st, { eye: 1, jaw: 0.6 }, 1.2); this.banner("THE HOUSE IS OPEN", "", "#ff9a3c", 1.4); const [y, f] = await Promise.all([s.player(o.player[0], o.player[1], "you"), s.player(o.rival.id, o.rival.name, "foe")]); if (this.dead) throw new Over(); y.lift = f.lift = 330; s.you = y; s.foe = f; await this.wait(0.9);
     for (const p of [y, f]) { s.tween(p, { lift: 0 }, 0.34, "in"); s.later(0.33, () => { const [x, yy] = s.at(p.side); s.shake(8); s.motes.smoke(x, yy, 10, 110, "#6a5060"); s.tween(p, { sy: 0.8, sx: 1.15 }, 0.06); s.tween(p, { sy: 1, sx: 1 }, 0.3, "back", 0.07); }); await this.wait(0.35); }
     this.banner("DEVIL FRUIT ROULETTE", "Spin. Eat. Fight.", "#ffd84a", 2); s.shake(8); s.coins(0, -80, 24); this.say(o.rival.hello, 3.2); await this.wait(1.9); s.tween(s.st, { eye: 0.5, jaw: 0 }, 0.6);
@@ -129,8 +131,8 @@ export class Duel {
 
   // ---------- the fight ----------
   private async clash() {
-    const { s, a, v } = this, S = D.STYLES[v.style]; const hot = v.round >= 4 || Math.min(v.you.hp, v.foe.hp) < 420; a.music(hot ? "m4" : "m3", 0.5); this.banner(S.name, S.how, "#8ae0ff", 1.8); for (const q of ["you", "foe"] as const) { Object.assign(v[q], { gauge: Math.min(v[q].gauge, 0.5), combo: 0, lock: 0 }); this.past[q] = []; } await this.wait(0.7); if (this.net) { await this.meet(`fight${v.round}`); this.n = v.round * 40; } for (let i = 3; i > 0; i--) { this.set({ count: i }); a.play("count", 1, 1 + (3 - i) * 0.12); await this.wait(0.55); } this.set({ count: 0, feed: [] }); a.play("go", 1); s.shake(5); this.nextQ(); this.playing = true; this.busy = false; this.foeAt = this.clock + 1.2 + this.gap() * 0.6; this.foeUlt = 0; this.burnAt = this.clock + 1; this.starLeft = 0; this.t0 = this.clock; this.set({ stage: "clash", total: D.ROUND, left: D.ROUND }); let left = D.ROUND, beat = 99;
-    while (left > 0 && !this.over) { const t = this.clock; await this.wait(0.03); const dt = this.clock - t; if (this.net) this.pump(); if (!this.busy) { left -= dt; this.step(dt); if (Math.ceil(left) < beat) { beat = Math.ceil(left); if (beat <= 5 && beat > 0) a.play("second", 0.8, 1 + (5 - beat) * 0.08); } } v.left = Math.max(0, left); this.change(); }
+    const { s, a, v } = this, S = D.STYLES[v.style]; const hot = v.round >= 4 || Math.min(v.you.hp, v.foe.hp) < 420; a.music(hot ? "m4" : "m3", 0.5); this.banner(S.name, S.how, "#8ae0ff", 1.8); for (const q of ["you", "foe"] as const) { Object.assign(v[q], { gauge: Math.min(v[q].gauge, 0.5), combo: 0, lock: 0 }); this.past[q] = []; } await this.wait(0.7); if (this.net) { await this.meet(`fight${v.round}`); } for (let i = 3; i > 0; i--) { this.set({ count: i }); a.play("count", 1, 1 + (3 - i) * 0.12); await this.wait(0.55); } this.set({ count: 0, feed: [] }); a.play("go", 1); s.shake(5); this.prev = null; this.paged = false; this.nextQ(); this.playing = true; this.busy = false; this.foeAt = this.clock + 1.2 + this.gap() * 0.6; this.foeUlt = 0; this.burnAt = this.clock + 1; this.starLeft = 0; this.t0 = this.clock; this.set({ stage: "clash", total: D.ROUND, left: D.ROUND }); let left = D.ROUND, beat = 99;
+    while (left > 0 && !this.over) { const t = this.clock; await this.wait(0.03); const dt = this.clock - t; if (this.net) this.pump(); if (!this.busy) { left -= dt; if (left < D.ROUND / 2 && !this.paged && v.style === "name" && (!this.net || this.net.host)) { this.net?.send({ k: "nextq", r: v.round }); this.turnPage(); } this.step(dt); if (Math.ceil(left) < beat) { beat = Math.ceil(left); if (beat <= 5 && beat > 0) a.play("second", 0.8, 1 + (5 - beat) * 0.08); } } v.left = Math.max(0, left); this.change(); }
     while (this.busy) await this.wait(0.05); this.playing = false; if (this.net) await this.close(); if (v.bomb && !this.over) { this.explode(); await this.wait(0.7); } if (v.sun && !this.over) { this.sunburst(); await this.wait(0.9); } if (v.star && !this.over) { this.fall(); await this.wait(0.7); } for (const q of ["you", "foe"] as const) { Object.assign(v[q], CLEAN); if (s[q]) s.tween(s[q]!, { big: 1 }, 0.4); } this.mirror(); this.set({ stage: "watch", star: null, bomb: null, sun: null, mash: null }); if (this.over) return; this.banner("TIME!", v.you.hp >= v.foe.hp ? "You are ahead" : `${this.o.rival.name} is ahead`, "#ffffff", 1.2); a.play("go", 0.6, 0.8); if (Math.random() < 0.7) this.say(any(v.you.hp >= v.foe.hp ? this.o.rival.hurt : this.o.rival.win), 2.6); await this.wait(1.5);
   }
   /** Copies who is burning, frozen or tied up onto the fighters. */
@@ -194,17 +196,20 @@ export class Duel {
   private async finish(loser: Side) { const { s, a, v } = this, win = loser === "foe"; this.playing = false; this.net?.report({ won: win, lives: win ? 1 : 0, stolen: 0, lost: 0 }); v.won = win; v[loser].hp = 0; this.set({ stage: "watch", cine: null, star: null, bomb: null, sun: null, mash: null }); a.music("", 0.4); a.play("ko", 1); s.ko(loser); this.banner(win ? "JACKPOT!" : "BUSTED!", win ? "You broke the house" : "The house wins", win ? "#ffd84a" : "#ff6a5a", 2.6); await this.wait(2.7); a.play(win ? "win" : "lose", 1); this.say(this.o.rival.end[win ? 1 : 0], 6); this.set({ stage: "end" }); this.soon(win ? 5.2 : 2.8, () => a.music("m1", 1)); }
 
   // ---------- questions ----------
+  /** Halfway through, both captains get the same new question at the same moment. Words already being typed still count for a second or two. */
+  private paged = false; private prev: { q: Question; used: Set<string>; till: number } | null = null;
+  private turnPage() { if (this.paged || this.v.style !== "name") return; this.paged = true; this.prev = { q: this.q!, used: this.used, till: this.clock + 2.2 }; this.nextQ(); this.banner("NEW QUESTION!", "", "#8ae0ff", 0.9); this.a.play("pick", 0.9, 0.8); }
   private nextQ() {
-    const v = this.v; this.again.clear(); v.meant = ""; if (v.style === "name") { this.q = this.deck[this.n++ % this.deck.length]; warmQuestion(this.q); this.used.clear(); this.got = 0; this.set({ question: this.q.prompt }); return; } if (v.style === "quick") { const [t, ...L] = this.quick[this.n++ % this.quick.length]; this.target = L[0]; this.set({ question: t, face: "", options: mixUp(L).map((name) => ({ name })), picked: -1, right: -1 }); return; }
-    const e = this.who[this.n++ % this.who.length], rest = mixUp(D.EATERS.filter((x) => x !== e)).slice(0, 3), flip = Math.random() < 0.4; this.target = flip ? e[0] : e[2]; this.set({ question: flip ? `What did ${e[2]} eat?` : `Who ate the ${e[0]} Fruit?`, face: flip ? e[1] : "", options: mixUp([e, ...rest]).map((x) => (flip ? { name: x[0] } : { name: x[2], face: x[1] })), picked: -1, right: -1 });
+    const v = this.v; this.again.clear(); v.meant = ""; if (v.style === "name") { this.q = this.names.next(); warmQuestion(this.q); this.used = new Set(); this.set({ question: this.q.prompt }); return; }
+    if (v.style === "quick") { const q = this.quick.next(); this.target = q.from[0]; this.set({ question: q.ask, face: "", options: mixUp(q.from.map((name, i) => ({ name, ...(q.faces ? { face: q.faces[i] } : {}) }))), picked: -1, right: -1 }); return; }
+    const { meal: e, flip } = this.who.next(), rest = mixUp(D.EATERS.filter((x) => x !== e)).slice(0, 3); this.target = flip ? e[0] : e[2]; this.set({ question: flip ? `What did ${e[2]} eat?` : `Who ate the ${e[0]} Fruit?`, face: flip ? e[1] : "", options: mixUp([e, ...rest]).map((x) => (flip ? { name: x[0] } : { name: x[2], face: x[1] })), picked: -1, right: -1 });
   }
   /** What a hint would say now. */
   hint() { return this.v.style === "name" ? hintFor(this.q, this.used) : this.v.picked >= 0 ? null : this.target || null; }
-  swap() { if (this.v.stage === "clash" && this.v.style === "name" && !this.busy && !this.v.you.frozen) { this.a.play("pick", 0.8, 0.8); this.nextQ(); } }
   private again = new SecondGuess();
   answer(typed: string): "good" | "bad" | "old" | "off" {
-    const { v, a } = this, b = v.you; if (!this.playing || this.busy || b.frozen > 0 || v.style !== "name" || !this.q) return "off"; const text = this.again.take(typed); v.meant = ""; if (!text) return "off"; const e = acceptGuess(this.q, text); if (!e) { v.meant = this.again.miss(this.q, text); a.play("bad", 0.8); b.combo = 0; if (b.venom) b.cure = 3; this.change(); return "bad"; } if (this.used.has(e.name)) { a.play("bad", 0.5, 1.4); return "old"; }
-    this.used.add(e.name); this.got++; const rank = TIERS.indexOf(e.tier); if (!v.stats.best || rank > TIERS.indexOf(v.stats.best.tier)) v.stats.best = e; this.feed(e.name, e.tier, "you"); a.play(rank > 2 ? "epic" : rank > 0 ? "rare" : "good", 0.7, 1 + Math.min(5, b.combo) * 0.03); if (rank > 0) this.s.pop(0, -10, D.TIER_NAME[e.tier], D.TIER_COLOR[e.tier], 18 + rank * 3); this.strike("you", D.HIT[e.tier] ?? 24, D.FILL[e.tier] ?? 0.3, e); if (this.got >= 4) this.soon(0.15, () => { if (this.playing) this.nextQ(); }); this.change(); return "good";
+    const { v, a } = this, b = v.you; if (!this.playing || this.busy || b.frozen > 0 || v.style !== "name" || !this.q) return "off"; const text = this.again.take(typed); v.meant = ""; if (!text) return "off"; const now = acceptGuess(this.q, text), late = !now && this.prev && this.clock < this.prev.till ? this.prev : null, e = now ?? (late ? acceptGuess(late.q, text) : null), used = late ? late.used : this.used; if (!e) { v.meant = this.again.miss(this.q, text); a.play("bad", 0.8); b.combo = 0; if (b.venom) b.cure = 3; this.change(); return "bad"; } if (used.has(e.name)) { a.play("bad", 0.5, 1.4); return "old"; }
+    used.add(e.name); const rank = TIERS.indexOf(e.tier); if (!v.stats.best || rank > TIERS.indexOf(v.stats.best.tier)) v.stats.best = e; this.feed(e.name, e.tier, "you"); a.play(rank > 2 ? "epic" : rank > 0 ? "rare" : "good", 0.7, 1 + Math.min(5, b.combo) * 0.03); if (rank > 0) this.s.pop(0, -10, D.TIER_NAME[e.tier], D.TIER_COLOR[e.tier], 18 + rank * 3); this.strike("you", D.HIT[e.tier] ?? 24, D.FILL[e.tier] ?? 0.3, e); this.change(); return "good";
   }
   pick(i: number) { const { v, a } = this, b = v.you; if (!this.playing || this.busy || b.frozen > 0 || b.lock > 0 || v.style === "name" || v.picked >= 0 || !v.options[i]) return; const good = v.options.findIndex((o) => o.name === this.target), ok = i === good; this.set({ picked: i, right: good }); if (ok) { a.play("good", 0.7, 1 + Math.min(6, b.combo) * 0.05); this.strike("you", 27, 0.24); } else { a.play("bad", 0.9); b.combo = 0; if (b.venom) b.cure = 3; b.lock = 1.1; } this.soon(ok ? 0.32 : 1.1, () => { if (this.playing) this.nextQ(); }); }
 
