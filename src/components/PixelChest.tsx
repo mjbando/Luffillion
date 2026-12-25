@@ -31,7 +31,7 @@ export default function PixelChest({ chest, glow, size = 96, className = "", sti
     <svg viewBox={box} width={size} height={(size * 28) / 32} aria-hidden="true" className={`pc pc-${chest} ${live ? "is-live" : ""} ${className}`} style={{ "--pc": light } as CSSProperties}>
       {live && <g className="pc-aura"><Aura chest={chest} /></g>}
       <g className="pc-hover">
-        {HAS_WINGS.has(chest) ? <><g className="pc-wing is-left">{layer("back", 0)}</g><g className="pc-wing is-right">{layer("back", 1)}</g></> : <g>{layer("back")}</g>}
+        {HAS_WINGS.has(chest) ? <><Pivot x={3} y={18} className="pc-wing is-left">{layer("back", 0)}</Pivot><Pivot x={29} y={18} className="pc-wing is-right">{layer("back", 1)}</Pivot></> : <g>{layer("back")}</g>}
         {chest === "celestial" && layer("mid")}
         <g className="pc-body">
           {layer("inside")}
@@ -51,13 +51,18 @@ export default function PixelChest({ chest, glow, size = 96, className = "", sti
   );
 }
 
+/** Turns its children round one point. The point is moved to zero first, because Safari misplaces a transform-origin inside a zoomed window. */
+function Pivot({ x, y, className, fill, children }: { x: number; y: number; className: string; fill?: string; children: ReactNode }) {
+  return <g transform={`translate(${x} ${y})`}><g className={className} fill={fill}><g transform={`translate(${-x} ${-y})`}>{children}</g></g></g>;
+}
+
 /** The light behind the chest. */
 function Aura({ chest }: { chest: Tier }): ReactNode {
   const id = `pc-g-${chest}`, stop = { uncommon: "#2fd48a", rare: "#2f8cff", epic: "#c03cff", legendary: "#ffb21e", mythic: "#ff3a1a", celestial: "#7ad8ff", common: "#fff" }[chest];
   return <><radialGradient id={id}><stop offset="0" stopColor={stop} stopOpacity={GRAND.has(chest) ? 0.85 : 0.5} /><stop offset=".55" stopColor={stop} stopOpacity=".22" /><stop offset="1" stopColor={stop} stopOpacity="0" /></radialGradient>
     <circle className="pc-halo" cx={16} cy={13} r={GRAND.has(chest) ? 24 : 19} fill={`url(#${id})`} />
-    {(chest === "legendary" || chest === "celestial" || chest === "mythic") && <g className="pc-rays" fill={stop}>{Array.from({ length: 12 }, (_, i) => <path key={i} d="M16 13L14.6 -13L17.4 -13Z" opacity={i % 2 ? 0.16 : 0.3} transform={`rotate(${i * 30} 16 13)`} />)}</g>}
-    {chest === "celestial" && <g className="pc-orbit" fill="none"><ellipse cx={16} cy={14} rx={25} ry={6} stroke="#9fe8ff" strokeWidth={0.3} strokeDasharray="1.2 1.4" opacity={0.75} /></g>}</>;
+    {(chest === "legendary" || chest === "celestial" || chest === "mythic") && <Pivot x={16} y={13} className="pc-rays" fill={stop}>{Array.from({ length: 12 }, (_, i) => <path key={i} d="M16 13L14.6 -13L17.4 -13Z" opacity={i % 2 ? 0.16 : 0.3} transform={`rotate(${i * 30} 16 13)`} />)}</Pivot>}
+    {chest === "celestial" && <Pivot x={16} y={14} className="pc-orbit" fill="none"><ellipse cx={16} cy={14} rx={25} ry={6} stroke="#9fe8ff" strokeWidth={0.3} strokeDasharray="1.2 1.4" opacity={0.75} /></Pivot>}</>;
 }
 
 /** Leaves, bubbles, shards, coins of light, embers and stars. */

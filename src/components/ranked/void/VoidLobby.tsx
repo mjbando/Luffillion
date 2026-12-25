@@ -785,7 +785,12 @@ export default function RankedLobby({
               {captain && <ReportPlayer />}
             </div>
 
-            {recentMatches.length > 0 && (
+            {recentMatches.length === 0 ? (
+              <div data-pane="duels" className="rk-card px-scan">
+                <p className="rk-eyebrow">RECENT DUELS</p>
+                <p className="mt-3 border border-dashed border-white/15 px-3 py-5 text-center text-base text-slate-400">No duels yet. Your finished matches show up here.</p>
+              </div>
+            ) : (
               <div data-pane="duels" className="rk-card px-scan">
                 <p className="rk-eyebrow">RECENT DUELS · TAP TO REPLAY THE RESULT</p>
                 <div className="mt-2 space-y-2">

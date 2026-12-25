@@ -15,7 +15,7 @@ import { VOID_HEAD_START, VOID_LEVELS as LEVELS, VOID_THRESHOLDS, type VoidRewar
 type Track = "free" | "paid";
 type Status = "claimed" | "locked" | "premium" | "ready";
 const CHAPTERS = ["First Light", "The Walking Isle", "The Iron Giant", "The Tempest", "The Lost Record"], ROMAN = ["I", "II", "III", "IV", "V"];
-const FEATURED = [20, 29, 30, 49, 50] as const;
+const FEATURED = [20, 34, 35, 49, 50] as const;
 const TONE: Record<string, string> = { common: "#bbd0de", uncommon: "#88f1bb", rare: "#77cdff", epic: "#d393ff", legendary: "#ffd279", mythic: "#ff9393", celestial: "#89faff" };
 const FINISHERS: Record<string, { label: string; art: string; who: string }> = {
   "haki-knot": { label: "Joy Boy’s Final Gift", art: "s-gift", who: "Emet" },
