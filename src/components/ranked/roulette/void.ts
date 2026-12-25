@@ -38,14 +38,14 @@ vec3 dom(vec2 p){
  float s=step(0.,sin(a*10.+t*1.4));vec3 o=mix(vec3(1.,.62,.80),vec3(1.,.86,.93),s);vec2 g=fract(p*.05+vec2(t*.2,0.))-.5;o=mix(o,vec3(1.,.95,.6),step(length(g),.13));return mix(o,vec3(1.),smoothstep(90.,0.,d));}
 vec3 hall(vec2 p){
  float y=clamp(p.y/300.,-.2,1.);float s=fb(p*.009+vec2(t*.03,-t*.04)),s2=fb(p*.02+vec2(-t*.05,-t*.09)+s);
- vec3 o=mix(vec3(.20,.045,.09),vec3(.035,.015,.07),smoothstep(0.,.8,y+s*.3-.1));o+=vec3(.55,.20,.05)*pow(s2,3.)*1.5*(1.-y*.7);
+ vec3 o=mix(vec3(.20,.045,.09),vec3(.085,.03,.105),smoothstep(0.,.8,y+s*.3-.1));o+=vec3(.55,.20,.05)*pow(s2,3.)*1.5*(1.-y*.7);
  for(int i=0;i<4;i++){float k=float(i)-1.5;float a=p.x-k*110.-(340.-p.y)*(sin(t*.35+k*1.7)*.42);o+=vec3(.9,.55,.2)*.085*smoothstep(30.+(340.-p.y)*.10,0.,abs(a))*smoothstep(360.,60.,p.y+40.);}
  o+=vec3(1.,.55,.16)*.30*exp(-length((p-vec2(0.,120.))*vec2(1.,1.1))/95.);
  vec2 g=p+vec2(sin(t*.4+floor(p.y/9.))*3.,-t*9.);float e=h(floor(g*.5));o+=vec3(1.,.7,.3)*step(.9965,e)*(.3+.7*sin(t*5.+e*90.));
  o+=ca*.34*exp(-length(p-vec2(-150.,60.))/85.)+cb*.34*exp(-length(p-vec2(150.,60.))/85.);return o;}
 vec3 scene(vec2 p){vec3 o=hall(p);if(rad>0.){float d=length((p-at)*vec2(1.,1.15))+n(p*.08+t)*9.;float k=smoothstep(rad,rad-3.,d);if(k>0.)o=mix(o,dom(p),k);o+=hi*smoothstep(11.,0.,abs(d-rad))*step(d,rad+11.)*(1.-smoothstep(520.,700.,rad));}return o;}
 void main(){vec2 p=(vec2(gl_FragCoord.x-r.x*.5,gl_FragCoord.y-(r.y-hz)))/mix(1.,zoom,.55)+vec2(cam.x,-cam.y)*.6;vec3 c;
- if(p.y>=0.)c=scene(p);else{float y=-p.y,z=96./(y+26.);vec2 u=vec2(p.x*z*.030,z*7.);vec2 g=fract(u);float ed=min(min(g.x,1.-g.x)/z*1.6,min(g.y,1.-g.y)*2.4/z);float ck=mod(floor(u.x)+floor(u.y),2.);vec3 m=scene(vec2(p.x+(n(vec2(p.x*.08,y*.3+t))-.5)*7.,y*2.1+4.));c=mix(vec3(.035,.02,.055),vec3(.10,.03,.06),ck)+m*(.30+.22*ck);c+=vec3(.8,.5,.15)*smoothstep(.10,.02,ed)*.55;c*=1.-.35*smoothstep(0.,160.,y);}
+ if(p.y>=0.)c=scene(p);else{float y=-p.y,z=96./(y+26.);vec2 u=vec2(p.x*z*.030,z*7.);vec2 g=fract(u);float ed=min(min(g.x,1.-g.x)/z*1.6,min(g.y,1.-g.y)*2.4/z);float ck=mod(floor(u.x)+floor(u.y),2.);vec3 m=scene(vec2(p.x+(n(vec2(p.x*.08,y*.3+t))-.5)*7.,y*2.1+4.));c=mix(vec3(.105,.035,.085),vec3(.30,.05,.085),ck)+m*(.30+.22*ck);c+=vec3(.8,.5,.15)*smoothstep(.10,.02,ed)*.62;c*=1.-.16*smoothstep(0.,200.,y);}
  c+=boom*mix(vec3(.6),hi,.5);c=mix(c,vec3(.01,.0,.02),dim);c+=flash.rgb*flash.a;vec2 v=gl_FragCoord.xy/r-.5;c*=1.-.55*dot(v,v)*1.5;c=c/(1.+c*.18)*1.14;c=floor(c*30.+.5+b8(gl_FragCoord.xy))/30.;gl_FragColor=vec4(c,1.);}`;
 export interface VoidState { t: number; hz: number; rad: number; boom: number; zoom: number; dim: number; kind: number; at: number[]; cam: number[]; lo: number[]; mid: number[]; hi: number[]; ca: number[]; cb: number[]; flash: number[] }
 const F1 = ["t", "hz", "rad", "boom", "zoom", "dim", "kind"] as const, F2 = ["at", "cam"] as const, F3 = ["lo", "mid", "hi", "ca", "cb"] as const;

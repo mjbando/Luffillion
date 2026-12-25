@@ -12,11 +12,11 @@ const find = (not = ""): ArenaMatch => { const L = CREW.filter((c) => c[0] !== n
 const open = given && /[#&]hold=1/.test(location.hash) ? new Promise<void>((ok) => { window.addEventListener("message", (e) => { if (e.source === window.parent && e.data?.arena === "go") ok(); }); window.parent.postMessage({ pv: 1, arena: "here" }, window.location.origin); }) : undefined;
 /** In a real match the page that opened this one pays for the hint. Opened by itself, it has a few to practise with. */
 const purse = (left: number): HintPurse => { let n = left; return { left, spend: () => (given ? new Promise<number>((ok, no) => { const end = () => { window.removeEventListener("message", hear); clearTimeout(late); }, hear = (e: MessageEvent) => { if (e.source !== window.parent || e.data?.arena !== "hint") return; end(); if (typeof e.data.left === "number") ok(e.data.left); else no(new Error(e.data.error)); }, late = window.setTimeout(() => { end(); no(new Error("The hint didn't arrive. Try again.")); }, 9000); window.addEventListener("message", hear); window.parent.postMessage({ pv: 1, arena: "hint" }, window.location.origin); }) : Promise.resolve(--n)) }; };
-/** Two captains: the count starts for both once both screens are ready. */
+/** Two captains: each takes a seat here, and the count waits until both screens have loaded everything. */
 const link = given?.link ? new Link(given.link, given.foe.name) : undefined;
 /** A fight that was under way can't be picked up again. In the tab it was played in that gives it up; any other tab just says where it is. */
 const lost = (): Promise<void> => { let here = false; try { here = sessionStorage.getItem("arena") === given?.link; } catch { /* not allowed here */ } if (here) tell({ arena: "quit" }); else { const p = document.createElement("p"); p.textContent = "This battle is open in another tab."; p.style.cssText = "position:fixed;inset:0;z-index:999;margin:0;display:grid;place-items:center;padding:24px;text-align:center;background:#080a26;color:#ffe9a8;font:26px VT323,monospace"; document.body.append(p); } return new Promise<void>(() => {}); };
-const both = link ? Promise.all([open, link.ready()]).then(() => { if (link.over) return lost(); try { sessionStorage.setItem("arena", link.id); } catch { /* not allowed here */ } }, lost) : open;
+const both = link ? Promise.all([open, link.open()]).then(() => { if (link.over) return lost(); try { sessionStorage.setItem("arena", link.id); } catch { /* not allowed here */ } }, lost) : open;
 if (link) window.addEventListener("beforeunload", (e) => { if (link.live) e.preventDefault(); });
 const hint = purse(given ? given.hints ?? 0 : 5);
 function App() {
