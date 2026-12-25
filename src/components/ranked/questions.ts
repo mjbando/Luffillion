@@ -34,12 +34,14 @@ export class Deck<T> {
   get size() { return this.L.length; }
 }
 
+/** Attacks a second pirate on the list has used too, so that pirate is never offered as a wrong answer. */
+const ALSO: Record<string, readonly string[]> = { "Fire Fist": ["Sabo"], "Thunder Bagua": ["Yamato"], "Newkama Kenpo": ["Bon Clay"] };
 let picks: Pick[] | null = null;
 function allPicks(): Pick[] {
   if (picks) return picks; const said = new Set<string>(), L: Pick[] = [];
   for (const [ask, ...from] of [...QUICK, ...QUICK_MORE]) { if (said.has(ask)) continue; said.add(ask); L.push({ ask, from, key: ask }); }
   // Every named attack is its own question. The wrong pirates are the same for both captains.
-  MOVERS.forEach(([name, face, moves], i) => moves.forEach((m, j) => { const wrong: (typeof MOVERS)[number][] = []; for (let k = 1; wrong.length < 3; k++) { const x = MOVERS[(i + 1 + ((j * 13 + k * 11 + i * 3) % (MOVERS.length - 1))) % MOVERS.length]; if (x[0] !== name && !wrong.includes(x)) wrong.push(x); } L.push({ ask: `Whose attack is ${m}?`, from: [name, ...wrong.map((x) => x[0])], faces: [face, ...wrong.map((x) => x[1])], key: `move ${name} ${m}` }); }));
+  MOVERS.forEach(([name, face, moves], i) => moves.forEach((m, j) => { const wrong: (typeof MOVERS)[number][] = []; for (let k = 1; wrong.length < 3; k++) { const x = MOVERS[(i + 1 + ((j * 13 + k * 11 + i * 3) % (MOVERS.length - 1))) % MOVERS.length]; if (x[0] !== name && !ALSO[m]?.includes(x[0]) && !wrong.includes(x)) wrong.push(x); } L.push({ ask: `Whose attack is ${m}?`, from: [name, ...wrong.map((x) => x[0])], faces: [face, ...wrong.map((x) => x[1])], key: `move ${name} ${m}` }); }));
   return (picks = L);
 }
 export const pickDeck = (R: () => number) => new Deck<Pick>("pick", allPicks(), (p) => p.key, R);

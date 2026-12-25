@@ -14,9 +14,21 @@ const open = given && /[#&]hold=1/.test(location.hash) ? new Promise<void>((ok) 
 const purse = (left: number): HintPurse => { let n = left; return { left, spend: () => (given ? new Promise<number>((ok, no) => { const end = () => { window.removeEventListener("message", hear); clearTimeout(late); }, hear = (e: MessageEvent) => { if (e.source !== window.parent || e.data?.arena !== "hint") return; end(); if (typeof e.data.left === "number") ok(e.data.left); else no(new Error(e.data.error)); }, late = window.setTimeout(() => { end(); no(new Error("The hint didn't arrive. Try again.")); }, 9000); window.addEventListener("message", hear); window.parent.postMessage({ pv: 1, arena: "hint" }, window.location.origin); }) : Promise.resolve(--n)) }; };
 /** Two captains: each takes a seat here, and the count waits until both screens have loaded everything. */
 const link = given?.link ? new Link(given.link, given.foe.name) : undefined;
-/** A fight that was under way can't be picked up again. In the tab it was played in that gives it up; any other tab just says where it is. */
-const lost = (): Promise<void> => { let here = false; try { here = sessionStorage.getItem("arena") === given?.link; } catch { /* not allowed here */ } if (here) tell({ arena: "quit" }); else { const p = document.createElement("p"); p.textContent = "This battle is open in another tab."; p.style.cssText = "position:fixed;inset:0;z-index:999;margin:0;display:grid;place-items:center;padding:24px;text-align:center;background:#080a26;color:#ffe9a8;font:26px VT323,monospace"; document.body.append(p); } return new Promise<void>(() => {}); };
-const both = link ? Promise.all([open, link.open()]).then(() => { if (link.over) return lost(); try { sessionStorage.setItem("arena", link.id); } catch { /* not allowed here */ } }, lost) : open;
+/**
+ * A fight that was under way can't be picked up again. In the tab it was played in that gives it up by itself. Anywhere
+ * else nobody can tell a second tab from a phone that closed the page, so it says so and always offers a way out.
+ */
+const OUT = `.lo{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:#080a26;color:#ffe9a8;font:23px/1.2 VT323,monospace}.lo p{margin:0;max-width:440px}.lo b{font:400 30px/1.1 "Pixelify Sans",VT323,monospace;color:#ffd84a}.lo button{min-height:52px;padding:10px 26px;border:0;background:#ffd84a;color:#04061f;font:400 24px "Pixelify Sans",VT323,monospace;box-shadow:inset 0 -5px #c98a1e,0 0 0 3px #04061f,0 0 0 6px #ffd84a;cursor:pointer}.lo button:disabled{opacity:.6}.lo button:focus-visible{outline:4px solid #fff;outline-offset:8px}`;
+function wayOut() {
+  window.parent.postMessage({ pv: 1, arena: "lost" }, window.location.origin);
+  const box = document.createElement("div"), css = document.createElement("style"), head = document.createElement("b"), say = document.createElement("p"), go = document.createElement("button");
+  box.className = "lo"; box.setAttribute("role", "alertdialog"); css.textContent = OUT; head.textContent = "You left this battle"; say.textContent = "A fight can't be picked up halfway, so leaving counts as a loss. If it's still open in another tab, go back there to finish it."; go.textContent = "LEAVE THE BATTLE";
+  go.onclick = () => { go.disabled = true; go.textContent = "LEAVING…"; tell({ arena: "quit" }); window.setTimeout(() => { go.disabled = false; go.textContent = "TRY AGAIN"; }, 6000); };
+  box.append(css, head, say, go); document.body.append(box); go.focus();
+}
+const lost = (): Promise<void> => { let here = false; try { here = sessionStorage.getItem("arena") === given?.link; } catch { /* not allowed here */ } if (here) { tell({ arena: "quit" }); window.setTimeout(wayOut, 5000); } else wayOut(); return new Promise<void>(() => {}); };
+const seat = link?.open().then(() => { try { sessionStorage.setItem("arena", link.id); } catch { /* not allowed here */ } });
+const both = link ? Promise.all([open, seat]).then(() => { if (link.over) return lost(); }, lost) : open;
 if (link) window.addEventListener("beforeunload", (e) => { if (link.live) e.preventDefault(); });
 const hint = purse(given ? given.hints ?? 0 : 5);
 function App() {
