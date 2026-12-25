@@ -10,6 +10,7 @@ import FilmedFinish from "./FilmedFinish";
 import ArenaPage from "../ArenaPage";
 import ModeVote from "./vote/ModeVote";
 import ArenaFrame from "./vote/ArenaFrame";
+import { fetchArena } from "./vote/fetch-arena";
 import { botDifficulty } from "@/lib/ranked";
 import CaptainLog from "../CaptainLog";
 import type { Captain, FinishedVoyage, Progress } from "@/lib/voyage";
@@ -251,7 +252,8 @@ export default function Ranked() {
   const isQueued = Boolean(data?.inQueue && data?.activeMatch?.status !== "active");
   const inAction = data?.activeMatch?.status === "active" || isQueued;
   const yourPickLocked = Boolean(data?.activeMatch?.status === "active" && data.activeMatch.round?.yourPick);
-  const pollMs = data?.activeMatch?.status === "active" ? (yourPickLocked ? 350 : 500) : isQueued ? 1200 : 20_000;
+  const inArena = data?.activeMatch?.status === "active" && !data.activeMatch.vote && data.activeMatch.gameMode !== "classic";
+  const pollMs = inArena ? 1500 : data?.activeMatch?.status === "active" ? (yourPickLocked ? 350 : 500) : isQueued ? 1200 : 20_000;
   useEffect(() => {
     let live = true;
     let running = false;
@@ -297,6 +299,10 @@ export default function Ranked() {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [poll, search, inspectingMatchId, pollMs, inAction, isQueued]);
+
+  // The bigger battles are fetched while everyone votes, so the chosen one is already here when it opens.
+  const voting = data?.activeMatch?.status === "active" ? data.activeMatch.vote : null, votingOpen = !!voting, voteLean = voting ? voting.result ?? voting.yours : null;
+  useEffect(() => { if (votingOpen) fetchArena(voteLean); }, [votingOpen, voteLean]);
 
   // Synchronize an immediate poll right at the round's deadline so round-end resolution never waits for a 500ms tick.
   useEffect(() => {
@@ -470,12 +476,12 @@ export default function Ranked() {
 
       {raid && <ArenaPage page="raid" title="Weekly raid" onQuit={() => { setRaid(false); void poll(search, null, true); window.dispatchEvent(new Event("luffillion:pass-updated")); }} />}
 
-      {/* Showdown plays the captain's finisher itself, as part of the fight. */}
-      {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.gameMode !== "showdown" && <FilmedFinish wait={fightEnding} key={`film:${currentMatch.id}`} match={currentMatch} muted={muted} />}
+      {/* Victory animations belong to Classic. The other battles end by themselves. */}
+      {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.gameMode === "classic" && <FilmedFinish key={`film:${currentMatch.id}`} match={currentMatch} muted={muted} />}
 
       {/* A bigger battle is loaded behind the end of the vote, so it can start on the count. */}
       {currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" && (!currentMatch.vote || currentMatch.vote.result) && (
-        <ArenaFrame key={`arena:${currentMatch.id}`} match={currentMatch} open={!currentMatch.vote} loadAt={currentMatch.vote?.opensAt ? currentMatch.vote.opensAt - 1700 - serverOffset : 0} skill={currentMatch.botSkill ?? Math.max(0, Math.min(1, (botDifficulty(currentMatch.opponent.rankPoints) + 0.9) / 1.85))} muted={muted} error={error}
+        <ArenaFrame key={`arena:${currentMatch.id}`} match={currentMatch} open={!currentMatch.vote} loadAt={currentMatch.vote?.opensAt ? currentMatch.vote.opensAt - 2300 - serverOffset : 0} skill={currentMatch.botSkill ?? Math.max(0, Math.min(1, (botDifficulty(currentMatch.opponent.rankPoints) + 0.9) / 1.85))} muted={muted} error={error}
           onOpen={setFight} onResult={(r) => { setFight(null); if (currentMatch.status === "active") void act({ action: "arenaResult", matchId: currentMatch.id, ...r }); }} onForfeit={() => void act({ action: "forfeit", matchId: currentMatch.id })} />
       )}
       {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.status === "active" && currentMatch.vote ? (

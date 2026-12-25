@@ -19,6 +19,12 @@ const nextConfig: NextConfig = {
       source: "/.well-known/apple-developer-merchantid-domain-association",
       headers: [{ key: "Content-Type", value: "application/octet-stream" }],
     }];
+    if (process.env.NODE_ENV === "production") {
+      const keep = (source: string, seconds: number, more = "") => base.push({ source, headers: [{ key: "Cache-Control", value: `public, max-age=${seconds}${more}` }] });
+      // Pictures in /art carry a fingerprint in their names, and the battles' code is asked for by version.
+      keep("/art/:path*", 31_536_000, ", immutable"); keep("/arena/:name.js", 31_536_000, ", immutable");
+      for (const dir of ["/arena/snd", "/arena/art", "/arena/fonts", "/sounds", "/chests", "/mode-covers", "/ranked/finishers"]) keep(`${dir}/:path*`, 86_400, ", stale-while-revalidate=604800");
+    }
     if (process.env.NODE_ENV === "development" && process.env.COLOSSEUM_PREVIEW === "1") {
       base.push({
         source: "/:path*",

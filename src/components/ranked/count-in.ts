@@ -26,8 +26,8 @@ export function beat(text: "3" | "2" | "1" | "GO!" | "wait" | "", quiet = false,
 const rest = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 /** Waits until everything is loaded, counts, and comes back on GO so nobody starts into a pause. */
 export async function countIn(mode: CountMode, ready: Promise<unknown> = Promise.resolve(), quiet: () => boolean = () => false, alive: () => boolean = () => true) {
-  beat("wait"); const sounds = quiet() ? undefined : Promise.race([loadCount(mode), rest(2500)]);
-  await Promise.all([ready.catch(() => undefined), sounds, rest(450)]);
+  beat("wait"); const sounds = quiet() ? undefined : Promise.race([loadCount(mode), rest(900)]);
+  await Promise.all([ready.catch(() => undefined), sounds, rest(200)]);
   for (const n of ["3", "2", "1"] as const) { if (!alive()) { beat(""); return; } beat(n, quiet(), mode); await rest(720); }
   if (alive()) beat("GO!", quiet(), mode); else beat("");
 }

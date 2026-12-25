@@ -20,7 +20,8 @@ export function privateJson(payload: unknown, status = 200) {
 }
 export function failure(error: unknown) {
   if (error instanceof RequestProblem) return privateJson({ error: error.message }, error.status);
-  // Don't return database errors, tokens, or password material to the client.
+  // Don't return database errors, tokens, or password material to the client. The server's own log says what went wrong.
+  console.error("Request failed:", error instanceof Error ? `${error.message.slice(0, 300)}${error.cause instanceof Error ? ` | ${error.cause.message.slice(0, 300)}` : ""}` : error);
   return privateJson({ error: "The logbook is unavailable right now. Please try again." }, 500);
 }
 
