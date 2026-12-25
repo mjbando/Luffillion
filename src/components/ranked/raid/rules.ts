@@ -8,7 +8,7 @@ export const LOBBY_SECONDS = 60;
 export const ROUND_LIMIT = 30;
 export const HEARTS_SOLO = 4, HEARTS_TEAM = 4;
 /** Per-player health falls as the crew grows, so company always helps. */
-export const BOSS_HP = [0, 6200, 9800, 13400, 16600] as const;
+export const BOSS_HP = [0, 12000, 15500, 17500, 19000] as const;
 /** She changes when her health drops to these shares, and no blow can skip a form. */
 export const FORM_AT = [1, 0.74, 0.46, 0.18] as const;
 export const TIER_DAMAGE: Record<Tier, number> = { common: 70, uncommon: 110, rare: 165, epic: 250, luffillion: 420 };

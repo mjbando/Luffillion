@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     const captain = await currentCaptain(req);
     if (!captain) throw new RequestProblem(401, "Sign in to fight Imu.");
     const body = await readMutation(req);
-    if (body.action === "start") return privateJson(await startRaid(captain.id));
+    if (body.action === "start") return privateJson(await startRaid(captain.id, body.fight));
     if (body.action === "hint") return privateJson(await raidHint(captain.id, body.run));
     if (body.action === "finish") return privateJson(await finishRaid(captain.id, body.run, body.won === true));
     throw new RequestProblem(400, "Unknown raid action.");

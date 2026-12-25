@@ -831,6 +831,15 @@ export function checkGuess(question: Question, guess: string): ParsedEntry | nul
   return getIndex(question).get(key) ?? null;
 }
 
+/** The fewest letters that are accepted for one of a question's answers. */
+export function shortestAccepted(question: Question, name: string): number | null {
+  const entry = checkGuess(question, name);
+  if (!entry) return null;
+  let best = Infinity;
+  for (const [key, e] of getIndex(question)) if (e === entry) best = Math.min(best, compact(key).length);
+  return Number.isFinite(best) ? best : null;
+}
+
 export function totalAnswers(question: Question): number {
   return parseEntries(question).length;
 }

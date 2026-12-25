@@ -858,18 +858,21 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
   tokens: number;
   feedback: RankedLobbyResponse["feedback"];
   onConsumed: (remaining: number) => void;
-  onGuess: (guess: string) => Promise<boolean>;
+  onGuess: (guess: string, trace?: number[]) => Promise<boolean>;
 }) {
   const [guess, setGuess] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const lastRoundRef = useRef(-1);
+  /** Fair play: when typing began, how often the box changed, the most letters added at once, and time away from the page. Never what was typed. */
+  const hand = useRef({ from: 0, first: 0, changes: 0, jump: 0, away: 0, left: 0 });
+  const trace = () => { const h = hand.current; return [h.first, h.changes, h.jump, Math.round(h.away + (h.left ? performance.now() - h.left : 0))]; };
   const [missed, setMissed] = useState("");
   const suggestion = !busy && feedback?.kind === "wrong" ? feedback.suggestion ?? null : null;
 
   function takeSuggestion() {
     if (!suggestion) return;
     playSuggest();
-    void onGuess(suggestion).then((ok) => {
+    void onGuess(suggestion, trace()).then((ok) => {
       if (ok) setGuess("");
     });
   }
@@ -878,9 +881,13 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
     if (phase !== "answering") return;
     if (lastRoundRef.current !== roundNumber) {
       lastRoundRef.current = roundNumber;
+      hand.current = { from: performance.now(), first: 0, changes: 0, jump: 0, away: 0, left: 0 };
       setGuess("");
       inputRef.current?.focus();
     }
+    const look = () => { const h = hand.current; if (document.hidden) h.left ||= performance.now(); else if (h.left) { h.away += performance.now() - h.left; h.left = 0; } };
+    document.addEventListener("visibilitychange", look); look();
+    return () => document.removeEventListener("visibilitychange", look);
   }, [roundNumber, phase]);
 
   function submit(e: FormEvent) {
@@ -892,7 +899,7 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
     if (!trimmed) return;
     playClick();
     setMissed(trimmed);
-    void onGuess(trimmed).then((ok) => {
+    void onGuess(trimmed, trace()).then((ok) => {
       if (ok) {
         setGuess((current) => current.trim() === trimmed ? "" : current);
         requestAnimationFrame(() => inputRef.current?.focus());
@@ -914,7 +921,7 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
             playClick();
             if (busy || expired || phase !== "answering" || yourPick) return;
             setGuess(answer);
-            void onGuess(answer).then((ok) => {
+            void onGuess(answer, trace()).then((ok) => {
               if (ok) setGuess((current) => current === answer ? "" : current);
             });
           }}
@@ -944,7 +951,7 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
           ref={inputRef}
           autoFocus
           value={guess}
-          onChange={(e) => setGuess(e.target.value)}
+          onChange={(e) => { const h = hand.current, v = e.target.value; if (!h.changes) h.first = Math.round(performance.now() - h.from); h.changes++; h.jump = Math.max(h.jump, v.length - guess.length); setGuess(v); }}
           onKeyDown={(e) => { if (e.key === "Enter" && e.repeat) e.preventDefault(); }}
           onPaste={(e) => e.preventDefault()}
           maxLength={80}
@@ -988,7 +995,7 @@ export default function RankedBattle({
   error: string;
   muted: boolean;
   onMute: () => void;
-  onGuess: (guess: string) => Promise<boolean>;
+  onGuess: (guess: string, trace?: number[]) => Promise<boolean>;
   onForfeit: () => void;
   onDone: () => void;
   onPlayAgain: () => void;
@@ -1017,7 +1024,7 @@ export default function RankedBattle({
   useEffect(() => {
     onGuessRef.current = onGuess;
   }, [onGuess]);
-  const handleGuess = useCallback((value: string) => onGuessRef.current(value), []);
+  const handleGuess = useCallback((value: string, trace?: number[]) => onGuessRef.current(value, trace), []);
 
   const [clientNow, setClientNow] = useState(() => Date.now());
   const [fx, setFx] = useState<{ id: number; tier: Tier; round: number } | null>(null);

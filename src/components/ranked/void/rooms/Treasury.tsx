@@ -25,7 +25,7 @@ export default function Treasury({ captain, onSignIn, onClose }: { captain: Capt
       <div className="vt-buy"><p>Every Celestial Chest holds <b>exactly one of three characters</b>, each with an equal chance.</p>{captain ? <button type="button" className="vr-btn is-gold is-big" disabled={!can || !!show} onClick={() => void open()}>{can ? <>OPEN <i style={{ backgroundImage: "var(--a-berries1)" }} aria-hidden="true" />{num(CELESTIAL_PRICE)}</> : coins === null ? "…" : `NEED ${num(CELESTIAL_PRICE - coins)} MORE BERRIES`}</button> : <button type="button" className="vr-btn is-gold is-big" onClick={onSignIn}>SIGN IN TO OPEN</button>}</div>
       <ul className="vt-five">{CHEST_CELESTIALS.map((c) => { const have = mine.includes(c.id); return <li key={c.id} data-mine={have}><VoidPortrait characterId={c.id} size={138} className={have ? "" : "brightness-0"} /><strong>{have ? c.name : "???"}</strong><small>{have ? "✓ In your crew" : "1 in 3"}</small></li>; })}</ul>
       <ul className="vt-bonus"><li><ChestArt tier="legendary" size={136} /><p><b>0.1%</b> bonus chance of a Celestial Chest from every Legendary Chest</p></li><li><ChestArt tier="mythic" size={136} /><p><b>1%</b> bonus chance of a Celestial Chest from every Mythic Chest</p></li></ul>
-      <p className="vr-fine">Beast Luffy stays exclusive to tier 50 of the pass, and Emet to tier 29. Imu can only be won in the weekly raid.</p>
+      <p className="vr-fine">Beast Luffy stays exclusive to tier 50 of the pass, and Emet to tier 34. Imu can only be won in the weekly raid.</p>
     </div>
     {show && <ChestShow key={show.id} chest="celestial" reward={show.reward} onClose={() => setShow(null)} coins={coins ?? 0} price={CELESTIAL_PRICE} onAgain={() => void open()} />}
   </VoidWindow>;

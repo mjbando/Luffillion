@@ -1319,8 +1319,9 @@ export default function Game({
               {activeIndex === 0 && (
                 <>
                   <ColosseumHomeBanner className="mt-2.5 sm:mt-3" previewPhase={colosseumPreviewPhase} />
-                  <div className="mt-2 grid grid-cols-2 gap-2 sm:mt-2.5">
-                    <Link href="/adventure" onClick={playClick} className="daily-adventure-entry !mt-0">
+                  <div className="mt-6 grid grid-cols-2 gap-2">
+                    <Link href="/adventure" onClick={playClick} className="daily-adventure-entry is-new !mt-0">
+<b className="entry-new">NEW</b>
                       <span className="daily-adventure-mark">↗</span>
                       <span className="min-w-0 flex-1">
                         <strong>
@@ -1882,8 +1883,9 @@ function CountdownScreen({
           </button>
         </div>
         <ColosseumHomeBanner className="mt-3" />
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
-          <Link href="/adventure" onClick={playClick} className="daily-adventure-entry !mt-0">
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          <Link href="/adventure" onClick={playClick} className="daily-adventure-entry is-new !mt-0">
+<b className="entry-new">NEW</b>
             <span className="daily-adventure-mark">↗</span>
             <span className="min-w-0 flex-1">
               <strong>
@@ -1947,7 +1949,8 @@ function RankedEntryLink() {
   const [open, setOpen] = useState(false);
   if (!RANKED_MAINTENANCE) {
     return (
-      <Link href="/ranked" onClick={playClick} className="daily-adventure-entry daily-ranked-entry !mt-0">
+      <Link href="/ranked" onClick={playClick} className="daily-adventure-entry daily-ranked-entry is-new !mt-0">
+<b className="entry-new">NEW</b>
         <span className="daily-adventure-mark">⚔</span>
         <span className="min-w-0 flex-1">
           <strong>

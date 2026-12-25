@@ -3,8 +3,8 @@ import type { CharacterId } from "@/data/playable-characters";
 export const REPORT_MESSAGE_MAX = 500, REPORTS_PER_DAY = 5;
 export interface FairPlayFlag {
   accountId: string; username: string; characterId: CharacterId; points: number; banned: boolean;
-  /** "high": more than one strong sign, or one that people cannot do by hand. "watch": worth a look. */
-  level: "high" | "watch"; reasons: string[]; matches: number; lastSeenAt: string; reports: number;
+  /** "high": something only a script or two accounts working together can do. "watch": unusual, but not proof. */
+  level: "high" | "watch"; reasons: { text: string; proof?: string[] }[]; matches: number; lastSeenAt: string; reports: number;
 }
 export interface FairPlayReport {
   id: string; reporter: string; targetId: string; target: string; characterId: CharacterId; message: string; createdAt: string; done: boolean; banned: boolean;
