@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Heart, LogOut, Star, Sun, Volume2, VolumeX } from "lucide-react";
+import { Heart, LogOut, SkipForward, Star, Sun, Volume2, VolumeX } from "lucide-react";
 import { RaidSound, type SoundInfo, type SoundSource } from "@/components/ranked/raid/sound";
-import { COUNT, HEARTS, LEVELS, NEED, REALMS, STOPS, stopOf, WRONG_SECONDS } from "./data";
+import { COUNT, HEARTS, LEVELS, NEED, REALMS, SKIP_SECONDS, STOPS, stopOf, WRONG_SECONDS } from "./data";
 import { Quest, type Ledger, type View } from "./journey";
 import type { ArtSource } from "./places";
 import { Voyage } from "./voyage";
@@ -17,6 +17,14 @@ export interface VoyageCloud { save: Omit<Save, "skip">; start: (level: number) 
 const FRESH: Save = { voyage: 1, stars: {}, best: {}, skip: 0, seen: {}, turn: 0 };
 const load = (): Save => { try { return { ...FRESH, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return FRESH; } };
 const storeHere = (s: Save) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private window */ } return s; };
+/** Stuck? Give up on this question and move on. When that would end the level it asks once more. */
+function Skip({ storm, off, last, skip }: { storm: boolean; off: boolean; last: () => boolean; skip: () => void }) {
+  const [sure, setSure] = useState(false);
+  useEffect(() => { if (!sure) return; const id = window.setTimeout(() => setSure(false), 3500); return () => clearTimeout(id); }, [sure]);
+  return <button type="button" className="qs-skip" data-sure={sure || undefined} disabled={off} onPointerDown={(e) => e.preventDefault()} onClick={() => { if (!sure && last()) setSure(true); else skip(); }} aria-label={sure ? "This ends the level. Tap again to skip" : `Skip this question. It costs ${storm ? `${SKIP_SECONDS} seconds` : "one heart"}`}>
+    {sure ? <b>{storm ? "ENDS THE LEVEL. SURE?" : "LAST HEART. SURE?"}</b> : <><SkipForward size={16} aria-hidden="true" />SKIP <b>{storm ? `-${SKIP_SECONDS}s` : <>-1 <Heart size={14} aria-hidden="true" /></>}</b></>}</button>;
+}
+
 const reached = (s: Save) => { let n = s.skip; while (s.stars[n + 1]) n++; return Math.min(COUNT, n); };
 export interface QuestProps { sound: SoundSource; soundInfo: SoundInfo; art: ArtSource; onLeave?: () => void; /** Lets you jump ahead to any place. */ preview?: boolean; onStart?: (q: Quest, s: Voyage) => void; /** The captain's hint tokens. One can be spent in each level. */ hint?: HintPurse; cloud?: VoyageCloud }
 
@@ -72,7 +80,8 @@ export default function QuestGame({ sound, soundInfo, art, onLeave, preview = fa
       {playing && <form ref={deck} className="qs-deck" data-rest={scene === "watch" || undefined} data-storm={level.storm} onKeyDown={(e) => { if (e.key === "Enter" && e.repeat) e.preventDefault(); }} onSubmit={send} autoComplete="off">
         <p className="qs-dots" role="img" aria-label={`${v.right} of ${NEED} right`}>{Array.from({ length: NEED }, (_, i) => <i key={i} data-on={i < v.right} />)}</p>
         <div className="qs-ask"><p>{question || "Get ready…"}</p><s data-low={v.left < 0.25} role="img" aria-label="Time left"><i style={{ width: `${v.left * 100}%` }} /></s>{v.cut > 0 && <b key={v.cut} className="qs-cut" aria-hidden="true">-{WRONG_SECONDS}s</b>}</div>
-        <ArenaHint hint={hinted} question={`${question}${scene}`} find={() => game.current?.hint() ?? null} use={(t) => { if (!game.current?.hint()) return "off"; game.current.answer(t); setText(""); return "good"; }} off={scene !== "ask"} />
+        <div className="qs-help"><ArenaHint hint={hinted} question={`${question}${scene}`} find={() => game.current?.hint() ?? null} use={(t) => { if (!game.current?.hint()) return "off"; game.current.answer(t); setText(""); return "good"; }} off={scene !== "ask"} />
+          <Skip key={question} storm={level.storm} off={scene !== "ask"} last={() => !!game.current?.lastChance()} skip={() => { if (game.current?.skip()) setText(""); }} /></div>
         <div key={v.bad} className="qs-in" data-bad={!!v.note && !text}><input ref={box} autoFocus id="qs-answer" name="answer" value={text} onChange={(e) => setText(e.target.value)} placeholder={v.note || "Type an answer"} aria-label={question || "Your answer"} autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="send" maxLength={60} /><button type="submit" onPointerDown={(e) => e.preventDefault()}>HIT</button></div>
       </form>}
 
