@@ -3,7 +3,7 @@ import { answerAdventure, suggestAdventure, type AdventureFact } from "@/data/ad
 import { acceptGuess, parseEntries, suggestGuess } from "@/lib/daily";
 import { RANKED_QUESTIONS } from "@/lib/ranked-questions";
 import type { RaidSound } from "@/components/ranked/raid/sound";
-import { HEARTS, LEVELS, NEED, REALMS, WRONG_SECONDS, secondsFor, stopOf, stormFor, type Level } from "./data";
+import { HEARTS, LEVELS, NEED, REALMS, SKIP_SECONDS, WRONG_SECONDS, secondsFor, stopOf, stormFor, type Level } from "./data";
 import { LISTS, LORE } from "./lore";
 import type { Voyage } from "./voyage";
 
@@ -47,11 +47,12 @@ export class Quest {
     const { v, s, a, no, level: l } = this, stop = stopOf(no), R = REALMS[l.realm], each = secondsFor(this.voyage), whole = stormFor(this.voyage); let clock = 0; try {
       a.music("", 0.4); await s.show(l); if (this.dead) return; a.play("whoosh", 0.7); a.music(l.boss ? "m6" : l.storm ? "m5" : R.song, 0.6); const first = no === stop.from; this.banner(first ? stop.name.toUpperCase() : l.storm ? "STORM LEVEL" : l.foe[1].toUpperCase(), first ? l.foe[1] : l.storm ? "7 answers before the clock runs out!" : l.boss ? `Boss of ${R.name}` : stop.name, l.boss ? "#ff7a6a" : l.storm ? "#c8a8ff" : "#ffe08a", 1.7); await this.wait(0.9); a.play(l.boss ? "bossin" : "hit1", 0.8); await this.wait(l.boss ? 1.4 : 1);
       while (v.right < NEED && v.hearts > 0) {
-        const q = (this.q = this.draw()), t0 = this.clock, room = l.storm ? whole - clock : each; let low = 6, end = t0 + room; this.lost = 0; this.right = null; this.open = true; this.missed = ""; this.set({ scene: "ask", question: q.prompt, note: "", near: "" });
-        while (!this.right && this.clock < end) { await this.wait(0.04); end = t0 + room - this.lost; v.left = Math.max(0, (end - this.clock) / (l.storm ? whole : each)); const n = Math.ceil(end - this.clock); if (n <= 5 && n < low) { low = n; a.play("count", 0.6); } this.change(); }
-        this.open = false; clock += this.clock - t0 + this.lost; v.time += this.clock - t0; const hit = this.right as { rare: boolean } | null;
+        const q = (this.q = this.draw()), t0 = this.clock, room = l.storm ? whole - clock : each; let low = 6, end = t0 + room; this.lost = 0; this.right = null; this.skipped = false; this.open = true; this.missed = ""; this.set({ scene: "ask", question: q.prompt, note: "", near: "" });
+        while (!this.right && !this.skipped && this.clock < end) { await this.wait(0.04); end = t0 + room - this.lost; v.left = Math.max(0, (end - this.clock) / (l.storm ? whole : each)); const n = Math.ceil(end - this.clock); if (n <= 5 && n < low) { low = n; a.play("count", 0.6); } this.change(); }
+        this.open = false; const calm = l.storm && this.skipped && whole - clock - (this.clock - t0) - this.lost > SKIP_SECONDS; clock += this.clock - t0 + this.lost + (calm ? SKIP_SECONDS : 0); if (calm) v.left = Math.max(0, (whole - clock) / whole); v.time += this.clock - t0; const hit = this.right as { rare: boolean } | null;
         if (hit) { const n = hit.rare && v.right + 1 < NEED ? 2 : 1; if (hit.rare) { s.cheer(n > 1 ? "RARE! DOUBLE HIT" : "RARE!", "#ffe04a"); a.play("crit", 0.9); } else a.play("good", 0.9, 1 + v.right * 0.05); for (let i = 0; i < n; i++) { const end1 = v.right + 1 >= NEED; await this.wait(i ? 0.2 : 0.1); a.play("whoosh", 0.7); await this.wait(s.hit(v.right, end1)); a.play(end1 ? "hitbig" : ["hit1", "hit2"][v.right % 2], 0.95); v.right++; this.change(); } if (v.right >= NEED) { a.play(l.boss ? "bossko" : "kobig", 0.9); await this.wait(l.boss ? 1.8 : 1.2); } else await this.wait(l.storm ? 0.2 : 0.5); }
-        else { this.banner("TIME'S UP!", `${q.prompt.startsWith("Name") ? "One answer" : "It was"}: ${q.one()}`, "#ff9a8a", 2); a.play("tell", 0.8); s.lunge(); await this.wait(0.5); a.play("hurt", 0.9); v.hearts = l.storm ? 0 : v.hearts - 1; this.change(); try { navigator.vibrate?.(80); } catch { /* not here */ } await this.wait(1.6); }
+        else if (calm) { this.banner("SKIPPED!", `${q.prompt.startsWith("Name") ? "One answer" : "It was"}: ${q.one()}`, "#c8a8ff", 1.6); this.set({ scene: "watch" }); a.play("whoosh", 0.6); await this.wait(1.3); }
+        else { this.set({ scene: "watch" }); this.banner(this.skipped ? "SKIPPED!" : "TIME'S UP!", `${q.prompt.startsWith("Name") ? "One answer" : "It was"}: ${q.one()}`, "#ff9a8a", 2); a.play("tell", 0.8); s.lunge(); await this.wait(0.5); a.play("hurt", 0.9); v.hearts = l.storm ? 0 : v.hearts - 1; this.change(); try { navigator.vibrate?.(80); } catch { /* not here */ } await this.wait(1.6); }
       }
       const won = v.hearts > 0; if (won && l.storm) v.hearts = v.left > 0.5 ? 3 : v.left > 0.2 ? 2 : 1; a.music("", 0.4); a.play(won ? "win" : "lose", 1); s.finish(won); this.set({ scene: "watch", question: "", note: "" }); await this.wait(0.9); this.set({ scene: won ? "won" : "lost" }); if (won) for (let i = 0; i < v.hearts; i++) { await this.wait(0.35); a.play("star", 0.9, 1 + i * 0.12); } await this.wait(1.8); a.music("m1", 1);
     } catch (e) { if (!(e instanceof Over)) throw e; }
@@ -60,5 +61,10 @@ export class Quest {
   private missed = ""; private lost = 0;
   /** What a hint would say now. */
   hint(): string | null { return this.open && this.q ? this.q.one() : null; }
+  private skipped = false;
+  /** What giving up on this question would end: the last heart, or the last of the storm's clock. */
+  lastChance(room = this.level.storm ? stormFor(this.voyage) * this.v.left : 0) { return this.level.storm ? room <= SKIP_SECONDS : this.v.hearts <= 1; }
+  /** Gives up on the question for a heart, or for some of the storm's clock, instead of sitting out the time. */
+  skip(): boolean { if (!this.open || !this.q || this.right) return false; this.open = false; this.skipped = true; Object.assign(this.v, { note: "", near: "" }); this.change(); return true; }
   answer(typed: string): boolean { const v = this.v, t = typed.trim(), text = v.near && (!t || t.toLowerCase() === this.missed) ? v.near : t; if (!this.open || !this.q || !text) return false; v.near = ""; const r = this.q.check(text); if (r) { this.open = false; this.right = r; v.note = ""; return true; } v.bad++; this.missed = t.toLowerCase(); v.near = this.q.near(text) ?? ""; if (!v.near) { this.lost += WRONG_SECONDS; v.cut++; } v.note = v.near ? `${v.near}? Press Enter` : `Not it. -${WRONG_SECONDS} seconds!`; this.a.play("bad", 0.9); this.change(); return true; }
 }

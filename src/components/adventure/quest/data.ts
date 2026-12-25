@@ -5,6 +5,8 @@ export const NEED = 7, HEARTS = 3, COUNT = 60;
 export const secondsFor = (voyage: number) => Math.max(14, 28 - (voyage - 1) * 4), stormFor = (voyage: number) => Math.max(50, 90 - (voyage - 1) * 10);
 /** What a wrong answer takes off the clock. */
 export const WRONG_SECONDS = 3;
+/** A skipped question costs a heart. A storm has no hearts, so there it costs this much of the one clock. */
+export const SKIP_SECONDS = 10;
 /** What drifts through the air there. */
 export type Air = "petal" | "spray" | "ember" | "bubble" | "dust" | "mote";
 export interface Realm { name: string; relic: string; sea: [string, string]; kind: "water" | "space"; song: string; stops: [PlaceId, string, Air][]; foes: [string, string][] }
