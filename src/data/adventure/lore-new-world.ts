@@ -107,7 +107,7 @@ Which Revolutionary Army commander has soot powers? :: Karasu
 Which Revolutionary Army commander can push through the ground? :: Morley
 Which Revolutionary Army commander is a cat Mink inventor? :: Lindbergh
 What is the name of the king of Ballywood Kingdom? :: Ham Burger|Hamburger
-What is the name of the queen of Sorbet Kingdom who resembles an elderly Bonney? :: Connie`,
+What is the name of the queen of Sorbet Kingdom who resembles an elderly Bonney? :: Connie|Conney`,
   },
   wano: {
     core: `Which Emperor rules Wano through Orochi? :: Kaido|Kaidou

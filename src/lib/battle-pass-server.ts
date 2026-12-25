@@ -1,5 +1,7 @@
 import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from "@/data/chest-characters";
 import { canEquipColosseumBoxing, COLOSSEUM_FINISHER, COLOSSEUM_WINNER_BADGE } from "./colosseum";
+import { LAUGH_TALE_BADGE, LAUGH_TALE_LEVEL } from "./laugh-tale";
+import { RAID_BOSS_BADGE } from "./raid-boss";
 import { randomInt } from "node:crypto";
 import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -24,7 +26,7 @@ import {
 } from "@/db/schema";
 import {
   ALL_COSMETICS,
-  BATTLE_PASS_HEAD_START_LEVELS,
+  battlePassHeadStart,
   BATTLE_PASS_LEVELS,
   BATTLE_PASS_PRICE_CENTS,
   BATTLE_PASS_PRICE_USD,
@@ -36,6 +38,8 @@ import {
   DEFAULT_EQUIPPED_COSMETICS,
   DOUBLE_XP_DURATION_MS,
   DOUBLE_RP_DURATION_MS,
+  SEASON2_COSMETICS,
+  SEASON2_WEARER,
   VICTORY_ANIMATIONS,
   XP_ACHIEVEMENT_ELITE,
   XP_ACHIEVEMENT_MYTHIC,
@@ -57,16 +61,22 @@ import {
   type PassReward,
   type XpSource,
 } from "@/data/battle-pass";
+import { characterById } from "@/data/playable-characters";
+import { wornBadges, type BadgeId } from "./badges";
 import { rollMysteryBoxReward } from "./mystery-box-server";
 import { creditCoins } from "./currency-server";
 import { RequestProblem } from "./account-server";
 import { getDailyRun, normalize, parseEntries, todayKey } from "./daily";
 import { TIER_LABELS } from "@/data/tiers";
 import { adventureFact } from "@/data/adventure/questions";
+import { bossQuestion } from "@/data/adventure/boss-questions";
 import { ADVENTURE_SECONDS } from "@/data/adventure/levels";
 import { isArchiveDay } from "./archive";
 import { getRankedQuestion } from "./ranked-questions";
+import { rankTierFor } from "./ranked";
 import { UPDATE_LIVE } from "./release";
+import { achievementSeason } from "./achievement-season";
+import { ensureSeasonReset, seasonOpenedAt, seasonResetApplied } from "./season-reset-server";
 import { calculatePlacementXp } from "./level-placement";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -562,6 +572,12 @@ export function invalidateCosmeticCache(accountId: string) {
   cosmeticCache.delete(accountId);
 }
 
+/** Call when a captain wins a Weekly Raid. Winning again changes nothing. */
+export async function awardRaidBoss(tx: Pick<typeof db, "insert">, accountId: string) {
+  await tx.insert(achievementUnlocks).values({ accountId, achievementId: RAID_BOSS_BADGE }).onConflictDoNothing();
+  invalidateCosmeticCache(accountId);
+}
+
 /** Batch-loads equipped cosmetics & Captain Level for leaderboards, lobby, and battles. */
 export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<string, EquippedCosmetics>> {
   const realIds = [...new Set(accountIds.filter((id) => id && !id.startsWith("~")))];
@@ -576,7 +592,7 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
     else missing.push(id);
   }
   if (missing.length) {
-    const [rows, winnerRows, placementRows] = await Promise.all([
+    const [rows, badgeRows, placementRows, laughTaleRows, seasonRows, wornRows] = await Promise.all([
       db
         .select({
           accountId: captainProgression.accountId,
@@ -591,11 +607,11 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
         .from(captainProgression)
         .where(inArray(captainProgression.accountId, missing)),
       db
-        .select({ accountId: achievementUnlocks.accountId })
+        .select({ accountId: achievementUnlocks.accountId, badge: achievementUnlocks.achievementId })
         .from(achievementUnlocks)
         .where(and(
           inArray(achievementUnlocks.accountId, missing),
-          eq(achievementUnlocks.achievementId, COLOSSEUM_WINNER_BADGE),
+          inArray(achievementUnlocks.achievementId, [COLOSSEUM_WINNER_BADGE, LAUGH_TALE_BADGE, RAID_BOSS_BADGE]),
         )),
       db
         .execute<{ account_id: string; place: number }>(sql`
@@ -606,27 +622,55 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
         `)
         .then((res) => res.rows)
         .catch(() => [] as Array<{ account_id: string; place: number }>),
+      // Captains who got there before the badge existed.
+      db
+        .select({ accountId: adventureProgress.accountId })
+        .from(adventureProgress)
+        .where(and(inArray(adventureProgress.accountId, missing), gte(adventureProgress.completed, LAUGH_TALE_LEVEL))),
+      db
+        .execute<{ account_id: string; season: number; points: number; by_name: boolean }>(sql`
+          SELECT DISTINCT ON (r.account_id) r.account_id, r.season, r.points, coalesce(b.by_name, false) AS by_name
+          FROM ranked_season_records r LEFT JOIN captain_season_badges b ON b.account_id = r.account_id
+          WHERE r.account_id IN (${sql.join(missing.map((id) => sql`${id}::uuid`), sql`, `)})
+          ORDER BY r.account_id, (r.season = b.season) DESC NULLS LAST, r.season DESC
+        `)
+        .then((res) => res.rows)
+        .catch(() => [] as Array<{ account_id: string; season: number; points: number; by_name: boolean }>),
+      db
+        .execute<{ account_id: string; worn: string }>(sql`SELECT account_id, worn FROM captain_badges WHERE account_id IN (${sql.join(missing.map((id) => sql`${id}::uuid`), sql`, `)})`)
+        .then((res) => res.rows)
+        .catch(() => [] as Array<{ account_id: string; worn: string }>),
     ]);
+    const seasonById = new Map(seasonRows.map((r) => [r.account_id, { byName: r.by_name, badge: { season: r.season, tier: rankTierFor(r.points).id as string } }]));
+    const wornById = new Map(wornRows.map((r) => [r.account_id, r.worn]));
     const byId = new Map(rows.map((r) => [r.accountId, r]));
-    const winnerIds = new Set(winnerRows.map((r) => r.accountId));
+    const winnerIds = new Set(badgeRows.filter((r) => r.badge === COLOSSEUM_WINNER_BADGE).map((r) => r.accountId));
+    const laughTaleIds = new Set([...badgeRows.filter((r) => r.badge === LAUGH_TALE_BADGE), ...laughTaleRows].map((r) => r.accountId));
+    const raidBossIds = new Set(badgeRows.filter((r) => r.badge === RAID_BOSS_BADGE).map((r) => r.accountId));
     const placeByAccount = new Map<string, 1 | 2 | 3>();
     for (const row of placementRows) {
       if (row.place === 1 || row.place === 2 || row.place === 3) {
         placeByAccount.set(row.account_id, row.place);
       }
     }
-    const validVictory = new Set(VICTORY_ANIMATIONS.map((v) => v.id));
+    const validVictory = new Set([...VICTORY_ANIMATIONS, ...SEASON2_COSMETICS.filter((c) => c.kind === "victory")].map((v) => v.id));
     const validDeath = new Set(DEATH_ANIMATIONS.map((d) => d.id));
     if (cosmeticCache.size > 4000) cosmeticCache.clear();
     for (const id of missing) {
       const r = byId.get(id);
       const premiumPass = Boolean(r && r.premiumS1 > 0);
-      const captainLevel = r ? computeLevelProgress(r.xp, premiumPass).captainLevel : 1;
+      const captainLevel = r ? computeLevelProgress(r.xp, false).captainLevel : 1;
       const rawVictory = r?.victory && r.victory !== "default" ? r.victory : r?.death === COLOSSEUM_FINISHER ? COLOSSEUM_FINISHER : r?.victory;
       const victory = rawVictory && validVictory.has(rawVictory) ? rawVictory : "default";
       const death = r?.death && validDeath.has(r.death) ? r.death : "default";
       const place = placeByAccount.get(id);
-      const isColosseumWinner = winnerIds.has(id) || place !== undefined;
+      const season = seasonById.get(id), owned = new Set<BadgeId>();
+      if (winnerIds.has(id) || place !== undefined) owned.add("colosseum");
+      if (laughTaleIds.has(id)) owned.add("laugh-tale");
+      if (raidBossIds.has(id)) owned.add("raid-boss");
+      if (season) owned.add("season");
+      // Only the badges this captain wears are shown anywhere, never more than three.
+      const worn = new Set(wornBadges(owned, wornById.get(id))), isColosseumWinner = worn.has("colosseum");
       const value: EquippedCosmetics = {
         captainLevel,
         premiumPass,
@@ -637,6 +681,9 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
         death,
         colosseumWinner: isColosseumWinner,
         ...(isColosseumWinner ? { colosseumPlace: place ?? 1 } : {}),
+        laughTale: worn.has("laugh-tale"),
+        raidBoss: worn.has("raid-boss"),
+        ...(season?.byName && worn.has("season") ? { seasonBadge: season.badge } : {}),
       };
       cosmeticCache.set(id, { value, until: now + COSMETIC_CACHE_TTL_MS });
       out.set(id, value);
@@ -670,11 +717,11 @@ export interface XpAward {
 }
 
 export function achievementXpAmount(achievementId: string): number {
-  const key = achievementId.replace(/^bounty-/, "");
-  if (["pirate-king", "the-will-of-d", "unstoppable", "one-in-a-luffillion"].includes(key)) {
+  const key = achievementId.replace(/^(bounty|s2)-/, "");
+  if (["pirate-king", "the-will-of-d", "unstoppable", "one-in-a-luffillion", "new-world-veteran"].includes(key)) {
     return XP_ACHIEVEMENT_MYTHIC;
   }
-  if (["yonko-status", "laugh-tale", "deep-lore", "rising-supernova", "grand-line-explorer", "no-mistakes"].includes(key)) {
+  if (["yonko-status", "laugh-tale", "deep-lore", "rising-supernova", "grand-line-explorer", "no-mistakes", "voice-of-all-things", "flawless-navigator", "living-poneglyph", "golden-hat"].includes(key)) {
     return XP_ACHIEVEMENT_ELITE;
   }
   return XP_ACHIEVEMENT_STANDARD;
@@ -760,6 +807,7 @@ export async function creditXp(
 export async function ensureCaptainXpBackfilled(accountId: string): Promise<void> {
   if (!accountId || accountId.startsWith("~")) return;
   await ensureBattlePassTables();
+  await ensureSeasonReset();
   // Placement never resets. Most returning captains have already been placed,
   // so avoid opening and locking a transaction on every locker or pass load.
   const [existingPlacement] = await db.select({ placed: captainProgression.placementV3 })
@@ -791,8 +839,14 @@ export async function ensureCaptainXpBackfilled(accountId: string): Promise<void
     const laterMatches = await tx.select({ winnerId: rankedMatches.winnerId, state: rankedMatches.state })
       .from(rankedMatches).where(and(eq(rankedMatches.status, "finished"), gte(rankedMatches.updatedAt, cutoff),
         or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId))));
-    const [profile] = await tx.select({wins:rankedProfiles.wins,losses:rankedProfiles.losses,draws:rankedProfiles.draws})
+    // Records are reset each season, so wins from finished seasons are added back.
+    const [history] = await tx.select({ present: sql<boolean>`to_regclass('public.ranked_season_records') IS NOT NULL` }).from(sql`(SELECT 1) AS one`);
+    const past = history?.present ? (await tx.execute<{ wins: number; losses: number; draws: number }>(sql`
+      SELECT coalesce(sum(wins), 0)::int AS wins, coalesce(sum(losses), 0)::int AS losses, coalesce(sum(draws), 0)::int AS draws
+      FROM ranked_season_records WHERE account_id = ${accountId}::uuid`)).rows[0] : undefined;
+    const [current] = await tx.select({wins:rankedProfiles.wins,losses:rankedProfiles.losses,draws:rankedProfiles.draws})
       .from(rankedProfiles).where(eq(rankedProfiles.accountId, accountId)).limit(1);
+    const profile = { wins: (current?.wins ?? 0) + (past?.wins ?? 0), losses: (current?.losses ?? 0) + (past?.losses ?? 0), draws: (current?.draws ?? 0) + (past?.draws ?? 0) };
     const achievements = await tx.select({ id: achievementUnlocks.achievementId }).from(achievementUnlocks)
       .where(and(eq(achievementUnlocks.accountId, accountId), lt(achievementUnlocks.unlockedAt, cutoff)));
     const rankChests = await tx.select({source:rewardChests.source,ref:rewardChests.ref}).from(rewardChests)
@@ -851,8 +905,8 @@ export async function ensureCaptainXpBackfilled(accountId: string): Promise<void
     const recentRanked = laterMatches.filter(m=>m.state?.mode!=="friendly");
     const recentWins = recentRanked.filter(m=>m.winnerId===accountId).length;
     const recentNonWins = recentRanked.length-recentWins;
-    const extraWins = Math.max(0,(profile?.wins??0)-recentWins-recordedRankedWins);
-    const extraNonWins = Math.max(0,(profile?.losses??0)+(profile?.draws??0)-recentNonWins-recordedRankedNonWins);
+    const extraWins = Math.max(0,profile.wins-recentWins-recordedRankedWins);
+    const extraNonWins = Math.max(0,profile.losses+profile.draws-recentNonWins-recordedRankedNonWins);
     wins += extraWins; games += extraWins+extraNonWins;
     rankedXp += extraWins*(XP_RANKED_PLAYED+XP_RANKED_WIN_BOT)+extraNonWins*XP_RANKED_PLAYED;
     let achievementXp = 0;
@@ -888,6 +942,15 @@ export async function ensureCaptainXpBackfilled(accountId: string): Promise<void
     if (adjustment !== 0) await tx.insert(xpLedger)
       .values({accountId,source:"season_placement",ref:"captain-introduction-v3",amount:adjustment})
       .onConflictDoNothing();
+    // Coming back after the reset: the old level is only kept for the Season 1 rewards it still earns.
+    if (seasonResetApplied()) {
+      const [fresh] = await tx.select({ total: sql<number>`coalesce(sum(${xpLedger.amount}), 0)::int` }).from(xpLedger)
+        .where(and(eq(xpLedger.accountId, accountId), gte(xpLedger.createdAt, new Date(seasonOpenedAt())), sql`${xpLedger.source} <> 'season_placement'`));
+      const now = Math.max(0, fresh?.total ?? 0);
+      await tx.update(captainProgression).set({xp:now,backfilledV1:1,backfilledV2:1,placementV3:1,updatedAt:new Date()}).where(eq(captainProgression.accountId,accountId));
+      await tx.execute(sql`UPDATE captain_progression SET season1_xp = ${Math.max(0, target - now)} WHERE account_id = ${accountId}::uuid`);
+      return;
+    }
     await tx.update(captainProgression).set({xp:target,backfilledV1:1,backfilledV2:1,placementV3:1,updatedAt:new Date()})
       .where(eq(captainProgression.accountId,accountId));
   });
@@ -911,7 +974,7 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
       season: BATTLE_PASS_SEASON,
       title: BATTLE_PASS_TITLE,
       priceUsd: BATTLE_PASS_PRICE_USD,
-      headStartLevels: BATTLE_PASS_HEAD_START_LEVELS,
+      headStartLevels: battlePassHeadStart(),
       premium: false,
       premiumUnlockedAt: null,
       progress: computeLevelProgress(0, false),
@@ -970,7 +1033,7 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
   const ownedPassChars = new Set(passCharRows.map((r) => r.id));
 
   const premium = Boolean(prog && prog.premiumS1 > 0);
-  const progress = computeLevelProgress(prog?.xp ?? 0, premium);
+  const progress = computeLevelProgress(prog?.xp ?? 0, false); // the pass adds tiers, never captain levels
   const pending = new Set(pendingReplacements.rows.map(row => `${row.track}:${row.level}`));
   const claimedFree = claims.filter((c) => c.track === "free" && !pending.has(`free:${c.level}`)).map((c) => c.level).sort((a, b) => a - b);
   const claimedPaid = claims.filter((c) => c.track === "paid" && !pending.has(`paid:${c.level}`)).map((c) => c.level).sort((a, b) => a - b);
@@ -991,7 +1054,7 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
     victory: ["default"],
     death_anim: ["default"],
   };
-  const validVictory = new Set(VICTORY_ANIMATIONS.map((v) => v.id));
+  const validVictory = new Set([...VICTORY_ANIMATIONS, ...SEASON2_COSMETICS.filter((c) => c.kind === "victory")].map((v) => v.id));
   const validDeath = new Set(DEATH_ANIMATIONS.map((d) => d.id));
   for (const row of unlockedCosmetics) {
     const k: CosmeticKind = row.itemId === COLOSSEUM_FINISHER ? "victory" : (row.kind as CosmeticKind);
@@ -1016,7 +1079,7 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
     season: BATTLE_PASS_SEASON,
     title: BATTLE_PASS_TITLE,
     priceUsd: BATTLE_PASS_PRICE_USD,
-    headStartLevels: BATTLE_PASS_HEAD_START_LEVELS,
+    headStartLevels: battlePassHeadStart(),
     premium,
     premiumUnlockedAt: prog?.premiumUnlockedAt ? prog.premiumUnlockedAt.toISOString() : null,
     progress,
@@ -1048,18 +1111,19 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
   };
 }
 
-async function applySingleReward(
+export async function applySingleReward(
   tx: Tx,
   accountId: string,
   level: number,
   track: "free" | "paid",
   reward: PassReward,
+  season: number = BATTLE_PASS_SEASON,
 ): Promise<MysteryBoxRoll | null> {
   switch (reward.type) {
     case "berries": {
       await creditCoins(tx, accountId, {
         source: "pass",
-        ref: `s${BATTLE_PASS_SEASON}:${track}:${level}`,
+        ref: `s${season}:${track}:${level}`,
         amount: reward.amount ?? 0,
       });
       return null;
@@ -1095,11 +1159,11 @@ async function applySingleReward(
       return null;
     }
     case "mystery_box": {
-      return rollMysteryBoxReward(tx, accountId, `s${BATTLE_PASS_SEASON}:${track}:${level}`);
+      return rollMysteryBoxReward(tx, accountId, `s${season}:${track}:${level}`);
     }
     case "chest": {
       if (!reward.itemId || !["uncommon", "rare", "epic", "legendary"].includes(reward.itemId)) throw new Error("Invalid pass chest rarity");
-      await tx.insert(rewardChests).values({ accountId, chestRarity: reward.itemId, source: "battle_pass", ref: `s${BATTLE_PASS_SEASON}:${track}:${level}` }).onConflictDoNothing();
+      await tx.insert(rewardChests).values({ accountId, chestRarity: reward.itemId, source: "battle_pass", ref: `s${season}:${track}:${level}` }).onConflictDoNothing();
       return null;
     }
     case "name_color":
@@ -1183,7 +1247,8 @@ export async function claimBattlePassReward(accountId: string, level: number, tr
   };
 }
 
-export async function claimAllBattlePassRewards(accountId: string) {
+/** `season1Xp`: the XP a captain finished Season 1 with, once levels have started again. */
+export async function claimAllBattlePassRewards(accountId: string, season1Xp?: number) {
   await ensureCaptainXpBackfilled(accountId);
   const outcome = await db.transaction(async (tx) => {
     // Match Adventure's lock order to prevent reward-claim deadlocks.
@@ -1195,7 +1260,7 @@ export async function claimAllBattlePassRewards(accountId: string) {
       .for("update");
     if (!prog) throw new RequestProblem(404, "Progression profile not found.");
     const premium = prog.premiumS1 > 0;
-    const progress = computeLevelProgress(prog.xp, premium);
+    const progress = season1Xp === undefined ? computeLevelProgress(prog.xp, premium) : computeLevelProgress(season1Xp, false);
     const existing = await tx
       .select({ level: battlePassClaims.level, track: battlePassClaims.track })
       .from(battlePassClaims)
@@ -1265,6 +1330,7 @@ export async function equipBattlePassCosmetic(accountId: string, kind: CosmeticK
     return loadBattlePassState(accountId);
   }
 
+  const wearer = kind === "victory" ? SEASON2_WEARER[itemId] : undefined;
   if (itemId !== "default") {
     const [owned] = await db
       .select({ itemId: cosmeticUnlocks.itemId })
@@ -1278,6 +1344,10 @@ export async function equipBattlePassCosmetic(accountId: string, kind: CosmeticK
       )
       .limit(1);
     if (!owned) throw new RequestProblem(403, `Unlock ${catalog.name} in the Battle Pass first.`);
+    if (wearer) {
+      const [account] = await db.select({ character: accounts.equippedCharacter }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
+      if (account?.character !== wearer) throw new RequestProblem(400, `Equip ${characterById(wearer).name} before equipping ${catalog.name}.`);
+    }
   }
 
   await db.insert(captainProgression).values({ accountId }).onConflictDoNothing();
@@ -1440,13 +1510,19 @@ export async function consumeHintToken(accountId: string, payload: UseHintPayloa
         .where(and(eq(adventureAttempts.id, attemptId), eq(adventureAttempts.accountId, accountId))).for("update").limit(1);
       const cursor = attempt?.state.cursor;
       const round = cursor === undefined ? undefined : attempt?.state.rounds[cursor];
-      if (!attempt || attempt.status !== "active" || !round?.startedAt || round.status || Date.now() >= round.startedAt + ADVENTURE_SECONDS * 1000 || (payload.questionIndex !== undefined && payload.questionIndex !== cursor))
+      if (!attempt || attempt.status !== "active" || !round?.startedAt || round.status || Date.now() >= round.startedAt + ADVENTURE_SECONDS * 1000 - (round.penaltyMs ?? 0) || (payload.questionIndex !== undefined && payload.questionIndex !== cursor))
         throw new RequestProblem(400, "Hints can only be used on the current active Adventure question.");
-      // The new boss challenge needs three distinct answers; single-answer hints do not apply.
-      if (attempt.state.questionIds[cursor!]?.startsWith("boss-")) throw new RequestProblem(400, "Hints are not available for boss challenges.");
-      const fact = adventureFact(attempt.state.questionIds[cursor!]);
-      // Adventure questions have one canonical answer and aliases, not rarity tiers.
-      answer = fact.answers.split("|")[0].trim();
+      const boss = bossQuestion(attempt.state.questionIds[cursor!]);
+      if (boss) {
+        // A boss wants three different answers, so the hint is one that hasn't been found yet.
+        const found = new Set(round.bossAnswers ?? []);
+        const left = parseEntries({ id: boss.id, prompt: boss.prompt, hint: "", tiers: { common: boss.entries, uncommon: [], rare: [], epic: [], luffillion: [] } }).filter(e => !found.has(e.name));
+        if (!left.length) throw new RequestProblem(400, "No answers are left to suggest.");
+        answer = left[randomInt(left.length)].name;
+      } else {
+        // Adventure questions have one canonical answer and aliases, not rarity tiers.
+        answer = adventureFact(attempt.state.questionIds[cursor!]).answers.split("|")[0].trim();
+      }
       suggested = `${answer} · Adventure answer`;
       contextKey = `${attemptId}:${cursor}`;
     } else if (payload.mode === "ranked") {
@@ -1455,8 +1531,13 @@ export async function consumeHintToken(accountId: string, payload: UseHintPayloa
       const [match] = await tx.select().from(rankedMatches)
         .where(and(eq(rankedMatches.id, matchId), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId))))
         .for("update").limit(1);
-      const round = match?.status === "active" ? match.state.rounds[match.state.roundIndex] : undefined;
       const isP1 = match?.player1Id === accountId;
+      // Showdown, Davy Back and Roulette ask their own questions, so the battle picks the answer and this only takes the token.
+      const arena = match?.status === "active" && match.state.arena && !match.state.arena[isP1 ? "p1" : "p2"];
+      const round = match?.status === "active" && !arena ? match.state.rounds[match.state.roundIndex] : undefined;
+      if (arena) {
+        contextKey = matchId; answer = suggested = ""; rankedRound = -1;
+      } else {
       const end = isP1 ? round?.p1EndsAt ?? round?.endsAt : round?.p2EndsAt ?? round?.endsAt;
       if (!match || !round || Date.now() < round.startedAt || Date.now() >= (end ?? 0) || (isP1 ? round.p1 : round.p2) || (payload.questionIndex !== undefined && payload.questionIndex !== match.state.roundIndex))
         throw new RequestProblem(400, "Hints can only be used during your current unanswered Ranked round.");
@@ -1471,6 +1552,7 @@ export async function consumeHintToken(accountId: string, payload: UseHintPayloa
       contextKey = matchId;
       answer = pick.name;
       suggested = `R${rankedRound} · ${answer} · ${TIER_LABELS[pick.tier]}`;
+      }
     } else {
       throw new RequestProblem(400, "Invalid hint mode.");
     }
@@ -1520,7 +1602,7 @@ export async function consumeHintToken(accountId: string, payload: UseHintPayloa
         await tx.update(hintUsages).set({ revealedClue: JSON.stringify(stored) })
           .where(and(eq(hintUsages.accountId, accountId), eq(hintUsages.mode, payload.mode), eq(hintUsages.contextKey, contextKey)));
       }
-      if (payload.mode === "ranked" && stored.round !== rankedRound)
+      if (payload.mode === "ranked" && (rankedRound < 0 || stored.round !== rankedRound))
         throw new RequestProblem(400, "You already used your one Hint Token for this match.");
       return { clue: stored.clue, answer: stored.answer, alreadyUsed: true, hintTokens: prog?.hintTokens ?? 0 };
     }
@@ -1561,6 +1643,11 @@ export async function unlockPremiumBattlePassInTransaction(
     target: battlePassPurchases.orderId,
     set: { status: "COMPLETED", amountCents, rawMeta: rawMeta ?? null },
   });
+  // Codes and gifts give the pass of the season on the clock. Only an old PayPal order still means Season 1.
+  if (provider !== "paypal" && achievementSeason() === 2) {
+    await tx.execute(sql`INSERT INTO battle_pass_entitlements (account_id, season, source) VALUES (${accountId}::uuid, 2, ${provider}) ON CONFLICT DO NOTHING`);
+    return;
+  }
   await tx.insert(captainProgression).values({ accountId, premiumS1: 1, premiumUnlockedAt: new Date() })
     .onConflictDoUpdate({ target: captainProgression.accountId, set: {
       premiumS1: 1, premiumUnlockedAt: sql`coalesce(${captainProgression.premiumUnlockedAt}, now())`, updatedAt: new Date(),

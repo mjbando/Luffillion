@@ -1,0 +1,54 @@
+/** The vote both captains hold once they are matched, and the battles they can pick from. */
+export const RANKED_MODES = [
+  { id: "classic", name: "Classic", line: "Answer in 10 seconds. Three lives. Rare answers buy time.", tone: "#ffbd58" },
+  { id: "showdown", name: "Execution Grounds", line: "Answer in time to cool the bomb and pass it on.", tone: "#7dc4ff" },
+  { id: "davyback", name: "Davy Back Fight", line: "Draft a crew, win three events and take theirs.", tone: "#ff7a5a" },
+  { id: "roulette", name: "Devil Fruit Roulette", line: "Spin for a fruit, fight with its power.", tone: "#d98cff" },
+] as const;
+export type VoteMode = (typeof RANKED_MODES)[number]["id"];
+export const modeInfo = (id: VoteMode) => RANKED_MODES.find((m) => m.id === id)!;
+export const isVoteMode = (v: unknown): v is VoteMode => RANKED_MODES.some((m) => m.id === v);
+
+/** Everyone sees who they face first, then has ten seconds to choose. */
+export const VOTE_INTRO_MS = 2600, VOTE_MS = 10_000;
+/** How the result is shown: the rival's vote lands, the picks come forward, the coin is thrown (only if they differ), the winner is crowned. */
+export const REVEAL_MS = 1100, GATHER_MS = 950, SPIN_MS = 4700, CROWN_MS = 2600;
+/** Three, two, one before the first question. */
+export const VOTE_COUNT_MS = 3000;
+export const DRAW_MS = REVEAL_MS + GATHER_MS + SPIN_MS + CROWN_MS, AGREED_MS = REVEAL_MS + GATHER_MS + CROWN_MS;
+
+export interface RankedVote {
+  startsAt: number;
+  endsAt: number;
+  p1?: VoteMode;
+  p2?: VoteMode;
+  /** Bots choose a little after the vote opens. Never sent to clients. */
+  bot?: { mode: VoteMode; at: number };
+  result?: VoteMode;
+  /** What was in the draw, when the captains didn't agree. */
+  drawn?: VoteMode[];
+  /** When the result came in, and when the battle itself opens. */
+  settledAt?: number;
+  opensAt?: number;
+}
+export interface RankedVoteView { startsAt: number; endsAt: number; yours: VoteMode | null; /** Kept secret until the vote is over. */ theirs: VoteMode | null; theyVoted: boolean; result: VoteMode | null; drawn: VoteMode[]; settledAt: number | null; opensAt: number | null }
+/** What a finished battle outside Classic reports back. */
+export interface ArenaReport { won: boolean; lives: number; stolen: number; lost: number }
+
+const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
+export function openVote(now: number, bot: boolean): RankedVote {
+  const startsAt = now + VOTE_INTRO_MS;
+  return { startsAt, endsAt: startsAt + VOTE_MS, ...(bot ? { bot: { mode: pick(RANKED_MODES).id, at: startsAt + 1400 + Math.random() * 3600 } } : {}) };
+}
+export const voteNeedsAdvance = (v: RankedVote | undefined, now: number) => !!v && !v.result && ((!!v.p1 && !!v.p2) || now >= v.endsAt || (!!v.bot && !v.p2 && now >= v.bot.at));
+/** Moves the vote on. Returns true once the battle is chosen. */
+export function advanceVote(v: RankedVote, now: number): boolean {
+  if (v.result) return true;
+  if (v.bot && !v.p2 && now >= v.bot.at) v.p2 = v.bot.mode;
+  if (!(v.p1 && v.p2) && now < v.endsAt) return false;
+  const votes = [v.p1, v.p2].filter((x): x is VoteMode => !!x), pool = votes.length ? [...new Set(votes)] : RANKED_MODES.map((m) => m.id);
+  v.result = pick(pool); if (pool.length > 1) v.drawn = pool;
+  v.settledAt = now; v.opensAt = now + (pool.length > 1 ? DRAW_MS : AGREED_MS);
+  return true;
+}
+export const voteView = (v: RankedVote, role: "p1" | "p2"): RankedVoteView => ({ startsAt: v.startsAt, endsAt: v.endsAt, yours: v[role] ?? null, theirs: v.result ? v[role === "p1" ? "p2" : "p1"] ?? null : null, theyVoted: !!v[role === "p1" ? "p2" : "p1"], result: v.result ?? null, drawn: v.drawn ?? [], settledAt: v.settledAt ?? null, opensAt: v.opensAt ?? null });

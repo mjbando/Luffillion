@@ -19,26 +19,25 @@ import {
 } from "@/data/tiers";
 import PixelWorld, { type RunSignal, type WorldStatus } from "./PixelWorld";
 import SagaArrivalBanner from "./SagaArrivalBanner";
+import { isChristmasVoyage } from "./pixel/christmas-voyage";
+import { ChristmasFrame, ChristmasPic, WreathTimer } from "./ChristmasTrim";
+import "./christmas-ui.css";
 import Effects from "./Effects";
 import CaptainLog, { LogIcon } from "./CaptainLog";
 import BerryMark from "./BerryMark";
 import ColosseumHomeBanner from "./ColosseumHomeBanner";
 import PixelChest from "./PixelChest";
 import WantedPosterModal, { buildViralShareText, WantedPosterPreview, type WantedPosterProps } from "./WantedPoster";
-import BountiesPanel from "./BountiesPanel";
 import MenuPanel, { type MenuTab } from "./MenuPanel";
 import { DonationDialog, PixelHeart } from "./Donation";
 import PixelSpeaker from "./PixelSpeaker";
 import MatchAnalyticsButton from "./MatchAnalytics";
 import { COINS_PER_DAILY_VOYAGE } from "@/lib/coins";
 import { OVERFLOW_MAINTENANCE_MESSAGE, RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
-import AchievementsPanel from "./AchievementsPanel";
 import ArchivePanel from "./ArchivePanel";
-import AchievementToast from "./AchievementToast";
-import LockedAchievements from "./LockedAchievements";
 import HintTokenButton from "./HintTokenButton";
 import type { BattlePassPlayerState } from "./BattlePassModal";
-import { ACHIEVEMENTS, countMistakes, type AchievementDef } from "@/lib/achievements";
+import { countMistakes } from "@/lib/achievements";
 import { Anchor, Menu as MenuIcon, X as CloseIcon } from "lucide-react";
 import { firstOpen, fromRecap, mergeProgress, type Captain, type FinishedVoyage, type Progress, type QState } from "@/lib/voyage";
 import { cacheRun, checkpointBody, clearCaptainCache, clearLinkedGuest, readLocalRun, voyageRequest } from "@/lib/voyage-client";
@@ -164,11 +163,8 @@ export default function Game({
   /** Past day being replayed from the Archive; null = today's daily voyage. */
   const archiveRequest = useRef<string | null>(null);
   const archiveUrlRead = useRef(false);
-  const [lockedAchievementsOpen, setLockedAchievementsOpen] = useState(false);
-  const [unlockedToast, setUnlockedToast] = useState<AchievementDef[]>([]);
   const [achievementRevision, setAchievementRevision] = useState(0);
   const [equippedCharacter, setEquippedCharacter] = useState<CharacterId>(DEFAULT_CHARACTER);
-  const announcedAwards = useRef(new Set<string>());
   const awardOwner = useRef<string | null>(null);
   const returnToMenu = useRef<MenuTab | null>(null);
   const [nextRunAt, setNextRunAt] = useState(0);
@@ -230,19 +226,6 @@ export default function Game({
     return () => window.removeEventListener("luffillion:pass-updated", refresh);
   }, [daily?.captain]);
 
-  const queueUnlocks = useCallback((ids: string[]) => {
-    const fresh = [...new Set(ids)].filter(id => !announcedAwards.current.has(id));
-    const badges = fresh.map(id => ACHIEVEMENTS.find(a => a.id === id)).filter((a): a is AchievementDef => !!a);
-    if (!badges.length) return;
-    badges.forEach(badge => announcedAwards.current.add(badge.id));
-    setUnlockedToast(previous => [...previous, ...badges]);
-  }, []);
-  const dismissUnlock = useCallback(() => setUnlockedToast(previous => previous.slice(1)), []);
-  const handleEquip = useCallback((id: CharacterId, accountId: string) => {
-    if (awardOwner.current !== accountId || !isCharacterId(id)) return;
-    setEquippedCharacter(id);
-  }, []);
-
   // Hydrate the session and its save together, before enabling any timer or write.
   const loadRun = useCallback(async (expectedCaptain?: string | null, signal?: AbortSignal) => {
     const version = ++scopeVersion.current;
@@ -261,10 +244,8 @@ export default function Game({
     revealLoading.current.clear();
     setReveals({}); setGuess(""); setMessage(null); setSuggestion(null); setBusy(false);
     setMenuTab(null);
-    setLockedAchievementsOpen(false);
     if (awardOwner.current !== (d.captain?.id ?? null)) {
-      setUnlockedToast([]);
-      announcedAwards.current.clear(); awardOwner.current = d.captain?.id ?? null;
+      awardOwner.current = d.captain?.id ?? null;
     }
     setRunSignal(null); setFx(null); setSagaBanner(null); setCopied(false);
     lastSaga.current = null; finishedLive.current = complete;
@@ -275,7 +256,6 @@ export default function Game({
     setInitialPos(d.finished?.score ?? p.runs.reduce((sum, r) => sum + travelFor(r.points), 0));
     setNow(Date.now());
     if (d.captain) {
-      queueUnlocks(d.newlyUnlocked ?? []);
       if (!d.archive) {
         // Achievement backfills can scan old scoreboards. They must not delay
         // restoring the authoritative save or allow a stale account's toast through.
@@ -283,13 +263,12 @@ export default function Game({
         void voyageRequest<{ captainId: string; newlyUnlocked: string[] }>("/api/daily/achievements")
           .then(result => {
             if (result.captainId !== captainId || awardOwner.current !== captainId) return;
-            queueUnlocks(result.newlyUnlocked);
             if (result.newlyUnlocked.length) setAchievementRevision(n => n + 1);
           }).catch(() => { /* The collection and completed runs retry achievement evaluation. */ });
       }
     }
     setAchievementRevision(n => n + 1);
-  }, [queueUnlocks]);
+  }, []);
 
   // Switch between today's voyage and a past day from the Archive.
   async function openVoyageDay(day: string | null) {
@@ -316,7 +295,7 @@ export default function Game({
   function openAccountForMenu(tab: MenuTab) { playClick(); returnToMenu.current = tab; setMenuTab(null); setAccountMode("login"); setClaimRewardPrompt(false); setAccountOpen(true); }
   async function sessionChanged(captain: Captain | null, linkedGuest: boolean, keepLogOpen = false) {
     const previous = daily?.captain?.id;
-    if (previous !== captain?.id) { awardOwner.current = null; announcedAwards.current.clear(); setUnlockedToast([]); }
+    if (previous !== captain?.id) { awardOwner.current = null; }
     setBpState(null);
     if (archiveRequest.current) { archiveRequest.current = null; syncArchiveUrl(null); }
     await loadRun(captain?.id ?? null);
@@ -335,7 +314,7 @@ export default function Game({
     const refreshSession = (event: StorageEvent) => {
       if (event.key !== "luffillion:session-changed") return;
       if (activeCaptainId) clearCaptainCache(activeCaptainId);
-      awardOwner.current = null; announcedAwards.current.clear(); setUnlockedToast([]);
+      awardOwner.current = null;
       if (archiveRequest.current) { archiveRequest.current = null; syncArchiveUrl(null); }
       setAccountOpen(false); setDaily(null); setProgress(null); setStats(null); setBpState(null);
       loadRun().catch(() => setLoadError("Your session changed. Refresh to reopen the game."));
@@ -418,16 +397,15 @@ export default function Game({
         const answers = daily.questions.map((_, i) => progress.q[i]?.answer ?? "");
         const mistakes = countMistakes(progress);
         if (daily.archive) {
-          // Archive replays are saved apart from the daily runs: no leaderboard, stats or Top 50.
+          // Archive replays are saved apart from the daily runs: no leaderboard or stats.
           let berries = 0;
           if (!daily.finished) {
             const data = await voyageRequest<{ finished: FinishedVoyage; newlyUnlocked?: string[]; berriesEarned?: number }>("/api/run", "POST", { accountId, day: progress.day, answers, mistakes, archive: true });
             if (!current()) return;
-            queueUnlocks(data.newlyUnlocked ?? []);
             setAchievementRevision(n => n + 1);
             berries = data.berriesEarned ?? 0;
           }
-          setSaveMessage(`✓ Archive voyage saved. It counts toward achievements${berries ? ` · +${berries} berries` : ""}.`);
+          setSaveMessage(`✓ Archive voyage saved${berries ? ` · +${berries} berries` : ""}.`);
           return;
         }
         // Backfill old guest score-only recaps if the browser still has the answers.
@@ -442,7 +420,6 @@ export default function Game({
           return;
         }
         setStats(data); setSaveMessage(daily.captain ? "✓ Voyage saved to your Captain's Log." : "");
-        if (daily.captain) queueUnlocks(data.newlyUnlocked ?? []);
         setAchievementRevision(n => n + 1);
         // Captain XP earned on this voyage: float a toast and refresh the Season Pass state.
         if ((data.xpGained ?? 0) > 0) pushXpToast(data.xpGained!);
@@ -457,7 +434,7 @@ export default function Game({
     };
     void save();
     return () => { live = false; clearTimeout(retry); };
-  }, [runDone, progress, daily, loadRun, queueUnlocks, pushXpToast]);
+  }, [runDone, progress, daily, loadRun, pushXpToast]);
 
   useEffect(() => {
     if (!runDone || !showCountdown || !daily || daily.archive) return;
@@ -536,7 +513,6 @@ export default function Game({
         const okMsg = "✓ Checkpoint saved. Your timer follows you across devices.";
         setSaveMessage((prev) => (prev === okMsg ? prev : okMsg));
         if (saved.newlyUnlocked?.length) {
-          queueUnlocks(saved.newlyUnlocked);
           setAchievementRevision(n => n + 1);
         }
       } catch (e) {
@@ -553,7 +529,7 @@ export default function Game({
       clearTimeout(debounceId);
       clearTimeout(retry);
     };
-  }, [daily, progress, runDone, loadRun, queueUnlocks]);
+  }, [daily, progress, runDone, loadRun]);
 
   const activeIndex = runDone ? DAILY_QUESTION_COUNT : progress ? firstOpen(progress) : 0;
   const allDone = progress ? activeIndex >= DAILY_QUESTION_COUNT : false;
@@ -698,10 +674,15 @@ export default function Game({
 
   function submitGuess(e: FormEvent) {
     e.preventDefault();
-    if (!guess.trim()) return;
+    const typed = guess.trim();
+    // Pressing Enter again takes the "did you mean" answer, whether the box is empty or holds the same guess.
+    if (canAcceptSuggestion && (!typed || typed.toLowerCase() === suggestion?.typed.toLowerCase())) return acceptSuggestion();
+    if (!typed) return;
     playClick();
-    void sendGuess(guess.trim());
+    void sendGuess(typed);
   }
+
+  const canAcceptSuggestion = Boolean(suggestion && suggestion.q === viewIndex && !busy);
 
   function acceptSuggestion() {
     if (!suggestion || suggestion.q !== viewIndex) return;
@@ -902,6 +883,12 @@ export default function Game({
     );
   }
 
+  const xmas = isChristmasVoyage(daily.day);
+  const orn = (i: number) => {
+    const st = progress.q[i];
+    if (i === viewIndex && !allDone) return waitingToStart ? "ready" : "now";
+    return st?.status === "solved" ? "solved" : st?.status === "expired" ? "missed" : undefined;
+  };
   const lowTime = remainingSec <= 8;
   const shownQuestion = !allDone ? viewIndex + 1 : DAILY_QUESTION_COUNT;
   const solvedCount = daily.finished?.solved ?? daily.questions.filter((_, i) => progress.q[i]?.status === "solved").length;
@@ -923,17 +910,18 @@ export default function Game({
   };
 
   return (
-    <div id="game-root" ref={gameRootRef} className="fixed inset-0 overflow-hidden bg-[#05070f]">
+    <div id="game-root" data-xmas={xmas || undefined} ref={gameRootRef} className="fixed inset-0 overflow-hidden bg-[#05070f]">
       {accountOpen && <CaptainLog key={`${accountMode}:${claimRewardPrompt ? "claim" : "std"}`} captain={daily.captain} progress={progress} clockRunning={Boolean(progress.q[activeIndex]?.started && !progress.q[activeIndex]?.status)}
         historyRevision={`${daily.day}:${stats?.you?.score ?? "pending"}`} saveMessage={saveMessage}
         initialMode={accountMode} claimRewardPrompt={claimRewardPrompt}
         onSessionChange={sessionChanged} onClose={() => setAccountOpen(false)} />}
       {posterOpen && allDone && <WantedPosterModal poster={posterData} onClose={() => setPosterOpen(false)} />}
-      <PixelWorld key={`${daily.day}:${daily.captain?.id ?? "guest"}`} sightingKey={`${daily.day}:${daily.captain?.id ?? "guest"}`} storageKey={daily.captain ? undefined : `luffillion-pos:${daily.day}`} signal={runSignal} initialPos={Math.max(initialPos, journeyPos)} goldHat={hasGoldHat} characterId={equippedCharacter} onStatus={handleWorld} />
-      {sagaBanner && <SagaArrivalBanner key={sagaBanner.id} saga={sagaBanner.saga} />}
+      <PixelWorld christmas={xmas} key={`${daily.day}:${daily.captain?.id ?? "guest"}`} sightingKey={`${daily.day}:${daily.captain?.id ?? "guest"}`} storageKey={daily.captain ? undefined : `luffillion-pos:${daily.day}`} signal={runSignal} initialPos={Math.max(initialPos, journeyPos)} goldHat={hasGoldHat} characterId={equippedCharacter} onStatus={handleWorld} />
+      {sagaBanner && <SagaArrivalBanner key={sagaBanner.id} saga={sagaBanner.saga} christmas={xmas} />}
       {fx && <Effects key={fx.id} tier={fx.tier} seed={fx.id} />}
       {allDone && showCountdown && daily.archive && (
         <ArchiveDoneScreen
+          xmas={xmas}
           day={daily.day}
           score={totalScore}
           solved={daily.finished?.solved ?? daily.questions.filter((_, i) => progress.q[i]?.status === "solved").length}
@@ -945,6 +933,7 @@ export default function Game({
       )}
       {allDone && showCountdown && !daily.archive && (
         <CountdownScreen
+          xmas={xmas ? daily.day : ""}
           msLeft={nextRunAt - now}
           score={totalScore}
           saga={world.arc}
@@ -982,7 +971,7 @@ export default function Game({
               aria-label={hamburgerOpen ? "Close game menu" : "Open game menu"}
               aria-expanded={hamburgerOpen}
               aria-controls="game-menu"
-              className="px-btn grid h-9 w-9 shrink-0 place-items-center border-2 border-[#2a3a5c] bg-[#122039]/95 text-slate-200 active:bg-[#24335a]"
+              className="xm-square relative px-btn grid h-9 w-9 shrink-0 place-items-center border-2 border-[#2a3a5c] bg-[#122039]/95 text-slate-200 active:bg-[#24335a]"
             >
               {hamburgerOpen ? <CloseIcon size={16} aria-hidden="true" /> : <MenuIcon size={16} aria-hidden="true" />}
             </button>
@@ -1003,7 +992,7 @@ export default function Game({
               onClick={openAccount}
               aria-haspopup="dialog"
               aria-expanded={accountOpen}
-              className="captain-entry px-btn inline-flex h-9 max-w-[9.5rem] items-center gap-1.5 border-2 border-[#354c6e] bg-[#122039]/95 px-2.5 text-sm text-cyan-100"
+              className="captain-entry xm-square relative px-btn inline-flex h-9 max-w-[9.5rem] items-center gap-1.5 border-2 border-[#354c6e] bg-[#122039]/95 px-2.5 text-sm text-cyan-100"
             >
               <LogIcon />
               <span className="truncate">{daily.captain ? daily.captain.username : "Sign in"}</span>
@@ -1014,7 +1003,7 @@ export default function Game({
               aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
               title={muted ? "Unmute sound effects" : "Mute sound effects"}
               aria-pressed={muted}
-              className={`px-btn grid h-9 w-9 shrink-0 place-items-center border-2 border-[#2a3a5c] bg-[#122039]/95 ${muted ? "text-rose-300" : "text-slate-200"}`}
+              className={`xm-square relative px-btn grid h-9 w-9 shrink-0 place-items-center border-2 border-[#2a3a5c] bg-[#122039]/95 ${muted ? "text-rose-300" : "text-slate-200"}`}
             >
               {UPDATE_LIVE ? <PixelSpeaker muted={muted} size={20} /> : <span className="text-base">{muted ? "🔇" : "🔊"}</span>}
             </button>
@@ -1023,14 +1012,14 @@ export default function Game({
 
         <div className="flex items-stretch gap-1.5">
           <button type="button" onClick={e => { playClick(); donationTrigger.current = e.currentTarget; setDonationOpen(true); }} aria-label="Donate" aria-haspopup="dialog"
-            className="px-btn pointer-events-auto flex h-9 w-9 shrink-0 flex-col items-center justify-center gap-0.5 border-2 border-rose-900 bg-[#122039]/95 text-rose-200 hover:bg-[#24335a]">
+            className="xm-square relative px-btn pointer-events-auto flex h-9 w-9 shrink-0 flex-col items-center justify-center gap-0.5 border-2 border-rose-900 bg-[#122039]/95 text-rose-200 hover:bg-[#24335a]">
             <PixelHeart size={17} /><span className="text-[9px] leading-none">DONATE</span>
           </button>
-        <div className="pointer-events-auto flex min-w-0 flex-1 items-center justify-between gap-2 rounded-sm border border-[#243554] bg-[#0b1426]/90 px-2.5 py-1 shadow-[0_3px_0_rgba(0,0,0,0.35)]">
+        <div className="xm-strip pointer-events-auto flex min-w-0 flex-1 items-center justify-between gap-2 rounded-sm border border-[#243554] bg-[#0b1426]/90 px-2.5 py-1 shadow-[0_3px_0_rgba(0,0,0,0.35)]">
           <div className="min-w-0 flex-1 leading-tight">
             <div className="flex items-baseline gap-1.5">
               <span className="text-[11px] tracking-[0.18em] text-slate-400">JOURNEY</span>
-              <span className="text-lg leading-none tabular-nums text-cyan-300">{world.pct}%</span>
+              <span className="xm-num text-lg leading-none tabular-nums text-cyan-300">{world.pct}%</span>
             </div>
             <p className="truncate text-xs leading-tight text-slate-400">
               {world.saga + 1}/{SAGAS.length} · {world.arc}
@@ -1038,7 +1027,7 @@ export default function Game({
           </div>
 
           <div className="flex shrink-0 flex-col items-center">
-            <div className="flex gap-1">
+            <div className="xm-garland flex gap-1">
               {daily.questions.map((_, i) => {
                 const st = progress.q[i];
                 const solved = st?.status === "solved" && st.tier;
@@ -1056,7 +1045,8 @@ export default function Game({
                     }}
                     disabled={!!fakeBait || i > activeIndex}
                     aria-label={`Question ${i + 1}`}
-                    className={`h-3.5 w-3.5 border transition ${
+                    data-s={orn(i)}
+                    className={`xm-orn h-3.5 w-3.5 border transition ${
                       current
                         ? waitingToStart
                           ? "border-amber-300 bg-[#0b1426]"
@@ -1089,7 +1079,8 @@ export default function Game({
 
       {/* ---------- Desktop Top HUD (md+) ---------- */}
       <div className="voyage-desktop-hud pointer-events-none fixed inset-x-0 top-3 z-20 mx-auto hidden max-w-3xl items-start justify-between gap-3 px-3 md:flex">
-        <div className="px-box px-scan pointer-events-auto w-44 shrink-0 px-4 py-2">
+        <div className="xm-card px-box px-scan pointer-events-auto w-44 shrink-0 px-4 py-2">
+          {xmas && <ChristmasFrame small />}
           <p className="text-sm tracking-[0.3em] text-slate-400">JOURNEY</p>
           <p className="text-3xl leading-none tabular-nums text-cyan-300">{world.pct}%</p>
           <p className="truncate text-sm leading-tight text-slate-400">
@@ -1098,7 +1089,7 @@ export default function Game({
         </div>
 
         <div className="pointer-events-auto flex flex-col items-center pt-2">
-          <div className="flex gap-1">
+          <div className="xm-garland flex gap-1">
             {daily.questions.map((_, i) => {
               const st = progress.q[i];
               const solved = st?.status === "solved" && st.tier;
@@ -1116,7 +1107,8 @@ export default function Game({
                   }}
                   disabled={!!fakeBait || i > activeIndex}
                   aria-label={`Question ${i + 1}`}
-                  className={`h-5 w-5 border-2 transition ${
+                  data-s={orn(i)}
+                  className={`xm-orn h-5 w-5 border-2 transition ${
                     current
                       ? waitingToStart
                         ? "border-amber-300 bg-[#0b1426]"
@@ -1131,6 +1123,7 @@ export default function Game({
               );
             })}
           </div>
+          <div className="xm-plaque text-center">
           <p className="mt-1 text-sm tracking-[0.3em] text-slate-200 [text-shadow:0_1px_0_#000]">
             {waitingToStart && activeIndex === 0
               ? "READY TO SET SAIL"
@@ -1139,19 +1132,21 @@ export default function Game({
           <p className="font-pixel-display text-[11px] tracking-[0.25em] text-amber-200 [text-shadow:0_1px_0_#000]">
             LUFFILLION · {daily.archive ? "ARCHIVE" : "DAILY"} · {daily.day}
           </p>
+          </div>
 
           <div className="mt-1 flex items-center gap-1.5">
             <button type="button" onClick={openAccount} aria-haspopup="dialog" aria-expanded={accountOpen}
-              className="captain-entry px-btn inline-flex h-7 max-w-48 items-center gap-1.5 border border-[#415674] bg-[#122039] px-2 text-sm text-cyan-100 hover:border-cyan-300">
+              className="captain-entry xm-square relative px-btn inline-flex h-7 max-w-48 items-center gap-1.5 border border-[#415674] bg-[#122039] px-2 text-sm text-cyan-100 hover:border-cyan-300">
               <LogIcon /><span className="truncate">{daily.captain ? `Log · ${daily.captain.username}` : "Sign in / Create account"}</span>
             </button>
             <MatchAnalyticsButton captain={daily.captain} variant="daily-desktop" />
           </div>
         </div>
 
-        <div className="px-box px-scan pointer-events-auto w-44 shrink-0 px-4 py-2 text-right">
+        <div className="xm-card px-box px-scan pointer-events-auto w-44 shrink-0 px-4 py-2 text-right">
+          {xmas && <ChristmasFrame small />}
           <p className="text-sm tracking-[0.3em] text-slate-400">SCORE</p>
-          <p className="text-3xl leading-none tabular-nums text-[#ff4f7b]">{totalScore}</p>
+          <p className="xm-score text-3xl leading-none tabular-nums text-[#ff4f7b]">{totalScore}</p>
           <p className="text-sm leading-tight text-slate-500">of {MAX_POINTS}</p>
         </div>
       </div>
@@ -1166,7 +1161,7 @@ export default function Game({
         aria-label={hamburgerOpen ? "Close game menu" : "Open game menu"}
         aria-expanded={hamburgerOpen}
         aria-controls="game-menu"
-        className={`voyage-desktop-control px-btn fixed left-3 top-[104px] z-[60] hidden md:grid ${UPDATE_LIVE ? "h-10" : "h-9"} w-10 place-items-center border-2 border-[#2a3a5c] bg-[#1a2540]/95 text-slate-200 hover:bg-[#24335a]`}
+        className={`xm-square voyage-desktop-control px-btn fixed left-3 top-[104px] z-[60] hidden md:grid ${UPDATE_LIVE ? "h-10" : "h-9"} w-10 place-items-center border-2 border-[#2a3a5c] bg-[#1a2540]/95 text-slate-200 hover:bg-[#24335a]`}
       >
         {hamburgerOpen ? <CloseIcon size={17} aria-hidden="true" /> : <MenuIcon size={17} aria-hidden="true" />}
       </button>
@@ -1197,14 +1192,7 @@ export default function Game({
           key="menu"
           tab={menuTab}
           captain={daily.captain}
-          onSwitch={(next) => {
-            if (next === "achievements" && !daily.captain) {
-              setMenuTab(null);
-              setLockedAchievementsOpen(true);
-              return;
-            }
-            setMenuTab(next);
-          }}
+          onSwitch={setMenuTab}
           onClose={() => setMenuTab(null)}
         >
           {menuTab === "log" && (
@@ -1236,11 +1224,9 @@ export default function Game({
               </div>
             </div>
           )}
-          {menuTab === "achievements" && daily.captain && <AchievementsPanel key={daily.captain.id} captain={daily.captain} refreshKey={`${daily.day}:${achievementRevision}`} onUnlock={queueUnlocks} equippedCharacter={equippedCharacter} onEquip={handleEquip} />}
           {menuTab === "archive" && <ArchivePanel captain={daily.captain} refreshKey={`${daily.day}:${stats?.you?.score ?? "pending"}:${achievementRevision}`}
             onPlay={UPDATE_LIVE ? (day) => void openVoyageDay(day) : undefined} onSignIn={() => openAccountForMenu("archive")}
             currentDay={daily.archive ? daily.day : undefined} />}
-          {menuTab === "bounties" && <BountiesPanel captain={daily.captain} onSignIn={() => openAccountForMenu("bounties")} />}
         </MenuPanel>
       )}
 
@@ -1250,26 +1236,16 @@ export default function Game({
         </span>
       ))}
 
-      {lockedAchievementsOpen && (
-        <LockedAchievements
-          onSignIn={() => {
-            returnToMenu.current = "achievements";
-            setLockedAchievementsOpen(false);
-            setAccountOpen(true);
-          }}
-          onClose={() => setLockedAchievementsOpen(false)}
-        />
-      )}
-      {daily.captain && unlockedToast.length > 0 && <AchievementToast unlocked={unlockedToast} onDone={dismissUnlock} />}
 
       {/* ---------- Center prompt card ---------- */}
       <div className={`voyage-question-position pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+98px)] z-10 flex justify-center px-2.5 md:top-[120px] md:px-3 ${menuTab ? "max-md:hidden" : ""}`}>
         <div
           id="voyage-card-shake"
-          className={`pointer-events-auto w-full max-w-xl ${nopeOn ? "nope" : ""}`}
+          className={`xm-holder pointer-events-auto w-full max-w-xl ${nopeOn ? "nope" : ""}`}
         >
+          {xmas && <ChristmasFrame />}
           <div
-            className={`voyage-prompt-card px-box px-scan w-full overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-5 ${
+            className={`voyage-prompt-card xm-card ${allDone ? "is-red " : ""}${waitingToStart ? "is-ready " : ""}px-box px-scan w-full overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-5 ${
               waitingToStart
                 ? "max-h-[calc(100dvh-116px)] md:max-h-[calc(100dvh-250px)]"
                 : "max-h-[calc(100dvh-188px)] md:max-h-[calc(100dvh-250px)]"
@@ -1283,11 +1259,11 @@ export default function Game({
           )}
           {waitingToStart ? (
             <div className="text-center">
-              <p className="text-xs tracking-[0.28em] text-[#ff4f7b] sm:text-base sm:tracking-[0.35em]">
+              <p className="xm-kicker text-xs tracking-[0.28em] text-[#ff4f7b] sm:text-base sm:tracking-[0.35em]">
                 {activeIndex === 0 ? (
                   <>
-                    <span className="md:hidden">{daily.archive ? "ARCHIVE VOYAGE" : "DAILY VOYAGE"}</span>
-                    <span className="hidden md:inline">{`${daily.archive ? "ARCHIVE VOYAGE" : "DAILY VOYAGE"} · ${daily.day}`}</span>
+                    <span className="md:hidden">{daily.archive ? "ARCHIVE VOYAGE" : xmas ? "CHRISTMAS VOYAGE" : "DAILY VOYAGE"}</span>
+                    <span className="hidden md:inline">{`${daily.archive ? "ARCHIVE VOYAGE" : xmas ? "CHRISTMAS VOYAGE" : "DAILY VOYAGE"} · ${daily.day}`}</span>
                   </>
                 ) : (
                   `QUESTION ${activeIndex + 1} OF ${DAILY_QUESTION_COUNT} · READY`
@@ -1335,9 +1311,9 @@ export default function Game({
                   type="button"
                   autoFocus
                   onClick={startActiveQuestion}
-                  className="px-btn h-11 w-full bg-amber-400 px-6 font-pixel-display text-xl font-bold tracking-[0.2em] text-amber-950 transition hover:bg-amber-300 sm:h-12 sm:w-auto sm:px-7 sm:text-2xl sm:tracking-[0.22em]"
+                  className="xm-btn xm-go px-btn h-11 w-full bg-amber-400 px-6 font-pixel-display text-xl font-bold tracking-[0.2em] text-amber-950 transition hover:bg-amber-300 sm:h-12 sm:w-auto sm:px-7 sm:text-2xl sm:tracking-[0.22em]"
                 >
-                  ⚓ SET SAIL ▸
+                  {xmas ? <><ChristmasPic name="cane-left" zoom={1.5} />SET SAIL<ChristmasPic name="cane" zoom={1.5} /></> : "⚓ SET SAIL ▸"}
                 </button>
               </div>
               {activeIndex === 0 && (
@@ -1352,8 +1328,8 @@ export default function Game({
                           <span className="hidden sm:inline">ADVENTURE MODE</span>
                         </strong>
                         <small>
-                          <span className="sm:hidden">100-level saga</span>
-                          <span className="hidden sm:inline">100 levels · 10 sagas · unlimited retries</span>
+                          <span className="sm:hidden">60-level voyage</span>
+                          <span className="hidden sm:inline">60 levels · 10 arcs · unlimited retries</span>
                         </small>
                       </span>
                       <span aria-hidden="true" className="text-slate-400">▸</span>
@@ -1365,7 +1341,7 @@ export default function Game({
             </div>
           ) : !allDone && question ? (
             <>
-              <p className="text-xs tracking-[0.28em] text-[#ff4f7b] sm:text-base sm:tracking-[0.35em]">
+              <p className="xm-kicker text-xs tracking-[0.28em] text-[#ff4f7b] sm:text-base sm:tracking-[0.35em]">
                 QUESTION {viewIndex + 1} OF {DAILY_QUESTION_COUNT}
               </p>
               <h2 className="voyage-question-text mt-0.5 font-pixel-display text-xl font-bold leading-snug text-white sm:mt-1 sm:text-3xl sm:leading-tight">
@@ -1399,7 +1375,7 @@ export default function Game({
                   />
                 </div>
               )}
-              {qs.status && <ResultPanel qs={qs} />}
+              {qs.status && <ResultPanel qs={qs} xmas={xmas} />}
             </>
           ) : (
             <Summary daily={daily} progress={progress} reveals={reveals} totalScore={totalScore} />
@@ -1437,7 +1413,7 @@ export default function Game({
               </span>
               <span className="font-semibold text-amber-200">{suggestion.name}?</span>
               <span className="ml-0.5 bg-amber-300 px-1.5 text-sm text-amber-950 sm:ml-1 sm:text-base">
-                YES<span className="hidden sm:inline"> · TAB</span>
+                YES<span className="hidden sm:inline"> · ENTER</span>
               </span>
             </button>
           </div>
@@ -1446,14 +1422,14 @@ export default function Game({
         <div className="mx-auto flex max-w-2xl items-center gap-2 px-2.5 sm:gap-3 sm:px-3">
           {waitingToStart ? (
             <div className="mx-auto flex items-center gap-3">
-              <TimerRing remainingMs={LIMIT_MS} seconds={QUESTION_SECONDS} low={false} />
+              <TimerRing xmas={xmas} remainingMs={LIMIT_MS} seconds={QUESTION_SECONDS} low={false} />
               <p className="text-base tracking-[0.2em] text-slate-400">
-                Press <span className="text-amber-300">⚓ SET SAIL ▸</span> above to begin
+                Press <span className="text-amber-300">{xmas ? "SET SAIL" : "⚓ SET SAIL ▸"}</span> above to begin
               </p>
             </div>
           ) : timerRunning ? (
             <>
-              <TimerRing remainingMs={remainingMs} seconds={remainingSec} low={lowTime} />
+              <TimerRing xmas={xmas} remainingMs={remainingMs} seconds={remainingSec} low={lowTime} />
               <form onSubmit={submitGuess} className="flex min-w-0 flex-1 items-start gap-2 sm:gap-3">
                 <div className="min-w-0 flex-1">
                   <input
@@ -1462,6 +1438,8 @@ export default function Game({
                     value={guess}
                     onChange={(e) => setGuess(e.target.value)}
                     onKeyDown={(e) => {
+                      // Holding Enter down is still one press; only a second press takes the suggestion.
+                      if (e.key === "Enter" && e.repeat) e.preventDefault();
                       if (e.key === "Tab" && suggestion && suggestion.q === viewIndex && !guess.trim()) {
                         e.preventDefault();
                         acceptSuggestion();
@@ -1470,9 +1448,9 @@ export default function Game({
                     maxLength={80}
                     placeholder="type one answer…"
                     aria-label="Your answer"
-                    className="h-11 w-full rounded-none border-2 border-cyan-400/70 bg-[#0a1428] px-3 text-xl tracking-wider text-white placeholder:text-slate-500 outline-none focus:border-cyan-300"
+                    className="xm-input h-11 w-full rounded-none border-2 border-cyan-400/70 bg-[#0a1428] px-3 text-xl tracking-wider text-white placeholder:text-slate-500 outline-none focus:border-cyan-300"
                   />
-                  <div className="mt-1 h-1 bg-white/10">
+                  <div className="xm-bar mt-1 h-1 bg-white/10" data-low={lowTime || undefined}>
                     <div
                       className={`h-full transition-[width] duration-100 ${lowTime ? "bg-rose-400" : "bg-cyan-400"}`}
                       style={{ width: `${(remainingMs / LIMIT_MS) * 100}%` }}
@@ -1481,8 +1459,8 @@ export default function Game({
                 </div>
                 <button
                   type="submit"
-                  disabled={!guess.trim()}
-                  className="px-btn h-11 shrink-0 bg-[#c2345f] px-4 text-lg tracking-[0.2em] text-white transition hover:bg-[#d8406d] disabled:opacity-50 sm:px-5 sm:text-xl sm:tracking-[0.3em]"
+                  disabled={!guess.trim() && !canAcceptSuggestion}
+                  className="xm-btn px-btn h-11 shrink-0 bg-[#c2345f] px-4 text-lg tracking-[0.2em] text-white transition hover:bg-[#d8406d] disabled:opacity-50 sm:px-5 sm:text-xl sm:tracking-[0.3em]"
                 >
                   {busy && !guess.trim() ? "…" : "RUN"}
                 </button>
@@ -1496,7 +1474,7 @@ export default function Game({
                   playClick();
                   setShowCountdown(true);
                 }}
-                className="px-btn h-11 flex-1 bg-amber-400 px-2.5 text-sm tracking-[0.12em] text-amber-950 hover:bg-amber-300 sm:flex-none sm:px-5 sm:text-xl sm:tracking-[0.2em]"
+                className="xm-btn is-gold px-btn h-11 flex-1 bg-amber-400 px-2.5 text-sm tracking-[0.12em] text-amber-950 hover:bg-amber-300 sm:flex-none sm:px-5 sm:text-xl sm:tracking-[0.2em]"
               >
                 {daily.archive ? "ARCHIVE RESULT ▸" : `⏳ NEXT ${formatCountdown(nextRunAt - now)}`}
               </button>
@@ -1506,14 +1484,14 @@ export default function Game({
                   playMapUnroll();
                   setPosterOpen(true);
                 }}
-                className="px-btn h-11 shrink-0 bg-[#25415a] px-3 text-sm tracking-[0.14em] text-cyan-100 hover:bg-[#31566e] sm:px-4 sm:text-lg sm:tracking-[0.2em]"
+                className="xm-btn is-green px-btn h-11 shrink-0 bg-[#25415a] px-3 text-sm tracking-[0.14em] text-cyan-100 hover:bg-[#31566e] sm:px-4 sm:text-lg sm:tracking-[0.2em]"
               >
                 POSTER
               </button>
               <button
                 type="button"
                 onClick={shareResults}
-                className="px-btn h-11 shrink-0 bg-[#c2345f] px-3 text-sm tracking-[0.16em] text-white hover:bg-[#d8406d] sm:px-5 sm:text-xl sm:tracking-[0.25em]"
+                className="xm-btn px-btn h-11 shrink-0 bg-[#c2345f] px-3 text-sm tracking-[0.16em] text-white hover:bg-[#d8406d] sm:px-5 sm:text-xl sm:tracking-[0.25em]"
               >
                 {copied ? "COPIED!" : "SHARE"}
               </button>
@@ -1523,7 +1501,7 @@ export default function Game({
               type="button"
               onClick={nextQuestion}
               disabled={!!fakeBait}
-              className="px-btn mx-auto h-11 w-full max-w-xs bg-[#c2345f] px-6 text-xl tracking-[0.3em] text-white hover:bg-[#d8406d] sm:w-auto"
+              className="xm-btn is-green px-btn mx-auto h-11 w-full max-w-xs bg-[#c2345f] px-6 text-xl tracking-[0.3em] text-white hover:bg-[#d8406d] sm:w-auto"
             >
               {viewIndex === DAILY_QUESTION_COUNT - 1
                 ? "SEE RESULTS ▸"
@@ -1538,7 +1516,8 @@ export default function Game({
   );
 }
 
-function TimerRing({ remainingMs, seconds, low }: { remainingMs: number; seconds: number; low: boolean }) {
+function TimerRing({ remainingMs, seconds, low, xmas }: { remainingMs: number; seconds: number; low: boolean; xmas: boolean }) {
+  if (xmas) return <WreathTimer frac={remainingMs / LIMIT_MS} seconds={seconds} low={low} />;
   const r = 22;
   const circ = 2 * Math.PI * r;
   const frac = remainingMs / LIMIT_MS;
@@ -1562,12 +1541,13 @@ function TimerRing({ remainingMs, seconds, low }: { remainingMs: number; seconds
   );
 }
 
-function ResultPanel({ qs }: { qs: QState }) {
+function ResultPanel({ qs, xmas }: { qs: QState; xmas: boolean }) {
   const solved = qs.status === "solved" && qs.tier;
   const shownTier = qs.tier === "fake-luffillion" ? "luffillion" : qs.tier;
   return (
     <div className="mt-4 space-y-4">
-      <div className="border-l-4 border-[#ff4f7b] bg-white/5 px-4 py-3">
+      <div className={`xm-result ${solved ? "" : "is-miss "}border-l-4 border-[#ff4f7b] bg-white/5 px-4 py-3`}>
+        <div className="min-w-0">
         {solved ? (
           <>
             <div className="flex flex-wrap items-center gap-3">
@@ -1587,6 +1567,8 @@ function ResultPanel({ qs }: { qs: QState }) {
             <p className="text-base text-slate-400">No points this time. Here&apos;s every answer.</p>
           </>
         )}
+        </div>
+        {xmas && <ChristmasPic name={solved ? "open" : "coal"} zoom={2} />}
       </div>
     </div>
   );
@@ -1669,12 +1651,12 @@ function Summary({
   const solvedCount = daily.finished?.solved ?? daily.questions.filter((_, i) => progress.q[i]?.status === "solved").length;
   return (
     <div>
-      <p className="text-base tracking-[0.35em] text-[#ff4f7b]">VOYAGE COMPLETE</p>
+      <p className="xm-kicker text-base tracking-[0.35em] text-[#ff4f7b]">VOYAGE COMPLETE</p>
       <h2 className="mt-1 font-pixel-display text-3xl font-bold text-white">
         {totalScore} <span className="text-lg text-slate-400">/ {MAX_POINTS} pts</span>
       </h2>
       <p className="text-base text-slate-400">
-        {solvedCount} of {DAILY_QUESTION_COUNT} answered. {daily.archive ? "Archive voyage: counts toward achievements, not leaderboards." : "A brand-new run unlocks tomorrow."}
+        {solvedCount} of {DAILY_QUESTION_COUNT} answered. {daily.archive ? "Archive voyages stay off the daily leaderboard." : "A brand-new run unlocks tomorrow."}
       </p>
       <p className="mt-2 text-base tracking-[0.2em] text-amber-200">▼ ALL ANSWERS UNLOCKED · TAP A QUESTION ▼</p>
 
@@ -1772,6 +1754,7 @@ function ScoreGraph({ stats }: { stats: RunStats }) {
 
 function CountdownScreen({
   onAccount, onClaimChest, onOpenPoster, poster, signedIn, saveMessage,
+  xmas,
   msLeft,
   score,
   saga,
@@ -1789,6 +1772,8 @@ function CountdownScreen({
   poster: WantedPosterProps;
   signedIn: boolean;
   saveMessage: string;
+  /** The voyage day when it is a Christmas one, otherwise empty. */
+  xmas: string;
   msLeft: number;
   score: number;
   saga: string;
@@ -1802,9 +1787,11 @@ function CountdownScreen({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-[#05070f]/80 px-3 py-4 backdrop-blur-sm sm:px-4 sm:py-6">
-      <div className="px-box px-scan countdown-pop w-full max-w-md px-4 py-5 text-center sm:px-7 sm:py-6">
-        <p className="text-base tracking-[0.4em] text-[#ff4f7b]">TODAY&apos;S VOYAGE IS OVER</p>
+    <div className="fixed inset-0 z-40 grid xm-over place-items-center overflow-y-auto bg-[#05070f]/80 px-3 py-4 backdrop-blur-sm sm:px-4 sm:py-6">
+      <div className="xm-card is-red px-box px-scan countdown-pop w-full max-w-md px-4 py-5 text-center sm:px-7 sm:py-6">
+        {xmas && <><ChristmasFrame /><ChristmasPic name="tree" lit={solved} of={DAILY_QUESTION_COUNT} className="xm-tree" /></>}
+        <p className="xm-kicker text-base tracking-[0.4em] text-[#ff4f7b]">TODAY&apos;S VOYAGE IS OVER</p>
+        {xmas && <p className="text-base text-amber-200">{/-12-2[45]$/.test(xmas) ? "Merry Christmas, captain!" : "Happy holidays, captain!"}</p>}
         <p className="mt-1 font-pixel-display text-3xl font-bold text-white">
           {score} <span className="text-lg text-slate-400">/ {MAX_POINTS} pts</span>
         </p>
@@ -1834,7 +1821,7 @@ function CountdownScreen({
             <button
               type="button"
               onClick={onClaimChest}
-              className="px-btn mt-2.5 h-10 w-full bg-amber-400 px-4 text-base tracking-[0.16em] text-amber-950 hover:bg-amber-300"
+              className="xm-btn is-gold px-btn mt-2.5 h-10 w-full bg-amber-400 px-4 text-base tracking-[0.16em] text-amber-950 hover:bg-amber-300"
             >
               🎁 CLAIM YOUR CHEST &amp; SAVE RUN ▸
             </button>
@@ -1849,7 +1836,7 @@ function CountdownScreen({
             <>
               <p className="mt-1 font-pixel-display text-xl font-bold text-amber-200">{percentMessage(stats)}</p>
               <ScoreGraph stats={stats} />
-              <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+              <div className="xm-stats mt-2 grid grid-cols-3 gap-2 text-center">
                 <div className="bg-white/5 py-1">
                   <p className="text-sm tracking-widest text-slate-500">RANK</p>
                   <p className="text-xl text-white">
@@ -1882,14 +1869,14 @@ function CountdownScreen({
           <button
             type="button"
             onClick={onClose}
-            className="px-btn h-11 bg-amber-400 px-4 text-lg tracking-[0.16em] text-amber-950 hover:bg-amber-300 sm:px-5 sm:text-xl sm:tracking-[0.2em]"
+            className="xm-btn is-green px-btn h-11 bg-amber-400 px-4 text-lg tracking-[0.16em] text-amber-950 hover:bg-amber-300 sm:px-5 sm:text-xl sm:tracking-[0.2em]"
           >
             VIEW ANSWERS
           </button>
           <button
             type="button"
             onClick={onShare}
-            className="px-btn h-11 bg-[#c2345f] px-4 text-lg tracking-[0.18em] text-white hover:bg-[#d8406d] sm:px-5 sm:text-xl sm:tracking-[0.22em]"
+            className="xm-btn px-btn h-11 bg-[#c2345f] px-4 text-lg tracking-[0.18em] text-white hover:bg-[#d8406d] sm:px-5 sm:text-xl sm:tracking-[0.22em]"
           >
             {copied ? "COPIED LINK!" : "SHARE LINK"}
           </button>
@@ -1904,8 +1891,8 @@ function CountdownScreen({
                 <span className="hidden sm:inline">KEEP SAILING IN ADVENTURE</span>
               </strong>
               <small>
-                <span className="sm:hidden">100-level saga</span>
-                <span className="hidden sm:inline">A separate 100-level journey awaits</span>
+                <span className="sm:hidden">60-level voyage</span>
+                <span className="hidden sm:inline">A separate 60-level voyage awaits</span>
               </small>
             </span>
             <span aria-hidden="true" className="text-slate-400">▸</span>
@@ -1922,7 +1909,8 @@ function CountdownScreen({
   );
 }
 
-function ArchiveDoneScreen({ day, score, solved, saveMessage, onToday, onArchive, onClose }: {
+function ArchiveDoneScreen({ xmas, day, score, solved, saveMessage, onToday, onArchive, onClose }: {
+  xmas: boolean;
   day: string;
   score: number;
   solved: number;
@@ -1932,8 +1920,9 @@ function ArchiveDoneScreen({ day, score, solved, saveMessage, onToday, onArchive
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-[#05070f]/80 px-4 py-6 backdrop-blur-sm">
-      <div className="px-box px-scan countdown-pop w-full max-w-md px-7 py-6 text-center" data-archive-done>
+    <div className="fixed inset-0 z-40 grid xm-over place-items-center overflow-y-auto bg-[#05070f]/80 px-4 py-6 backdrop-blur-sm">
+      <div className="xm-card is-red px-box px-scan countdown-pop w-full max-w-md px-7 py-6 text-center" data-archive-done>
+        {xmas && <><ChristmasFrame /><ChristmasPic name="tree" lit={solved} of={DAILY_QUESTION_COUNT} className="xm-tree" /></>}
         <p className="text-base tracking-[0.4em] text-cyan-200">ARCHIVE VOYAGE COMPLETE</p>
         <p className="text-sm tracking-[0.25em] text-slate-400">{archiveDateLabel(day).toUpperCase()}</p>
         <p className="mt-2 font-pixel-display text-3xl font-bold text-white">
@@ -1941,11 +1930,11 @@ function ArchiveDoneScreen({ day, score, solved, saveMessage, onToday, onArchive
         </p>
         <p className="text-base text-slate-400">{solved} of {DAILY_QUESTION_COUNT} answered</p>
         <p className="mt-3 border-y border-white/10 py-2 text-sm leading-snug text-slate-300">
-          Counts toward your achievements. Archive voyages never enter the daily leaderboard or Top 50 Scores.
+          Archive voyages are just for you. They never enter the daily leaderboard.
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={onClose} className="px-btn h-11 bg-amber-400 px-5 text-xl tracking-[0.2em] text-amber-950 hover:bg-amber-300">VIEW ANSWERS</button>
-          <button type="button" onClick={onArchive} className="px-btn h-11 bg-[#25415a] px-5 text-xl tracking-[0.15em] text-cyan-100 hover:bg-[#31566e]">ANOTHER DAY</button>
+          <button type="button" onClick={onClose} className="xm-btn is-green px-btn h-11 bg-amber-400 px-5 text-xl tracking-[0.2em] text-amber-950 hover:bg-amber-300">VIEW ANSWERS</button>
+          <button type="button" onClick={onArchive} className="xm-btn px-btn h-11 bg-[#25415a] px-5 text-xl tracking-[0.15em] text-cyan-100 hover:bg-[#31566e]">ANOTHER DAY</button>
         </div>
         <button type="button" onClick={onToday} className="mt-3 text-base text-amber-200 underline-offset-4 hover:underline">◂ Back to today&apos;s voyage</button>
         {saveMessage && <p role="status" className="mt-2 text-sm text-slate-300">{saveMessage}</p>}

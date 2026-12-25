@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { currentCaptain, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
 import { issueAdminRecoveryCode, revokeAdminRecoveryCode } from "@/lib/account-recovery-server";
 import { isCodeCreator } from "@/lib/codes-server";
+import { settleReports } from "@/lib/fair-play-server";
 import { inspectPlayer, searchPlayers } from "@/lib/player-lookup-server";
 import { banRankedCaptain, resetRankedCaptain, unbanRankedCaptain } from "@/lib/ranked-moderation-server";
 import { forfeitActiveMatchesForAccount } from "@/lib/ranked-server";
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
     } else if (action === "banRanked") {
       await forfeitActiveMatchesForAccount(targetId);
       await banRankedCaptain(captain.id, targetId, reason);
+      await settleReports(targetId);
     } else if (action === "unbanRanked") {
       await unbanRankedCaptain(captain.id, targetId);
     } else if (action === "resetRanked") {
@@ -50,6 +52,7 @@ export async function POST(req: NextRequest) {
     } else if (action === "banAndResetRanked") {
       await forfeitActiveMatchesForAccount(targetId);
       await banRankedCaptain(captain.id, targetId, reason);
+      await settleReports(targetId);
       await resetRankedCaptain(captain.id, targetId);
     } else {
       throw new RequestProblem(400, "Unknown moderation action.");

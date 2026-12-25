@@ -16,7 +16,7 @@ export interface RewardOpenResult {
   unopenedChests: UnopenedChest[];
 }
 
-interface Session { id: number; chest: ChestRarity; reward: ChestReward | null }
+interface Session { id: number; chest: ChestRarity | "celestial"; reward: ChestReward | null }
 
 const label = (rarity: string) => rarity[0].toUpperCase() + rarity.slice(1);
 
@@ -68,7 +68,7 @@ export default function UnopenedChests({ chests, coins, onOpened, compact = fals
       {list.length > 0 && (
         <ul className="uc-list">
           {list.map((chest) => {
-            const color = TREASURE_RARITY_COLORS[chest.chestRarity];
+            const color = chest.chestRarity === "celestial" ? "#89faff" : TREASURE_RARITY_COLORS[chest.chestRarity];
             return (
               <li key={chest.id} className="uc-item" style={{ "--uc-color": color } as CSSProperties}>
                 <PixelChest chest={chest.chestRarity} size={compact ? 40 : 48} className="uc-chest shrink-0" />

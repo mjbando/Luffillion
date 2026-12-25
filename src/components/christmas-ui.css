@@ -1,0 +1,109 @@
+/* The daily voyage's screens at Christmas. Colours and trimmings only: the fonts, sizes and layout stay as they are.
+   Everything hangs off data-xmas on the game root, so it leaves with the season. */
+#game-root[data-xmas] { --xm-snow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffffff' d='M0 2h1v2h-1zM1 1h1v3h-1zM2 1h1v2h-1zM3 1h1v3h-1zM4 1h1v3h-1zM5 2h1v2h-1zM6 2h1v2h-1zM7 2h1v2h-1zM8 1h1v2h-1zM9 1h1v3h-1zM10 1h1v4h-1zM11 1h1v3h-1zM12 2h1v2h-1zM13 2h1v2h-1zM14 2h1v4h-1zM15 1h1v4h-1zM16 1h1v3h-1zM17 1h1v3h-1zM18 1h1v2h-1zM19 2h1v2h-1zM20 2h1v3h-1zM21 2h1v2h-1zM22 1h1v2h-1zM23 1h1v2h-1z'/%3E%3Cpath fill='%23a8c8ec' d='M0 4h1v1h-1zM1 4h1v1h-1zM2 3h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 3h1v1h-1zM9 4h1v1h-1zM10 5h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM14 6h1v1h-1zM15 5h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 3h1v1h-1zM19 4h1v1h-1zM20 5h1v1h-1zM21 4h1v1h-1zM22 3h1v1h-1zM23 3h1v1h-1z'/%3E%3C/svg%3E"); --xm-candy: repeating-linear-gradient(135deg,#d8283a 0 6px,#fff6f4 6px 12px); }
+.xm-frame { position: absolute; z-index: 2; max-width: none; pointer-events: none; image-rendering: pixelated; }
+.xm-pic { display: inline-block; flex-shrink: 0; max-width: none; image-rendering: pixelated; }
+
+/* Panels: pine green for the voyage, cranberry for the results. */
+#game-root[data-xmas] .xm-card { position: relative; clip-path: none; color: #fff; background: radial-gradient(#ffffff12 1px, transparent 1.6px) 0 0 / 18px 18px, radial-gradient(#ffffff0c 1px, transparent 1.6px) 9px 11px / 26px 26px, linear-gradient(#124a33, #0b3022); box-shadow: 0 10px 26px #0208; }
+#game-root[data-xmas] .xm-card.is-red { background: radial-gradient(#ffffff14 1px, transparent 1.6px) 0 0 / 18px 18px, radial-gradient(#ffffff0c 1px, transparent 1.6px) 9px 11px / 26px 26px, linear-gradient(#6a1426, #3c0a18); }
+#game-root[data-xmas] .xm-card :is(.text-slate-300, .text-slate-200) { color: #e4f4ea; }
+#game-root[data-xmas] .xm-card :is(.text-slate-400, .text-slate-500) { color: #b2d4c2; }
+#game-root[data-xmas] .xm-card.is-red :is(.text-slate-300, .text-slate-200) { color: #ffeceb; }
+#game-root[data-xmas] .xm-card.is-red :is(.text-slate-400, .text-slate-500) { color: #eebcc0; }
+#game-root[data-xmas] .xm-card .xm-kicker { color: #ffd86a; }
+#game-root[data-xmas] .xm-card .text-cyan-300, #game-root[data-xmas] .xm-num { color: #ffd86a; }
+#game-root[data-xmas] .xm-card .xm-score { color: #ff9aa2; }
+#game-root[data-xmas] .xm-holder { position: relative; }
+#game-root[data-xmas] .xm-strip { position: relative; border: 2px solid #2f8a5c; background: #0f3d2bf2; }
+#game-root[data-xmas] .voyage-desktop-hud .xm-label, #game-root[data-xmas] .voyage-mobile-header .xm-label { text-shadow: 0 1px 0 #000, 0 0 4px #000a; }
+
+/* Buttons: coloured wrapping paper with snow on top. */
+#game-root[data-xmas] .xm-btn { position: relative; border: 0; color: #fff; background: linear-gradient(#e83c4c, #b81c32); box-shadow: inset 0 -4px 0 #6e0c1e, inset 0 0 0 2px #ff8a9455, 0 4px 10px #0006; text-shadow: 0 2px 0 #6e0c1e; }
+#game-root[data-xmas] .xm-btn:hover:not(:disabled) { background: linear-gradient(#f8505e, #cc263e); }
+#game-root[data-xmas] .xm-btn.is-green { background: linear-gradient(#2aa862, #157044); box-shadow: inset 0 -4px 0 #0a4428, inset 0 0 0 2px #8af0b455, 0 4px 10px #0006; text-shadow: 0 2px 0 #0a4428; }
+#game-root[data-xmas] .xm-btn.is-green:hover:not(:disabled) { background: linear-gradient(#36c074, #1a8250); }
+#game-root[data-xmas] .xm-btn.is-gold { color: #4a1606; background: linear-gradient(#ffe07a, #f4ae28); box-shadow: inset 0 -4px 0 #b06a0c, inset 0 0 0 2px #fff8, 0 4px 10px #0006; text-shadow: none; }
+#game-root[data-xmas] .xm-btn.is-gold:hover:not(:disabled) { background: linear-gradient(#ffeb9c, #ffc044); }
+#game-root[data-xmas] :is(.xm-btn, .xm-square, .xm-strip)::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: -5px; height: 12px; pointer-events: none; background: var(--xm-snow) 0 0 / 48px 12px repeat-x; }
+#game-root[data-xmas] .xm-btn:focus-visible { outline: 3px solid #ffe27a; outline-offset: 3px; }
+#game-root[data-xmas] .xm-btn:disabled { opacity: .72; }
+#game-root[data-xmas] .xm-go { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; }
+#game-root[data-xmas] .xm-square, #game-root[data-xmas] .rail-square { border-color: #2f8a5c; background: #0f3d2bf2; color: #f0fff6; }
+#game-root[data-xmas] .xm-square:hover, #game-root[data-xmas] .rail-square:hover { background: #17583d; }
+#game-root[data-xmas] .rail-square::before { content: ""; position: absolute; left: -2px; right: -2px; top: -6px; height: 12px; pointer-events: none; background: var(--xm-snow) 0 0 / 48px 12px repeat-x; }
+
+/* The seven questions hang on a garland as ornaments. */
+#game-root[data-xmas] .xm-garland { position: relative; }
+#game-root[data-xmas] .xm-garland::before { content: ""; position: absolute; left: -10px; right: -10px; top: -1px; height: 4px; background: repeating-linear-gradient(90deg, #0d4a2a 0 3px, #2fae63 3px 6px, #1f8a4c 6px 9px); box-shadow: 0 1px 0 #0006; }
+#game-root[data-xmas] .xm-orn { position: relative; height: 26px; border: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges'%3E%3Cpath fill='%238a9a8a' d='M3 0h3v2h-3z'/%3E%3Cpath fill='%23123a2a' d='M3 2h3v9h-3zM1 3h7v7h-7zM0 4h9v5h-9z'/%3E%3Cpath fill='%232c6a50' d='M3 2h3v8h-3zM1 3h6v6h-6zM0 4h8v4h-8z'/%3E%3Cpath fill='%234a9474' d='M2 4h3v2h-3z'/%3E%3Cpath fill='%238ac8a8' d='M2 4h1v1h-1z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+#game-root[data-xmas] .voyage-mobile-header .xm-orn { width: 15px; height: 18px; }
+#game-root[data-xmas] .xm-orn[data-s="ready"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd23c' d='M3 0h3v2h-3z'/%3E%3Cpath fill='%231c5ab0' d='M3 2h3v9h-3zM1 3h7v7h-7zM0 4h9v5h-9z'/%3E%3Cpath fill='%234aa8ff' d='M3 2h3v8h-3zM1 3h6v6h-6zM0 4h8v4h-8z'/%3E%3Cpath fill='%23a4d8ff' d='M2 4h3v2h-3z'/%3E%3Cpath fill='%23ffffff' d='M2 4h1v1h-1z'/%3E%3C/svg%3E"); }
+#game-root[data-xmas] .xm-orn[data-s="now"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd23c' d='M3 0h3v2h-3z'/%3E%3Cpath fill='%23a01428' d='M3 2h3v9h-3zM1 3h7v7h-7zM0 4h9v5h-9z'/%3E%3Cpath fill='%23ff3b4a' d='M3 2h3v8h-3zM1 3h6v6h-6zM0 4h8v4h-8z'/%3E%3Cpath fill='%23ff9aa2' d='M2 4h3v2h-3z'/%3E%3Cpath fill='%23ffffff' d='M2 4h1v1h-1z'/%3E%3C/svg%3E"); filter: drop-shadow(0 0 5px #ff5a66); animation: xm-swing 1.8s ease-in-out infinite; transform-origin: 50% 0; }
+#game-root[data-xmas] .xm-orn[data-s="solved"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges'%3E%3Cpath fill='%23c8d4e4' d='M3 0h3v2h-3z'/%3E%3Cpath fill='%23b87a10' d='M3 2h3v9h-3zM1 3h7v7h-7zM0 4h9v5h-9z'/%3E%3Cpath fill='%23ffd23c' d='M3 2h3v8h-3zM1 3h6v6h-6zM0 4h8v4h-8z'/%3E%3Cpath fill='%23fff0a8' d='M2 4h3v2h-3z'/%3E%3Cpath fill='%23ffffff' d='M2 4h1v1h-1z'/%3E%3C/svg%3E"); filter: drop-shadow(0 0 3px #ffd23caa); }
+#game-root[data-xmas] .xm-orn[data-s="missed"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges'%3E%3Cpath fill='%238a8a94' d='M3 0h3v2h-3z'/%3E%3Cpath fill='%232c3040' d='M3 2h3v9h-3zM1 3h7v7h-7zM0 4h9v5h-9z'/%3E%3Cpath fill='%235a5f72' d='M3 2h3v8h-3zM1 3h6v6h-6zM0 4h8v4h-8z'/%3E%3Cpath fill='%237c8298' d='M2 4h3v2h-3z'/%3E%3Cpath fill='%23a8aec4' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%2316181f' d='M4 3h1v2h-1zM5 5h1v2h-1zM3 6h2v1h-2zM4 7h1v2h-1z'/%3E%3C/svg%3E"); }
+@keyframes xm-swing { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+
+/* Answering. */
+#game-root[data-xmas] .voyage-answer-dock { background: linear-gradient(to top, #06180f, #06180fe6 55%, transparent); }
+#game-root[data-xmas] .xm-input { border: 4px solid; border-image: var(--xm-candy) 4; background: #08261b; color: #fff; }
+#game-root[data-xmas] .xm-input::placeholder { color: #9cc4b0; }
+#game-root[data-xmas] .xm-input:focus { box-shadow: 0 0 0 2px #ffe27a, 0 0 14px #ffd23c66; }
+#game-root[data-xmas] .xm-bar { height: 6px; background: #0c3323; box-shadow: 0 0 0 1px #000a; }
+#game-root[data-xmas] .xm-bar > div { background: var(--xm-candy); }
+#game-root[data-xmas] .xm-bar[data-low] > div { background: repeating-linear-gradient(135deg, #ff3b4a 0 6px, #ffd23c 6px 12px); }
+.xm-timer { position: relative; display: grid; place-items: center; width: 48px; height: 48px; flex-shrink: 0; }
+.xm-timer::before { content: ""; position: absolute; inset: 16%; border-radius: 50%; background: #06180f; }
+.xm-timer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.xm-timer span { position: relative; margin-top: -3px; font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 0 #000; }
+.xm-timer[data-low] span { color: #ffd86a; }
+@media (min-width: 640px) { .xm-timer { width: 60px; height: 60px; } .xm-timer span { font-size: 25px; } }
+#game-root[data-xmas] .suggest-pop { border-color: #ffd86a; background: #0f3d2b; }
+#game-root[data-xmas] .guess-pending { background: #0f3d2b; color: #d8ffe8; }
+#game-root[data-xmas] .bp-hint-btn { border-color: #ffd86a; background: #0a2c1f; }
+#game-root[data-xmas] .xm-result { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .75rem; border: 0; padding-left: 1.4rem; background: linear-gradient(#7a1a2e, #581020); box-shadow: inset 0 0 0 2px #ffffff1f; }
+#game-root[data-xmas] .xm-result.is-miss { background: linear-gradient(#26323e, #182029); }
+#game-root[data-xmas] .xm-result::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 9px; background: var(--xm-candy); }
+#game-root[data-xmas] .xm-result .text-slate-400 { color: #ffd4d6; }
+#game-root[data-xmas] .xm-result.is-miss .text-slate-400 { color: #c4d4e0; }
+
+/* Beginning. */
+#game-root[data-xmas] .xm-card .daily-adventure-entry { border-color: #4ac488; border-left: 6px solid; border-image: linear-gradient(#4ac488, #4ac488) 1; background: #0a2c1f; color: #eafff2; }
+#game-root[data-xmas] .xm-card .daily-adventure-entry:hover { background: #15533a; }
+#game-root[data-xmas] .xm-card .daily-adventure-entry small, #game-root[data-xmas] .xm-card .daily-adventure-mark { color: #a8e4c4; }
+#game-root[data-xmas] .xm-card .daily-ranked-entry { border-image: linear-gradient(#ff7a86, #ff7a86) 1; background: #5a1020; color: #fff0f0; }
+#game-root[data-xmas] .xm-card .daily-ranked-entry:hover { background: #7c1a30; }
+#game-root[data-xmas] .xm-card .daily-ranked-entry small, #game-root[data-xmas] .xm-card .daily-ranked-entry .daily-adventure-mark { color: #ffc0c6; }
+
+/* The ending. */
+#game-root[data-xmas] .xm-over { background: #12040ab8; backdrop-filter: none; }
+#game-root[data-xmas] .xm-tree { display: block; margin: 0 auto 4px; animation: xm-tree .5s steps(5) both; }
+@keyframes xm-tree { from { transform: translateY(8px) scaleY(.7); opacity: 0; } }
+#game-root[data-xmas] .xm-over .graph-bar { background: repeating-linear-gradient(135deg, #e83c4c 0 5px, #ffe8e8 5px 10px); border-top: 3px solid #fff; box-shadow: none; }
+#game-root[data-xmas] .xm-over .graph-bar.bg-amber-300 { background: linear-gradient(90deg, #2fae63 40%, #ffd23c 40% 62%, #2fae63 62%); box-shadow: 0 0 12px #ffd23c88; }
+#game-root[data-xmas] .xm-over .graph-bar.bg-slate-700 { background: #ffffff2e; border: 0; }
+#game-root[data-xmas] .xm-over .xm-stats > div { position: relative; padding-top: 9px; background: #1a6e46; box-shadow: inset 0 -3px 0 #0008; }
+#game-root[data-xmas] .xm-over .xm-stats > div:nth-child(2) { background: #a01c34; }
+#game-root[data-xmas] .xm-over .xm-stats > div:nth-child(3) { background: #275a9c; }
+#game-root[data-xmas] .xm-over .xm-stats > div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: #ffd23c; }
+#game-root[data-xmas] .xm-over .xm-stats p, #game-root[data-xmas] .xm-over .xm-stats span { color: #fff; }
+#game-root[data-xmas] .xm-card [aria-label^="Open and share your Pixel"] { border-color: #ffd23c; background: #2a0610; }
+#game-root[data-xmas] .xm-card details { background: #ffffff14; border-left: 4px solid #2fae63; }
+#game-root[data-xmas] .xm-card details:nth-child(even) { border-left-color: #e83c4c; }
+#game-root[data-xmas] .xm-card details input { background: #08261b; }
+#game-root[data-xmas] .bp-level-badge { border-color: #ffd86a; background: #0f3d2b; color: #ffe9a8; }
+#game-root[data-xmas] .xm-card .text-cyan-300\/80 { color: #ffcf9a; }
+#game-root[data-xmas] .xm-strip::before { top: -8px; }
+#game-root[data-xmas] .xm-plaque { margin-top: 4px; padding: 1px 10px 3px; border: 2px solid #2f8a5c; background: #0f3d2be6; text-align: center; }
+#game-root[data-xmas] .xm-plaque p { margin: 0; }
+@media (min-width: 768px) {
+  #game-root[data-xmas] .voyage-question-position { top: 142px; }
+  #game-root[data-xmas] .voyage-prompt-card.xm-card { max-height: calc(100dvh - 276px); }
+}
+@media (max-width: 767px) {
+  #game-root[data-xmas] .voyage-question-position { top: calc(env(safe-area-inset-top, 0px) + 114px); }
+  #game-root[data-xmas] .voyage-prompt-card.xm-card { max-height: calc(100dvh - 214px); }
+  #game-root[data-xmas] .voyage-prompt-card.xm-card.is-ready { max-height: calc(100dvh - 142px); }
+}
+#game-root[data-xmas] ~ .achievement-toast, #game-root[data-xmas] .achievement-toast { border-color: #ffd23c; background: #0f3d2b; }
+@media (prefers-reduced-motion: reduce) { #game-root[data-xmas] .xm-orn, #game-root[data-xmas] .xm-tree { animation: none; } }

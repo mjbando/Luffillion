@@ -2,10 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import RankedLobby from "./RankedLobby";
+import RankedLobby from "./void/VoidLobby";
 import type { ColosseumView } from "@/lib/colosseum";
 import { LadderProvider } from "./RankedUsername";
 import RankedBattle from "./RankedBattle";
+import FilmedFinish from "./FilmedFinish";
+import ArenaPage from "../ArenaPage";
+import ModeVote from "./vote/ModeVote";
+import ArenaFrame from "./vote/ArenaFrame";
+import { botDifficulty } from "@/lib/ranked";
 import CaptainLog from "../CaptainLog";
 import type { Captain, FinishedVoyage, Progress } from "@/lib/voyage";
 import { fromRecap, mergeProgress } from "@/lib/voyage";
@@ -74,9 +79,12 @@ export default function Ranked() {
   const [pendingAction, setPendingAction] = useState("");
   const [error, setError] = useState("");
   const [muted, setMutedState] = useState(false);
+  const [raid, setRaid] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [authProgress, setAuthProgress] = useState<Progress | undefined>();
   const [inspectingMatchId, setInspectingMatchId] = useState<string | null>(null);
+  /** The bigger battle that is on screen. Two captains' battles are settled before their own ending has played, so it stays until they press Continue. */
+  const [fight, setFight] = useState<string | null>(null);
   // Feedback belongs to the round that produced it, not whichever round a poll happens to return.
   const lastFeedbackRef = useRef<ScopedRankedFeedback | null>(null);
   const dataRef = useRef<RankedLobbyResponse | null>(null);
@@ -378,7 +386,7 @@ export default function Ranked() {
     try {
       const startedAt = Date.now();
       const actionName = typeof body.action === "string" ? body.action : "";
-      const needsLobbyQuery = !["guess", "forfeit", "queue", "unqueue", "playBot"].includes(actionName);
+      const needsLobbyQuery = !["guess", "forfeit", "vote", "arenaResult", "queue", "unqueue", "playBot"].includes(actionName);
       const res = await voyageRequest<RankedLobbyResponse>("/api/ranked", "POST", {
         accountId: data.captain.id,
         ...(needsLobbyQuery && search ? { q: search } : {}),
@@ -444,6 +452,7 @@ export default function Ranked() {
   }
 
   const currentMatch: RankedMatchView | null = data.activeMatch;
+  const fightEnding = !!currentMatch && fight === currentMatch.id && currentMatch.status === "finished" && currentMatch.mode !== "bot" && currentMatch.result?.reason !== "forfeit";
 
   return (
     <LadderProvider leaderboard={data.leaderboard}>
@@ -459,7 +468,20 @@ export default function Ranked() {
         />
       )}
 
-      {currentMatch && inspectingMatchId === currentMatch.id ? (
+      {raid && <ArenaPage page="raid" title="Weekly raid" onQuit={() => { setRaid(false); void poll(search, null, true); window.dispatchEvent(new Event("luffillion:pass-updated")); }} />}
+
+      {/* Showdown plays the captain's finisher itself, as part of the fight. */}
+      {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.gameMode !== "showdown" && <FilmedFinish wait={fightEnding} key={`film:${currentMatch.id}`} match={currentMatch} muted={muted} />}
+
+      {/* A bigger battle is loaded behind the end of the vote, so it can start on the count. */}
+      {currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" && (!currentMatch.vote || currentMatch.vote.result) && (
+        <ArenaFrame key={`arena:${currentMatch.id}`} match={currentMatch} open={!currentMatch.vote} loadAt={currentMatch.vote?.opensAt ? currentMatch.vote.opensAt - 1700 - serverOffset : 0} skill={currentMatch.botSkill ?? Math.max(0, Math.min(1, (botDifficulty(currentMatch.opponent.rankPoints) + 0.9) / 1.85))} muted={muted} error={error}
+          onOpen={setFight} onResult={(r) => { setFight(null); if (currentMatch.status === "active") void act({ action: "arenaResult", matchId: currentMatch.id, ...r }); }} onForfeit={() => void act({ action: "forfeit", matchId: currentMatch.id })} />
+      )}
+      {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.status === "active" && currentMatch.vote ? (
+        <ModeVote key={`vote:${currentMatch.id}`} match={currentMatch} serverOffset={serverOffset} onVote={(mode) => void act({ action: "vote", matchId: currentMatch.id, mode })}
+          onForfeit={() => { if (window.confirm("Forfeit this match?")) void act({ action: "forfeit", matchId: currentMatch.id }); }} />
+      ) : currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" ? null : currentMatch && inspectingMatchId === currentMatch.id ? (
         <RankedBattle
           key={currentMatch.id}
           match={currentMatch}
@@ -496,6 +518,7 @@ export default function Ranked() {
         />
       ) : (
         <RankedLobby
+          onRaid={() => { if (data.captain) setRaid(true); else void openAccount(); }}
           data={data}
           colosseum={colosseum}
           colosseumActive={eventActive}

@@ -1,5 +1,6 @@
 "use client";
 
+import { beat, loadCount } from "./count-in";
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Anchor, Flag, Swords, Volume2, VolumeX, X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
@@ -13,9 +14,10 @@ import { ColosseumBossImpactFx, ColosseumBossStageBack } from "./ColosseumBossFi
 import RankedUsername from "./RankedUsername";
 import StreakFlame from "./StreakFlame";
 import PixelChest from "../PixelChest";
+import { LEGENDARY_MOMENTS } from "@/lib/ranked-moments";
 import HintTokenButton from "../HintTokenButton";
 import { voyageRequest } from "@/lib/voyage-client";
-import { RANKED_ACHIEVEMENTS, RANKED_BERRY_ACHIEVEMENTS } from "@/lib/ranked-achievements";
+import { RANKED_ACHIEVEMENTS, rankedAchievementById } from "@/lib/ranked-achievements";
 import BerryMark from "../BerryMark";
 import { TREASURE_RARITY_COLORS } from "@/lib/treasure";
 import { TIER_CONFIG, type Tier } from "@/data/tiers";
@@ -47,7 +49,7 @@ const TIER_SHOUT: Record<Tier, string> = {
   "fake-luffillion": "FAKE LUFFILLION!",
 };
 
-type Pose = "enter" | "idle" | "charged" | "attack" | "hit" | "clash" | "ko" | "winner" | "drown" | "plank" | "plank-enforcer" | "boxing-attacker" | "chinjao-attacker" | "colboss-attacker" | "cannon" | "colosseum-boxing" | "chinjao-drill-victim" | "colboss-victim" | "devoured";
+export type Pose = "enter" | "idle" | "charged" | "attack" | "hit" | "clash" | "ko" | "winner" | "drown" | "plank" | "plank-enforcer" | "boxing-attacker" | "chinjao-attacker" | "colboss-attacker" | "cannon" | "colosseum-boxing" | "chinjao-drill-victim" | "colboss-victim" | "devoured";
 
 const SPARK_VECTORS: readonly [number, number][] = [
   [0, -92], [64, -68], [94, -8], [70, 62], [0, 88], [-70, 62], [-94, -8], [-64, -68],
@@ -96,7 +98,7 @@ const HudSide = memo(function HudSide({ player, side, breakingKey }: { player: R
  * Level 4 (Common) Drown — Sea layer (z-index 2, rendered after Fighter so it laps over the submerged
  * fighter inside .rk-sea while staying behind .rk-deck at z-index 3). Uses the battle screen's own .rk-sea!
  */
-const DrownSeaFx = memo(function DrownSeaFx({ side }: { side: "left" | "right" }) {
+export const DrownSeaFx = memo(function DrownSeaFx({ side }: { side: "left" | "right" }) {
   return (
     <div className={`rk-drown-sea is-${side}`} aria-hidden="true">
       {/* Sea-matched rolling surface crest blending seamlessly into .rk-sea */}
@@ -136,7 +138,7 @@ const DrownSeaFx = memo(function DrownSeaFx({ side }: { side: "left" | "right" }
  * Level 18 (Rare) Walk the Plank — Back layer (z-index 2, before Fighter):
  * weathered oak gangplank bolted to the ship's back rail jutting out over .rk-sea + sharks patrolling in .rk-sea!
  */
-const PlankBoardFx = memo(function PlankBoardFx({ side }: { side: "left" | "right" }) {
+export const PlankBoardFx = memo(function PlankBoardFx({ side }: { side: "left" | "right" }) {
   return (
     <div className={`rk-plank-sea rk-plank-back is-${side}`} aria-hidden="true">
       {/* Shark dorsal fins slicing directly through the existing .rk-sea water */}
@@ -165,7 +167,7 @@ const PlankBoardFx = memo(function PlankBoardFx({ side }: { side: "left" | "righ
  * splash/waves/bubbles/converging shark erupt directly in .rk-sea (z-index 1, behind .rk-deck),
  * while the round winner personally holds a Pirate Captain's Cutlass (<EnforcerCutlass />) on deck!
  */
-const PlankSeaSplashFx = memo(function PlankSeaSplashFx({ side }: { side: "left" | "right" }) {
+export const PlankSeaSplashFx = memo(function PlankSeaSplashFx({ side }: { side: "left" | "right" }) {
   return (
     <div className={`rk-plank-sea rk-plank-sea-fg is-${side}`} aria-hidden="true">
       <div className="rk-plank-submerge-band">
@@ -268,7 +270,7 @@ const EnforcerCutlass = memo(function EnforcerCutlass() {
 /**
  * Level 24 (Legendary) Cannon Shot — Crisp sky launch puffs & distant horizon 4-point star glint ("TING!").
  */
-const CannonBackFx = memo(function CannonBackFx({ side }: { side: "left" | "right" }) {
+export const CannonBackFx = memo(function CannonBackFx({ side }: { side: "left" | "right" }) {
   return (
     <div className={`rk-cannon-sky is-${side}`} aria-hidden="true">
       {/* Sequential crisp sky smoke-ring puffs trailing along the human-cannonball flight arc */}
@@ -302,7 +304,7 @@ const CannonBackFx = memo(function CannonBackFx({ side }: { side: "left" | "righ
  * Level 24 (Legendary) Cannon Shot — Crisp Cel-Shaded Pirate Broadside Cannon on Deck:
  * rolls onto deck -> foe crammed headfirst into muzzle -> burning fuse shortens -> crisp broadside blast & recoil!
  */
-const CannonFrontFx = memo(function CannonFrontFx({ side }: { side: "left" | "right" }) {
+export const CannonFrontFx = memo(function CannonFrontFx({ side }: { side: "left" | "right" }) {
   return (
     <div className={`rk-cannon-stage is-${side}`} aria-hidden="true">
       <div className="rk-cannon-flash" />
@@ -471,7 +473,7 @@ const CannonFrontFx = memo(function CannonFrontFx({ side }: { side: "left" | "ri
  * Forked storm lightning, churning sea whirlpool, ocean breach spray, Colossal Abyssal Kraken emerging
  * directly out of .rk-sea behind the ship railing, and monumental sea geyser on submersion!
  */
-const KrakenBackFx = memo(function KrakenBackFx({ side }: { side: "left" | "right" }) {
+export const KrakenBackFx = memo(function KrakenBackFx({ side }: { side: "left" | "right" }) {
   return (
     <div className={`rk-kraken-back is-${side}`} aria-hidden="true">
       {/* Sky forked storm lightning bolts */}
@@ -666,7 +668,7 @@ const KrakenBackFx = memo(function KrakenBackFx({ side }: { side: "left" | "righ
  * Hurricane rain, lightning flash, and two grappling tentacles vaulting OVER the ship's back railing
  * (bottom: 20.5%) onto .rk-deck to snatch the victim UP and drag them backward into the sea!
  */
-const KrakenDevourFx = memo(function KrakenDevourFx({ side }: { side: "left" | "right" }) {
+export const KrakenDevourFx = memo(function KrakenDevourFx({ side }: { side: "left" | "right" }) {
   return (
     <div className={`rk-kraken-fx is-${side}`} aria-hidden="true">
       <div className="rk-kraken-rain r1" />
@@ -711,7 +713,7 @@ const KrakenDevourFx = memo(function KrakenDevourFx({ side }: { side: "left" | "
   );
 });
 
-const Fighter = memo(function Fighter({
+export const Fighter = memo(function Fighter({
   player, side, pose, poseKey, aura, bubble, shout, damage, burning, deathFx, krakenPrey, boxingPrey, chinjaoPrey, colBossPrey, colBossFinisher, matchWinner,
 }: {
   player: RankedPlayerCard;
@@ -861,6 +863,16 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
   const [guess, setGuess] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const lastRoundRef = useRef(-1);
+  const [missed, setMissed] = useState("");
+  const suggestion = !busy && feedback?.kind === "wrong" ? feedback.suggestion ?? null : null;
+
+  function takeSuggestion() {
+    if (!suggestion) return;
+    playSuggest();
+    void onGuess(suggestion).then((ok) => {
+      if (ok) setGuess("");
+    });
+  }
 
   useEffect(() => {
     if (phase !== "answering") return;
@@ -873,9 +885,13 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy || phase !== "answering" || yourPick) return;
     const trimmed = guess.trim();
-    if (!trimmed || busy || phase !== "answering" || yourPick) return;
+    // Pressing Enter again takes the "did you mean" answer.
+    if (suggestion && (!trimmed || trimmed.toLowerCase() === missed.toLowerCase())) return takeSuggestion();
+    if (!trimmed) return;
     playClick();
+    setMissed(trimmed);
     void onGuess(trimmed).then((ok) => {
       if (ok) {
         setGuess((current) => current.trim() === trimmed ? "" : current);
@@ -909,20 +925,14 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
       </div>
       {!busy && feedback?.kind === "wrong" && (
         <div className="rk-miss mb-3 text-center text-base text-rose-300">
-          {feedback.suggestion ? (
+          {suggestion ? (
             <button
               type="button"
               disabled={busy}
-              onClick={() => {
-                playSuggest();
-                const suggestion = feedback.suggestion!;
-                void onGuess(suggestion).then((ok) => {
-                  if (ok) setGuess((current) => current === suggestion ? "" : current);
-                });
-              }}
+              onClick={takeSuggestion}
               className="border border-amber-300/70 bg-[#1a2540] px-3 py-1 text-amber-200 hover:bg-[#24335a]"
             >
-              Did you mean <strong>{feedback.suggestion}</strong>? Use this ▸
+              Did you mean <strong>{suggestion}</strong>? <span className="hidden sm:inline">Press Enter</span><span className="sm:hidden">Use this</span> ▸
             </button>
           ) : (
             "Missed! Keep swinging!"
@@ -935,6 +945,7 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
           autoFocus
           value={guess}
           onChange={(e) => setGuess(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && e.repeat) e.preventDefault(); }}
           onPaste={(e) => e.preventDefault()}
           maxLength={80}
           enterKeyHint="send"
@@ -946,7 +957,7 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
           aria-label="Ranked answer"
           className={`rk-answer-input h-12 flex-1 px-3 text-xl ${feedback?.kind === "wrong" ? "is-miss" : ""}`}
         />
-        <button type="submit" disabled={busy || !guess.trim()} className="rk-btn-gold rk-attack-btn h-12 px-6">
+        <button type="submit" disabled={busy || (!guess.trim() && !suggestion)} className="rk-btn-gold rk-attack-btn h-12 px-6">
           {busy ? "CHECKING…" : "ATTACK ▸"}
         </button>
       </form>
@@ -1075,16 +1086,21 @@ export default function RankedBattle({
   const danger = phase === "answering" && !round?.yourPick && remainingSec <= 3;
 
   // Intro stingers, in time with the splash: "VS" slam, "ROUND 1" bell, "FIGHT!" boom.
-  const introCue = phase === "intro" ? (prepSec >= 3 ? "vs" : prepSec === 2 ? "round" : "fight") : null;
+  const introCue = phase === "intro" ? (prepSec > 3 ? "vs" : `${prepSec as 1 | 2 | 3}` as const) : null;
   useEffect(() => {
     if (!introCue) return;
     const key = `${match.id}:${introCue}`;
     if (introSoundRef.current.has(key)) return;
     introSoundRef.current.add(key);
     if (introCue === "vs") playVersus();
-    else if (introCue === "round") playRoundCall(true);
-    else playFight();
-  }, [introCue, match.id]);
+    else beat(introCue, muted);
+  }, [introCue, match.id, muted]);
+  // GO comes with the question, and only for someone who saw the count.
+  const counted = introSoundRef.current.has(`${match.id}:1`); // eslint-disable-line react-hooks/refs
+  useEffect(() => { if (phase === "answering" && counted && !introSoundRef.current.has(`${match.id}:go`)) { introSoundRef.current.add(`${match.id}:go`); beat("GO!", muted); } }, [phase, counted, match.id, muted]);
+  const early = phase === "intro" && !muted;
+  useEffect(() => { if (early) void loadCount("classic"); }, [early]);
+  useEffect(() => () => beat(""), []);
 
   useEffect(() => {
     roundNumRef.current = round?.roundNumber ?? 0;
@@ -1426,7 +1442,7 @@ export default function RankedBattle({
             ? { text: "FORFEIT", kind: "time" }
             : { text: "TIME!", kind: "time" };
   } else if (phase === "intro") {
-    callout = prepSec >= 3 ? null : prepSec === 2 ? { text: "ROUND 1", kind: "round" } : { text: "FIGHT!", kind: "fight" };
+    callout = null;
   } else if (phase === "reveal" && showReveal && round) {
     if (announcingShowdown) callout = null;
     else if (prepSec <= 1) callout = { text: `ROUND ${round.roundNumber}`, kind: "round" };
@@ -1583,7 +1599,7 @@ export default function RankedBattle({
             {plankSide && <PlankSeaSplashFx key={`plank-s:${revealKey ?? "end"}`} side={plankSide} />}
             {cannonSide && <CannonFrontFx key={`cannon-f:${revealKey ?? "end"}`} side={cannonSide} />}
             {krakenSide && <KrakenDevourFx key={`kraken:${match.id}`} side={krakenSide} />}
-            {phase === "intro" && prepSec >= 3 && (
+            {phase === "intro" && prepSec > 3 && (
               <div className="rk-vs-splash">
                 <div className="rk-vs-plate is-left"><RankedUsername username={match.you.username} cosmetics={match.you.cosmetics} inGame /><small className={titleClass(match.you.title)}>{match.you.title}</small></div>
                 <div className="rk-vs-big">VS</div>
@@ -1682,6 +1698,7 @@ export default function RankedBattle({
                     {(result.you.topRankBonus ?? 0) > 0 && (
                       <span className="text-amber-300">Beat the #1 captain: ×2 (+{result.you.topRankBonus})</span>
                     )}
+                    {(result.you.modeBonus ?? 0) > 0 && <span className="text-emerald-300">Longer mode: +{result.you.modeBonus}</span>}
                     {(result.you.rpBoostBonus ?? 0) > 0 && <span className="text-cyan-300">2× RP boost: +{result.you.rpBoostBonus}</span>}
                     {result.outcome === "loss" && (result.you.rankProtected || (result.you.newPoints === 0 && result.you.oldPoints === 0)) && (
                       <span className="text-cyan-200">{rankTierFor(result.you.newPoints).name} rank protected ({rankTierFor(result.you.newPoints).min} RP floor)</span>
@@ -1707,7 +1724,7 @@ export default function RankedBattle({
               {match.mode !== "friendly" && result.rewards.length > 0 && (
                 <div className="rk-reward-list mx-auto mt-3 max-w-md">
                   {result.rewards.map((id) => {
-                    const berry = RANKED_BERRY_ACHIEVEMENTS.find((a) => a.id === id);
+                    const berry = rankedAchievementById(id);
                     if (berry) return (
                       <div key={id} className="rk-reward" style={{ "--rk-reward": "#fcd34d" } as CSSProperties}>
                         <span className="grid h-12 w-12 shrink-0 place-items-center"><BerryMark size={34} /></span>
@@ -1735,6 +1752,10 @@ export default function RankedBattle({
                   })}
                 </div>
               )}
+
+              {(result.moments ?? []).map((id) => { const m = LEGENDARY_MOMENTS.find((x) => x.id === id); return m && (
+                <div key={id} className="rk-moment" role="status"><p className="rk-eyebrow">✦ LEGENDARY MOMENT ✦</p><strong>{m.name}</strong><span>{m.how}</span></div>
+              ); })}
 
               {(result.xpEarned ?? 0) > 0 && (
                 <p className="mt-4 inline-block rounded-full border border-amber-300/60 bg-amber-950/50 px-4 py-1.5 text-lg text-amber-200">
@@ -1793,7 +1814,7 @@ export default function RankedBattle({
               </p>
               {match.mode === "bot" && (
                 <p className="mt-2 text-sm text-amber-200/90">
-                  🤖 Bots get <strong>increasingly more difficult</strong> according to your win streak.
+                  🤖 This bot plays at <strong>your rank</strong>. Higher ranks get harder bots.
                 </p>
               )}
             </div>

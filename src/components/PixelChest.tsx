@@ -1,67 +1,72 @@
+import type { CSSProperties, ReactNode } from "react";
 import type { ChestRarity } from "@/lib/treasure";
+import "./chests.css";
 
-// Metal trim, highlight and wood tones for each chest tier.
-const CHEST_STYLE: Record<ChestRarity, { metal: string; shine: string; wood: string; woodDark: string; woodLight: string }> = {
-  common: { metal: "#8e98a8", shine: "#d5dbe4", wood: "#8b5a2b", woodDark: "#5f3b1b", woodLight: "#a96f37" },
-  uncommon: { metal: "#36b46a", shine: "#a7f3c4", wood: "#8b5a2b", woodDark: "#5f3b1b", woodLight: "#a96f37" },
-  rare: { metal: "#3f8be8", shine: "#bcdcff", wood: "#7a4a26", woodDark: "#4f2f16", woodLight: "#9a6233" },
-  epic: { metal: "#a660ec", shine: "#e6c9ff", wood: "#5e3a5e", woodDark: "#3c2440", woodLight: "#7b4d7b" },
-  legendary: { metal: "#e9ae22", shine: "#fff0b3", wood: "#6b2f1d", woodDark: "#451c10", woodLight: "#8a4127" },
-  mythic: { metal: "#f0506e", shine: "#ffd1dc", wood: "#2f2346", woodDark: "#1c142c", woodLight: "#45346a" },
-};
+type Tier = ChestRarity | "celestial";
+/** Light that leaks from the keyhole and the seam until an opening gives it a colour of its own. */
+const SHINE: Record<Tier, string> = { common: "#d5dbe4", uncommon: "#a7f3c4", rare: "#bcdcff", epic: "#f0b8ff", legendary: "#fff0b3", mythic: "#ffd27a", celestial: "#eafcff" };
+/** Every tier is one strip of eight layers, 160 by 118 art pixels each, three of them to a unit of the 32 by 28 box. */
+const W = 160, H = 118, X = -6 - 14 / 3, Y = -8, LAYERS = { back: 0, inside: 1, body: 2, bodyGlow: 3, lid: 4, lidGlow: 5, lock: 6, mid: 7 } as const;
+/** How many sparks drift round a chest at rest: none for a common one, more for every tier above it. */
+const SPARKS: Record<Tier, number> = { common: 0, uncommon: 6, rare: 9, epic: 11, legendary: 14, mythic: 18, celestial: 20 };
+const HAS_WINGS = new Set<Tier>(["epic", "mythic", "celestial"]), GRAND = new Set<Tier>(["epic", "legendary", "mythic", "celestial"]);
+const at = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
-const OUTLINE = "#1a0f08";
-
-/** A crisp 32×28 pixel-art treasure chest. The lid is its own group so it can fly open. */
-export default function PixelChest({ chest, glow, size = 96, className = "" }: {
-  chest: ChestRarity;
+/** A pixel-art treasure chest. The lid is its own group so it can fly open. */
+export default function PixelChest({ chest, glow, size = 96, className = "", still = false }: {
+  chest: Tier;
   /** Colour of the light leaking from the keyhole and seams. */
   glow?: string;
   size?: number;
   className?: string;
+  /** No idle sparks or movement, for when something else is animating the chest. */
+  still?: boolean;
 }) {
-  const c = CHEST_STYLE[chest];
-  const light = glow ?? c.shine;
+  const light = glow ?? SHINE[chest], small = size < 72, live = !still && !small && chest !== "common";
+  const layer = (name: keyof typeof LAYERS, half?: 0 | 1) => { const i = LAYERS[name], w = half === undefined ? W : W / 2, off = half ? W / 2 : 0;
+    return <svg x={X + off / 3} y={Y} width={w / 3} height={H / 3} viewBox={`${i * W + off} 0 ${w} ${H}`}><image href={`/chests/${chest}.png`} width={W * 8} height={H} style={{ imageRendering: size < 90 ? "auto" : "pixelated" }} /></svg>; };
+  // Small icons of the big tiers sit a little further back, so horns and wings stay in the picture.
+  const box = small && GRAND.has(chest) ? "-4 -5 40 35" : "0 0 32 28";
   return (
-    <svg viewBox="0 0 32 28" width={size} height={(size * 28) / 32} shapeRendering="crispEdges" aria-hidden="true" className={className}>
-      {/* Body */}
-      <g className="pc-body">
-        <rect x={2} y={12} width={28} height={15} fill={OUTLINE} />
-        <rect x={3} y={13} width={26} height={13} fill={c.wood} />
-        <rect x={3} y={13} width={26} height={1} fill={c.woodLight} />
-        <rect x={3} y={18} width={26} height={1} fill={c.woodDark} />
-        <rect x={3} y={22} width={26} height={1} fill={c.woodDark} />
-        <rect x={6} y={12} width={3} height={15} fill={c.metal} />
-        <rect x={23} y={12} width={3} height={15} fill={c.metal} />
-        <rect x={6} y={13} width={1} height={13} fill={c.shine} />
-        <rect x={23} y={13} width={1} height={13} fill={c.shine} />
-        <rect x={3} y={25} width={26} height={1} fill={c.metal} />
-        {/* Light leaking through the seam */}
-        <rect x={3} y={12} width={26} height={1} fill={light} className="pc-seam" />
+    <svg viewBox={box} width={size} height={(size * 28) / 32} aria-hidden="true" className={`pc pc-${chest} ${live ? "is-live" : ""} ${className}`} style={{ "--pc": light } as CSSProperties}>
+      {live && <g className="pc-aura"><Aura chest={chest} /></g>}
+      <g className="pc-hover">
+        {HAS_WINGS.has(chest) ? <><g className="pc-wing is-left">{layer("back", 0)}</g><g className="pc-wing is-right">{layer("back", 1)}</g></> : <g>{layer("back")}</g>}
+        {chest === "celestial" && layer("mid")}
+        <g className="pc-body">
+          {layer("inside")}
+          {layer("body")}
+          <g className="pc-shine">{layer("bodyGlow")}</g>
+          <rect x={3} y={12} width={26} height={0.66} fill={light} className="pc-seam" />
+        </g>
+        <g className="pc-lid">{layer("lid")}<g className="pc-shine">{layer("lidGlow")}</g></g>
+        <g className="pc-lock">
+          {layer("lock")}
+          {(chest === "common" || chest === "uncommon") && <g fill={light} className="pc-keyhole" opacity={glow ? 0.95 : 0.5}><rect x={15.33} y={chest === "common" ? 12.33 : 14.33} width={1.33} height={1} /><rect x={15.67} y={chest === "common" ? 13.33 : 15.33} width={0.67} height={1} /></g>}
+          {chest !== "common" && chest !== "uncommon" && glow && <circle cx={16} cy={13} r={1.2} fill={light} className="pc-keyhole" opacity={0.55} />}
+        </g>
       </g>
-      {/* Lid */}
-      <g className="pc-lid">
-        <rect x={4} y={1} width={24} height={1} fill={OUTLINE} />
-        <rect x={3} y={2} width={26} height={1} fill={OUTLINE} />
-        <rect x={2} y={3} width={28} height={9} fill={OUTLINE} />
-        <rect x={4} y={2} width={24} height={1} fill={c.woodLight} />
-        <rect x={3} y={3} width={26} height={8} fill={c.wood} />
-        <rect x={3} y={3} width={26} height={1} fill={c.woodLight} />
-        <rect x={3} y={7} width={26} height={1} fill={c.woodDark} />
-        <rect x={6} y={1} width={3} height={11} fill={c.metal} />
-        <rect x={23} y={1} width={3} height={11} fill={c.metal} />
-        <rect x={6} y={2} width={1} height={9} fill={c.shine} />
-        <rect x={23} y={2} width={1} height={9} fill={c.shine} />
-        <rect x={3} y={11} width={26} height={1} fill={c.metal} />
-      </g>
-      {/* Lock plate + glowing keyhole */}
-      <g className="pc-lock">
-        <rect x={13} y={9} width={6} height={8} fill={OUTLINE} />
-        <rect x={14} y={10} width={4} height={6} fill={c.metal} />
-        <rect x={14} y={10} width={4} height={1} fill={c.shine} />
-        <rect x={15} y={12} width={2} height={2} fill={light} className="pc-keyhole" />
-        <rect x={15.5} y={14} width={1} height={1} fill={light} className="pc-keyhole" />
-      </g>
+      {live && <g className="pc-sparks">{Array.from({ length: SPARKS[chest] }, (_, i) => <Spark key={i} i={i} chest={chest} />)}</g>}
     </svg>
   );
+}
+
+/** The light behind the chest. */
+function Aura({ chest }: { chest: Tier }): ReactNode {
+  const id = `pc-g-${chest}`, stop = { uncommon: "#2fd48a", rare: "#2f8cff", epic: "#c03cff", legendary: "#ffb21e", mythic: "#ff3a1a", celestial: "#7ad8ff", common: "#fff" }[chest];
+  return <><radialGradient id={id}><stop offset="0" stopColor={stop} stopOpacity={GRAND.has(chest) ? 0.85 : 0.5} /><stop offset=".55" stopColor={stop} stopOpacity=".22" /><stop offset="1" stopColor={stop} stopOpacity="0" /></radialGradient>
+    <circle className="pc-halo" cx={16} cy={13} r={GRAND.has(chest) ? 24 : 19} fill={`url(#${id})`} />
+    {(chest === "legendary" || chest === "celestial" || chest === "mythic") && <g className="pc-rays" fill={stop}>{Array.from({ length: 12 }, (_, i) => <path key={i} d="M16 13L14.6 -13L17.4 -13Z" opacity={i % 2 ? 0.16 : 0.3} transform={`rotate(${i * 30} 16 13)`} />)}</g>}
+    {chest === "celestial" && <g className="pc-orbit" fill="none"><ellipse cx={16} cy={14} rx={25} ry={6} stroke="#9fe8ff" strokeWidth={0.3} strokeDasharray="1.2 1.4" opacity={0.75} /></g>}</>;
+}
+
+/** Leaves, bubbles, shards, coins of light, embers and stars. */
+function Spark({ i, chest }: { i: number; chest: Tier }) {
+  const a = at(i, 1), b = at(i, 2), c = at(i, 3), x = -7 + a * 46, y = 2 + b * 24, s = 0.67 * (c > 0.7 ? 2 : 1);
+  const tone = { common: ["#fff"], uncommon: ["#d9ff8a", "#8dffb4", "#ffc4dc"], rare: ["#bfe6ff", "#ffffff", "#6fc0ff"], epic: ["#e6b0ff", "#ff8af0", "#a05cff"], legendary: ["#fff3b0", "#ffd24a", "#ffffff"], mythic: ["#ff7a1a", "#ffd24a", "#ff3a2a"], celestial: ["#ffffff", "#9fe8ff", "#d6b0ff"] }[chest];
+  const st = { "--d": `${(2.4 + c * 2.6).toFixed(2)}s`, "--o": `${(-a * 5).toFixed(2)}s`, "--sx": `${((b - 0.5) * 6).toFixed(1)}px` } as CSSProperties, f = tone[i % tone.length];
+  if (chest === "rare") return <rect className="pc-spark" x={x} y={y} width={s * 1.5} height={s * 1.5} fill="none" stroke={f} strokeWidth={0.35} style={st} />;
+  if (chest === "epic") return <path className="pc-spark" d={`M${x} ${y - s * 1.6}l${s * 0.8} ${s * 1.6}l${-s * 0.8} ${s * 1.6}l${-s * 0.8} ${-s * 1.6}z`} fill={f} style={st} />;
+  if (chest === "legendary" || chest === "celestial") return <path className="pc-spark is-star" d={`M${x} ${y - s * 1.7}l${s * 0.4} ${s * 1.3}l${s * 1.3} ${s * 0.4}l${-s * 1.3} ${s * 0.4}l${-s * 0.4} ${s * 1.3}l${-s * 0.4} ${-s * 1.3}l${-s * 1.3} ${-s * 0.4}l${s * 1.3} ${-s * 0.4}z`} fill={f} style={st} />;
+  return <rect className="pc-spark" x={x} y={y} width={s} height={s} fill={f} style={st} />;
 }

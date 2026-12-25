@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { db } from "@/db";
 import { solves } from "@/db/schema";
-import { checkGuess, getDailyRun, getQuestionById, suggestGuess, todayKey, warmQuestion } from "@/lib/daily";
+import { acceptGuess, getDailyRun, getQuestionById, suggestGuess, todayKey, warmQuestion } from "@/lib/daily";
 import { isArchiveDay } from "@/lib/archive";
 import { UPDATE_LIVE } from "@/lib/release";
 
@@ -60,9 +60,9 @@ export async function POST(request: Request) {
   }
   if (!guess) return Response.json({ correct: false });
 
-  const match = checkGuess(question, guess);
+  const match = acceptGuess(question, guess);
   if (!match) {
-    // Slightly misspelled? Offer an auto-correct the player can accept.
+    // Further off than a slight misspelling (those already count)? Offer an auto-correct the player can accept.
     return Response.json({ correct: false, suggestion: suggestGuess(question, guess) });
   }
 

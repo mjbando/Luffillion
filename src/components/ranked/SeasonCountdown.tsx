@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ACHIEVEMENT_SEASON_2 } from "@/lib/achievement-season";
 import { RANKED_SEASON } from "@/lib/ranked";
 
 export type SeasonPhase = "upcoming" | "live" | "ended";
@@ -25,10 +26,7 @@ export function useSeasonClock(): SeasonClock | null {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const END_LABEL = new Date(RANKED_SEASON.endsAt).toLocaleString("en-US", {
-  timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
-});
-const START_LABEL = new Date(RANKED_SEASON.startsAt).toLocaleString("en-US", {
+const dateLabel = (at: number) => new Date(at).toLocaleString("en-US", {
   timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
 });
 
@@ -41,7 +39,7 @@ export default function SeasonCountdown({ clock }: { clock: SeasonClock | null }
     return (
       <div className="rk-season-clock is-ended" role="status">
         <p className="rk-season-clock-label">SEASON {n} HAS ENDED</p>
-        <p className="rk-season-clock-sub">Final standings are locked in. Season {n + 1} is coming soon.</p>
+        <p className="rk-season-clock-sub">Final standings are locked in. {n < ACHIEVEMENT_SEASON_2.number ? `Season ${n + 1} starts ${dateLabel(ACHIEVEMENT_SEASON_2.startsAt)}.` : `Season ${n + 1} is coming soon.`}</p>
       </div>
     );
   }
@@ -55,7 +53,7 @@ export default function SeasonCountdown({ clock }: { clock: SeasonClock | null }
   ];
   const finalDay = clock.phase === "live" && s < 86400;
   const label = clock.phase === "upcoming" ? `SEASON ${n} BEGINS IN` : finalDay ? `FINAL DAY · SEASON ${n} ENDS IN` : `SEASON ${n} ENDS IN`;
-  const when = clock.phase === "upcoming" ? `Starts ${START_LABEL}` : `Ends ${END_LABEL}`;
+  const when = clock.phase === "upcoming" ? `Starts ${dateLabel(RANKED_SEASON.startsAt)}` : `Ends ${dateLabel(RANKED_SEASON.endsAt)}`;
   const spoken = `${label.toLowerCase()} ${parts.map(([v, u]) => `${Number(v)} ${u.toLowerCase()}`).join(", ")}`;
 
   return (

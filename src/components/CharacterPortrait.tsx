@@ -10,7 +10,10 @@ import { isLegendaryArt } from "./pixel/legendary-hd";
 import { chestCharacterById } from "@/data/chest-characters";
 import { colosseumGladiatorById, isColosseumGladiatorId, type NewColosseumBossFinisherId } from "@/data/colosseum-gladiators";
 import { UPDATE_LIVE } from "@/lib/release";
+import { isSeason2CharacterId } from "@/data/season2-characters";
 import type { BattleCharacterId } from "@/data/playable-characters";
+import "../app/ranked/void-sprites.css";
+import "../app/ranked/void-celestials.css";
 
 /** The body and glow halves of high-detail art as sprites of their own (cached per sprite). */
 const halves = new WeakMap<RunnerSprite, { body: RunnerSprite; aura: RunnerSprite }>();
@@ -26,8 +29,8 @@ function split(sprite: RunnerSprite) {
 /** Tiers whose glow moves: Epics barely breathe, Legendaries pulse and flicker, Mythics surge. */
 const MOVING_AURA = new Set(["epic", "legendary", "mythic"]);
 
-function CharacterPortrait({ characterId, size = 64, dim = false, className = "", boxing = false, chinjaoFinisher = false, bossFinisher = null }: {
-  characterId: BattleCharacterId;
+function CharacterPortrait({ characterId: who, size = 64, dim = false, className = "", boxing = false, chinjaoFinisher = false, bossFinisher = null }: {
+  characterId: string;
   size?: number;
   dim?: boolean;
   className?: string;
@@ -40,6 +43,12 @@ function CharacterPortrait({ characterId, size = 64, dim = false, className = ""
   /** Legacy frame value, retained for compatibility; frames are no longer displayed. */
   frame?: string;
 }) {
+  const characterId = who as BattleCharacterId;
+  // Season II's captains are animated strips, painted by CSS, instead of a drawn sprite.
+  if (isSeason2CharacterId(characterId)) {
+    const sky = characterId.startsWith("celestial-"), w = Math.round(size * (sky ? 1.24 : 1.12)), h = Math.round(size * (sky ? 1.1 : 1.12));
+    return <span className={`vc-sprite ${sky ? "is-sky" : `is-${characterId}`} ${className}`} data-portrait={characterId} style={{ width: w, height: h, backgroundImage: `var(--a-${sky ? `c-${characterId.slice(10)}` : `s-${characterId}`})`, ...(dim ? { opacity: 0.5 } : {}) }} aria-hidden="true" />;
+  }
   const framed = (node: React.ReactNode) => node;
   const creator = UPDATE_LIVE && characterId === "gear-6";
   const sprite = portraitSprite(characterId);

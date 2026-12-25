@@ -42,7 +42,7 @@
 .rk-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
 .rk-card { border: 1px solid #31445e; border-top: 3px solid #516a8a; background: #0d1a2e; padding: 16px; }
 .rk-portrait-box { display: grid; place-items: center; border: 1px solid #31445e; background: #081221; padding: 2px; }
-.rk-username { font-family: "Pixelify Sans", monospace; font-size: 22px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-username { font-family: "Pixelify Sans", monospace; font-size: 22px; color: #fff; line-height: 1.25; overflow-wrap: anywhere; }
 .rk-stat-box { border: 1px solid #283a52; background: #091322; padding: 6px 10px; }
 .rk-stat-label { display: block; font-size: 11px; letter-spacing: 2px; color: #7f97af; }
 .rk-stat-val { font-family: "Pixelify Sans", monospace; font-size: 20px; }

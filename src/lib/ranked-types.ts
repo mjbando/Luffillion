@@ -63,10 +63,18 @@ export interface RankedMatchResult {
   /** Achievement ids newly earned in this match: rank chests ("rank-<tier>") and berry achievements. */
   rewards?: { p1: string[]; p2: string[] };
   xpEarned?: { p1: number; p2: number };
+  /** Legendary moments that happened for the first time in this battle. */
+  moments?: { p1: string[]; p2: string[] };
 }
 
 export interface RankedMatchState {
   mode?: "ranked" | "friendly" | "bot";
+  /** Which battle the two captains voted for; matches from before the vote are Classic. */
+  gameMode?: import("./ranked").RankedGameMode;
+  /** Held before the first round. Matches from before the vote have none. */
+  vote?: import("./ranked-vote").RankedVote;
+  /** Battles outside Classic: when it opened, and what each captain reported. */
+  arena?: { startedAt: number; /** When the first captain reported. */ toldAt?: number; p1?: import("./ranked-vote").ArenaReport; p2?: import("./ranked-vote").ArenaReport };
   /** Bot battles: difficulty -1 to 0.95, fixed at the start from the captain's rank and win streak. */
   botLevel?: number;
   /** Bot battles: hand-set showdown answer chance (Bronze win streaks), overriding botLevel's. */
@@ -121,6 +129,11 @@ export interface RankedMatchView {
   round: RankedRoundView | null;
   lastReveal: RankedRoundReveal | null;
   history: RankedRoundReveal[];
+  /** The vote, while it is open or being revealed. */
+  vote: import("./ranked-vote").RankedVoteView | null;
+  gameMode: import("./ranked").RankedGameMode;
+  /** How hard a bot plays, 0 to 1. Null against another captain. */
+  botSkill: number | null;
   /** Progress toward the next Showdown (0 to RANKED_SHOWDOWN_STREAK). */
   showdownMeter: number;
   result: {
@@ -130,6 +143,7 @@ export interface RankedMatchView {
     opponent: PlayerDeltaBreakdown;
     rewards: string[];
     xpEarned?: number;
+    moments?: string[];
   } | null;
 }
 
@@ -202,9 +216,25 @@ export interface RankedPublicProfile {
   bestStreak: number;
   characterId: CharacterId;
   achievements: RankedPublicAchievement[];
+  /** Where this captain finished in earlier seasons, newest first. */
+  seasons?: RankedSeasonFinish[];
+  /** The season badge this captain shows on their card. */
+  seasonBadge?: RankedSeasonFinish | null;
   cosmetics?: EquippedCosmetics;
   /** True when this captain finished Top 3 in a Dressrosa Colosseum tournament. */
   colosseumWinner?: boolean;
+}
+
+export interface RankedSeasonFinish {
+  season: number;
+  tier: string;
+  rankName: string;
+  points: number;
+  /** Place on the final leaderboard. */
+  position: number | null;
+  wins: number;
+  losses: number;
+  draws: number;
 }
 
 /** The highest-bounty captain, shown on the lobby's WANTED poster. */

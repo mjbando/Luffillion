@@ -1,0 +1,4 @@
+:root{--a-s-beast-luffy:url(/art/s-beast-luffy-ad8c0c0b.png);--a-s-emet:url(/art/s-emet-8d4d45a0.png);--a-s-zunesha:url(/art/s-zunesha-37032a79.png);--a-s-banner:url(/art/s-banner-c1db8e2a.webp);--a-s-crown:url(/art/s-crown-b9b9390e.png);--a-s-gift:url(/art/s-gift-6a1173f6.png);--a-s-judgment:url(/art/s-judgment-da49acfb.png);}
+.vc-sprite { display: inline-block; flex: none; background-size: 3200% 100%; background-repeat: no-repeat; image-rendering: pixelated; animation: vc-strip 2.4s steps(32) infinite; }
+.vc-sprite.is-emet { animation-duration: 3.2s; } .vc-sprite.is-zunesha { animation-duration: 4.8s; }
+@keyframes vc-strip { to { background-position-x: calc(100% * 32 / 31); } }

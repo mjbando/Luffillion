@@ -6,6 +6,7 @@ import { Anchor, ArrowLeft, Check, Compass, LockKeyhole, Swords, Trophy } from "
 import IslandArt from "./IslandArt";
 import CharacterPortrait from "../CharacterPortrait";
 import PixelEmblem from "../pixel-emblems";
+import { LaughTaleMedallion, LaughTaleTag } from "../ranked/LaughTaleBadge";
 import MatchAnalyticsButton from "../MatchAnalytics";
 import { ADVENTURE_LEVELS, ADVENTURE_SAGAS, ADVENTURE_MAX } from "@/data/adventure/levels";
 import type { AdventureResponse } from "@/lib/adventure-types";
@@ -96,7 +97,7 @@ export default function AdventureMap({data,busy,error,onSelect,onResume,onAbando
           </button>
           <button type="button" className="adv-deck-chart" onClick={()=>{playClick();document.getElementById('adventure-sea-chart')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}}>VIEW SEA CHART ↓</button>
         </div>
-        <div className="adv-lobby-captain-label"><small>YOUR CAPTAIN</small><strong>{captain?captain.username:'READY TO SAIL'}</strong></div>
+        <div className="adv-lobby-captain-label"><small>YOUR CAPTAIN</small><strong>{captain?captain.username:'READY TO SAIL'}{profile.ultimate.earned&&<LaughTaleTag/>}</strong></div>
         <div className="adv-lobby-island-label"><small>{profile.completed===100?'FINAL DESTINATION':'NEXT DESTINATION'} · LV {String(next.number).padStart(2,'0')}</small><strong>{next.name}</strong><span>{next.boss?"NAME 3 TO CLEAR":`${next.target} POINTS TO CLEAR`}</span></div>
         <div className="adv-deck-progress"><div><span>YOUR ADVENTURE</span><strong>{profile.completed}<small> / 100 LEVELS CLEARED</small></strong></div><div className="adv-deck-progress-track" role="progressbar" aria-label="Adventure islands cleared" aria-valuemin={0} aria-valuemax={100} aria-valuenow={profile.completed}><i style={{width:`${profile.completed}%`}}/></div><span>{profile.completed===100?'JOURNEY COMPLETE':`${100-profile.completed} LEVELS AWAIT`}</span></div>
       </section>
@@ -107,6 +108,7 @@ export default function AdventureMap({data,busy,error,onSelect,onResume,onAbando
             <div className="adv-passport-head"><CharacterPortrait characterId={data.equippedCharacter} size={68}/><div><p className="adv-eyebrow">{captain?`CAPTAIN ${captain.username}`:"YOUR JOURNEY STARTS HERE"}</p><h2>{profile.completed===100?"Grand Line conquered":"Grand Line Adventure"}</h2><span>{profile.completed} / 100 levels cleared</span></div></div>
             <div className="adv-progress"><div style={{width:`${profile.completed}%`}}/></div>
             <p className="adv-next-title">{profile.completed<100?<>Next island: <strong>level {profile.unlockedThrough}</strong>.</>:<>The Grand Line is yours. <strong>All 100 islands.</strong></>}</p>
+            <div className="adv-laugh-tale"><LaughTaleMedallion size={52} dim={!profile.ultimate.earned}/><p>{profile.ultimate.earned?<><strong>Laugh Tale badge earned.</strong> It shows next to your name.</>:<>Clear level 100 to wear the <strong>Laugh Tale badge</strong> next to your name.</>}</p></div>
             <div className="adv-current-island"><IslandArt arc={next.arc}/></div>
             <p className="adv-eyebrow">{profile.completed===100?"FINAL ISLAND REACHED":"CURRENT COURSE"}</p>
             <h3>Level {next.number} · {next.name}</h3>

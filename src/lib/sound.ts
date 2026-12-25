@@ -2407,3 +2407,39 @@ export function playColosseumBossFinish(
   }
 }
 
+
+// =========================================================================
+// Recorded scores (chest openings)
+// =========================================================================
+const soundFiles = new Map<string, Promise<AudioBuffer>>();
+/** Fetches and decodes a sound file once. */
+export function loadSoundFile(url: string): Promise<AudioBuffer> | null {
+  const a = getAudio();
+  if (!a) return null;
+  let p = soundFiles.get(url);
+  if (!p) {
+    const inline = url.startsWith("data:") ? Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (c) => c.charCodeAt(0)).buffer : null;
+    p = (inline ? Promise.resolve(inline) : fetch(url).then((r) => r.arrayBuffer())).then((b) => a.ctx.decodeAudioData(b));
+    p.catch(() => soundFiles.delete(url));
+    soundFiles.set(url, p);
+  }
+  return p;
+}
+/** Plays a decoded file from `offset` seconds in. Returns a function that fades it out. */
+export function playSoundBuffer(buffer: AudioBuffer, offset = 0, volume = 1.7): () => void {
+  const a = getAudio();
+  if (!a || offset >= buffer.duration) return () => undefined;
+  const src = a.ctx.createBufferSource(), g = a.ctx.createGain();
+  src.buffer = buffer;
+  g.gain.value = volume;
+  src.connect(g).connect(a.out);
+  src.start(0, Math.max(0, offset));
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    g.gain.setTargetAtTime(0, a.ctx.currentTime, 0.05);
+    try { src.stop(a.ctx.currentTime + 0.4); } catch { /* already over */ }
+  };
+}
+

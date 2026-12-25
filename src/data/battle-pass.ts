@@ -1,10 +1,16 @@
+import { VOID_LEVELS } from "@/components/ranked/void/void-pass-data";
+import { ACHIEVEMENT_SEASON_2 } from "@/lib/achievement-season";
+
 export const BATTLE_PASS_SEASON = 1;
 export const BATTLE_PASS_TITLE = "Curse of Davy Jones";
 export const BATTLE_PASS_PRICE_USD = "2.99";
 export const BATTLE_PASS_PRICE_CENTS = 299;
 export const BATTLE_PASS_MAX_LEVEL = 30;
-/** Everyone begins Season 1 at Level 1; Season Pass unlocks the Paid track without skipping tiers. */
-export const BATTLE_PASS_HEAD_START_LEVELS = 0;
+/** Season 1's pass never skipped levels. From Season 2 on, buying the pass adds 9, so a new captain starts at Level 10. */
+export const BATTLE_PASS_HEAD_START_LEVELS = 9;
+export function battlePassHeadStart(now: number = Date.now()): number {
+  return now >= ACHIEVEMENT_SEASON_2.startsAt ? BATTLE_PASS_HEAD_START_LEVELS : 0;
+}
 /**
  * Existing players are placed between Level 1 and Level 15 based on their recorded progress:
  * achievements earned, games played and wins across the game. Level 15 is the highest placement;
@@ -93,7 +99,7 @@ export function computeLevelProgress(totalXp: number, hasPremiumPass: boolean): 
   while (xpLevel < 999) {
     const req = xpForLevelStep(xpLevel);
     if (remaining < req) {
-      const bonus = hasPremiumPass ? BATTLE_PASS_HEAD_START_LEVELS : 0;
+      const bonus = hasPremiumPass ? battlePassHeadStart() : 0;
       const captainLevel = xpLevel + bonus;
       const passLevel = Math.min(BATTLE_PASS_MAX_LEVEL, captainLevel);
       return {
@@ -109,7 +115,7 @@ export function computeLevelProgress(totalXp: number, hasPremiumPass: boolean): 
     remaining -= req;
     xpLevel++;
   }
-  const bonus = hasPremiumPass ? BATTLE_PASS_HEAD_START_LEVELS : 0;
+  const bonus = hasPremiumPass ? battlePassHeadStart() : 0;
   return {
     totalXp: safeXp,
     xpLevel,
@@ -175,12 +181,22 @@ export const VICTORY_ANIMATIONS: readonly CosmeticItem[] = [
   { id: "summon-kraken", kind: "victory", name: "Summon the Kraken", subtitle: "Davy Jones summons the Kraken in a midnight storm to devour your foe", rarity: "mythic", cssClass: "bp-victory-summon-kraken", previewAccent: "#2dd4bf" },
 ];
 
+/** Season II's own cosmetics. Kept apart so the Season 1 lists stay as they were. */
+export const SEASON2_COSMETICS: readonly CosmeticItem[] = [
+  ...VOID_LEVELS.flatMap((l) => [l.free, l.paid]).flatMap((r) => r?.type === "name_color" ? [{ id: r.itemId, kind: "name_color" as const, name: r.label, subtitle: r.sublabel, rarity: r.rarity as CosmeticItem["rarity"], cssClass: `bp-name-${r.itemId}`, previewAccent: r.accent ?? "#f8fafc" }] : []),
+  { id: "haki-knot", kind: "victory", name: "Joy Boy’s Final Gift", subtitle: "Emet’s ranked finisher", rarity: "mythic", cssClass: "", previewAccent: "#ff9393" },
+  { id: "thunder-hunt", kind: "victory", name: "Heaven’s Judgment", subtitle: "Beast Luffy’s ranked finisher", rarity: "mythic", cssClass: "", previewAccent: "#89faff" },
+];
+/** Who has to be equipped for each of Season II's finishers. */
+export const SEASON2_WEARER: Readonly<Record<string, string>> = { "haki-knot": "emet", "thunder-hunt": "beast-luffy" };
+
 export const ALL_COSMETICS: readonly CosmeticItem[] = [
   ...NAME_COLORS,
   ...PROFILE_FRAMES,
   ...PROFILE_BANNERS,
   ...DEATH_ANIMATIONS,
   ...VICTORY_ANIMATIONS,
+  ...SEASON2_COSMETICS,
 ];
 
 export function cosmeticById(kind: CosmeticKind, id: string | null | undefined): CosmeticItem {
@@ -190,7 +206,7 @@ export function cosmeticById(kind: CosmeticKind, id: string | null | undefined):
         : kind === "banner" ? PROFILE_BANNERS
           : kind === "death_anim" ? DEATH_ANIMATIONS
             : VICTORY_ANIMATIONS;
-  return pool.find((item) => item.id === id) ?? pool[0];
+  return pool.find((item) => item.id === id) ?? SEASON2_COSMETICS.find((item) => item.kind === kind && item.id === id) ?? pool[0];
 }
 
 // ---------------- 30-Level Season 1 Reward Track ----------------
@@ -399,6 +415,12 @@ export interface EquippedCosmetics {
   colosseumWinner?: boolean;
   /** Exact Top-3 podium finish (1 = Champion, 2 = Runner-Up, 3 = Finalist) when `colosseumWinner` is true. */
   colosseumPlace?: 1 | 2 | 3;
+  /** True when this captain cleared all 100 Adventure levels and reached Laugh Tale. */
+  laughTale?: boolean;
+  /** The season rank badge this captain wears next to their name. */
+  seasonBadge?: { season: number; tier: string };
+  /** True when this captain has defeated a Weekly Raid boss. */
+  raidBoss?: boolean;
 }
 
 export const DEFAULT_EQUIPPED_COSMETICS: EquippedCosmetics = {

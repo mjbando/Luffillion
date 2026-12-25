@@ -1,4 +1,5 @@
 import { CHEST_CHARACTERS, chestCharacterById, type ChestCharacter, type ChestCharacterId } from "./chest-characters";
+import { isSeason2CharacterId, SEASON2_CHARACTERS, type Season2Character, type Season2CharacterId } from "./season2-characters";
 import { colosseumGladiatorById, isColosseumGladiatorId, type ColosseumGladiatorId } from "./colosseum-gladiators";
 
 // One unique, permanent cosmetic recruit per achievement. Luffy is always free.
@@ -26,19 +27,19 @@ export const PLAYABLE_CHARACTERS = [
 ] as const;
 
 export type AchievementCharacterId = (typeof PLAYABLE_CHARACTERS)[number]["id"];
-/** Every player-equippable character: achievement recruits plus the chest-only roster. */
-export type CharacterId = AchievementCharacterId | ChestCharacterId;
+/** Every player-equippable character: achievement recruits, the chest-only roster and Season II's captains. */
+export type CharacterId = AchievementCharacterId | ChestCharacterId | Season2CharacterId;
 /** Every battle/portrait character, including NPC Corrida Colosseum gladiators. */
 export type BattleCharacterId = CharacterId | ColosseumGladiatorId;
 export type AchievementCharacter = (typeof PLAYABLE_CHARACTERS)[number];
-export type PlayableCharacter = AchievementCharacter | ChestCharacter;
+export type PlayableCharacter = AchievementCharacter | ChestCharacter | Season2Character;
 export const DEFAULT_CHARACTER: CharacterId = "luffy";
-const ALL_CHARACTERS: readonly PlayableCharacter[] = [...PLAYABLE_CHARACTERS, ...CHEST_CHARACTERS];
+const ALL_CHARACTERS: readonly PlayableCharacter[] = [...PLAYABLE_CHARACTERS, ...CHEST_CHARACTERS, ...SEASON2_CHARACTERS];
 export function isAchievementCharacterId(id: unknown): id is AchievementCharacterId {
   return typeof id === "string" && PLAYABLE_CHARACTERS.some(character => character.id === id);
 }
 export function isCharacterId(id: unknown): id is CharacterId {
-  return isAchievementCharacterId(id) || Boolean(chestCharacterById(id));
+  return isAchievementCharacterId(id) || Boolean(chestCharacterById(id)) || isSeason2CharacterId(id);
 }
 export function isBattleCharacterId(id: unknown): id is BattleCharacterId {
   return isCharacterId(id) || isColosseumGladiatorId(id);

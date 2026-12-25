@@ -4,6 +4,7 @@ import { withEveryTier } from "@/data/bank/ranked-pool/build";
 import { acceptEnglishFruitNames } from "@/lib/daily";
 import { D } from "@/data/bank/curated/names";
 import { applyRankedCorrection } from "@/data/bank/ranked-corrections";
+import { applyAnswerAudit } from "@/data/bank/ranked-audit";
 
 const TIERS = ["common", "uncommon", "rare", "epic", "luffillion"] as const;
 
@@ -42,7 +43,8 @@ export const RANKED_QUESTIONS: Question[] = (() => {
     for (const t of TIERS) q.tiers[t].forEach((v) => remember(v, cat));
   }
   for (const raw of all) {
-    const q = applyRankedCorrection(raw, known);
+    const fixed = applyRankedCorrection(raw, known);
+    const q = fixed && applyAnswerAudit(fixed);
     if (!q || !isRankedReady(q) || seen.has(promptKey(q))) continue;
     const cat = q.matchAs ?? q.id;
     const taken = new Set<string>();

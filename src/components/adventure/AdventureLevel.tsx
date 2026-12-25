@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { ArrowLeft, Flag, Swords, Volume2, VolumeX } from "lucide-react";
 import AdventureBackdrop from "./AdventureBackdrop";
-import PixelEmblem from "../pixel-emblems";
+import { LaughTaleMedallion } from "../ranked/LaughTaleBadge";
 import HintTokenButton from "../HintTokenButton";
 import { portraitSprite } from "../pixel/runners";
 import { spriteDataUrl } from "../pixel/sprite-image";
@@ -81,7 +81,17 @@ export default function AdventureLevel({data,busy,error,muted,onMute,onMap,onAct
     if(data.feedback.kind==='expired')playTimeout();
   },[data.feedback,data.serverNow,attempt.id,attempt.cursor,attempt.lastResult?.depth,passed,level.boss]);
 
-  function submit(e:FormEvent){e.preventDefault();if(!guess.trim()||busy)return;playClick();void onAction('guess',guess.trim());setGuess('');}
+  const suggestion=data.feedback?.kind==='wrong'?data.feedback.suggestion??null:null;
+  const [missed,setMissed]=useState('');
+  function takeSuggestion(){if(!suggestion||busy)return;playClick();void onAction('guess',suggestion);setGuess('');}
+  function submit(e:FormEvent){
+    e.preventDefault();if(busy)return;
+    const typed=guess.trim();
+    // Pressing Enter again takes the "did you mean" answer.
+    if(suggestion&&(!typed||typed.toLowerCase()===missed.toLowerCase()))return takeSuggestion();
+    if(!typed)return;
+    playClick();setMissed(typed);void onAction('guess',typed);setGuess('');
+  }
   const last=attempt.lastResult;
   return <main className={`adv-play adv-play-saga-${level.saga}`} style={{'--saga-color':saga.color} as CSSProperties}>
     <AdventureBackdrop saga={level.saga}/>
@@ -93,7 +103,7 @@ export default function AdventureLevel({data,busy,error,muted,onMute,onMap,onAct
         <p className="adv-eyebrow">{passed?'ISLAND CLEARED':attempt.status==='abandoned'?'VOYAGE ABANDONED':'NOT QUITE THERE YET'}</p>
         <h2>{passed?(level.number===100?'You are the Pirate King!':level.boss?'Boss defeated!':'Onward, captain.'):"Another voyage awaits."}</h2>
         <p>{boss?<>{attempt.correct}/3 answers found · {passed?'Boss defeated!':'Find three before time runs out.'}</>:<>{attempt.correct}/7 correct · <strong>{attempt.score}/{ADVENTURE_MAX} points</strong> · {passed?'Target reached.':`${level.target} points needed.`}</>}</p>
-        {passed&&level.number===100&&<div className="adv-earned-title"><PixelEmblem kind="pirate-king" size={36}/><span><small>ULTIMATE ADVENTURE</small><strong>All 100 islands conquered</strong></span></div>}
+        {passed&&level.number===100&&<div className="adv-earned-title"><LaughTaleMedallion size={96}/><span><small>NEW BADGE</small><strong>You reached Laugh Tale</strong><small>It now shows next to your name</small></span></div>}
         {passed&&level.boss&&<p className="adv-badge-note">✓ {saga.name} badge added to your Captain&apos;s Log.</p>}
         {passed&&level.number<100&&<p className="adv-badge-note">Level {level.number+1} · {ADVENTURE_LEVELS[level.number].name} is unlocked.</p>}
         <div className="adv-result-actions"><button type="button" className="adv-primary" disabled={busy} onClick={()=>{playNext();onSelect(passed&&level.number<100?level.number+1:level.number);}}>{passed&&level.number<100?'NEXT LEVEL ▸':'RETRY LEVEL ↻'}</button><button type="button" className="adv-secondary" onClick={()=>{playClick();onMap();}}>VIEW MAP</button></div>
@@ -102,9 +112,9 @@ export default function AdventureLevel({data,busy,error,muted,onMute,onMap,onAct
         <p className="adv-eyebrow">{boss?'BOSS CHALLENGE · NAME THREE':`QUESTION ${attempt.cursor+1} OF 7 · ${attempt.question.depth>=5?'DEEP LORE':attempt.question.depth>=3?'STORY DETAIL':'CORE LORE'}`}</p>
         <h2>{attempt.question.prompt}</h2><p>{attempt.question.hint}</p><span className="adv-question-value">{boss?'25 SECONDS · WRONG ANSWER −3 SECONDS':'100 POINTS · UNLIMITED GUESSES UNTIL THE TIMER ENDS'}</span>
         {boss&&<div className="adv-boss-answers" aria-label="Answers found">{Array.from({length:3},(_,i)=><span key={i}>{attempt.bossAnswers?.[i]??'???'}</span>)}</div>}
-        {!boss&&<div className="mt-2 flex justify-center">
-          <HintTokenButton key={`${attempt.id}:${attempt.cursor}`} mode="adventure" tokens={data.hintTokens??0} attemptId={attempt.id} questionIndex={attempt.cursor} disabled={busy || remaining === 0} fillDisabled={busy || remaining === 0} onUseAnswer={answer=>{if(busy || remaining === 0)return;playClick();setGuess(answer);void onAction('guess',answer);}} onConsumed={remainingTokens=>onHintUsed?.(remainingTokens)} />
-        </div>}
+        <div className="mt-2 flex justify-center">
+          <HintTokenButton key={`${attempt.id}:${attempt.cursor}`} mode="adventure" tokens={data.hintTokens??0} attemptId={attempt.id} questionIndex={attempt.cursor} answered={attempt.bossAnswers} disabled={busy || remaining === 0} fillDisabled={busy || remaining === 0} onUseAnswer={answer=>{if(busy || remaining === 0)return;playClick();setGuess(answer);void onAction('guess',answer);}} onConsumed={remainingTokens=>onHintUsed?.(remainingTokens)} />
+        </div>
       </>:<>
         <p className="adv-eyebrow">{last?`QUESTION ${attempt.cursor} COMPLETE`:level.boss?'PREPARE FOR THE BOSS':'YOUR NEXT ISLAND'}</p>
         {last?<><h2 className={last.correct?'text-emerald-200':'text-rose-200'}>{last.correct?'+100 points!':"Time's up."}</h2><p>{last.correct?last.answer:'No points this question. Keep sailing.'}</p></>:<><h2>{level.boss?'Ready for a real challenge?':'Ready to set sail?'}</h2><p>{boss?'Name three different answers to one question before time runs out.':<>Seven questions about this arc. Reach <strong>{level.target} points</strong> to clear the level.</>}</p><p>{boss?'25 seconds total · wrong answers cost 3 seconds.':'25 seconds per question · 100 points per correct answer.'}<br/>Your progress is saved. Retry as often as you like.</p></>}
@@ -116,10 +126,10 @@ export default function AdventureLevel({data,busy,error,muted,onMute,onMap,onAct
     <div className={`adv-traveler ${moving?'is-moving':''}`} style={{left:`${15+(boss?attempt.correct/3:attempt.score/ADVENTURE_MAX)*68}%`}}><Runner characterId={data.equippedCharacter} moving={moving}/><span>{characterById(data.equippedCharacter).shortName}</span></div>
     {attempt.question&&!done&&<footer className="adv-answer-bar">
       {data.feedback?.kind==='duplicate'&&<div className="adv-feedback" role="status">Already found! Try a different answer.</div>}
-      {data.feedback?.kind==='wrong'&&<div className="adv-feedback" role="status">{data.feedback.suggestion?<button type="button" disabled={busy} onClick={()=>{playClick();void onAction('guess',data.feedback!.suggestion!);}}>{boss?'−3 seconds! ':''}Did you mean <strong>{data.feedback.suggestion}</strong>? Use this answer ▸</button>:boss?'Not quite. −3 seconds!':"Not quite. Keep guessing—there's no penalty."}</div>}
+      {data.feedback?.kind==='wrong'&&<div className="adv-feedback" role="status">{suggestion?<button type="button" disabled={busy} onClick={takeSuggestion}>{boss?'−3 seconds! ':''}Did you mean <strong>{suggestion}</strong>? <span className="hidden sm:inline">Press Enter</span><span className="sm:hidden">Use this answer</span> ▸</button>:boss?'Not quite. −3 seconds!':"Not quite. Keep guessing—there's no penalty."}</div>}
       <form onSubmit={submit}><div className={`adv-clock ${remaining<=5?'urgent':''}`} aria-label={`${remaining} seconds remaining`}><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24"/><circle cx="28" cy="28" r="24" style={{strokeDasharray:150.8,strokeDashoffset:150.8*(1-remaining/ADVENTURE_SECONDS)}}/></svg><span>{remaining}</span></div>
-        <input ref={input} value={guess} onChange={e=>setGuess(e.target.value)} maxLength={256} placeholder="Type one answer…" aria-label="Adventure answer" autoComplete="off" disabled={remaining===0}/>
-        <button type="submit" disabled={busy||!guess.trim()||remaining===0} className="adv-primary">{busy?'…':'ANSWER ▸'}</button>
+        <input ref={input} value={guess} onChange={e=>setGuess(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault();}} maxLength={256} placeholder="Type one answer…" aria-label="Adventure answer" autoComplete="off" disabled={remaining===0}/>
+        <button type="submit" disabled={busy||(!guess.trim()&&!suggestion)||remaining===0} className="adv-primary">{busy?'…':'ANSWER ▸'}</button>
       </form><p><Flag size={12}/> {boss?`${attempt.correct} / 3 answers found`:`${attempt.score} / ${level.target} points to clear`} {level.boss&&<Swords size={12}/>}</p>
     </footer>}
   </main>;

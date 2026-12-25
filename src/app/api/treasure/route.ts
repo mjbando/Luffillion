@@ -3,8 +3,9 @@ import { reportRouteFailure, reportSlowRoute } from "@/lib/route-diagnostics";
 import { and, desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { currentCharacterId, isFormerAchievementCharacter, rosterEntry } from "@/data/roster";
-import { characterById, PLAYABLE_CHARACTERS } from "@/data/playable-characters";
+import { characterById, PLAYABLE_CHARACTERS, type CharacterId } from "@/data/playable-characters";
 import { isChestCharacterId } from "@/data/chest-characters";
+import { CELESTIAL_CHEST_PRICE, isSeason2CharacterId } from "@/data/season2-characters";
 import { db } from "@/db";
 import { accounts, achievementUnlocks, characterUnlocks, treasureChestOpenings } from "@/db/schema";
 import { currentCaptain, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
@@ -20,15 +21,6 @@ export async function GET(req: NextRequest) {
   const startedAt = performance.now();
   try {
     if (!UPDATE_LIVE) throw new RequestProblem(404, "Coming soon.");
-    const now = new Date();
-    const day = todayKey(now);
-    const dailyShop = {
-      day,
-      serverNow: now.getTime(),
-      nextRotationInMs: msUntilNextDay(now),
-      offers: getDailyShopOffers(day),
-    };
-
     const captain = await currentCaptain(req);
     if (!captain) {
       return privateJson({
@@ -36,7 +28,6 @@ export async function GET(req: NextRequest) {
         unlockedCharacterIds: [],
         recentOpenings: [],
         unopenedChests: [],
-        dailyShop,
       });
     }
 
@@ -66,10 +57,10 @@ export async function GET(req: NextRequest) {
         .filter((character) => !character.achievementId || achievementIds.has(character.achievementId)
           || (isFormerAchievementCharacter(character.id) && chestIds.has(character.id)))
         .map((character) => character.id),
-      ...[...chestIds].filter(isChestCharacterId),
+      ...[...chestIds].filter((id): id is CharacterId => isChestCharacterId(id) || isSeason2CharacterId(id)),
     ].map(currentCharacterId).filter((id, i, all) => all.indexOf(id) === i);
 
-    return privateJson({ coins: account.coins, unlockedCharacterIds, recentOpenings, unopenedChests, dailyShop });
+    return privateJson({ coins: account.coins, unlockedCharacterIds, recentOpenings, unopenedChests });
   } catch (error) {
     if (!(error instanceof RequestProblem)) reportRouteFailure("treasure", error);
     return failure(error);
@@ -83,51 +74,8 @@ export async function POST(req: NextRequest) {
     if (!captain) throw new RequestProblem(401, "Sign in to open treasure chests.");
     const body = await readMutation(req, 2048);
 
-    // Direct purchase from today's rotating daily shop (e.g. Marco 1,500 / Hancock 750).
-    if (body.buyCharacterId !== undefined) {
-      if (typeof body.buyCharacterId !== "string") throw new RequestProblem(400, "Choose a daily recruit.");
-      if (TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(body.buyCharacterId)) throw new RequestProblem(403, "This character is exclusive to the Colosseum tournament.");
-      const today = todayKey();
-      const offer = getDailyShopOffers(today).find((o) => o.characterId === body.buyCharacterId);
-      if (!offer) throw new RequestProblem(400, "That character isn't in today's daily shop rotation.");
-      const character = characterById(offer.characterId);
-      const bought = await db.transaction(async (tx) => {
-        const [account] = await tx.select({ coins: accounts.coins }).from(accounts).where(eq(accounts.id, captain.id)).for("update");
-        if (!account) throw new RequestProblem(404, "Captain account not found.");
-        const [existingUnlock] = await tx.select({ id: characterUnlocks.characterId })
-          .from(characterUnlocks)
-          .where(and(eq(characterUnlocks.accountId, captain.id), eq(characterUnlocks.characterId, offer.characterId)))
-          .limit(1);
-        const legacyAchievementId = rosterEntry(offer.characterId)?.legacyAchievementId;
-        const [existingLegacy] = !existingUnlock && legacyAchievementId
-          ? await tx.select({ id: achievementUnlocks.achievementId })
-              .from(achievementUnlocks)
-              .where(and(eq(achievementUnlocks.accountId, captain.id), eq(achievementUnlocks.achievementId, legacyAchievementId)))
-              .limit(1)
-          : [];
-        if (existingUnlock || existingLegacy) {
-          throw new RequestProblem(409, `You already own ${character.name}.`);
-        }
-        if (account.coins < offer.price) {
-          throw new RequestProblem(409, `You need ${offer.price.toLocaleString()} berries to recruit ${character.name}.`);
-        }
-        await tx.insert(characterUnlocks)
-          .values({ accountId: captain.id, characterId: offer.characterId, source: "shop" })
-          .onConflictDoNothing();
-        const coins = account.coins - offer.price;
-        await tx.update(accounts).set({ coins }).where(eq(accounts.id, captain.id));
-        return {
-          coins,
-          bought: {
-            characterId: offer.characterId,
-            characterName: character.name,
-            rewardRarity: offer.rarity,
-            cost: offer.price,
-          },
-        };
-      });
-      return privateJson(bought);
-    }
+    // The daily board is gone, so its discounted recruits can no longer be bought.
+    if (body.buyCharacterId !== undefined) throw new RequestProblem(410, "The daily recruits have sailed. Characters come from treasure chests now.");
 
     // Free reward chest (e.g. ranked achievement) waiting in the player's unopened chests.
     if (body.rewardChestId !== undefined) {
@@ -142,20 +90,20 @@ export async function POST(req: NextRequest) {
       return privateJson(opened);
     }
 
-    if (typeof body.chest !== "string" || !TREASURE_CHESTS.includes(body.chest as ChestRarity)) {
+    if (typeof body.chest !== "string" || (body.chest !== "celestial" && !TREASURE_CHESTS.includes(body.chest as ChestRarity))) {
       throw new RequestProblem(400, "Choose a treasure chest.");
     }
-    const chest = body.chest as ChestRarity;
-    const cost = CHEST_PRICES[chest];
+    const chest = body.chest as ChestRarity | "celestial";
+    const cost = chest === "celestial" ? CELESTIAL_CHEST_PRICE : CHEST_PRICES[chest];
 
     const result = await db.transaction(async (tx) => {
       const [account] = await tx.select({ coins: accounts.coins }).from(accounts).where(eq(accounts.id, captain.id)).for("update");
       if (!account) throw new RequestProblem(404, "Captain account not found.");
-      if (account.coins < cost) throw new RequestProblem(409, `You need ${cost} berries to open this chest.`);
+      if (account.coins < cost) throw new RequestProblem(409, `You need ${cost.toLocaleString("en-US")} berries to open this chest.`);
       const rolled = await rollChestFor(tx, captain.id, chest, cost);
       const coins = account.coins - cost + rolled.duplicateCoins;
       await tx.update(accounts).set({ coins }).where(eq(accounts.id, captain.id));
-      return { coins, result: rolled };
+      return { coins, result: rolled, ...(rolled.celestialChest ? { unopenedChests: await listUnopenedChests(tx, captain.id) } : {}) };
     });
 
     return privateJson(result);

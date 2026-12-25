@@ -5,9 +5,14 @@ import { X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
 import RankedUsername from "./RankedUsername";
 import ColosseumChampionBadge from "./ColosseumChampionBadge";
+import LaughTaleBadge from "./LaughTaleBadge";
+import SeasonBadge from "./SeasonBadge";
+import RaidBossBadge from "./RaidBossBadge";
 import { characterById } from "@/data/playable-characters";
-import { ACHIEVEMENTS, formatBerries } from "@/lib/achievements";
+import { activeAchievements, formatBerries } from "@/lib/achievements";
 import { COLOSSEUM_WINNER_BADGE } from "@/lib/colosseum";
+import { LAUGH_TALE_BADGE } from "@/lib/laugh-tale";
+import { RAID_BOSS_BADGE } from "@/lib/raid-boss";
 import { rankTierFor, titleClass } from "@/lib/ranked";
 import type { RankedMostWanted } from "@/lib/ranked-types";
 import { voyageRequest } from "@/lib/voyage-client";
@@ -77,6 +82,9 @@ export default function WantedPoster({ viewerId, onClose }: { viewerId: string |
             {(wanted.colosseumWinner || wanted.cosmetics?.colosseumWinner) && (
               <ColosseumChampionBadge variant="showcase" compact className="mx-auto max-w-xs" />
             )}
+            {wanted.cosmetics?.laughTale && <LaughTaleBadge compact className="mx-auto max-w-xs" />}
+            {wanted.cosmetics?.raidBoss && <RaidBossBadge compact className="mx-auto max-w-xs" />}
+            {wanted.seasonBadge && <SeasonBadge finish={wanted.seasonBadge} className="mx-auto max-w-xs" />}
             <p className="rk-poster-bounty" aria-label={`Bounty ${wanted.bounty.toLocaleString()} berries`}>
               {formatBerries(wanted.bounty)}<span>-</span>
             </p>
@@ -88,7 +96,8 @@ export default function WantedPoster({ viewerId, onClose }: { viewerId: string |
               <div><dt>W-L-D</dt><dd>{wanted.wins}-{wanted.losses}-{wanted.draws}</dd></div>
               <div><dt>WIN STREAK</dt><dd>{wanted.winStreak}</dd></div>
               <div><dt>BEST STREAK</dt><dd>{wanted.bestStreak}</dd></div>
-              <div className="is-wide"><dt>ACHIEVEMENTS</dt><dd>{wanted.achievements.filter((a) => a.id !== COLOSSEUM_WINNER_BADGE).length} / {ACHIEVEMENTS.length}</dd></div>
+              {wanted.seasons?.[0] && <div className="is-wide"><dt>SEASON {wanted.seasons[0].season} RANK</dt><dd>{wanted.seasons[0].rankName}{wanted.seasons[0].position ? ` · #${wanted.seasons[0].position}` : ""}</dd></div>}
+              <div className="is-wide"><dt>ACHIEVEMENTS</dt><dd>{wanted.achievements.filter((a) => ![COLOSSEUM_WINNER_BADGE, LAUGH_TALE_BADGE, RAID_BOSS_BADGE].includes(a.id)).length} / {activeAchievements().length}</dd></div>
             </dl>
           </>
         )}

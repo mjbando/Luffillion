@@ -333,6 +333,11 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
                     ✦ COLOSSEUM TOURNAMENT WINNER
                   </span>
                 )}
+                {player.adventureCompleted >= 100 && (
+                  <span className="inline-flex items-center gap-1 border border-cyan-200/70 bg-cyan-950/60 px-2 py-0.5 font-pixel-display text-xs tracking-wider text-cyan-100">
+                    ✦ REACHED LAUGH TALE
+                  </span>
+                )}
                 {player.streaksAndHonors.dailyTop1Count > 0 && (
                   <span className="inline-flex items-center gap-1 border border-amber-300/60 bg-amber-950/50 px-2 py-0.5 font-pixel-display text-xs tracking-wider text-amber-200">
                     👑 {player.streaksAndHonors.dailyTop1Count}× MOST WANTED #1

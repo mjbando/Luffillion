@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     const captain = await currentCaptain(req);
     if (!captain) throw new RequestProblem(401, "Sign in to request your champion skin.");
     const body = await readMutation(req, 4096);
-    await requestSeasonSkin(captain.id, typeof body.description === "string" ? body.description : "");
+    await requestSeasonSkin(captain.id, typeof body.description === "string" ? { kind: "character", name: body.description, from: "Not given", notes: "" } : body);
     return privateJson(await readSeasonPrize(captain.id, captain.username));
   } catch (err) { return failure(err); }
 }

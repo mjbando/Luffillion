@@ -1,0 +1,28 @@
+/* Treasure chests at rest. The opening has its own animations in treasure.css. */
+.pc { overflow: visible; }
+.pc-aura, .pc-sparks { pointer-events: none; }
+.pc.is-live .pc-shine { animation: pc-breathe 2.6s ease-in-out infinite; }
+.pc:not(.is-live) .pc-shine { opacity: .6; }
+.pc-halo { transform-box: fill-box; transform-origin: center; animation: pc-halo 3.4s ease-in-out infinite; }
+.pc-rays { transform-box: view-box; transform-origin: 16px 13px; animation: pc-turn 26s linear infinite; }
+.pc-orbit { transform-box: view-box; transform-origin: 16px 14px; animation: pc-tilt 9s ease-in-out infinite; }
+.pc-wing { transform-box: view-box; }
+.pc-wing.is-left { transform-origin: 3px 18px; } .pc-wing.is-right { transform-origin: 29px 18px; }
+.is-live .pc-wing { animation: pc-flap 3.6s ease-in-out infinite; } .is-live .pc-wing.is-right { --s: -1; }
+.pc-epic .pc-wing { --k: 3deg; animation-duration: 4.4s; } .pc-mythic .pc-wing { --k: 5deg; animation-duration: 2.8s; } .pc-celestial .pc-wing { --k: 6deg; }
+.pc-celestial.is-live .pc-hover { animation: pc-float 3.6s ease-in-out infinite; }
+.pc-mythic.is-live .pc-hover { animation: pc-growl 5.2s linear infinite; }
+.pc-spark { transform-box: fill-box; transform-origin: center; opacity: 0; animation: pc-rise var(--d) linear var(--o) infinite; }
+.pc-spark.is-star { animation-name: pc-twinkle; }
+.pc-mythic .pc-spark { animation-name: pc-ember; }
+@keyframes pc-breathe { 50% { opacity: .35; } }
+@keyframes pc-halo { 50% { transform: scale(1.1); opacity: .72; } }
+@keyframes pc-turn { to { transform: rotate(360deg); } }
+@keyframes pc-tilt { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg) scaleY(1.5); } }
+@keyframes pc-flap { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(calc(var(--k, 3deg) * var(--s, 1))); } }
+@keyframes pc-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.7px); } }
+@keyframes pc-growl { 0%, 88%, 100% { transform: translate(0, 0); } 90%, 94%, 98% { transform: translate(.4px, 0); } 92%, 96% { transform: translate(-.4px, 0); } }
+@keyframes pc-rise { 0% { opacity: 0; transform: translate(0, 4px); } 25%, 60% { opacity: .95; } 100% { opacity: 0; transform: translate(var(--sx), -9px); } }
+@keyframes pc-ember { 0% { opacity: 0; transform: translate(0, 6px) scale(1.2); } 20%, 55% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--sx), -17px) scale(.3); } }
+@keyframes pc-twinkle { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
+@media (prefers-reduced-motion: reduce) { .pc * { animation: none !important; } .pc-spark { opacity: .7; } }

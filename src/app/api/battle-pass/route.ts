@@ -17,6 +17,7 @@ import {
   reconcilePendingPayPalOrders,
   unlockPremiumBattlePass,
 } from "@/lib/battle-pass-server";
+import { achievementSeason } from "@/lib/achievement-season";
 import type { CosmeticKind } from "@/data/battle-pass";
 
 export const dynamic = "force-dynamic";
@@ -48,10 +49,11 @@ export async function POST(req: NextRequest) {
     const captain = await currentCaptain(req);
     authMs = performance.now() - authStart;
     rankedHint = body.mode === "ranked" && body.action === "use_hint";
-    if (!captain) throw new RequestProblem(401, "Sign in to use the Season 1 Battle Pass.");
+    if (!captain) throw new RequestProblem(401, "Sign in to use your pass items.");
 
     const action = String(body.action ?? "");
 
+    if ((action === "claim" || action === "claim_all") && achievementSeason() === 2) throw new RequestProblem(410, "The Season 1 pass has ended. Anything you had left was added to your account.");
     if (action === "claim") {
       const level = Number(body.level);
       const track = body.track === "paid" ? "paid" : body.track === "free" ? "free" : null;

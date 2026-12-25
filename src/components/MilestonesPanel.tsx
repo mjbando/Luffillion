@@ -5,6 +5,7 @@ import "./treasure.css";
 import BerryMark from "./BerryMark";
 import { formatBerries } from "@/lib/achievements";
 import { berriesLabel } from "@/lib/coins";
+import { achievementSeason } from "@/lib/achievement-season";
 import { BOUNTY_MILESTONES, type MilestoneReport } from "@/lib/ranked-achievements";
 import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
@@ -81,6 +82,7 @@ export default function MilestonesPanel({ captain, onSignIn, onBerries, initialR
     {error && <p role="alert" className="mt-2 border-l-2 border-rose-400 px-2 py-1 text-base text-rose-200">{error} <button type="button" onClick={() => { playClick(); setRetry(n => n + 1); }} className="underline">Retry</button></p>}
     {notice && <p role="status" className="mt-2 border-l-2 border-emerald-400 px-2 py-1 text-base text-emerald-200">{notice}</p>}
 
+    {achievementSeason() === 2 && <p className="mt-2 border-l-2 border-cyan-300 bg-cyan-300/[.06] px-2 py-1 text-base leading-tight text-cyan-100"><b className="font-pixel-display text-sm text-white">SEASON 2</b> · Bounty and milestones start from zero. Anything you hadn&apos;t claimed in Season 1 was added to your berries.</p>}
     <ol className="ms-track mt-3" aria-label="Bounty milestones">
       {rows.map((m, i) => {
         const prev = i ? rows[i - 1].bounty : 0;

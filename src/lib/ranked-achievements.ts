@@ -1,4 +1,5 @@
 import type { ChestRarity } from "./treasure";
+import { achievementSeason } from "./achievement-season";
 
 import type { RankTierInfo } from "./ranked";
 
@@ -39,6 +40,8 @@ export const RANKED_ACHIEVEMENTS: readonly RankedAchievementDef[] = [
   rankChest("immortal", "Immortal", "mythic", "Reach 10,000 RP. Ranked and bot battles both count. Earns a free next-season pass entitlement."),
 ];
 
+/** Rank tier of a rank chest. From Season 2 on the ref starts with its season ("s2:gold"). */
+export const rankOfChestRef = (ref: string) => ref.replace(/^s\d+:/, "");
 /** reward_chests.source for rank chests (ref = rank tier id). */
 export const RANK_CHEST_SOURCE = "ranked-rank";
 /** reward_chests.source for the retired win-streak chests (ref = old achievement id). */
@@ -62,7 +65,7 @@ export interface RankedAchievementStatus extends RankedAchievementDef {
 
 export interface UnopenedChest {
   id: string;
-  chestRarity: ChestRarity;
+  chestRarity: ChestRarity | "celestial";
   source: string;
   ref: string;
   label: string;
@@ -71,14 +74,16 @@ export interface UnopenedChest {
 
 export function rewardChestLabel(source: string, ref: string): string {
   if (source === RANK_CHEST_SOURCE) {
-    const def = RANKED_ACHIEVEMENTS.find((a) => a.tier === ref);
+    const def = RANKED_ACHIEVEMENTS.find((a) => a.tier === rankOfChestRef(ref));
     if (def) return `Ranked · ${def.title}`;
   }
   if (source === RANKED_REWARD_SOURCE && LEGACY_STREAK_CHEST_TITLES[ref]) return `Ranked · ${LEGACY_STREAK_CHEST_TITLES[ref]}`;
   if (source === "battle_pass") {
-    const [, track, lvl] = ref.split(":");
+    const [season, track, lvl] = ref.split(":");
+    if (season === "s2" && lvl) return `Season II · ${track === "paid" ? "Pass" : "Free"} tier ${lvl}`;
     return lvl ? `Season Pass · ${track === "paid" ? "Premium " : "Free "}Lv. ${lvl}` : "Season Pass";
   }
+  if (source === "celestial-bonus") return "A rare find inside another chest";
   if (source === "colosseum") {
     const [, place] = ref.split(":");
     return place ? `Colosseum Tournament · #${place}` : "Colosseum Tournament";
@@ -102,7 +107,7 @@ export interface ColosseumHonorStatus {
  * achievement_unlocks under these ids; the reward is claimed into the berry ledger
  * (source "ranked-badge", ref = id), so it can only ever be paid once.
  */
-export type RankedBerryGoal = "wins" | "streak" | "answer-streak" | "comeback" | "day-most-wanted" | "day-top3" | "luffillion" | "giant-slayer" | "showdowns" | "crew" | "straw-hats";
+export type RankedBerryGoal = "wins" | "streak" | "answer-streak" | "comeback" | "day-most-wanted" | "day-top3" | "luffillion" | "giant-slayer" | "showdowns" | "crew" | "straw-hats" | "pvp-wins" | "flawless" | "chests" | "recruits";
 
 /** The base version of every Straw Hat: owning all of them earns "Straw Hat Crew". */
 export const STRAW_HAT_CREW = ["luffy", "zoro", "nami", "usopp", "sanji", "chopper", "robin", "franky", "brook", "jinbe-warlord"] as const;
@@ -181,6 +186,50 @@ export const RANKED_BERRY_ACHIEVEMENTS: readonly RankedBerryAchievementDef[] = [
     description: "Recruit the whole Straw Hat crew.",
     detail: "The base version of every Straw Hat: Luffy, Zoro, Nami, Usopp, Sanji, Chopper, Robin, Franky, Brook and Jinbe. Other forms don't count." },
 ];
+
+const ANY_WIN = "Total ranked wins this season, not in a row. Bot battles count; friendly battles don't.";
+const IN_A_ROW = "Bot battles count; draws don't break the streak; friendly battles don't count.";
+const ANSWERS = "Ranked and bot battles count, even across matches. A wrong guess or missed question breaks your streak. Friendly battles don't count.";
+const ranked2 = (id: string, goal: RankedBerryGoal, target: number, berries: number, title: string, description: string, detail: string): RankedBerryAchievementDef =>
+  ({ id: `s2-${id}`, goal, target, berries, title, description, detail });
+
+/** Season 2. Counts only what happens after the season starts (see achievement-season.ts). */
+export const SEASON_2_RANKED_ACHIEVEMENTS: readonly RankedBerryAchievementDef[] = [
+  ranked2("ranked-wins-1", "wins", 1, 50, "First Blood", "Win a ranked battle.", "Any ranked win counts, including bot battles. Friendly battles don't."),
+  ranked2("ranked-wins-10", "wins", 10, 100, "Rising Rookie", "Win 10 ranked battles.", ANY_WIN),
+  ranked2("ranked-wins-25", "wins", 25, 200, "Supernova", "Win 25 ranked battles.", ANY_WIN),
+  ranked2("ranked-wins-50", "wins", 50, 300, "Warlord of the Sea", "Win 50 ranked battles.", ANY_WIN),
+  ranked2("ranked-wins-100", "wins", 100, 1_000, "Pirate Emperor", "Win 100 ranked battles.", ANY_WIN),
+  ranked2("ranked-pvp-10", "pvp-wins", 10, 300, "Real Rivals", "Win 10 ranked battles against real players.", "Bot battles and friendly battles don't count."),
+  ranked2("ranked-streak-3", "streak", 3, 100, "Winning Streak", "Win 3 ranked battles in a row.", IN_A_ROW),
+  ranked2("ranked-streak-5", "streak", 5, 200, "Unbeatable Crew", "Win 5 ranked battles in a row.", IN_A_ROW),
+  ranked2("ranked-streak-10", "streak", 10, 500, "Conqueror's Haki", "Win 10 ranked battles in a row.", IN_A_ROW),
+  ranked2("ranked-flawless", "flawless", 1, 100, "Untouchable", "Win a ranked battle without losing a life.", "Finish with all 3 lives. Bot battles count; wins by forfeit and friendly battles don't."),
+  ranked2("ranked-answers-10", "answer-streak", 10, 50, "Sharp Mind", "Get 10 answers correct in a row.", ANSWERS),
+  ranked2("ranked-answers-25", "answer-streak", 25, 100, "Walking Encyclopedia", "Get 25 answers correct in a row.", ANSWERS),
+  ranked2("ranked-answers-50", "answer-streak", 50, 250, "Lore Master", "Get 50 answers correct in a row.", ANSWERS),
+  ranked2("ranked-answers-100", "answer-streak", 100, 500, "Unstoppable Mind", "Get 100 answers correct in a row.", ANSWERS),
+  ranked2("ranked-comeback", "comeback", 1, 100, "Never Give Up", "Win a ranked battle after being down to 1 life while your opponent had all 3.", "Fall to your last life while your opponent still has 3, then come back and win. Ranked battles only."),
+  ranked2("ranked-luffillion", "luffillion", 1, 300, "One in a Luffillion", "Land a One in a Luffillion answer in a ranked battle.", "Any 100-point pull in a ranked or bot battle counts. Friendly battles don't."),
+  ranked2("ranked-giant-slayer", "giant-slayer", 1, 250, "Giant Slayer", "Win a ranked battle against an opponent in a higher rank.", "Your opponent's rank must be above yours when the battle starts."),
+  ranked2("ranked-showdowns-3", "showdowns", 3, 100, "Showdown King", "Win 3 Showdowns in a row.", "Ranked Showdowns only. Losing a Showdown resets the count; a standoff doesn't."),
+  ranked2("ranked-day-top3", "day-top3", 1, 500, "Podium Finish", "End the day in the top 3 of the ranked leaderboard.", "Be in the top 3 of the ranked leaderboard when the day ends at midnight Eastern. It's awarded the next time you open your achievements."),
+  ranked2("ranked-day-most-wanted", "day-most-wanted", 1, 1_000, "Most Wanted at Dawn", "End the day as the Most Wanted captain (#1 on the ranked leaderboard).", "Be #1 on the ranked leaderboard when the day ends at midnight Eastern. It's awarded the next time you open your achievements."),
+  ranked2("chests-5", "chests", 5, 100, "Treasure Hunter", "Open 5 Treasure Chests.", "Every chest you open this season counts, bought or earned."),
+  ranked2("chests-20", "chests", 20, 300, "Treasure Fleet", "Open 20 Treasure Chests.", "Every chest you open this season counts, bought or earned."),
+  ranked2("recruits-5", "recruits", 5, 200, "Fresh Faces", "Recruit 5 new characters.", "Characters you didn't own before. The ones you already have stay yours, but only new ones count."),
+  ranked2("recruits-15", "recruits", 15, 500, "Grand Fleet", "Recruit 15 new characters.", "Characters you didn't own before. The ones you already have stay yours, but only new ones count."),
+];
+
+/** The ranked set captains are working on right now. */
+export const activeRankedAchievements = (now?: number): readonly RankedBerryAchievementDef[] =>
+  achievementSeason(now) === 2 ? SEASON_2_RANKED_ACHIEVEMENTS : RANKED_BERRY_ACHIEVEMENTS;
+/** Looks a ranked achievement up in every season. */
+export const rankedAchievementById = (id: string) => RANKED_BERRY_ACHIEVEMENTS.find((a) => a.id === id) ?? SEASON_2_RANKED_ACHIEVEMENTS.find((a) => a.id === id);
+/** Id of the running season's one-off achievement for a goal ("comeback", "luffillion", …). */
+export const rankedAchievementFor = (goal: RankedBerryGoal, now?: number): string | null => activeRankedAchievements(now).find((a) => a.goal === goal)?.id ?? null;
+/** Goals that aren't decided by a single battle, so the results screen never announces them. */
+export const OUTSIDE_BATTLE_GOALS: readonly RankedBerryGoal[] = ["crew", "straw-hats", "day-most-wanted", "day-top3", "chests", "recruits"];
 
 export interface RankedBerryAchievementStatus extends RankedBerryAchievementDef {
   unlocked: boolean;

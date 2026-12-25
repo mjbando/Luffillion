@@ -5,6 +5,7 @@ import { currentCaptain, ensureGuest, failure, privateJson, readMutation, Reques
 import { DEFAULT_BAN_POPUP_MESSAGE, getRankedBanInfo } from "@/lib/ranked-moderation-server";
 import { rankedAction, readRankedLobby, settleRankedDailyHonors, type RankedActionTimings } from "@/lib/ranked-server";
 
+import { ensureSeasonReset } from "@/lib/season-reset-server";
 import { RANKED_MAINTENANCE, OVERFLOW_MAINTENANCE_MESSAGE, UPDATE_LIVE } from "@/lib/release";
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export async function GET(req: NextRequest) {
   try {
     if (!UPDATE_LIVE) throw new RequestProblem(404, "Coming soon.");
     if (RANKED_MAINTENANCE) throw new RequestProblem(503, OVERFLOW_MAINTENANCE_MESSAGE);
+    await ensureSeasonReset();
     const captain = await currentCaptain(req);
     authMs = performance.now() - start;
     const q = req.nextUrl.searchParams.get("q") ?? "";
@@ -58,6 +60,7 @@ export async function POST(req: NextRequest) {
   try {
     if (!UPDATE_LIVE) throw new RequestProblem(404, "Coming soon.");
     if (RANKED_MAINTENANCE) throw new RequestProblem(503, OVERFLOW_MAINTENANCE_MESSAGE);
+    await ensureSeasonReset();
     const captain = await currentCaptain(req);
     authMs = performance.now() - start;
     if (!captain) throw new RequestProblem(401, "Sign in to battle in Online Ranked mode.");

@@ -12,6 +12,7 @@ import AdventureLog from "./adventure/AdventureLog";
 import BerryMark from "./BerryMark";
 import PixelChest from "./PixelChest";
 import type { BattlePassStateResponse } from "@/data/battle-pass";
+import type { SeasonPassState } from "@/lib/void-pass";
 import type { Captain, Progress, VoyageHistory } from "@/lib/voyage";
 import { checkpointBody, voyageRequest } from "@/lib/voyage-client";
 
@@ -79,6 +80,7 @@ export default function CaptainLog({
   const [olderBusy, setOlderBusy] = useState(false);
   const [retry, setRetry] = useState(0);
   /** Season 1 Battle Pass: level badge in the log. */
+  const [seasonPass, setSeasonPass] = useState<SeasonPassState | null>(null);
   const [passState, setPassState] = useState<BattlePassStateResponse | null>(null);
   const captainId = captain?.id;
   const fetchKey = captainId ? `${captainId}:${historyRevision}:${retry}` : "";
@@ -99,6 +101,15 @@ export default function CaptainLog({
       .catch(e => { if (!ctrl.signal.aborted) setLoadedHistory({ key: fetchKey, data: null, error: e.message || "Couldn't load the voyage log." }); });
     return () => ctrl.abort();
   }, [captainId, fetchKey]);
+
+  useEffect(() => {
+    if (!captainId) { setSeasonPass(null); return; }
+    const ctrl = new AbortController();
+    voyageRequest<SeasonPassState>("/api/season-pass", "GET", undefined, ctrl.signal)
+      .then(d => { if (!ctrl.signal.aborted) setSeasonPass(d); })
+      .catch(() => { /* the button still opens Ranked */ });
+    return () => ctrl.abort();
+  }, [captainId]);
 
   useEffect(() => {
     if (!captainId) { setPassState(null); return; }
@@ -593,10 +604,10 @@ export default function CaptainLog({
             className="mb-3 flex w-full items-center justify-between gap-2 border border-amber-300/50 bg-gradient-to-r from-amber-950/60 to-[#13223b] px-3 py-2 text-left hover:border-amber-200"
           >
             <span className="flex items-center gap-2 text-sm tracking-[0.14em] text-amber-200">
-              <Crown size={15} aria-hidden="true" /> SEASON 1 BATTLE PASS
+              <Crown size={15} aria-hidden="true" /> SEASON II PASS
             </span>
             <span className="text-sm text-amber-100">
-              {passState ? `Lv ${passState.progress.captainLevel}${passState.premium ? " · Premium" : ""}` : "View on Ranked"} ▸
+              {seasonPass ? `Tier ${seasonPass.tier}/50${seasonPass.premium ? " · Pass active" : ""}` : "View on Ranked"} ▸
             </span>
           </Link>
 

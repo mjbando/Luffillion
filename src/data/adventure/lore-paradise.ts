@@ -276,6 +276,6 @@ What kind of shark is Hody Jones? :: Great white shark|Great white
 Which octopus swordsman fights Zoro on Fish-Man Island? :: Hyouzou|Hyozou
 Which of Neptune's sons is the eldest? :: Fukaboshi
 Which Big Mom Pirate arrives with Pekoms to collect candy? :: Tamago|Baron Tamago
-Which Sun Pirate is a doctor and a former slave? :: Aladdin`,
+Which Sun Pirate is a doctor and a former slave? :: Aladdin|Aladine`,
   },
 };

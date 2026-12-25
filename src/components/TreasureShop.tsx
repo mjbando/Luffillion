@@ -13,8 +13,8 @@ import type { UnopenedChest } from "@/lib/ranked-achievements";
 import { characterById, type CharacterId } from "@/data/playable-characters";
 import { TREASURE_ROSTER } from "@/data/roster";
 import { COINS_PER_ADVENTURE_LEVEL, COINS_PER_DAILY_VOYAGE, COINS_PER_RANKED_WIN } from "@/lib/coins";
-import { BOUNTY_MILESTONES, RANKED_BERRY_ACHIEVEMENTS } from "@/lib/ranked-achievements";
-import { CHARACTER_POOLS, CHEST_PRICES, chestOdds, rarityRank, TREASURE_CHESTS, TREASURE_RARITIES, TREASURE_RARITY_COLORS, type ChestRarity, type DailyShopOffer, type TreasureRarity } from "@/lib/treasure";
+import { activeRankedAchievements, BOUNTY_MILESTONES } from "@/lib/ranked-achievements";
+import { CHARACTER_POOLS, CHEST_PRICES, chestOdds, TREASURE_CHESTS, TREASURE_RARITIES, TREASURE_RARITY_COLORS, type ChestRarity, type TreasureRarity } from "@/lib/treasure";
 import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playChestReveal, playClick } from "@/lib/sound";
@@ -28,30 +28,11 @@ interface ChestOpeningRecord {
   createdAt: string;
 }
 
-interface DailyShopPayload {
-  day: string;
-  serverNow: number;
-  nextRotationInMs: number;
-  offers: DailyShopOffer[];
-}
-
 interface ShopData {
   coins: number;
   unlockedCharacterIds: CharacterId[];
   recentOpenings: ChestOpeningRecord[];
   unopenedChests: UnopenedChest[];
-  dailyShop?: DailyShopPayload;
-  receivedAt?: number;
-}
-
-interface BuyDailyResult {
-  coins: number;
-  bought: {
-    characterId: CharacterId;
-    characterName: string;
-    rewardRarity: TreasureRarity;
-    cost: number;
-  };
 }
 
 interface OpenResult {
@@ -73,20 +54,12 @@ function oddsLabel(basisPoints: number) {
   return `${Number((basisPoints / 100).toFixed(2))}%`;
 }
 
-function formatShopCountdown(ms: number): string {
-  const safe = Math.max(0, Math.floor(ms / 1000));
-  const h = String(Math.floor(safe / 3600)).padStart(2, "0");
-  const m = String(Math.floor((safe % 3600) / 60)).padStart(2, "0");
-  const s = String(safe % 60).padStart(2, "0");
-  return `${h}:${m}:${s}`;
-}
-
 const EARN_RULES = [
   { label: "Daily Voyage completed (or a missed day from the Archive)", coins: `+${COINS_PER_DAILY_VOYAGE}` },
   { label: "Adventure level beaten", coins: `+${COINS_PER_ADVENTURE_LEVEL}` },
   { label: "Ranked battle won", coins: `+${COINS_PER_RANKED_WIN}` },
   { label: "Bounty milestones (Ranked › Milestones)", coins: `+${BOUNTY_MILESTONES[0].berries} to +${BOUNTY_MILESTONES.at(-1)!.berries.toLocaleString()}` },
-  { label: "Ranked achievements", coins: `+${Math.min(...RANKED_BERRY_ACHIEVEMENTS.map(a => a.berries))} to +${Math.max(...RANKED_BERRY_ACHIEVEMENTS.map(a => a.berries))}` },
+  { label: "Ranked achievements", coins: `+${Math.min(...activeRankedAchievements().map(a => a.berries))} to +${Math.max(...activeRankedAchievements().map(a => a.berries))}` },
 ];
 
 export default function TreasureShop({ captain, onSignIn }: { captain: Captain | null; onSignIn: () => void }) {
@@ -96,11 +69,7 @@ export default function TreasureShop({ captain, onSignIn }: { captain: Captain |
   const [session, setSession] = useState<Session | null>(null);
   const sessionCounter = useRef(0);
   const [chestListVersion, setChestListVersion] = useState(0);
-  const [buyingId, setBuyingId] = useState<CharacterId | null>(null);
-  const [boughtNotice, setBoughtNotice] = useState<string>("");
   const [reloadKey, setReloadKey] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
-  const rolloverTriggeredRef = useRef<string | null>(null);
   const captainId = captain?.id;
 
   useEffect(() => {
@@ -109,54 +78,12 @@ export default function TreasureShop({ captain, onSignIn }: { captain: Captain |
     const timeout = setTimeout(() => controller.abort(), 12_000);
     voyageRequest<ShopData>("/api/treasure", "GET", undefined, controller.signal)
       .then((response) => {
-        if (active) { setData({ ...response, receivedAt: Date.now() }); setError(""); }
+        if (active) { setData(response); setError(""); }
       })
       .catch((cause) => { if (active) setError(controller.signal.aborted ? "The shop is taking too long to respond." : cause instanceof Error ? cause.message : "Could not load the shop."); })
       .finally(() => { clearTimeout(timeout); if (active) setLoading(false); });
     return () => { active = false; clearTimeout(timeout); controller.abort(); };
   }, [captainId, reloadKey]);
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      const currentNow = Date.now();
-      setNow(currentNow);
-      if (data?.dailyShop && data.receivedAt) {
-        const remaining = data.dailyShop.nextRotationInMs - (currentNow - data.receivedAt);
-        if (remaining <= -1500 && rolloverTriggeredRef.current !== data.dailyShop.day) {
-          rolloverTriggeredRef.current = data.dailyShop.day;
-          setReloadKey((k) => k + 1);
-        }
-      }
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [data?.dailyShop, data?.receivedAt]);
-
-  async function buyDailyRecruit(offer: DailyShopOffer) {
-    if (!captain) {
-      playClick();
-      onSignIn();
-      return;
-    }
-    if (!data || buyingId || Boolean(session) || data.coins < offer.price) return;
-    playClick();
-    setBuyingId(offer.characterId);
-    setError("");
-    setBoughtNotice("");
-    try {
-      const response = await voyageRequest<BuyDailyResult>("/api/treasure", "POST", { buyCharacterId: offer.characterId });
-      playChestReveal(rarityRank(offer.rarity));
-      setData((current) => current ? {
-        ...current,
-        coins: response.coins,
-        unlockedCharacterIds: [...new Set([...current.unlockedCharacterIds, response.bought.characterId])],
-      } : current);
-      setBoughtNotice(`★ ${response.bought.characterName} joined your crew! Equip anytime in Characters.`);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not recruit this character.");
-    } finally {
-      setBuyingId(null);
-    }
-  }
 
   async function open(chest: ChestRarity) {
     if (!captain || !data || data.coins < CHEST_PRICES[chest]) return;
@@ -223,7 +150,7 @@ export default function TreasureShop({ captain, onSignIn }: { captain: Captain |
 
       {!captain && (
         <div className="mb-4 border border-amber-300/30 bg-amber-300/[.07] p-4 text-center">
-          <p className="text-base text-slate-200">Sign in to earn berries, claim daily recruits, and open chests.</p>
+          <p className="text-base text-slate-200">Sign in to earn berries and open chests.</p>
           <button type="button" onClick={() => { playClick(); onSignIn(); }} className="px-btn mt-3 h-9 bg-amber-400 px-5 text-base text-amber-950 hover:bg-amber-300">
             SIGN IN / CREATE ACCOUNT ▸
           </button>
@@ -255,115 +182,11 @@ export default function TreasureShop({ captain, onSignIn }: { captain: Captain |
       )}
 
       {error && <p role="alert" className="ts-error mb-3">{error} <button type="button" className="ml-2 underline" onClick={() => { setError(""); setLoading(true); setReloadKey(k => k + 1); }}>Try again</button></p>}
-      {boughtNotice && (
-        <p role="status" className="mb-3 border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-200">
-          {boughtNotice}
-        </p>
-      )}
       {!data && !error && <p role="status" className="py-4 text-center text-cyan-200">Loading today&apos;s shop…</p>}
 
       {captain && data && <RedeemCodes onRedeemed={codeRedeemed} />}
 
       {captain && data && <UnopenedChests key={chestListVersion} chests={data.unopenedChests ?? []} coins={data.coins} onOpened={rewardOpened} />}
-
-      {data?.dailyShop && data.dailyShop.offers.length > 0 && (() => {
-        const rotationRemaining = Math.max(0, data.dailyShop.nextRotationInMs - (now - (data.receivedAt ?? now)));
-        return (
-          <section className="mb-5 border border-amber-300/30 bg-gradient-to-b from-amber-300/[.07] via-[#0c1930]/80 to-[#091326] p-3" aria-labelledby="daily-shop-heading">
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
-              <div>
-                <p className="text-[11px] tracking-[.24em] text-amber-300">DAILY FEATURED RECRUITS</p>
-                <h3 id="daily-shop-heading" className="font-pixel-display text-lg leading-tight text-white">Today&apos;s Wanted Board</h3>
-              </div>
-              <div className="flex items-center gap-1.5 border border-cyan-400/35 bg-[#081326] px-2.5 py-1 text-right">
-                <span className="text-[11px] tracking-[.16em] text-slate-400">NEXT DAY</span>
-                <span className="font-pixel-display text-base tabular-nums text-cyan-300" aria-label="Countdown to next shop rotation">
-                  {formatShopCountdown(rotationRemaining)}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {data.dailyShop.offers.map((offer) => {
-                const character = characterById(offer.characterId);
-                const color = TREASURE_RARITY_COLORS[offer.rarity];
-                const isOwned = owned.has(offer.characterId);
-                const canAfford = (data.coins ?? 0) >= offer.price;
-                const discountPct = Math.round((1 - offer.price / offer.originalPrice) * 100);
-                return (
-                  <article
-                    key={offer.characterId}
-                    data-daily-offer={offer.characterId}
-                    className={`ts-card ts-card-${offer.rarity} relative flex flex-col p-3`}
-                    style={{ "--ts-color": color } as CSSProperties}
-                  >
-                    <div className="mb-2 flex items-center justify-between gap-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-[.18em]" style={{ color }}>
-                        {displayRarity(offer.rarity)}
-                      </span>
-                      {discountPct > 0 && (
-                        <span className="border border-rose-400/60 bg-rose-500/20 px-1.5 py-0.5 text-xs font-bold tracking-wider text-rose-200">
-                          -{discountPct}% OFF
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mb-2.5 flex items-center gap-3">
-                      <div className="grid h-20 w-20 shrink-0 place-items-center border border-white/10 bg-[#071122]">
-                        <CharacterPortrait characterId={offer.characterId} size={72} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h4 className="truncate font-pixel-display text-lg leading-tight text-white">{character.shortName}</h4>
-                        <p className="truncate text-sm leading-snug" style={{ color }}>{character.epithet}</p>
-                        <div className="mt-1.5 flex items-baseline gap-2">
-                          <span className="flex items-center gap-1 font-pixel-display text-xl tabular-nums text-amber-200">
-                            <BerryMark size={15} />
-                            {offer.price.toLocaleString()}
-                          </span>
-                          {offer.originalPrice > offer.price && (
-                            <span className="text-sm tabular-nums text-slate-500 line-through">
-                              {offer.originalPrice.toLocaleString()}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="mb-3 line-clamp-2 text-xs leading-snug text-slate-400">{character.detail}</p>
-
-                    {isOwned ? (
-                      <div className="mt-auto grid h-9 place-items-center border border-emerald-400/35 bg-emerald-400/10 text-sm tracking-wider text-emerald-200">
-                        ✓ ALREADY IN CREW
-                      </div>
-                    ) : !captain ? (
-                      <button
-                        type="button"
-                        onClick={() => { playClick(); onSignIn(); }}
-                        className="ts-btn ts-btn-gold mt-auto h-9 w-full"
-                      >
-                        SIGN IN TO RECRUIT ▸
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={loading || Boolean(session) || Boolean(buyingId) || !canAfford}
-                        onClick={() => void buyDailyRecruit(offer)}
-                        className="ts-btn ts-btn-gold mt-auto h-9 w-full"
-                      >
-                        {buyingId === offer.characterId
-                          ? "RECRUITING…"
-                          : canAfford
-                            ? `RECRUIT ${character.shortName.toUpperCase()}`
-                            : `NEED ${(offer.price - data.coins).toLocaleString()} MORE BERRIES`}
-                      </button>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })()}
 
       {captain && data && (
         <>

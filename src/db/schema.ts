@@ -344,6 +344,20 @@ export const hintUsages = pgTable("hint_usages", {
   usedAt: timestamp("used_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.accountId, t.mode, t.contextKey] })]);
 
+/** How each captain finished a ranked season, saved just before everyone's rank is reset. */
+export const rankedSeasonRecords = pgTable("ranked_season_records", {
+  season: integer("season").notNull(),
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  points: integer("points").notNull(),
+  position: integer("position"),
+  wins: integer("wins").notNull(),
+  losses: integer("losses").notNull(),
+  draws: integer("draws").notNull(),
+  bestStreak: integer("best_streak").notNull(),
+  bounty: integer("bounty").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.season, t.accountId] }), index("ranked_season_records_account_idx").on(t.accountId)]);
+
 export const rankedSeasonPrizes = pgTable("ranked_season_prizes", {
   season: integer("season").primaryKey(),
   winnerId: uuid("winner_id").references(() => accounts.id, { onDelete: "set null" }),

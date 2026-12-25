@@ -5,6 +5,7 @@ import {
   COLOSSEUM_KING_PUNCH_FINISHER,
   COLOSSEUM_THOR_FINISHER,
 } from "@/data/colosseum-gladiators";
+import { SEASON2_WEARER } from "@/data/battle-pass";
 
 /** This is a wins leaderboard within Ranked, not a separate elimination mode. */
 export const COLOSSEUM_DURATION_MS = 24 * 60 * 60 * 1000;
@@ -94,6 +95,8 @@ export function effectiveVictoryAnimation(victory: string | null | undefined, ch
   if (victory === COLOSSEUM_BARRIER_FINISHER && character !== "colosseum-bartolomeo") return "default";
   if (victory === COLOSSEUM_HAKUBA_FINISHER && character !== "colosseum-cavendish") return "default";
   if (victory === COLOSSEUM_HADOU_FINISHER && character !== "colosseum-burgess") return "default";
+  const wearer = victory ? SEASON2_WEARER[victory] : undefined;
+  if (wearer && character !== wearer) return "default";
   return victory ?? "default";
 }
 export function effectiveDeathAnimation(death: string | null | undefined, _character?: string | null | undefined): string {

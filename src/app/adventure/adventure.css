@@ -374,3 +374,7 @@
 @media(prefers-reduced-motion:reduce) { .adv-scene-clouds,.adv-scene-water,.adv-scene-ship { animation:none!important; } }
 .adv-scene-mobile-city { display:none; }
 @media(max-width:760px) { .adv-scene-mobile-city { display:block; } }
+
+/* The Laugh Tale badge on the captain's passport. */
+.adv-laugh-tale { display:flex; align-items:center; gap:10px; margin-top:10px; padding:8px 10px; border:1px solid #f5c54244; background:#1c0f2466; font-size:16px; line-height:1.15; color:#cfe3ea; }
+.adv-laugh-tale strong { color:#ffe29a; font-weight:400; }

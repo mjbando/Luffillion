@@ -6,7 +6,7 @@ import { ADVENTURE_LORE_EXPANSION } from "./lore-expansion";
 import type { LoreSet } from "./lore-types";
 import { EASY_ARC_QUESTIONS, EASY_NEW_FACTS, EASY_FACT_CORRECTIONS } from "./easy-questions";
 import type { Question } from "../questions";
-import { checkGuess, suggestGuess } from "@/lib/daily";
+import { acceptGuess, suggestGuess } from "@/lib/daily";
 
 // Server-side question bank. Client components import level metadata, never this module.
 export interface AdventureFact { id:string; arc:AdventureArc; prompt:string; answers:string; depth:1|3|5 }
@@ -163,5 +163,5 @@ export function levelQuestions(
 function matchQuestion(fact: AdventureFact): Question {
   return { id:fact.id,prompt:fact.prompt,hint:ARC_NAMES[fact.arc],tiers:{common:[fact.answers],uncommon:[],rare:[],epic:[],luffillion:[]} };
 }
-export function answerAdventure(fact: AdventureFact, guess: string) { return checkGuess(matchQuestion(fact),guess); }
+export function answerAdventure(fact: AdventureFact, guess: string) { return acceptGuess(matchQuestion(fact),guess); }
 export function suggestAdventure(fact: AdventureFact, guess: string) { return suggestGuess(matchQuestion(fact),guess); }

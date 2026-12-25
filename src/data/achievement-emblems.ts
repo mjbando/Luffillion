@@ -1,11 +1,11 @@
 // Hand-drawn 16×16 pixel sprites. No fonts, emoji, or image downloads.
-export type EmblemKind = "seal" | "first-voyage" | "perfect" | "no-mistakes" | "dedicated" | "unstoppable" | "rookie" | "rising" | "yonko" | "pirate-king" | "encyclopedia" | "explorer" | "deep-lore" | "will" | "gold-hat" | "treasure" | "swords" | "wanted" | "crew" | "colosseum-champion";
+export type EmblemKind = "seal" | "first-voyage" | "perfect" | "no-mistakes" | "dedicated" | "unstoppable" | "flame" | "rookie" | "rising" | "yonko" | "pirate-king" | "encyclopedia" | "explorer" | "deep-lore" | "will" | "gold-hat" | "treasure" | "swords" | "wanted" | "crew" | "colosseum-champion";
 interface EmblemSprite { rows: string[]; palette: Record<string, string> }
 function art(rows: string[], main: string, shade: string, accent = "#f5c84b"): EmblemSprite {
   return { rows, palette: { m: main, s: shade, a: accent, h: "#fff4d6", o: "#18243b", b: "#49637b" } };
 }
 function glyphs(sprite: EmblemSprite, text: string, x: number, y: number, color = "o"): EmblemSprite {
-  const glyph: Record<string, string[]> = { "0": ["111", "101", "101", "101", "111"], "3": ["111", "001", "111", "001", "111"], "7": ["111", "001", "010", "010", "010"], "D": ["110", "101", "101", "101", "110"] };
+  const glyph: Record<string, string[]> = { "1": ["010", "110", "010", "010", "111"], "2": ["111", "001", "111", "100", "111"], "0": ["111", "101", "101", "101", "111"], "3": ["111", "001", "111", "001", "111"], "7": ["111", "001", "010", "010", "010"], "D": ["110", "101", "101", "101", "110"] };
   const rows = Array.from({ length: 16 }, (_, r) => (sprite.rows[r] ?? "").padEnd(16, ".").split(""));
   [...text].forEach((letter, l) => glyph[letter].forEach((row, r) => [...row].forEach((pixel, c) => {
     if (pixel === "1") rows[y + r][x + l * 4 + c] = color;
@@ -46,6 +46,11 @@ export const EMBLEM_SPRITES: Record<EmblemKind, EmblemSprite> = {
     "mmmmmmmmmmmmmm..", "mmmaaaaaaaaamm..", "mmaaaaaaaaaaamm.", "mmaaaaaaaaaaamm.", ".mmaaaaaaaaamm..", ".mmaaaaaaaaamm..",
     "..mmaaaaaaamm...", "...mmmmmmmmm....", "....mmmmmmm.....", "................",
   ], "#f36a37", "#c1412d", "#ffce61"), "30", 4, 8),
+  flame: glyphs(art([
+    ".......m........", "......mmm.......", "...m..mmmm......", "..mmmmmmmmm.....", ".mmmmmmmmmmm....", ".mmmmmmmmmmmm...",
+    "mmmmmmmmmmmmmm..", "mmmaaaaaaaaamm..", "mmaaaaaaaaaaamm.", "mmaaaaaaaaaaamm.", ".mmaaaaaaaaamm..", ".mmaaaaaaaaamm..",
+    "..mmaaaaaaamm...", "...mmmmmmmmm....", "....mmmmmmm.....", "................",
+  ], "#f36a37", "#c1412d", "#ffce61"), "21", 4, 8),
   rookie: art([
     "..o.............", "..oooooooooooo..", "..oaaaaaaassso..", "..oaahhhaassso..", "..oahohohaasso..", "..oaahhhaassso..",
     "..oaaahaaaasso..", "..oaahhhaassso..", "..oaaaaaaassso..", "..oooooooooooo..", "..o.............", "..o.............",
