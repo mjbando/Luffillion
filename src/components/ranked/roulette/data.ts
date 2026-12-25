@@ -1,4 +1,5 @@
 import type { Hue } from "../raid/fx";
+import { EATERS_MORE } from "@/data/arena/who";
 /** Everything the table is dealt from: the fruits, the rivals and the questions about who ate what. Balance numbers live here. */
 export type FruitId = "flame" | "ice" | "thunder" | "quake" | "dark" | "light" | "magma" | "string" | "gravity" | "room" | "phoenix" | "barrier" | "sand" | "joy" | "rubber" | "smoke" | "bloom" | "giant" | "mini" | "fury" | "slime" | "venom" | "shadow" | "love" | "tide" | "dice" | "flip" | "beast" | "bomb" | "dragon" | "blood" | "mirror" | "trade" | "nova" | "time" | "soul" | "akuma";
 export type Pocket = FruitId | "stone" | "jackpot";
@@ -71,7 +72,7 @@ export const RIVALS: readonly Rival[] = [
 ];
 export const PLAYERS: readonly (readonly [string, string, string])[] = [["beast-luffy", "Beast Luffy", "#d9a8ff"], ["emet", "Emet", "#ff9a5c"], ["shanks", "Shanks", "#ef8491"], ["law", "Law", "#e0c254"], ["roger", "Roger", "#f6c45a"], ["davy-jones", "Davy Jones", "#2dd4bf"]];
 /** Fruit, the sprite of who ate it, and their name. */
-export const EATERS: readonly (readonly [string, string, string])[] = `Flame-Flame|ace|Ace
+const FIRST: readonly (readonly [string, string, string])[] = `Flame-Flame|ace|Ace
 Chop-Chop|buggy|Buggy
 Smoke-Smoke|smoker|Smoker
 Sand-Sand|crocodile|Crocodile
@@ -111,3 +112,7 @@ Brachiosaurus|queen|Queen
 Allosaurus|x-drake|X Drake
 Wolf Guardian|yamato|Yamato
 Great Buddha|sengoku|Sengoku`.split("\n").map((s) => s.split("|") as [string, string, string]);
+/** Everyone who can sit at the table, and the two ways to ask about each: who ate it, and what they ate. */
+export const EATERS: readonly (readonly [string, string, string])[] = [...FIRST, ...EATERS_MORE];
+export interface Meal { meal: (typeof EATERS)[number]; flip: boolean; key: string }
+export const MEALS: readonly Meal[] = EATERS.flatMap((meal) => [false, true].map((flip) => ({ meal, flip, key: `${meal[0]} ${flip}` })));
