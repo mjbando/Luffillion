@@ -23,6 +23,7 @@ export const PLAYABLE_CHARACTERS = [
   { id: "koleniko", name: "Koleniko", shortName: "Koleniko", epithet: "The Barnacle Horror", achievementId: null, grade: "Epic", color: "#a3a380", detail: "A cursed barnacle horror from the deep: spiked barnacle crown, barnacle-covered face, and a snarl of teeth. Season 1 Battle Pass Exclusive." },
   { id: "maccus", name: "Maccus", shortName: "Maccus", epithet: "First Mate of the Dutchman", achievementId: null, grade: "Legendary", color: "#38bdf8", detail: "Hammerhead first mate of the Flying Dutchman: barnacle-armored shoulders, sea-logged officer's coat, and notched boarding cutlass. Season 1 Battle Pass Exclusive." },
   { id: "davy-jones", name: "Davy Jones", shortName: "Davy Jones", epithet: "Lord of the Locker", achievementId: null, grade: "Mythic", color: "#2dd4bf", detail: "Cursed sovereign of the abyss: writhing tentacle beard, barnacle coat, giant crab claw, and sea-forged cutlass. 1-of-1 Season 1 Battle Pass Exclusive." },
+  { id: "golden-luffy", name: "Monkey D. Luffy · Golden Straw Hat", shortName: "Golden Luffy", epithet: "Golden Straw Hat Captain", achievementId: null, grade: "Creator", color: "#ffd24a", detail: "Your original captain in a straw hat of solid gold. There is only one, and it is yours." },
   { id: "gear-6", name: "Monkey D. Luffy · Gear 6", shortName: "Gear 6 Luffy", epithet: "Dawn Emperor", achievementId: null, grade: "Creator", color: "#f2c56b", detail: "A one-of-a-kind form with flame-white hair, a crimson coat, and golden Haki lightning. Exclusive to the creator." },
 ] as const;
 
@@ -34,6 +35,9 @@ export type BattleCharacterId = CharacterId | ColosseumGladiatorId;
 export type AchievementCharacter = (typeof PLAYABLE_CHARACTERS)[number];
 export type PlayableCharacter = AchievementCharacter | ChestCharacter | Season2Character;
 export const DEFAULT_CHARACTER: CharacterId = "luffy";
+/** One-of-a-kind skins that belong to the creator's own account, "luffy", and to nobody else. */
+export const CREATOR_CHARACTERS: ReadonlySet<string> = new Set(["gear-6", "golden-luffy"]);
+export const ownsCreatorCharacters = (usernameKey: string | null | undefined) => usernameKey === "luffy";
 const ALL_CHARACTERS: readonly PlayableCharacter[] = [...PLAYABLE_CHARACTERS, ...CHEST_CHARACTERS, ...SEASON2_CHARACTERS];
 export function isAchievementCharacterId(id: unknown): id is AchievementCharacterId {
   return typeof id === "string" && PLAYABLE_CHARACTERS.some(character => character.id === id);

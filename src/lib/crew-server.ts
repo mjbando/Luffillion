@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, achievementUnlocks, characterUnlocks } from "@/db/schema";
-import { characterById, DEFAULT_CHARACTER, PLAYABLE_CHARACTERS, isCharacterId, isChestCharacter, type CharacterId } from "@/data/playable-characters";
+import { characterById, CREATOR_CHARACTERS, ownsCreatorCharacters, DEFAULT_CHARACTER, PLAYABLE_CHARACTERS, isCharacterId, isChestCharacter, type CharacterId } from "@/data/playable-characters";
 import { isChestCharacterId } from "@/data/chest-characters";
 import { isSeason2CharacterId, season2Character } from "@/data/season2-characters";
 import { ACHIEVEMENTS } from "./achievements";
@@ -320,7 +320,7 @@ export async function equippedCharacterFor(accountId: string): Promise<Character
   const [account] = await db.select({ equipped: accounts.equippedCharacter, usernameKey: accounts.usernameKey }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
   let chosen = characterById(account?.equipped);
   if (UPDATE_LIVE) chosen = characterById(currentCharacterId(chosen.id));
-  if (chosen.id === "gear-6") return cacheEquipped(accountId, account?.usernameKey === "luffy" ? chosen.id : DEFAULT_CHARACTER);
+  if (CREATOR_CHARACTERS.has(chosen.id)) return cacheEquipped(accountId, ownsCreatorCharacters(account?.usernameKey) ? chosen.id : DEFAULT_CHARACTER);
   if (chosen.id === "davy-jones" || chosen.id === "maccus" || chosen.id === "koleniko") {
     const [passUnlock] = await db.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
       .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, chosen.id))).limit(1);
@@ -360,7 +360,7 @@ export async function ownedCharacterIdsFor(accountId: string): Promise<Character
   const earnedIds = new Set(earned.map((row) => row.id));
   const foundIds = new Set(found.map((row) => row.id));
   const owned: CharacterId[] = [
-    ...PLAYABLE_CHARACTERS.filter((c) => c.id === "gear-6" ? account?.usernameKey === "luffy"
+    ...PLAYABLE_CHARACTERS.filter((c) => CREATOR_CHARACTERS.has(c.id) ? ownsCreatorCharacters(account?.usernameKey)
       : (c.id === "davy-jones" || c.id === "maccus" || c.id === "koleniko") ? foundIds.has(c.id)
       : !c.achievementId || earnedIds.has(c.achievementId) || (UPDATE_LIVE && foundIds.has(c.id))).map((c) => c.id),
     ...(UPDATE_LIVE ? [...foundIds].filter((id): id is CharacterId => isChestCharacterId(id) || isSeason2CharacterId(id)) : []),
@@ -376,8 +376,8 @@ export async function equipCharacter(accountId: string, id: unknown) {
   return db.transaction(async tx => {
     const [account] = await tx.select({ id: accounts.id, usernameKey: accounts.usernameKey }).from(accounts).where(eq(accounts.id, accountId)).for("update");
     if (!account) throw new RequestProblem(401, "Sign in again to choose your character.");
-    if (id === "gear-6" && account.usernameKey !== "luffy") {
-      throw new RequestProblem(403, "Gear 6 Luffy is exclusive to the creator account.");
+    if (CREATOR_CHARACTERS.has(id) && !ownsCreatorCharacters(account.usernameKey)) {
+      throw new RequestProblem(403, `${characterById(id).shortName} is exclusive to the creator account.`);
     }
     if (id === "davy-jones" || id === "maccus" || id === "koleniko") {
       const [passUnlock] = await tx.select({ id: characterUnlocks.characterId }).from(characterUnlocks)

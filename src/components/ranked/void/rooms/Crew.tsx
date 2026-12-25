@@ -6,13 +6,13 @@ import { VOID_LEVELS } from "../void-pass-data";
 import { cap, Notice, Pill, RARITY, RARITY_ORDER, Section } from "../VoidWindow";
 import { SignIn, type RoomProps } from "../VoidMenu";
 import { RETIRED_RECRUITS, rosterEntry, TREASURE_ROSTER } from "@/data/roster";
-import { characterById, PLAYABLE_CHARACTERS } from "@/data/playable-characters";
+import { characterById, CREATOR_CHARACTERS, PLAYABLE_CHARACTERS } from "@/data/playable-characters";
 import { STRAW_HAT_CREW } from "@/lib/ranked-achievements";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playChestReveal, playClick } from "@/lib/sound";
 
 interface Mate { id: string; name: string; short: string; epithet: string; detail: string; rarity: string; owned: boolean; how: string; group: string }
-const GROUPS = [["season", "Season II exclusives", "Earned on The Lost History, the Season II pass."], ["celestial", "Celestials", "Found in Celestial Chests, or by beating the weekly raid."], ["hats", "Straw Hat Pirates", "The base Straw Hat crew. Find them in Treasure Chests. Any you recruited through achievements are yours to keep."], ["treasure", "Treasure recruits", "Treasure recruits and limited event rewards."], ["pass1", "Season I pass exclusives", "Never sold in chests or the shop. They only ever come from the Season 1 Battle Pass."], ["legacy", "Legacy recruits", "Earned before the update and no longer found anywhere. Yours to keep."]] as const;
+const GROUPS = [["mine", "Yours alone", "One of a kind. No other captain has these."], ["season", "Season II exclusives", "Earned on The Lost History, the Season II pass."], ["celestial", "Celestials", "Found in Celestial Chests, or by beating the weekly raid."], ["hats", "Straw Hat Pirates", "The base Straw Hat crew. Find them in Treasure Chests. Any you recruited through achievements are yours to keep."], ["treasure", "Treasure recruits", "Treasure recruits and limited event rewards."], ["pass1", "Season I pass exclusives", "Never sold in chests or the shop. They only ever come from the Season 1 Battle Pass."], ["legacy", "Legacy recruits", "Earned before the update and no longer found anywhere. Yours to keep."]] as const;
 const HATS: ReadonlySet<string> = new Set(STRAW_HAT_CREW), PASS1: Record<string, number> = { koleniko: 2, maccus: 23, "davy-jones": 30 };
 
 const Card = memo(function Card({ m, on, picked, pick }: { m: Mate; on: boolean; picked: boolean; pick: (id: string) => void }) {
@@ -33,13 +33,14 @@ export default function Crew({ captain, onSignIn, report, onReport, loadError, r
     for (const r of [...TREASURE_ROSTER].reverse()) if (!HATS.has(r.id)) put(r.id, "treasure", r.rarity, r.id === "afro-luffy" ? "Colosseum top 3" : `${cap(r.rarity)} chest`);
     for (const [id, lv] of Object.entries(PASS1)) put(id, "pass1", characterById(id).grade.toLowerCase(), `Season 1 · Level ${lv}`);
     for (const c of PLAYABLE_CHARACTERS) if (RETIRED_RECRUITS.has(c.id) && own.has(c.id)) put(c.id, "legacy", ({ Elite: "epic", Crew: "rare" } as Record<string, string>)[c.grade] ?? c.grade.toLowerCase(), "");
+    for (const id of CREATOR_CHARACTERS) if (own.has(id)) put(id, "mine", id === "gear-6" ? "mythic" : "legendary", "", { short: id === "gear-6" ? "Gear 6" : "Luffy" });
     return out;
   }, [report]);
   const cur = crew.find((m) => m.id === (pick ?? equipped)) ?? crew.find((m) => m.id === "luffy")!, on = cur.id === equipped, have = crew.filter((m) => m.owned).length;
   const choose = useCallback((id: string) => { setPick(id); setOk(""); setError(""); top.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, []);
   async function equip() {
     if (!captain || busy || on || !cur.owned) return; playClick(); setBusy(true); setError(""); setOk("");
-    try { const d = await voyageRequest<{ equippedCharacter: string }>("/api/account/character", "PUT", { accountId: captain.id, characterId: cur.id }); onEquip(d.equippedCharacter); if (report) onReport({ ...report, equippedCharacter: d.equippedCharacter as never }); playChestReveal(2); setOk(`Now sailing as ${cur.short}. Saved to your account.`); }
+    try { const d = await voyageRequest<{ equippedCharacter: string }>("/api/account/character", "PUT", { accountId: captain.id, characterId: cur.id }); onEquip(d.equippedCharacter); if (report) onReport({ ...report, equippedCharacter: d.equippedCharacter as never }); playChestReveal(2); setOk(`Now sailing as ${characterById(cur.id).shortName}. Saved to your account.`); }
     catch (e) { setError(e instanceof Error ? e.message : "Couldn't equip this character. Try again."); } finally { setBusy(false); }
   }
   if (!captain) return <div className="vr-pad"><SignIn text="Sign in to see your characters." onSignIn={onSignIn} /></div>;
