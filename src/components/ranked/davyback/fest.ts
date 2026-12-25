@@ -5,9 +5,10 @@ import { solid } from "../raid/imu-art";
 import { toCanvas } from "../raid/sculpt";
 import { makeBalloon, makeBits, makeBoard, makeCrowd, makeField, makeGoal, makeIsland, makeLongDog, makeRaft, makeRing, makeShip, SIDES, type Img, type ShipArt } from "./art";
 import { makeSky } from "./sky";
+import * as X from "./extra";
 
 export type Side = "you" | "foe";
-export type SetId = "harbor" | "race" | "ball" | "box" | "cannon" | "final";
+export type SetId = "harbor" | "race" | "ball" | "box" | "cannon" | "dive" | "climb" | "cards" | "serpent" | "final";
 export interface Mate { id: string; name: string; img: Img; white: Img; black: Img; fw: number; frames: number; h: number; w: number; side: Side; stolen: boolean; x: number; y: number; hop: number; rot: number; show: number; ph: number }
 interface Fx { t0: number; d: number; z: number; add: boolean; f: (c: Ctx, k: number, p: number) => void }
 interface Tw { o: Record<string, number>; to: Record<string, number>; from: Record<string, number> | null; t0: number; d: number; e: Ease }
@@ -23,6 +24,7 @@ export class Fest {
   st = { d: 0, storm: 0, whirl: 0, rush: 0, boom: 0, sx: 0, fr: 0, fg: 0, fb: 0, fa: 0, dark: 0, wipe: 0 }; cam = { x: 0, y: 0, z: 1 };
   /** One small state per event; the match writes it and the scene draws it. */
   race = { a: 0, b: 0, va: 0, vb: 0, view: 0, frozenA: 0, frozenB: 0 }; ball = { b: 0, x: 0, y: 0, z: 0, fly: 0, spin: 0 }; box = { ax: 0, bx: 0, ar: 0, br: 0, ag: 0, bg: 0, af: 0, bf: 0, ady: 0, bdy: 0, reveal: 0, color: 0, who: null as Mate | null, lit: 1 }; gun = { a: 0, b: 0, ka: 0, kb: 0 }; tug = { p: 0, show: 0, lean: 0 }; ship = { ya: 0, yb: 0, ra: 0, rb: 0, xa: 0, xb: 0 };
+  x: X.Extra = X.makeState();
   champ: { you: Mate | null; foe: Mate | null } = { you: null, foe: null }; mark: Mate | null = null;
   constructor(public wrap: HTMLElement, public bg: HTMLCanvasElement, public fg: HTMLCanvasElement) { this.sky = makeSky(bg); this.c = fg.getContext("2d")!; this.size(); }
   size() { const w = this.wrap.clientWidth, h = this.wrap.clientHeight; if (w < 40 || h < 40) return; const room = max(140, h - this.inset); this.s = max(0.5, min(w / 300, room / (this.set === "box" ? 330 : 300))); this.vw = Math.ceil(w / this.s); this.vh = Math.ceil(h / this.s); this.hz = round(room / this.s - (this.set === "final" ? 116 : this.set === "ball" || this.set === "box" ? 104 : 104)); this.bg.width = this.vw; this.bg.height = this.vh; this.fg.width = this.vw * this.Q; this.fg.height = this.vh * this.Q; }
@@ -44,13 +46,13 @@ export class Fest {
     this.shakeA *= Math.exp(-dt0 * 7); const sh = this.shakeA, f60 = floor(now * 60), sx = (rand(f60) - 0.5) * sh, sy = (rand(f60 + 9) - 0.5) * sh; this.wrap.style.transform = `translate(${((this.cam.x + sx) * this.s).toFixed(1)}px,${((this.cam.y + sy) * this.s).toFixed(1)}px) scale(${(this.cam.z * 1.02 + sh * 0.004).toFixed(4)})`;
     const q = clip(st.d / 3), lx = min(this.vw / 2 - 34, 116); this.sky?.draw({ t, d: st.d, hz: this.hz, sx: st.sx, storm: st.storm, whirl: st.whirl, rush: st.rush, boom: st.boom, sun: st.d < 2.5 ? [mix(30, lx, q * 1.2), mix(150, 22, clip(st.d / 2.05)), mix(15, 25, q)] : [-lx * 0.8, 122, 18], flash: [st.fr, st.fg, st.fb, st.fa] });
     this.motes.step(dt); this.ambient(dt); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.fg.width, this.fg.height); c.setTransform(this.Q, 0, 0, this.Q, (this.vw / 2) * this.Q, this.hz * this.Q); c.imageSmoothingEnabled = false; c.lineCap = "round";
-    this.layer(c, 0); this.sails(c); this[`draw_${this.set}` as "draw_harbor"](c); this.dusk(c); this.layer(c, 2); this.motes.draw(c, false); c.globalCompositeOperation = "lighter"; this.motes.draw(c, true); c.globalCompositeOperation = "source-over"; this.layer(c, 3); this.layer(c, 4);
+    this.layer(c, 0); if (this.set !== "dive" && this.set !== "cards" && this.set !== "climb") this.sails(c); this[`draw_${this.set}` as "draw_harbor"](c); this.dusk(c); this.layer(c, 2); this.motes.draw(c, false); c.globalCompositeOperation = "lighter"; this.motes.draw(c, true); c.globalCompositeOperation = "source-over"; this.layer(c, 3); this.layer(c, 4);
     if (st.dark > 0) { c.globalAlpha = st.dark; c.fillStyle = "#04020c"; c.fillRect(-this.vw, -this.vh, this.vw * 2, this.vh * 2); c.globalAlpha = 1; } this.layer(c, 5);
     if (st.wipe > 0) this.wipe(c); this.fx = this.fx.filter((x) => t < x.t0 + x.d);
   }
   private layer(c: Ctx, z: number) { for (const q of this.fx) { if (q.z !== z || this.t < q.t0) continue; const p = this.t - q.t0; if (p > q.d) continue; c.save(); c.globalCompositeOperation = q.add ? "lighter" : "source-over"; q.f(c, clip(p / q.d), p); c.restore(); } }
   /** Painted things take the light of the hour. */
-  private dusk(c: Ctx) { const d = this.st.d, W = this.vw; c.save(); c.globalCompositeOperation = "source-atop"; const col = d < 1 ? `rgba(255,190,90,${0.1 * d})` : d < 2 ? `rgba(255,120,80,${0.1 + 0.12 * (d - 1)})` : `rgba(26,24,96,${0.22 + (this.set === "final" ? 0.06 : 0.16) * (d - 2)})`; c.fillStyle = col; c.fillRect(-W, -this.vh, W * 2, this.vh * 2); c.restore(); }
+  private dusk(c: Ctx) { if (this.set === "dive" || this.set === "cards" || this.set === "climb") return; const d = this.st.d, W = this.vw; c.save(); c.globalCompositeOperation = "source-atop"; const col = d < 1 ? `rgba(255,190,90,${0.1 * d})` : d < 2 ? `rgba(255,120,80,${0.1 + 0.12 * (d - 1)})` : `rgba(26,24,96,${0.22 + (this.set === "final" ? 0.06 : 0.16) * (d - 2)})`; c.fillStyle = col; c.fillRect(-W, -this.vh, W * 2, this.vh * 2); c.restore(); }
   /** A black flag sweeps the screen between scenes. */
   private wipe(c: Ctx) { const k = this.st.wipe, W = this.vw, H = this.vh, x0 = mix(-W * 1.5, W * 1.5, k); c.save(); c.translate(0, -this.hz); c.fillStyle = "#0a0814"; c.beginPath(); for (let i = 0; i <= 24; i++) c.lineTo(x0 - W * 0.75 + sin(i * 0.9 + this.t * 9) * 9, (i / 24) * H); for (let i = 24; i >= 0; i--) c.lineTo(x0 + W * 0.75 + sin(i * 0.9 + this.t * 9 + 2) * 9, (i / 24) * H); c.fill(); const b = this.A.bits.flag, z = 5; c.drawImage(b, 3, 0, b.width - 3, b.height, x0 - (b.width * z) / 2, H * 0.36 - (b.height * z) / 2, (b.width - 3) * z, b.height * z); c.restore(); }
   async change(id: SetId, before?: () => void) { this.st.wipe = 0.001; this.tween(this.st, { wipe: 1 }, 0.95, "lin"); await new Promise<void>((go) => this.later(0.47, () => { this.go(id); before?.(); go(); })); this.later(0.5, () => { this.st.wipe = 0; }); }
@@ -117,6 +119,13 @@ export class Fest {
     const u = this.tug, t = this.t, a = this.shipAt("you"), b = this.shipAt("foe"), T = this.A.tent, y = 64; for (const k of [0, 1]) { const f = T[k][floor(t * 5 + k * 3) % 10]; c.save(); c.beginPath(); c.rect(-200, -200, 400, 200 + y - 16); c.clip(); c.drawImage(f, k ? 6 : -116, y - 16 - f.height + (1 - u.show) * 190 + sin(t * 1.4 + k * 2) * 6); c.restore(); } for (const s of ["foe", "you"] as const) { const p = s === "you" ? a : b; this.drawShip(c, s, p.x - u.p * 22, p.y - 4, p.k * 0.98, { rot: -sgn(s) * 0.05 - u.p * 0.05 }); }
     const y0 = a.y - 40 * a.k, x0 = a.x + 78 * a.k - u.p * 22, x1 = b.x - 78 * b.k - u.p * 22, cx = -u.p * 44, sag = 10 + sin(t * 12) * 1.6, P: number[][] = []; for (let i = 0; i <= 26; i++) { const k = i / 26; P.push([mix(x0, x1, k), y0 + sin(k * PI) * sag + sin(t * 16 + i) * 0.7]); } path(c, P, "#0c0614", 5); path(c, P, "#d2a868", 3); P.forEach(([X, Y], i) => { if (i % 2) path(c, [[X - 1.5, Y - 1.5], [X + 1.5, Y + 1.5]], "#8a5a2c", 1); }); const F = this.A.bits.flag; c.save(); c.translate(cx, y0 + sag - 2); c.rotate(sin(t * 3) * 0.09 + u.p * 0.2); for (let i = 0; i < F.width; i += 2) c.drawImage(F, i, 0, 2, F.height, i - 3, 4 + sin(t * 7 - i * 0.16) * i * 0.05, 2.2, F.height); c.restore(); c.save(); c.globalCompositeOperation = "lighter"; glow(c, cx + 18, y0 + 24, 46, "#3cffb0", 0.3 + 0.1 * sin(t * 5)); glow(c, 0, y, 60, "#1cc888", 0.4, 18); c.restore();
   }
+
+  draw_dive(c: Ctx) { X.drawDive(this, c); }
+  draw_climb(c: Ctx) { X.drawClimb(this, c); }
+  draw_cards(c: Ctx) { X.drawCards(this, c); }
+  draw_serpent(c: Ctx) { X.drawSerpent(this, c); }
+  /** The long island and its crowd, for scenes out on the open sea. */
+  behind(c: Ctx) { this.isle(c, 640, 4); this.throng(c, "pier", 60, 12); }
 
   // ---------- what happens ----------
   /** The winner's hook flies over, takes a crewmate, and hauls them across. */

@@ -2,20 +2,26 @@ import { TREASURE_POOLS } from "@/data/roster";
 import { BOUNTIES_MORE, SHADOWS_MORE } from "@/data/arena/who";
 /** The festival's people, events and question banks. Every balance number lives here. */
 export type Role = "racer" | "shooter" | "brawler" | "gunner" | "trickster";
-export type EventId = "race" | "ball" | "box" | "cannon";
+export type EventId = "race" | "ball" | "box" | "cannon" | "dive" | "climb" | "cards" | "serpent";
+/** The order they sit on the wheel. */
+export const ALL_EVENTS: readonly EventId[] = ["race", "ball", "dive", "box", "climb", "cannon", "cards", "serpent"];
 export type Trick = "beam" | "ink" | "double";
-export const ROLES: Record<Role, { name: string; color: string; event: EventId | null; perk: string }> = {
-  racer: { name: "Racer", color: "#5ad8ff", event: "race", perk: "Rows 25% further in the Donut Race" },
-  shooter: { name: "Shooter", color: "#8ae65a", event: "ball", perk: "A wider gold zone in the Groggy Ring" },
-  brawler: { name: "Brawler", color: "#ff7a5a", event: "box", perk: "Hits 30% harder in the Combat Ring" },
-  gunner: { name: "Gunner", color: "#ffc83c", event: "cannon", perk: "One extra hit per volley in Cannon Call" },
-  trickster: { name: "Trickster", color: "#d08cff", event: null, perk: "Starts any event with a trick ready" },
+export const ROLES: Record<Role, { name: string; color: string; perk: string }> = {
+  racer: { name: "Racer", color: "#5ad8ff", perk: "Best in the Donut Race and Mast Climb" },
+  shooter: { name: "Shooter", color: "#8ae65a", perk: "Best in the Groggy Ring and Treasure Dive" },
+  brawler: { name: "Brawler", color: "#ff7a5a", perk: "Best in the Combat Ring" },
+  gunner: { name: "Gunner", color: "#ffc83c", perk: "Best in Cannon Call and Serpent Spell" },
+  trickster: { name: "Trickster", color: "#d08cff", perk: "Best in Memory Deck. Starts other events with a trick ready" },
 };
-export const EVENTS: Record<EventId, { name: string; line: string; how: string[]; role: Role; day: number }> = {
-  race: { name: "DONUT RACE", line: "First raft home wins", how: ["Type as many answers as you can.", "Every right answer rows your raft. Rare ones row further."], role: "racer", day: 0.9 },
-  ball: { name: "GROGGY RING", line: "First to two goals wins", how: ["Pick the right answer before your rival to win the ball.", "Two in a row gets you a shot. Stop the needle in the gold."], role: "shooter", day: 1.35 },
-  box: { name: "COMBAT RING", line: "Name the shadow, land the punch", how: ["A pirate hides on the board and slowly appears.", "Name them first. The sooner you do, the harder you hit."], role: "brawler", day: 1.95 },
-  cannon: { name: "CANNON CALL", line: "Sink their ship first", how: ["Is the next bounty higher or lower?", "Every right call fires. A streak fires more cannons."], role: "gunner", day: 2.1 },
+export const EVENTS: Record<EventId, { name: string; line: string; how: string[]; role: Role; perk: string; day: number }> = {
+  race: { name: "DONUT RACE", line: "First raft home wins", how: ["Type as many answers as you can.", "Every right answer rows your raft. Rare ones row further."], role: "racer", perk: "rows 25% further", day: 0.9 },
+  ball: { name: "GROGGY RING", line: "First to two goals wins", how: ["Pick the right answer before your rival to win the ball.", "Two in a row gets you a shot. Stop the needle in the gold. You can only block one goal."], role: "shooter", perk: "gets a wider gold zone", day: 1.35 },
+  box: { name: "COMBAT RING", line: "Name the shadow, land the punch", how: ["A pirate hides on the board and slowly appears.", "Name them first. The sooner you do, the harder you hit."], role: "brawler", perk: "hits 30% harder", day: 1.95 },
+  cannon: { name: "CANNON CALL", line: "Sink their ship first", how: ["Is the next bounty higher or lower?", "Every right call fires. A streak fires more cannons."], role: "gunner", perk: "fires one extra hit per volley", day: 2.1 },
+  dive: { name: "TREASURE DIVE", line: "Bring up the most gold", how: ["Treasure sinks between three chests. Tap the chest it belongs in.", "Four in a row brings up double. A wrong chest wakes the crab."], role: "shooter", perk: "starts with 2 gold", day: 1.1 },
+  climb: { name: "MAST CLIMB", line: "First to the crow's nest wins", how: ["Which one happened first in the story? Every right answer climbs.", "When the storm hits, tap fast to hold on."], role: "racer", perk: "starts 2 rungs up", day: 1.5 },
+  cards: { name: "MEMORY DECK", line: "First to four pairs wins", how: ["Take turns. Flip two cards and match a pirate to their Devil Fruit.", "A pair gets another go. Watch out for the kraken card."], role: "trickster", perk: "peeks at four cards first", day: 2.4 },
+  serpent: { name: "SERPENT SPELL", line: "Spell it first, sink their raft", how: ["Mixed-up letters ride on the sea serpent. Type the name they spell.", "Whoever is first sends the serpent at the other raft."], role: "gunner", perk: "bites 30% harder", day: 1.8 },
 };
 export const TRICKS: Record<Trick, { name: string; does: string }> = { beam: { name: "SLOW BEAM", does: "Freezes your rival" }, ink: { name: "INK BLAST", does: "Blinds your rival" }, double: { name: "DOUBLE UP", does: "Your next 2 hits count double" } };
 export interface Rival { id: string; name: string; tag: string; color: string; skill: number; hello: string; win: string[]; lose: string[]; steal: string[]; end: [string, string] }
@@ -34,6 +40,8 @@ export const RARITIES = ["common", "uncommon", "rare", "epic", "legendary", "myt
 export type Rarity = (typeof RARITIES)[number];
 export const EDGE: Record<Rarity, number> = { common: 0, uncommon: 0.02, rare: 0.04, epic: 0.06, legendary: 0.09, mythic: 0.12 };
 export const RARITY_COLOR: Record<Rarity, string> = { common: "#cbd5e1", uncommon: "#4ade80", rare: "#60a5fa", epic: "#c084fc", legendary: "#fbbf24", mythic: "#fb7185" };
+/** Cards a rare pirate sees before Memory Deck starts, on top of a Trickster's four. */
+export const PEEK: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 0, epic: 1, legendary: 1, mythic: 2 };
 /** The same rarity the pirate has in the shop. */
 export const rarityOf = (id: string): Rarity => RARITIES.find((r) => (TREASURE_POOLS[r] as readonly string[]).includes(id)) ?? "epic";
 /** Dealt into every draft, so both captains choose between a few stars and plenty of deckhands. */
