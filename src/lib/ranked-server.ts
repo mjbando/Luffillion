@@ -9,6 +9,8 @@ import { and, asc, desc, eq, gt, gte, ilike, inArray, isNotNull, lt, ne, or, sql
 import { db } from "@/db";
 import { accounts, achievementUnlocks, adventureClears, adventureProgress, captainProgression, rankedChallenges, rankedDailyHonors, rankedFriends, rankedMatches, rankedProfiles } from "@/db/schema";
 import { UPDATE_LIVE } from "./release";
+import { EMPTY_MS } from "./arena-link";
+import { ensureArenaTables } from "./arena-tables";
 import { isBattleCharacterId, isCharacterId, DEFAULT_CHARACTER, type CharacterId } from "@/data/playable-characters";
 import type { Tier } from "@/data/tiers";
 import type { Question } from "@/data/questions";
@@ -987,6 +989,35 @@ export async function reportArena(accountId: string, matchId: string, body: Reco
 export async function claimArena(accountId: string, matchId: string): Promise<boolean> {
   const m = await db.transaction(async (tx) => { const [raw] = await lockArena(tx, accountId, matchId); if (!raw || raw.status !== "active") return raw; const settled = await advanceMatch(tx, raw); return settled.status !== "active" ? settled : finalizeMatch(tx, settled, settled.player1Id === accountId ? "p1" : "p2", "forfeit"); });
   if (m?.status !== "active") cachedBattleLeaderboard = null; return m?.status === "active";
+}
+
+/**
+ * Ends a shared battle that both captains have dropped out of, so neither is sent back into a fight that is no
+ * longer there. Whoever stayed longer wins, and if they went together (a restart, say) it is a draw.
+ */
+const emptyCheckedAt = new Map<string, number>();
+async function endEmptyArena(accountId: string, now = Date.now()): Promise<void> {
+  if (now - (emptyCheckedAt.get(accountId) ?? 0) < 1000) return;
+  if (emptyCheckedAt.size > 5000) emptyCheckedAt.clear();
+  emptyCheckedAt.set(accountId, now);
+  try {
+    const [open] = await db.select().from(rankedMatches)
+      .where(and(eq(rankedMatches.status, "active"), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId))))
+      .orderBy(desc(rankedMatches.createdAt)).limit(1);
+    const startedAt = open?.state.arena?.startedAt;
+    if (!open || !startedAt || open.state.mode === "bot" || now - startedAt < EMPTY_MS + 20_000) return;
+    await ensureArenaTables();
+    await db.transaction(async (tx) => {
+      const [raw] = await lockArena(tx, accountId, open.id);
+      if (!raw || raw.status !== "active") return;
+      const { rows } = await tx.execute<{ role: "p1" | "p2"; seen: number }>(sql`SELECT role, (extract(epoch FROM seen_at) * 1000)::float8 AS seen FROM arena_seats WHERE match_id = ${open.id}::uuid`);
+      // Somebody who never got in counts from when they should have.
+      const seen = (r: "p1" | "p2") => Number(rows.find((s) => s.role === r)?.seen ?? startedAt + 20_000), a = seen("p1"), b = seen("p2");
+      if (Date.now() - Math.max(a, b) < EMPTY_MS) return;
+      const settled = await advanceMatch(tx, raw);
+      if (settled.status === "active") await finalizeMatch(tx, settled, Math.abs(a - b) < 6000 ? "draw" : a > b ? "p1" : "p2", "forfeit");
+    });
+  } catch (e) { console.error("empty battle:", e instanceof Error ? e.message : e); }
 }
 
 async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, forcePersist = false): Promise<MatchRow> {
@@ -2019,6 +2050,7 @@ export async function readRankedLobby(
   queuePoll = false,
 ): Promise<Omit<RankedLobbyResponse, "captain" | "feedback">> {
   await Promise.all([ensureBattlePassTables(), ensureScheduledCharacterGrants()]);
+  if (accountId) await endEmptyArena(accountId);
   // Fast lock-free path while polling an active battle every 800ms: only open a FOR UPDATE
   // transaction when a round deadline or bot pick actually needs advancing.
   if (accountId && isUuid(matchId) && !searchQuery.trim()) {
@@ -2280,6 +2312,7 @@ export async function rankedAction(
   if (["guess", "queue", "playBot", "friendlyInvite", "acceptInvite"].includes(action)) {
     await assertNotRankedBanned(accountId);
   }
+  if (["queue", "playBot", "forfeit", "friendlyInvite", "acceptInvite"].includes(action)) await endEmptyArena(accountId);
   if (timings) timings.setupMs = performance.now() - setupStart;
   const searchQuery = typeof body.q === "string" ? body.q : "";
 

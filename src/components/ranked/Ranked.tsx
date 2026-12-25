@@ -484,7 +484,7 @@ export default function Ranked() {
       {/* A bigger battle is loaded behind the end of the vote, so it can start on the count. */}
       {currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" && (!currentMatch.vote || currentMatch.vote.result) && (
         <ArenaFrame key={`arena:${currentMatch.id}`} match={currentMatch} open={!currentMatch.vote} loadAt={currentMatch.vote?.opensAt ? currentMatch.vote.opensAt - 2300 - serverOffset : 0} skill={currentMatch.botSkill ?? Math.max(0, Math.min(1, (botDifficulty(currentMatch.opponent.rankPoints) + 0.9) / 1.85))} muted={muted} error={error}
-          onOpen={setFight} onResult={(r) => { setFight(null); if (currentMatch.status === "active") void act({ action: "arenaResult", matchId: currentMatch.id, ...r }); }} onForfeit={() => void act({ action: "forfeit", matchId: currentMatch.id })} />
+          onOpen={setFight} onResult={(r) => { setFight(null); if (currentMatch.status === "active") void act({ action: "arenaResult", matchId: currentMatch.id, ...r }); }} onForfeit={() => { setFight(null); return act({ action: "forfeit", matchId: currentMatch.id }); }} />
       )}
       {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.status === "active" && currentMatch.vote ? (
         <ModeVote key={`vote:${currentMatch.id}`} match={currentMatch} serverOffset={serverOffset} onVote={(mode) => void act({ action: "vote", matchId: currentMatch.id, mode })}

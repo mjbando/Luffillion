@@ -488,7 +488,8 @@ export function getDailyRun(day: string): Question[] {
       exclude.push(...pickRunQuestions([], mulberry32(hash(`luffillion-daily-${prev}`))).map((q) => q.id));
     }
   }
-  const run = pickRunQuestions(exclude, mulberry32(hash(`luffillion-daily-${day}`)));
+  // The draw picks from the plain bank; the checked version of each question is the one that is played.
+  const run = pickRunQuestions(exclude, mulberry32(hash(`luffillion-daily-${day}`))).map((q) => getQuestionById(q.id, day) ?? q);
   dailyCache.set(day, run);
   return run;
 }
@@ -519,17 +520,6 @@ export function msUntilNextDay(now: Date = new Date()): number {
     target = new Date(target.getTime() - 1000);
   }
   return Math.max(0, target.getTime() - now.getTime());
-}
-
-// Deterministically picks today's 7 questions from the bank (same for everyone that day).
-export function getDailyQuestions(day: string): Question[] {
-  const rand = mulberry32(hash(`luffillion-${day}`));
-  const order = QUESTION_BANK.map((_, i) => i);
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  return order.slice(0, DAILY_QUESTION_COUNT).map((i) => QUESTION_BANK[i]);
 }
 
 export function parseEntries(question: Question): ParsedEntry[] {

@@ -5,6 +5,7 @@ import { NEW_WORLD_LORE } from "./lore-new-world";
 import { ADVENTURE_LORE_EXPANSION } from "./lore-expansion";
 import type { LoreSet } from "./lore-types";
 import { EASY_ARC_QUESTIONS, EASY_NEW_FACTS, EASY_FACT_CORRECTIONS } from "./easy-questions";
+import { ADVENTURE_MORE_ANSWERS } from "./more-answers";
 import type { Question } from "../questions";
 import { acceptGuess, suggestGuess } from "@/lib/daily";
 
@@ -76,6 +77,12 @@ for (const [id, aliases] of Object.entries(MULTI_NAME_ALIASES)) {
   const fact = ADVENTURE_FACTS.find(entry => entry.id === id);
   if (!fact) throw new Error(`Missing multi-name question ${id}`);
   fact.answers += `|${aliases.join('|')}`;
+}
+
+for (const [id, more] of Object.entries(ADVENTURE_MORE_ANSWERS)) {
+  const fact = ADVENTURE_FACTS.find(entry => entry.id === id);
+  if (!fact) throw new Error(`More answers for a missing question ${id}`);
+  fact.answers = [fact.answers, ...more].join('|');
 }
 
 const factIndex = new Map(ADVENTURE_FACTS.map(f=>[f.id,f]));

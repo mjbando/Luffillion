@@ -3,30 +3,9 @@ import { db } from "@/db";
 import { RequestProblem } from "./account-server";
 import { claimArena, reportArena } from "./ranked-server";
 import { AWAY_MS } from "./arena-link";
+import { ensureArenaTables } from "./arena-tables";
 
 /** Carries two captains' moves to each other while they play a battle outside Classic. */
-let ready: Promise<unknown> | null = null;
-const ensure = () => (ready ??= db.execute(sql`
-  CREATE TABLE IF NOT EXISTS arena_moves (
-    match_id uuid NOT NULL REFERENCES ranked_matches(id) ON DELETE CASCADE,
-    role varchar(2) NOT NULL,
-    n integer NOT NULL,
-    body jsonb NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (match_id, role, n)
-  );
-  CREATE TABLE IF NOT EXISTS arena_seats (
-    match_id uuid NOT NULL REFERENCES ranked_matches(id) ON DELETE CASCADE,
-    role varchar(2) NOT NULL,
-    screen varchar(40) NOT NULL,
-    seen_at timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (match_id, role)
-  );
-  CREATE INDEX IF NOT EXISTS arena_moves_created_idx ON arena_moves(created_at);
-  ALTER TABLE arena_moves ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE arena_seats ENABLE ROW LEVEL SECURITY
-`).catch((e) => { ready = null; throw e; }));
-
 type Role = "p1" | "p2";
 interface Seat { screen: string; seen: number; saved: number }
 /**
@@ -58,7 +37,7 @@ function roomFor(id: string): Promise<Room> {
   let p = mem.rooms.get(id);
   if (!p) {
     p = (async () => {
-      await ensure(); const got = await pull(id, { p1: 0, p2: 0 }); if (!got.m) throw new RequestProblem(404, "Match not found."); if (got.m.started === null || got.m.bot) throw new RequestProblem(409, "This battle isn't shared.");
+      await ensureArenaTables(); const got = await pull(id, { p1: 0, p2: 0 }); if (!got.m) throw new RequestProblem(404, "Match not found."); if (got.m.started === null || got.m.bot) throw new RequestProblem(409, "This battle isn't shared.");
       const room: Room = { id, players: { p1: got.m.p1, p2: got.m.p2 }, startedAt: Number(got.m.started), live: true, seats: {}, moves: { p1: new Map(), p2: new Map() }, ears: { p1: new Set(), p2: new Set() }, used: Date.now(), synced: Date.now(), syncing: false }; take(room, got); return room;
     })(); mem.rooms.set(id, p); p.catch(() => mem.rooms.delete(id));
     for (const [k, q] of mem.rooms) if (k !== id) void q.then((r: Room) => { if (Date.now() - r.used > KEEP_MS) mem.rooms.delete(k); }, () => undefined);
