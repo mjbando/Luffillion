@@ -179,7 +179,7 @@
 
 .rk-ab { font-variant-ligatures: none; } body[data-windows] :is(.rk-port, .rk-menu, .vc-modes, .rk-grid, .vc-pass) * { animation-play-state: paused !important; } body[data-windows="2"] .vr-win * { animation-play-state: paused !important; }
 .rk-ab .rk-profile .rk-title { text-shadow: none; } .rk-ab .rk-profile dd { white-space: normal; overflow: visible; font-size: 22px; line-height: 1; }
-.vc-card .vc-sprite, .vc-card .vc-sprite::before { animation: none; } .vc-card:is(:hover, .is-on) .vc-sprite, .vc-card:is(:hover, .is-on) .vc-sprite::before { animation: vc-strip 2.8s steps(32) infinite; }
+
 @media (max-width: 680px) { .vs-pools summary b { width: 104px; flex: none; font-size: 16px; } }
 .vr-win :disabled { opacity: 1 !important; } .vr-btn i, .vr-purse i, .vr-purse b { flex: none; } .vr-purse b, .vt-buy .vr-btn { white-space: nowrap; }
 @media (min-width: 681px) and (max-width: 1000px) { .vt-five { grid-template-columns: repeat(5, 1fr); gap: 8px; } .vt-five li { min-height: 206px; } .vt-five strong { font-size: 15px; } .vm-top { flex-direction: column; align-items: flex-start; } .is-treasury .vr-title { max-width: 60%; } .vt-buy .vr-btn { flex: none; } }

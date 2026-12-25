@@ -16,18 +16,21 @@ interface Fx { t0: number; d: number; z: number; add: boolean; f: (c: Ctx, k: nu
 interface Tw { o: Record<string, number>; to: Record<string, number>; from: Record<string, number> | null; t0: number; d: number; e: Ease }
 export type Reaction = { ok: boolean; move: Move | null; perfect?: boolean; ward?: boolean };
 
+/** How bright a mythic glow burns, 0 to 1 through the strip: the page's haki-surge, with its two beats meeting once a strip. */
+const beat = (t: number, keys: readonly (readonly [number, number])[]) => { const n = keys.findIndex(([at]) => at > t), [a, u] = keys[n - 1], [b, v] = keys[n], q = (t - a) / (b - a); return u + (v - u) * q * q * (3 - 2 * q); };
+const surge = (t: number) => { const a = beat((t * 2) % 1, [[0, 1], [0.2, 0.55], [0.45, 1], [0.7, 0.65], [0.85, 1], [1, 1]]), b = beat((t * 3 + 0.7) % 1, [[0, 0], [0.35, 0.95], [0.6, 0.4], [0.75, 0.9], [1, 0]]); return Math.min(1, 0.5 * (1 - (1 - a) * (1 - b)) + (a + b) / 3.9); };
 const spriteCache = new Map<string, Promise<{ img: Img; frames: number; scale: number; /** How much taller the picture is than the captain in it, haki included. */ grow: number }>>();
 /** A captain's own game sprite as a canvas; the animated celestial strips come from the page's art sheet. */
 export function loadSprite(id: string) {
   let p = spriteCache.get(id);
   if (!p) {
     p = (async () => {
-      const sky = id.startsWith("celestial-"), art = (n: string) => /url\(["']?(.*?)["']?\)/.exec(getComputedStyle(document.documentElement).getPropertyValue(n).trim())?.[1], url = art(sky ? `--a-c-${id.slice(10)}` : `--a-s-${id}`), haki = url && art(`--a-h-${sky ? id.slice(10) : id}`);
-      if (url) { const open = async (u: string) => { const i = new Image(); i.src = u; await i.decode(); return i; }, [i, k] = await Promise.all([open(url), haki ? open(haki).catch(() => null) : null]), c = document.createElement("canvas"), g = c.getContext("2d")!, w = i.width / 32;
+      const sky = id.startsWith("celestial-"), art = (n: string) => /url\(["']?(.*?)["']?\)/.exec(getComputedStyle(document.documentElement).getPropertyValue(n).trim())?.[1], url = art(sky ? `--a-c-${id.slice(10)}` : `--a-s-${id}`), haki = url && art(`--a-h-${sky ? id.slice(10) : id}`), sign = url && sky ? art(`--a-d-${id.slice(10)}`) : undefined;
+      if (url) { const open = async (u: string) => { const i = new Image(); i.src = u; await i.decode(); return i; }, [i, k, own] = await Promise.all([open(url), haki ? open(haki).catch(() => null) : null, sign ? open(sign).catch(() => null) : null]), c = document.createElement("canvas"), g = c.getContext("2d")!, w = i.width / 32;
         if (!k) { c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0); return { img: c, frames: 32, scale: 0.86, grow: 1 }; }
-        // Haki reaches past the captain at the sides and top. The feet stay on the last row, so everyone still stands on the ground.
-        const kw = k.width / 32, side = (kw - w) / 2, top = side; c.width = k.width; c.height = i.height + top; for (let f = 0; f < 32; f++) { g.drawImage(i, f * w, 0, w, i.height, f * kw + side, top, w, i.height); g.drawImage(k, f * kw, 0, kw, c.height, f * kw, 0, kw, c.height); }
-        return { img: c, frames: 32, scale: 0.86, grow: c.height / i.height }; }
+        // Haki reaches past the captain at the sides and top. The feet stay on the last row, so everyone still stands on the ground. What a celestial carries takes two strips of the body to play once.
+        const kw = k.width / 32, side = (kw - w) / 2, top = side, n = own ? 64 : 32; c.width = kw * n; c.height = i.height + top; for (let F = 0; F < n; F++) { const f = F % 32, at = F * kw; g.globalAlpha = 1; g.drawImage(i, f * w, 0, w, i.height, at + side, top, w, i.height); g.globalAlpha = id === "zunesha" ? 1 : surge(f / 32); g.drawImage(k, f * kw, 0, kw, c.height, at, 0, kw, c.height); g.globalAlpha = 1; if (own) g.drawImage(own, at, 0, kw, c.height, at, 0, kw, c.height); }
+        return { img: c, frames: n, scale: 0.86, grow: c.height / i.height }; }
       const s = portraitSprite(id as never) as RunnerSprite, c = document.createElement("canvas"); c.width = s.width; c.height = s.height; const g = c.getContext("2d")!;
       for (const rows of s.layers ? [s.layers.aura, s.layers.body] : [s.rows]) rows.forEach((r, y) => [...r].forEach((k, x) => { const q = s.palette[k]; if (q) { g.fillStyle = q; g.fillRect(x, y, 1, 1); } }));
       const hd = (s.scale ?? 1) > 1; return { img: c, frames: 1, scale: hd ? min(1.05, 68 / s.height) : s.height < 19 ? 3 : 2.5, grow: 1 };
