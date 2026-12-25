@@ -2,6 +2,8 @@ import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from "@/data/chest-characters";
 import { canEquipColosseumBoxing, COLOSSEUM_FINISHER, COLOSSEUM_WINNER_BADGE } from "./colosseum";
 import { LAUGH_TALE_BADGE, LAUGH_TALE_LEVEL } from "./laugh-tale";
 import { RAID_BOSS_BADGE } from "./raid-boss";
+import { RAID_CELESTIAL } from "@/data/season2-characters";
+import { NIKA_TIER, type CelestialFruit } from "./celestial-fruits";
 import { randomInt } from "node:crypto";
 import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -407,6 +409,19 @@ async function reconcileSeason1KolenikoV6(): Promise<void> {
   });
 }
 
+/** Two Season II name colors left the pass. Captains who had claimed one lose the color and get what took its place. */
+async function swapSeason2StormInks(): Promise<void> {
+  await db.transaction(async (tx) => {
+    const marker = await tx.execute(sql`INSERT INTO battle_pass_migrations (name) VALUES ('s2_storm_inks_out_v1') ON CONFLICT DO NOTHING RETURNING name`);
+    if (!marker.rows.length) return;
+    await tx.execute(sql`UPDATE captain_progression SET equipped_name_color = 'default' WHERE equipped_name_color IN ('s2-39p', 's2-40p')`);
+    await tx.execute(sql`DELETE FROM cosmetic_unlocks WHERE kind = 'name_color' AND item_id IN ('s2-39p', 's2-40p')`);
+    await tx.execute(sql`UPDATE captain_progression SET double_rp_tokens = double_rp_tokens + 1 WHERE account_id IN (SELECT account_id FROM battle_pass_claims WHERE season = 2 AND track = 'paid' AND level = 39)`);
+    const { rows } = await tx.execute<{ account_id: string }>(sql`SELECT account_id FROM battle_pass_claims WHERE season = 2 AND track = 'paid' AND level = 40`);
+    for (const r of rows) await creditCoins(tx, r.account_id, { source: "pass", ref: "s2:paid:40", amount: 900 });
+  });
+}
+
 /** Preserve the season 2 entitlement for captains who had already reached Immortal. */
 async function reconcileImmortalEntitlementsV1(): Promise<void> {
   await db.transaction(async (tx) => {
@@ -522,7 +537,7 @@ export async function ensureBattlePassTables(run: Executor = db): Promise<void> 
           ) AS ddl_ready,
           CASE
             WHEN to_regclass('public.battle_pass_migrations') IS NOT NULL THEN (
-              SELECT count(*)::int >= 9 FROM battle_pass_migrations
+              SELECT count(*)::int >= 10 FROM battle_pass_migrations
               WHERE name IN (
                 'captain_levels_introduced_v3',
                 's1_reward_remap_2026_12_v1',
@@ -532,6 +547,7 @@ export async function ensureBattlePassTables(run: Executor = db): Promise<void> 
                 's1_lv7_mystery_box_v5',
                 's1_lv2_koleniko_v6',
                 's1_immortal_entitlement_v1',
+                's2_storm_inks_out_v1',
                 'set_luffy_level_30_v1'
               )
             )
@@ -556,6 +572,7 @@ export async function ensureBattlePassTables(run: Executor = db): Promise<void> 
       if (!done.has("s1_lv7_mystery_box_v5")) await reconcileSeason1Lv7MysteryV5();
       if (!done.has("s1_lv2_koleniko_v6")) await reconcileSeason1KolenikoV6();
       if (!done.has("s1_immortal_entitlement_v1")) await reconcileImmortalEntitlementsV1();
+      if (!done.has("s2_storm_inks_out_v1")) await swapSeason2StormInks();
       if (!done.has("set_luffy_level_30_v1")) await reconcileLuffyLevel30V1();
       bpTablesState.ready = true;
     } finally {
@@ -570,6 +587,15 @@ const cosmeticCache = new Map<string, { value: EquippedCosmetics; until: number 
 
 export function invalidateCosmeticCache(accountId: string) {
   cosmeticCache.delete(accountId);
+}
+
+/** The celestial devil fruits a captain has won: Nika from the pass, and Imu's by beating her in the raid. */
+export async function celestialFruits(accountId: string): Promise<CelestialFruit[]> {
+  if (accountId.startsWith("~")) return [];
+  const { rows: [r] } = await db.execute<{ joy: boolean; akuma: boolean }>(sql`
+    SELECT EXISTS (SELECT 1 FROM battle_pass_claims WHERE account_id = ${accountId}::uuid AND season = 2 AND level = ${NIKA_TIER} AND track = 'paid') AS joy,
+           EXISTS (SELECT 1 FROM character_unlocks WHERE account_id = ${accountId}::uuid AND character_id = ${RAID_CELESTIAL} AND source = 'raid') AS akuma`);
+  return [...(r?.joy ? ["joy" as const] : []), ...(r?.akuma ? ["akuma" as const] : [])];
 }
 
 /** Call when a captain wins a Weekly Raid. Winning again changes nothing. */
@@ -1095,6 +1121,7 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
     claimedPaid,
     claimableCount,
     ownedCosmetics,
+    fruits: await celestialFruits(accountId),
     equipped: {
       nameColor: prog?.equippedNameColor ?? "default",
       frame: "default",

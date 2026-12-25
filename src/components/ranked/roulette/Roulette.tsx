@@ -8,6 +8,7 @@ import { loadSprite } from "../raid/scene";
 import { arenaRival, type Arena } from "../arena";
 import * as D from "./data";
 import { FRUITS, IDS, RANKS, type FruitId, type Pocket } from "./data";
+import { CELESTIAL_FRUITS, type CelestialFruit } from "@/lib/celestial-fruits";
 import { Hall, pocketArt } from "./hall";
 import { Duel, type Body, type View } from "./duel";
 
@@ -32,7 +33,7 @@ export default function Roulette({ username, sound, soundInfo, onLeave, preview 
   useEffect(() => { audio.current?.mute(muted); }, [muted]);
   const begin = useCallback(async () => {
     const s = hall.current!; setLoading(true); audio.current ??= new RaidSound(sound, soundInfo, LEVEL); audio.current.mute(muted); const loud = audio.current.start().catch(() => undefined); if (solo.current) await countIn("roulette", Promise.all([loud, solo.current.open, document.fonts.ready]), () => !!audio.current?.muted, () => !!hall.current); else await loud; if (!hall.current) return;
-    duel.current?.stop(); s.clear(); s.you = s.foe = null; const d = new Duel(s, audio.current, { rival: foe ?? D.RIVALS[rival], player: ME ?? D.PLAYERS[me], fruit: first, link: solo.current?.link }, () => bump((n) => n + 1)); duel.current = d; onDuel?.(d, s); setView(d.v); setLoading(false); setRun((n) => n + 1); void d.run();
+    duel.current?.stop(); s.clear(); s.you = s.foe = null; const d = new Duel(s, audio.current, { rival: foe ?? D.RIVALS[rival], player: ME ?? D.PLAYERS[me], fruit: first, owned: solo.current?.you.fruits, foeOwned: solo.current?.foe.fruits, link: solo.current?.link }, () => bump((n) => n + 1)); duel.current = d; onDuel?.(d, s); setView(d.v); setLoading(false); setRun((n) => n + 1); void d.run();
   }, [rival, me, first, sound, soundInfo, muted, onDuel, foe, ME]);
   const go = useRef(begin); useEffect(() => { go.current = begin; }, [begin]);
   useEffect(() => { if (!solo.current) return; const id = window.setTimeout(() => void go.current(), 60), wake = () => void audio.current?.ctx?.resume(); window.addEventListener("pointerdown", wake); window.addEventListener("keydown", wake); return () => { window.clearTimeout(id); window.removeEventListener("pointerdown", wake); window.removeEventListener("keydown", wake); }; }, []);
@@ -48,7 +49,6 @@ export default function Roulette({ username, sound, soundInfo, onLeave, preview 
   return (
     <div ref={root} className={`rl ${tight ? "is-tight" : ""} ${v?.cine ? "is-cine" : ""}`} data-stage={stage}>
       <div ref={wrap} className="rl-world" aria-hidden="true"><canvas ref={bg} /><canvas ref={fg} /></div>
-      {!v && arena && <p className="rl-say" role="status">Opening the doors…</p>}
       {!v && !arena && <section className="rl-title">
         <h1><span>DEVIL FRUIT</span><b>ROULETTE</b></h1><p className="rl-sub">Spin the wheel. Eat what you land on. Use it before the next spin.</p>
         <div className="rl-pick"><p>You</p><div role="group" aria-label="Choose your fighter">{D.PLAYERS.map(([id, name], i) => <button key={id} type="button" aria-pressed={i === me} aria-label={name} title={name} onClick={() => setMe(i)}><Face id={id} /></button>)}</div></div>
@@ -79,12 +79,13 @@ export default function Roulette({ username, sound, soundInfo, onLeave, preview 
       {v?.mash && <button type="button" className="rl-mash" onPointerDown={(e) => { e.preventDefault(); act((d) => d.mash()); }}><i style={{ width: `${v.mash.left * 100}%` }} /><b key={v.mash.n}>{v.mash.n ? `${v.mash.n} HITS!` : "TAP TAP TAP!"}</b></button>}
       {v && stage === "end" && <section className="rl-end" data-won={v.won}><h2>{v.won ? "YOU BROKE THE HOUSE" : "THE HOUSE WINS"}</h2><ul aria-label="Fruits you ate">{v.stats.eaten.map((f, i) => <li key={i} style={css({ "--i": i })} title={FRUITS[f].name}><Fruit id={f} /></li>)}</ul>
         <dl><div><dt>Right answers</dt><dd>{v.stats.answers}</dd></div><div><dt>Finishers</dt><dd>{v.stats.finishers}</dd></div><div><dt>Damage</dt><dd>{v.stats.dealt.toLocaleString("en-US")}</dd></div>{v.stats.best && <div className="is-wide"><dt>Rarest answer</dt><dd style={{ color: D.TIER_COLOR[v.stats.best.tier] }}>{v.stats.best.name}</dd></div>}</dl><div className="rl-two">{arena ? <button type="button" className="rl-btn is-gold" autoFocus onClick={() => arena.onEnd({ won: v.won, lives: v.won ? 1 : 0, stolen: 0, lost: 0 })}>{arena.next}</button> : <><button type="button" className="rl-btn is-gold" onClick={() => void begin()}>PLAY AGAIN</button><button type="button" className="rl-btn" onClick={leave}>LEAVE</button></>}</div></section>}
-      {help && <Sheet close={() => setHelp(false)}><h2>How to play</h2><ol className="rl-rules"><li><b>Spin and eat.</b> Whatever the ball lands on is your power this round.</li><li><b>Nudge.</b> Not happy? Push the ball one pocket over. You get 3 nudges a match.</li><li><b>Fight.</b> Right answers hit your rival and fill your power bar. When it is full, press UNLEASH.</li><li><b>Keep or spin.</b> Next round, keep your fruit to awaken it, or gamble on a better one.</li><li><b>Stakes rise.</b> Every round hits harder. First to run out of health loses.</li></ol><h3>All {IDS.length} fruits</h3><ul className="rl-book">{[...IDS].sort((a, b) => RANKS[FRUITS[a].rank].n - RANKS[FRUITS[b].rank].n).map((id) => <li key={id}><Fruit id={id} /><p><b style={{ color: RANKS[FRUITS[id].rank].color }}>{FRUITS[id].name}</b><span>{FRUITS[id].does}</span></p></li>)}</ul></Sheet>}
+      {help && <Sheet close={() => setHelp(false)}><h2>How to play</h2><ol className="rl-rules"><li><b>Spin and eat.</b> Whatever the ball lands on is your power this round.</li><li><b>Nudge.</b> Not happy? Push the ball one pocket over. You get 3 nudges a match.</li><li><b>Fight.</b> Right answers hit your rival and fill your power bar. When it is full, press UNLEASH.</li><li><b>Keep or spin.</b> Next round, keep your fruit to awaken it, or gamble on a better one.</li><li><b>Stakes rise.</b> Every round hits harder. First to run out of health loses.</li></ol><h3>All {IDS.length} fruits</h3><ul className="rl-book">{[...IDS].sort((a, b) => RANKS[FRUITS[a].rank].n - RANKS[FRUITS[b].rank].n).map((id) => <li key={id}><Fruit id={id} /><p><b style={{ color: RANKS[FRUITS[id].rank].color }}>{FRUITS[id].name}</b><span>{FRUITS[id].does}</span>{HOW[id] && <em>{arena?.you.fruits?.includes(id as CelestialFruit) ? "Yours. It can turn up on your wheel" : HOW[id]}</em>}</p></li>)}</ul></Sheet>}
       {quit && <Sheet close={() => setQuit(false)}><h2>Leave the table?</h2><p>{R.name} takes the pot.</p><div className="rl-two"><button type="button" className="rl-btn is-gold" onClick={() => setQuit(false)}>STAY</button><button type="button" className="rl-btn" onClick={leave}>LEAVE</button></div></Sheet>}
     </div>
   );
 }
 
+const HOW: Partial<Record<FruitId, string>> = Object.fromEntries(CELESTIAL_FRUITS.map((f) => [f.id, f.how]));
 const faces = new Map<string, string>(), arts = new Map<string, string>();
 function Face({ id }: { id: string }) {
   const [src, setSrc] = useState(faces.get(id) ?? ""); useEffect(() => { let live = true; void loadSprite(id).then(({ img, frames }) => { if (!faces.has(id)) { const w = img.width / frames, c = document.createElement("canvas"); c.width = w; c.height = img.height; c.getContext("2d")!.drawImage(img, 0, 0, w, img.height, 0, 0, w, img.height); faces.set(id, c.toDataURL()); } if (live) setSrc(faces.get(id)!); }); return () => { live = false; }; }, [id]);

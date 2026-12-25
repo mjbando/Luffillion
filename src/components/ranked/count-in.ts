@@ -28,6 +28,8 @@ const rest = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 export async function countIn(mode: CountMode, ready: Promise<unknown> = Promise.resolve(), quiet: () => boolean = () => false, alive: () => boolean = () => true) {
   beat("wait"); const sounds = quiet() ? undefined : Promise.race([loadCount(mode), rest(900)]);
   await Promise.all([ready.catch(() => undefined), sounds, rest(200)]);
+  // The page around a bigger battle lifts its loading screen now.
+  if (window.parent !== window) window.parent.postMessage({ pv: 1, arena: "ready" }, window.location.origin);
   for (const n of ["3", "2", "1"] as const) { if (!alive()) { beat(""); return; } beat(n, quiet(), mode); await rest(720); }
   if (alive()) beat("GO!", quiet(), mode); else beat("");
 }

@@ -4,6 +4,7 @@ import ArenaHint, { useArenaHint, type ArenaHintState, type HintPurse } from "..
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ChevronsDown, ChevronsUp, Eye, Heart, HelpCircle, LogOut, Shield, Swords, Volume2, VolumeX } from "lucide-react";
 import { IMU_RAID_ENDS_AT, RAID_BOSS_ACHIEVEMENT } from "@/lib/raid-boss";
+import FruitIcon from "../roulette/FruitIcon";
 import { RaidBossMedallion } from "../RaidBossBadge";
 import * as R from "./rules";
 import type { Form, Move, Special } from "./rules";
@@ -17,9 +18,9 @@ const CAPTAINS = [["beast-luffy", "Beast Luffy", "#d9a8ff"], ["emet", "Emet", "#
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export interface RaidServer { start: () => Promise<void>; finish: (won: boolean) => Promise<void>; /** What the title screen says about tries. */ note: () => string }
-export interface ImuRaidProps { username: string; sound: SoundSource; soundInfo: SoundInfo; onLeave?: () => void; /** Shows the crew-size, form and practice switches. */ preview?: boolean; onFight?: (f: Fight, s: Scene) => void; /** The captain you have equipped. You go in as them. */ captain?: string; /** Opens on the crew lobby. */ direct?: boolean; /** The captain's hint tokens. One can be spent in each raid. */ hint?: HintPurse; /** Counts the fight on the captain's account. */ server?: RaidServer }
+export interface ImuRaidProps { username: string; sound: SoundSource; soundInfo: SoundInfo; /** The gates are opening, or have opened. */ onBusy?: (busy: boolean) => void; onLeave?: () => void; /** Shows the crew-size, form and practice switches. */ preview?: boolean; onFight?: (f: Fight, s: Scene) => void; /** The captain you have equipped. You go in as them. */ captain?: string; /** Opens on the crew lobby. */ direct?: boolean; /** The captain's hint tokens. One can be spent in each raid. */ hint?: HintPurse; /** Counts the fight on the captain's account. */ server?: RaidServer }
 
-export default function ImuRaid({ username, sound, soundInfo, onLeave, preview = false, onFight, captain, direct = false, hint, server }: ImuRaidProps) {
+export default function ImuRaid({ username, sound, soundInfo, onBusy, onLeave, preview = false, onFight, captain, direct = false, hint, server }: ImuRaidProps) {
   const root = useRef<HTMLDivElement>(null), wrap = useRef<HTMLDivElement>(null), bg = useRef<HTMLCanvasElement>(null), fg = useRef<HTMLCanvasElement>(null), deck = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null), fight = useRef<Fight | null>(null), audio = useRef<RaidSound | null>(null);
   const [view, setView] = useState<View | null>(null), [, bump] = useState(0), [muted, setMuted] = useState(false), [loading, setLoading] = useState(false), [help, setHelp] = useState(false), [quit, setQuit] = useState(false);
@@ -47,6 +48,7 @@ export default function ImuRaid({ username, sound, soundInfo, onLeave, preview =
     fight.current?.stop(); s.actors = []; s.fx = []; s.tw = []; s.motes.p = []; Object.assign(s.cam, { x: 0, y: 0, z: 1 }); s.slow = 1; s.lights(0);
     const c = captain ? [captain, "", CAPTAINS.find((x) => x[0] === captain)?.[2] ?? "#ffd84a"] as const : CAPTAINS[cap], f = new Fight(s, audio.current, { crew, startForm: form, immortal: safe, captain: { id: c[0], name: username, color: c[2] }, watch, count: () => countIn("raid", undefined, () => !!audio.current?.muted, () => !!fight.current), done: () => { fight.current = null; s.actors = []; s.fx = []; s.tw = []; s.lights(0); audio.current?.music("", 0.4); setView(null); } }, () => bump((n) => n + 1)); fight.current = f; onFight?.(f, s); setView(f.v); setLoading(false); setRun((n) => n + 1); void f.run();
   }, [cap, crew, form, safe, username, sound, soundInfo, muted, onFight, captain, server, settle]);
+  useEffect(() => { onBusy?.(loading); }, [loading, onBusy]);
   const go = useRef(begin); useEffect(() => { go.current = begin; }, [begin]);
   useEffect(() => { if (!direct) return; const id = window.setTimeout(() => void go.current(), 60), wake = () => void audio.current?.ctx?.resume(); window.addEventListener("pointerdown", wake); window.addEventListener("keydown", wake); return () => { window.clearTimeout(id); window.removeEventListener("pointerdown", wake); window.removeEventListener("keydown", wake); }; }, [direct]);
   const tap = useCallback(() => fight.current?.tap(), []), hold = useCallback((on: boolean) => { if (fight.current) fight.current.holding = on; }, []);
@@ -60,7 +62,7 @@ export default function ImuRaid({ username, sound, soundInfo, onLeave, preview =
 
       {!v && <section className="ir-title">
         <p className="ir-kick">WEEKLY RAID</p><h1>IMU</h1><Leaves /><p className="ir-sub">The Empty Throne <b>VERY HARD</b></p>
-        <div className="ir-loot"><i className="ir-loot-imu" /><SealMark /><p><b>Defeat Imu and win both</b><span>Her character skin and her victory animation, Domi Reversi</span></p></div>
+        <div className="ir-loot"><i className="ir-loot-imu" /><SealMark /><FruitIcon id="akuma" size={56} /><p><b>Defeat Imu and win all three</b><span>Her character skin, her victory animation and her devil fruit</span></p></div>
         {!captain && <div className="ir-caps" role="group" aria-label="Choose your captain">{CAPTAINS.map(([id, name], i) => <Cap key={id} id={id} name={name} on={i === cap} pick={() => setCap(i)} />)}</div>}
         <button type="button" className="ir-go" disabled={loading || over} onClick={() => void begin()}>{over ? "THE RAID HAS ENDED" : loading ? "OPENING THE GATES…" : "ENTER THE RAID"}</button>
         <p className="ir-fine">Up to three crewmates, played by the computer, may join you in the {R.LOBBY_SECONDS} second lobby.{server ? ` ${server.note()}` : ""}</p>{trouble && <p className="ir-trouble" role="alert">{trouble}</p>}
@@ -154,7 +156,7 @@ function Sheet({ children, close }: { children: ReactNode; close: () => void }) 
 function End({ v, won = false, again, leave, saved = "", trouble = "", retry }: { v: View; won?: boolean; saved?: string; trouble?: string; retry?: () => void; again: () => void; leave: () => void }) {
   const L = [...v.fighters].sort((a, b) => b.dealt - a.dealt), left = Math.max(0, Math.round((v.hp / v.maxHp) * 100));
   return <section className={`ir-end ${won ? "is-won" : ""}`}><p className="ir-kick">{won ? "THE THRONE IS EMPTY AGAIN" : "ERASED FROM HISTORY"}</p><h1>{won ? "RAID CLEARED" : "DEFEAT"}</h1>
-    {won ? <div className="ir-prize"><i className="is-imu" /><SealMark /><p><small>YOU WON BOTH</small><b>Celestial Imu</b><span>and her finisher, Domi Reversi</span></p></div> : <p className="ir-why">{v.note} <b>She had {left}% left.</b></p>}
+    {won ? <div className="ir-prize"><i className="is-imu" /><SealMark /><FruitIcon id="akuma" size={84} /><p><small>YOU WON ALL THREE</small><b>Celestial Imu</b><span>her finisher Domi Reversi, and the Akuma no Mi for your roulette wheel</span></p></div> : <p className="ir-why">{v.note} <b>She had {left}% left.</b></p>}
     {(saved || trouble) && <p className="ir-fine" role="status">{trouble || saved}{trouble && <> <button type="button" className="ir-btn" onClick={retry}>SAVE AGAIN</button></>}</p>}{won && <div className="ir-honor"><RaidBossMedallion size={76} /><p><small>ACHIEVEMENT UNLOCKED</small><b>{RAID_BOSS_ACHIEVEMENT.title}</b><span>It now shows next to your name</span></p></div>}
     <ol className="ir-stats">{L.map((f, i) => <li key={f.name} className={f.you ? "is-you" : ""}><i style={{ backgroundImage: `url(${f.face})` }} /><b>{f.you ? "You" : f.name}{i === 0 && L.length > 1 && <em>MVP</em>}</b><span>{f.dealt.toLocaleString("en-US")} damage</span>{f.best && <small style={{ color: R.TIER_COLOR[f.best] }}>{f.bestName}</small>}</li>)}</ol>
     <p className="ir-fine">{v.ended?.rounds} {v.ended?.rounds === 1 ? "round" : "rounds"} in {mmss(v.ended?.seconds ?? 0)}</p><div className="ir-two"><button type="button" className="ir-btn" onClick={leave}>LEAVE</button><button type="button" className="ir-btn is-gold" onClick={again}>{won ? "FIGHT AGAIN" : "TRY AGAIN"}</button></div></section>;

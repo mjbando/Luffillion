@@ -28,7 +28,7 @@ import { acceptGuess, getQuestionById, parseEntries, suggestGuess, todayKey, war
 const rankedQuestion = (id: string): Question | undefined => getRankedQuestion(id) ?? getQuestionById(id);
 import { RequestProblem } from "./account-server";
 import { COINS_PER_RANKED_WIN } from "./coins";
-import { cosmeticsForAccount, cosmeticsForAccounts, ensureBattlePassTables, hintTokensForAccounts, invalidateCosmeticCache, type XpAward } from "./battle-pass-server";
+import { celestialFruits, cosmeticsForAccount, cosmeticsForAccounts, ensureBattlePassTables, hintTokensForAccounts, invalidateCosmeticCache, type XpAward } from "./battle-pass-server";
 import { DEFAULT_EQUIPPED_COSMETICS, rankedXpFactor, XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
 import { ensureScheduledCharacterGrants, equippedCharacterFor } from "./crew-server";
 import { activeRankedAchievements, OUTSIDE_BATTLE_GOALS, RANKED_ACHIEVEMENTS, rankedAchievementFor, rankOfChestRef, RANK_CHEST_SOURCE } from "./ranked-achievements";
@@ -352,9 +352,10 @@ async function buildPlayerCard(tx: Tx, accountId: string, lives = RANKED_STARTIN
 
   if (!row) throw new RequestProblem(404, "Captain account not found.");
   const tier = rankTierFor(row.points);
-  const [cosmetics, hintMap] = await Promise.all([
+  const [cosmetics, hintMap, fruits] = await Promise.all([
     cosmeticsForAccount(row.accountId),
     hintTokensForAccounts([row.accountId]),
+    celestialFruits(row.accountId),
   ]);
   const hintTokens = hintMap.get(row.accountId) ?? 0;
   const matchCosmetics = { ...cosmetics, death: effectiveDeathAnimation(cosmetics.death, row.equippedCharacter), victory: effectiveVictoryAnimation(cosmetics.victory, row.equippedCharacter) };
@@ -375,6 +376,7 @@ async function buildPlayerCard(tx: Tx, accountId: string, lives = RANKED_STARTIN
     cosmetics: matchCosmetics,
     equipped: matchCosmetics,
     hintTokens,
+    ...(fruits.length ? { fruits } : {}),
   };
 }
 
@@ -1859,8 +1861,8 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
   const selfPoints = self.points ?? 0;
   const selfTier = matchmakingRankIndex(selfPoints);
   const colosseumCollide = await isColosseumModeLive();
-  const lowTier = RANK_TIERS[selfTier === matchmakingRankIndex(Infinity) ? rankIndexFor(1000) : Math.max(0, selfTier - RANKED_MAX_TIER_GAP)];
-  const highTierIndex = selfTier === rankIndexFor(1000) ? matchmakingRankIndex(Infinity) : Math.min(matchmakingRankIndex(Infinity), selfTier + RANKED_MAX_TIER_GAP);
+  const lowTier = RANK_TIERS[Math.max(0, selfTier - RANKED_MAX_TIER_GAP)];
+  const highTierIndex = Math.min(matchmakingRankIndex(Infinity), selfTier + RANKED_MAX_TIER_GAP);
   const highTier = RANK_TIERS[highTierIndex];
 
   const candidates = await db

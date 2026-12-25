@@ -24,5 +24,5 @@ export const imuRaidOpen = (now: number = Date.now()) => now < IMU_RAID_ENDS_AT;
  * and don't count. A page that was open since before the fix can't start or win the new one.
  */
 export const IMU_FIGHT = "imu-2", IMU_FIGHT_VERSION = 2;
-/** What beating her pays: both, the first time. */
-export const IMU_RAID_PRIZES = [{ kind: "character", name: "Celestial Imu" }, { kind: "victory", name: "Domi Reversi" }] as const;
+/** What beating her pays: all of it, the first time. */
+export const IMU_RAID_PRIZES = [{ kind: "character", name: "Celestial Imu" }, { kind: "victory", name: "Domi Reversi" }, { kind: "devil_fruit", name: "Akuma no Mi" }] as const;

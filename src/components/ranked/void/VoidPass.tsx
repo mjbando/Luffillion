@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import PixelChest from "../../PixelChest";
 import CharacterPortrait from "./VoidPortrait";
+import FruitIcon from "../roulette/FruitIcon";
+import type { CelestialFruit } from "@/lib/celestial-fruits";
 import ArchiveScene from "./ArchiveScene";
 import ChapterScene from "./ChapterScene";
 import { playClick } from "@/lib/sound";
@@ -15,7 +17,7 @@ import { VOID_HEAD_START, VOID_LEVELS as LEVELS, VOID_THRESHOLDS, type VoidRewar
 type Track = "free" | "paid";
 type Status = "claimed" | "locked" | "premium" | "ready";
 const CHAPTERS = ["First Light", "The Walking Isle", "The Iron Giant", "The Tempest", "The Lost Record"], ROMAN = ["I", "II", "III", "IV", "V"];
-const FEATURED = [20, 34, 35, 49, 50] as const;
+const FEATURED = [20, 34, 35, 48, 49, 50] as const;
 const TONE: Record<string, string> = { common: "#bbd0de", uncommon: "#88f1bb", rare: "#77cdff", epic: "#d393ff", legendary: "#ffd279", mythic: "#ff9393", celestial: "#89faff" };
 const FINISHERS: Record<string, { label: string; art: string; who: string }> = {
   "haki-knot": { label: "Joy Boy’s Final Gift", art: "s-gift", who: "Emet" },
@@ -31,6 +33,7 @@ function Art({ reward: r, big = false, name = "Captain" }: { reward: VoidReward;
   if (r.type === "character") return <CharacterPortrait characterId={r.itemId as never} size={big ? 200 : 86} />;
   if (r.type === "chest") return <PixelChest chest={r.itemId as never} size={big ? 170 : 64} />;
   if (r.type === "name_color") return <b className={`vc-ink bp-name-${r.itemId} ${big ? "is-big" : ""}`} style={{ "--ink": r.accent } as CSSProperties}>{big ? name : "Aa"}</b>;
+  if (r.type === "devil_fruit") return <FruitIcon id={r.itemId as CelestialFruit} size={big ? 190 : 78} />;
   const n = r.type === "berries" ? ((r.amount ?? 0) >= 450 ? "berries3" : (r.amount ?? 0) >= 200 ? "berries2" : "berries1") : r.type === "hint_token" ? "hint" : r.type === "double_xp" ? "dxp" : r.type === "double_rp" ? "drp" : "protector";
   return <span className={`ab-ic ${big ? "is-big" : ""}`} style={{ backgroundImage: `var(--a-${n})` }} />;
 }

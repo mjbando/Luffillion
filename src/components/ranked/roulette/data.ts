@@ -1,8 +1,8 @@
 import type { Hue } from "../raid/fx";
 /** Everything the table is dealt from: the fruits, the rivals and the questions about who ate what. Balance numbers live here. */
-export type FruitId = "flame" | "ice" | "thunder" | "quake" | "dark" | "light" | "magma" | "string" | "gravity" | "room" | "phoenix" | "barrier" | "sand" | "joy" | "rubber" | "smoke" | "bloom" | "giant" | "mini" | "fury" | "slime" | "venom" | "shadow" | "love" | "tide" | "dice" | "flip" | "beast" | "bomb" | "dragon" | "blood" | "mirror" | "trade" | "nova" | "time" | "soul";
+export type FruitId = "flame" | "ice" | "thunder" | "quake" | "dark" | "light" | "magma" | "string" | "gravity" | "room" | "phoenix" | "barrier" | "sand" | "joy" | "rubber" | "smoke" | "bloom" | "giant" | "mini" | "fury" | "slime" | "venom" | "shadow" | "love" | "tide" | "dice" | "flip" | "beast" | "bomb" | "dragon" | "blood" | "mirror" | "trade" | "nova" | "time" | "soul" | "akuma";
 export type Pocket = FruitId | "stone" | "jackpot";
-export type Rank = "wild" | "rare" | "epic" | "mythic";
+export type Rank = "wild" | "rare" | "epic" | "mythic" | "celestial";
 export type Style = "name" | "who" | "quick";
 export interface Fruit { name: string; move: string; does: string; rank: Rank; hue: Hue; dom: number }
 const h = (lo: string, mid: string, hi: string): Hue => ({ lo, mid, hi });
@@ -42,15 +42,22 @@ export const FRUITS: Record<FruitId, Fruit> = {
   nova: { name: "Nova", move: "BORN OF THE SUN", does: "Grows a sun. Answers feed it, then it explodes", rank: "epic", hue: h("#c83c04", "#ffa81c", "#fffbe0"), dom: 22 },
   time: { name: "Time", move: "REWIND", does: "Turns your health back 12 seconds", rank: "mythic", hue: h("#1c4a8a", "#6ae0e8", "#fff0b0"), dom: 14 },
   soul: { name: "Soul", move: "SECOND LIFE", does: "If you fall, you stand back up once", rank: "mythic", hue: h("#1c5a7a", "#8af0e0", "#f0fffc"), dom: 20 },
-  joy: { name: "Joy", move: "GIANT'S LAUGH", does: "The biggest hit of all", rank: "mythic", hue: h("#e85a9a", "#fff0f6", "#ffffff"), dom: 13 },
+  joy: { name: "Nika", move: "GIANT'S LAUGH", does: "The biggest hit of all, and it heals you", rank: "celestial", hue: h("#e8902a", "#ffe98c", "#ffffff"), dom: 13 },
+  akuma: { name: "Akuma", move: "DOMI REVERSI", does: "Crushes them, steals half their power and flips their screen", rank: "celestial", hue: h("#4a0010", "#ff2450", "#ffc0a0"), dom: 4 },
 };
 export const IDS = Object.keys(FRUITS) as FruitId[];
-export const RANKS: Record<Rank, { name: string; color: string; n: number }> = { wild: { name: "Common", color: "#8ae68a", n: 0 }, rare: { name: "Rare", color: "#6ac8ff", n: 1 }, epic: { name: "Epic", color: "#d08cff", n: 2 }, mythic: { name: "Mythic", color: "#ffc83c", n: 3 } };
+export const RANKS: Record<Rank, { name: string; color: string; n: number }> = { wild: { name: "Common", color: "#8ae68a", n: 0 }, rare: { name: "Rare", color: "#6ac8ff", n: 1 }, epic: { name: "Epic", color: "#d08cff", n: 2 }, mythic: { name: "Mythic", color: "#ffc83c", n: 3 }, celestial: { name: "Celestial", color: "#8af6ff", n: 5 } };
 export const HEALTH = 1400, ROUND = 26, ROUNDS = 9, STAKES = [1, 1.15, 1.35, 1.6, 1.9, 2.3, 2.8, 3.4, 4], AWAKE = 1.5;
 /** Damage when a finisher lands; the special effect is on top. */
-export const POWER: Record<FruitId, number> = { flame: 110, sand: 105, barrier: 45, light: 125, ice: 100, phoenix: 40, string: 70, thunder: 195, magma: 160, gravity: 240, room: 130, dark: 120, quake: 215, joy: 290, rubber: 70, smoke: 65, bloom: 45, giant: 80, mini: 75, fury: 50, slime: 85, venom: 60, shadow: 60, love: 75, tide: 140, dice: 50, flip: 95, beast: 135, bomb: 250, dragon: 150, blood: 100, mirror: 130, trade: 110, nova: 100, time: 60, soul: 55 };
-/** How many pockets of each rank a fresh wheel gets. */
-export const MIX: Record<Rank, number> = { wild: 3, rare: 3, epic: 3, mythic: 1 };
+export const POWER: Record<FruitId, number> = { flame: 110, sand: 105, barrier: 45, light: 125, ice: 100, phoenix: 40, string: 70, thunder: 195, magma: 160, gravity: 240, room: 130, dark: 120, quake: 215, joy: 278, rubber: 70, smoke: 65, bloom: 45, giant: 80, mini: 75, fury: 50, slime: 85, venom: 60, shadow: 60, love: 75, tide: 140, dice: 50, flip: 95, beast: 135, bomb: 250, dragon: 150, blood: 100, mirror: 130, trade: 110, nova: 100, time: 60, soul: 55, akuma: 225 };
+/**
+ * How a fresh wheel of twelve is filled. One pocket is always sea stone and three are rare; everything the lines below
+ * leave open is common. A mythic is on one wheel in five and the jackpot on one in ten, so landing on either is an event.
+ */
+export const RARE = 3, EPIC_SECOND = 0.4, MYTHIC_CHANCE = 0.2, JACKPOT_CHANCE = 0.1;
+/** Celestial fruits are never in the mix for everybody. Once a captain has won one, it takes a common pocket on their own wheel this often. */
+export const CELESTIAL_CHANCE = 0.07;
+export const CELESTIALS: readonly FruitId[] = ["joy", "akuma"];
 export const HIT: Record<string, number> = { common: 24, uncommon: 31, rare: 42, epic: 58, luffillion: 90 };
 export const FILL: Record<string, number> = { common: 0.3, uncommon: 0.38, rare: 0.52, epic: 0.72, luffillion: 1 };
 export const TIER_NAME: Record<string, string> = { common: "", uncommon: "NICE!", rare: "RARE!", epic: "EPIC!", luffillion: "LUFFILLION!" };
