@@ -40,7 +40,7 @@ export default function DavyBack({ username, sound, soundInfo, onLeave, preview 
   useEffect(() => { audio.current?.mute(muted); }, [muted]);
 
   const begin = useCallback(async () => {
-    const s = fest.current!; setLoading(true); audio.current ??= new RaidSound(sound, soundInfo, LEVEL); audio.current.mute(muted); const loud = audio.current.start().catch(() => undefined); if (solo.current) await countIn("davy", Promise.all([loud, solo.current.open, document.fonts.ready]), () => !!audio.current?.muted, () => !!fest.current); else await loud; if (!fest.current) return;
+    const s = fest.current!; setLoading(true); audio.current ??= new RaidSound(sound, soundInfo, LEVEL); audio.current.mute(muted); const loud = audio.current.start().catch(() => undefined); if (solo.current) await countIn("davy", Promise.allSettled([solo.current.open, loud.then(() => audio.current?.all), document.fonts.ready, loadSprite(solo.current.you.character), loadSprite(solo.current.foe.character)]), () => !!audio.current?.muted, () => !!fest.current, solo.current.link); else await loud; if (!fest.current) return;
     match.current?.stop(); s.clear(); const m = new Match(s, audio.current, { rival: foe ?? D.RIVALS[rival], events: only > 0 && only < 5 ? [WHEEL[only - 1]] : null, from: only === 5 ? "final" : "start", link: solo.current?.link }, () => bump((n) => n + 1)); match.current = m; onMatch?.(m, s); setView(m.v); setLoading(false); setRun((n) => n + 1); void m.run();
   }, [rival, only, sound, soundInfo, muted, onMatch, foe]);
   const go = useRef(begin); useEffect(() => { go.current = begin; }, [begin]);

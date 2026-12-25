@@ -30,8 +30,10 @@ export class Link {
   }
   /** Takes the seat, then keeps talking until the battle is put away. */
   async open() { for (;;) { this.ticked = performance.now(); try { await this.ask({ join: true, send: [{ n: 1, d: { k: "sync", at: "in" } }] }); break; } catch (e) { if (this.over || this.dead) throw e; await rest(700); } } void this.listen(); void this.speak(); }
-  /** Both screens are loaded and talking. */
-  async ready() { await this.open(); while (!this.meet("in") && !this.dead && !this.over) { this.ticked = performance.now(); await rest(60); } }
+  /** Tells the other captain this screen has everything, then waits until theirs does too. A captain who leaves instead stops being waited for. */
+  async loaded() { this.arrive("loaded"); while (!this.meet("loaded") && !this.box.length && this.live && !this.dead && !this.over) { this.ticked = performance.now(); await rest(30); } }
+  /** Keeps the seat while the battle is still loading, however long that takes on a slow phone. */
+  loading() { const id = window.setInterval(() => { this.ticked = performance.now(); }, 500); return () => window.clearInterval(id); }
   private async listen() { while (!this.dead) { try { const d = await this.ask({ wait: 900, claim: this.away > AWAY_MS }); if (!d.moves.length && !d.live) await rest(700); else if (d.moves.length) await rest(30); } catch { this.fails++; if (this.over) return; await rest(Math.min(2500, 300 * this.fails)); } } }
   private async speak() { while (!this.dead) { const tell = this.told && !this.reported && this.live; if (!this.out.length && !tell) { await new Promise<void>((ok) => { this.wake = ok; window.setTimeout(ok, 500); }); this.wake = null; continue; } const L = this.out.slice(0, 40); try { await this.ask({ send: L, ...(tell ? { report: this.told } : {}) }); this.out = this.out.filter((m) => m.n > (L.at(-1)?.n ?? 0)); if (tell) this.reported = true; } catch { if (this.over) return; await rest(400); } } }
   send(m: Move) { if (this.dead) return; this.out.push({ n: ++this.n, d: m }); this.wake?.(); }
