@@ -17,6 +17,8 @@ interface Pool { easy: Ask[]; medium: Ask[]; lists: Ask[] }
 /** Every arc asks only about itself: its facts from easiest to hardest, its medium ones for the boss, and its "Name a…" questions. */
 const facts: Pool[] = LORE.map((block, i) => { const one = (line: string): Ask => { const [prompt, answers] = line.split("::"), f: AdventureFact = { id: `voyage-${i}-${prompt}`, arc: ADVENTURE_LEVELS[0].arc, prompt, answers, depth: 1 }; return { id: `f${i}-${prompt.slice(0, 60)}`, prompt, check: (s) => (answerAdventure(f, s) ? { rare: false } : null), near: (s) => suggestAdventure(f, s), one: () => answers.split("|")[0] }; }, [easy, medium] = block.split("\n--\n").map((b) => b.split("\n").filter(Boolean).map(one)); return { easy, medium, lists: [] }; });
 let ready = false;
+/** Puts the questions together ahead of time. */
+export const warmQuestions = () => void pools();
 function pools(): Pool[] {
   if (ready) return facts; ready = true;
   const by = new Map(RANKED_QUESTIONS.map((q) => [q.id, q]));
@@ -45,7 +47,7 @@ export class Quest {
 
   async run() {
     const { v, s, a, no, level: l } = this, stop = stopOf(no), R = REALMS[l.realm], each = secondsFor(this.voyage), whole = stormFor(this.voyage); let clock = 0; try {
-      a.music("", 0.4); await s.show(l); if (this.dead) return; a.play("whoosh", 0.7); a.music(l.boss ? "m6" : l.storm ? "m5" : R.song, 0.6); const first = no === stop.from; this.banner(first ? stop.name.toUpperCase() : l.storm ? "STORM LEVEL" : l.foe[1].toUpperCase(), first ? l.foe[1] : l.storm ? "7 answers before the clock runs out!" : l.boss ? `Boss of ${R.name}` : stop.name, l.boss ? "#ff7a6a" : l.storm ? "#c8a8ff" : "#ffe08a", 1.7); await this.wait(0.9); a.play(l.boss ? "bossin" : "hit1", 0.8); await this.wait(l.boss ? 1.4 : 1);
+      a.music("", 0.4); await s.show(l); if (this.dead) return; a.play("whoosh", 0.7); a.music(l.boss ? "m6" : l.storm ? "m5" : R.song, 0.6); const first = no === stop.from; this.banner(first ? stop.name.toUpperCase() : l.storm ? "STORM LEVEL" : l.foe[1].toUpperCase(), first ? l.foe[1] : l.storm ? "7 answers before the clock runs out!" : l.boss ? `Boss of ${R.name}` : stop.name, l.boss ? "#ff7a6a" : l.storm ? "#c8a8ff" : "#ffe08a", 1.7); await this.wait(0.9); a.play(l.boss ? "bossin" : "hit1", 0.8); await this.wait(l.boss ? 1.3 : 0.6);
       while (v.right < NEED && v.hearts > 0) {
         const q = (this.q = this.draw()), t0 = this.clock, room = l.storm ? whole - clock : each; let low = 6, end = t0 + room; this.lost = 0; this.right = null; this.skipped = false; this.open = true; this.missed = ""; this.set({ scene: "ask", question: q.prompt, note: "", near: "" });
         while (!this.right && !this.skipped && this.clock < end) { await this.wait(0.04); end = t0 + room - this.lost; v.left = Math.max(0, (end - this.clock) / (l.storm ? whole : each)); const n = Math.ceil(end - this.clock); if (n <= 5 && n < low) { low = n; a.play("count", 0.6); } this.change(); }

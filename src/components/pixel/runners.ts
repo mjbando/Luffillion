@@ -231,11 +231,10 @@ const luffyCached = {
   right: { width: 16, height: 16, rows: luffyFrame(true, 110), palette: LUFFY_PAL, goldHat: { x: 0, y: 0 } } satisfies RunnerSprite,
 };
 
-const cached = Object.fromEntries(PLAYABLE_CHARACTERS.filter(c => c.id !== "luffy" && c.id !== "golden-luffy").map(c => [c.id, {
-  idle: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy" | "golden-luffy">, -1),
-  left: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy" | "golden-luffy">, 0),
-  right: drawRecruit(c.id as Exclude<AchievementCharacterId, "luffy" | "golden-luffy">, 1),
-}])) as Record<Exclude<AchievementCharacterId, "luffy" | "golden-luffy">, { idle: RunnerSprite; left: RunnerSprite; right: RunnerSprite }>;
+/** Each recruit is drawn the first time somebody looks at them, not all of them on every page. */
+type Recruit = Exclude<AchievementCharacterId, "luffy" | "golden-luffy">;
+const drawn = new Map<Recruit, { idle: RunnerSprite; left: RunnerSprite; right: RunnerSprite }>();
+function recruit(id: Recruit) { let s = drawn.get(id); if (!s) drawn.set(id, (s = { idle: drawRecruit(id, -1), left: drawRecruit(id, 0), right: drawRecruit(id, 1) })); return s; }
 
 export function runnerSprite(characterId: BattleCharacterId, running = false, time = 0): RunnerSprite {
   if (isSeason2CharacterId(characterId)) return season2Runner(characterId, running ? (Math.floor(time / 110) % 2 === 0 ? 1 : 2) : 0);
@@ -249,7 +248,7 @@ export function runnerSprite(characterId: BattleCharacterId, running = false, ti
   if (isChestCharacterId(characterId)) return chestSprite(characterId, running ? Math.floor(time / 110) % 2 === 0 ? 1 : 2 : 0);
   if (characterId === "golden-luffy") return goldenCached[running ? (Math.floor(time / 110) % 2 === 0 ? 1 : 2) : 0];
   if (characterId === "luffy") return running ? (Math.floor(time / 110) % 2 === 0 ? luffyCached.left : luffyCached.right) : luffyCached.idle;
-  const sprites = cached[characterId];
+  const sprites = recruit(characterId);
   return running ? Math.floor(time / 110) % 2 === 0 ? sprites.left : sprites.right : sprites.idle;
 }
 

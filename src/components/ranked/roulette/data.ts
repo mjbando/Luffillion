@@ -60,7 +60,7 @@ export const RARE = 3, EPIC_SECOND = 0.4, MYTHIC_CHANCE = 0.2, JACKPOT_CHANCE = 
 export const CELESTIAL_CHANCE = 0.07;
 export const CELESTIALS: readonly FruitId[] = ["joy", "akuma"];
 export const HIT: Record<string, number> = { common: 24, uncommon: 31, rare: 42, epic: 58, luffillion: 90 };
-export const FILL: Record<string, number> = { common: 0.3, uncommon: 0.38, rare: 0.52, epic: 0.72, luffillion: 1 };
+export const FILL: Record<string, number> = { common: 0.2, uncommon: 0.25, rare: 0.34, epic: 0.5, luffillion: 0.8 }, /** One right pick. */ PICK_FILL = 0.17, /** What can be carried into the next round. */ CARRY = 0.25;
 export const TIER_NAME: Record<string, string> = { common: "", uncommon: "NICE!", rare: "RARE!", epic: "EPIC!", luffillion: "LUFFILLION!" };
 export const TIER_COLOR: Record<string, string> = { common: "#ffffff", uncommon: "#8aff9a", rare: "#6ac8ff", epic: "#d890ff", luffillion: "#ffd84a" };
 export const STYLES: Record<Style, { name: string; how: string }> = { name: { name: "NAME THEM", how: "Type as many answers as you can" }, who: { name: "WHO ATE IT?", how: "Match the fruit and the pirate" }, quick: { name: "QUICK DRAW", how: "Pick fast. A miss costs you a second" } };

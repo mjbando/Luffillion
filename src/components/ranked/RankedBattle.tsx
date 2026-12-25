@@ -1410,7 +1410,7 @@ export default function RankedBattle({
     const otherSide = side === "left" ? "right" : "left";
     const customRoundDeath = who === "you" ? youRoundDeath : oppRoundDeath;
     if (result) {
-      if (result.outcome === "draw") return "idle";
+      if (result.outcome === "draw") return !plain && result.reason === "knockout" ? "ko" : "idle";
       const won = (result.outcome === "win") === (who === "you");
       if (result.reason === "forfeit") return won ? "winner" : "idle";
       if (won) return boxingSide === otherSide ? "boxing-attacker" : chinjaoSide === otherSide ? "chinjao-attacker" : colBossSide === otherSide ? "colboss-attacker" : plankSide === otherSide ? "plank-enforcer" : "winner";
@@ -1446,7 +1446,7 @@ export default function RankedBattle({
       : cannonSide
         ? { text: "FIRE IN THE HOLE!", kind: "cannon" }
         : result.reason === "knockout"
-          ? { text: "K.O.!", kind: "ko" }
+          ? { text: result.outcome === "draw" ? "DOUBLE K.O.!" : "K.O.!", kind: "ko" }
           : result.reason === "forfeit"
             ? { text: "FORFEIT", kind: "time" }
             : { text: "TIME!", kind: "time" };
@@ -1622,7 +1622,7 @@ export default function RankedBattle({
                   {round.roundNumber === RANKED_MAX_ROUNDS + 1 ? "OVERTIME" : showdownTie ? "SUDDEN DEATH" : overtime ? "OVERTIME" : "SHOWDOWN"}
                 </div>
                 <div className="rk-showdown-sub">{overtime ? "Every round is a Showdown" : "Less niche pull loses a life"}</div>
-                <div className="rk-showdown-sub rk-showdown-sub2">Same rarity? First to answer wins</div>
+                <div className="rk-showdown-sub rk-showdown-sub2">{match.you.lives === 1 || match.opponent.lives === 1 ? "Same rarity can't take a last life" : "Same rarity? First to answer wins"}</div>
               </div>
             )}
             {callout && <div key={`${callout.text}:${revealKey ?? ""}`} className={`rk-callout is-${callout.kind}`}>{callout.text}</div>}
@@ -1820,7 +1820,7 @@ export default function RankedBattle({
                 {RANKED_SECONDS} seconds per question. Rarer answers add bonus time to your next round. Only a missed question costs a life.
               </p>
               <p className="rk-intro-sd">
-                ⚡ Both answer {RANKED_SHOWDOWN_STREAK} in a row → <strong>SHOWDOWN</strong>: the less niche pull loses a life. Same rarity? The faster answer wins.
+                ⚡ Both answer {RANKED_SHOWDOWN_STREAK} in a row → <strong>SHOWDOWN</strong>: the less niche pull loses a life. Same rarity? The faster answer wins, but it can&apos;t take a last life: you go again.
                 {" "}Last captain standing wins. After round {RANKED_MAX_ROUNDS}, it&apos;s <strong>OVERTIME</strong>: every round is a Showdown.
               </p>
               {match.mode === "bot" && (
@@ -1843,7 +1843,7 @@ export default function RankedBattle({
                         ? !reveal.yourPick ? "You froze in the Showdown!"
                           : reveal.decidedBy === "speed" ? <>Showdown lost! Same rarity, but <RankedUsername username={match.opponent.username} plain /> answered first.</>
                           : <>Showdown lost! <RankedUsername username={match.opponent.username} plain />&apos;s pull was rarer.</>
-                        : "Standoff! Same rarity, same instant."
+                        : "Standoff! Same rarity, so you go again."
                     : loser === "opponent"
                       ? <><RankedUsername username={match.opponent.username} plain /> didn&apos;t answer. Takes a hit!</>
                       : loser === "you"
@@ -1869,7 +1869,7 @@ export default function RankedBattle({
             </div>
           ) : round ? (
             <div className={round.showdown ? "rk-sd-panel" : undefined}>
-              {round.showdown && <p className="rk-sd-rule">⚡ {overtime ? "OVERTIME" : "SHOWDOWN"} · Rarest pull wins. Less niche pull loses a life. Same rarity: first to answer wins.</p>}
+              {round.showdown && <p className="rk-sd-rule">⚡ {overtime ? "OVERTIME" : "SHOWDOWN"} · Rarest pull wins. Less niche pull loses a life. {match.you.lives === 1 || match.opponent.lives === 1 ? "Same rarity can't take a last life." : "Same rarity: first to answer wins."}</p>}
               <div className="flex items-center justify-between gap-4">
                 <span className="rk-eyebrow">ROUND {round.roundNumber} · {RANKED_SECONDS}{round.bonusSeconds ? ` + ${round.bonusSeconds}` : ""}S {round.showdown ? "SHOWDOWN" : "BLITZ"}</span>
                 {round.opponentLocked && !round.yourPick && <span className="rk-pressure">⚡ OPPONENT LOCKED IN</span>}

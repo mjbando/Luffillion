@@ -957,10 +957,11 @@ async function finalizeMatch(
 
 /**
  * Who won a shared battle. Both captains' screens report it. Nobody lies about losing, so when they disagree
- * and both say they won, it counts as a draw. When only one has spoken, the other gets a moment to answer.
+ * and both say they won, it counts as a draw, as does a fight that ended level. When only one has spoken, the other gets a moment to answer.
  */
 function arenaVerdict(state: RankedMatchState, now: number): "p1" | "p2" | "draw" | null {
   const a = state.arena; if (!a || state.mode === "bot" || (!a.p1 && !a.p2)) return null;
+  if (a.p1?.draw || a.p2?.draw) { if ((a.p1 && a.p2) || now - (a.toldAt ?? now) >= ARENA_WORD_MS) return "draw"; return null; }
   if (a.p1 && a.p2) return a.p1.won === a.p2.won ? "draw" : a.p1.won ? "p1" : "p2";
   if (now - (a.toldAt ?? now) < ARENA_WORD_MS) return null;
   return a.p1 ? (a.p1.won ? "p1" : "p2") : a.p2!.won ? "p2" : "p1";
@@ -971,11 +972,11 @@ async function settleArena(tx: Tx, match: MatchRow, outcome: "p1" | "p2" | "draw
   return finalizeMatch(tx, { ...match, state }, outcome, "knockout");
 }
 async function recordArena(tx: Tx, match: MatchRow, role: "p1" | "p2", body: Record<string, unknown>, now: number): Promise<MatchRow> {
-  const state: RankedMatchState = structuredClone(match.state), n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), won = body.won === true;
+  const state: RankedMatchState = structuredClone(match.state), n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), draw = body.draw === true, won = !draw && body.won === true;
   if (!state.arena) throw new RequestProblem(409, "This battle isn't played there.");
   if (state.arena[role]) return match;
-  if (won && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
-  state.arena[role] = { won, lives: won ? Math.max(1, n(body.lives, 3)) : 0, stolen: n(body.stolen, 5), lost: n(body.lost, 5) }; state.arena.toldAt ??= now;
+  if ((won || draw) && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
+  state.arena[role] = { won, ...(draw ? { draw } : {}), lives: won ? Math.max(1, n(body.lives, 3)) : 0, stolen: n(body.stolen, 5), lost: n(body.lost, 5) }; state.arena.toldAt ??= now;
   return advanceMatch(tx, { ...match, state }, now, true);
 }
 const lockArena = (tx: Tx, accountId: string, matchId: string) => tx.select().from(rankedMatches)
@@ -1079,6 +1080,7 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
     // Showdown, when both answered, the less niche pull also loses a life.
     // Showdown initiative: with the same rarity, whoever answered first wins
     // and the slower player loses the life. (Regular rounds ignore speed.)
+    // It never takes a last life: a tie can't decide the match, so they go again.
     const p1Answered = Boolean(r.p1);
     const p2Answered = Boolean(r.p2);
     let p1Hit = !p1Answered;
@@ -1091,7 +1093,7 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
         decidedBy = "tier";
         if (p1Pts < p2Pts) p1Hit = true;
         else p2Hit = true;
-      } else if (r.p1.answeredAt !== r.p2.answeredAt) {
+      } else if (r.p1.answeredAt !== r.p2.answeredAt && (r.p1.answeredAt > r.p2.answeredAt ? state.p1 : state.p2).lives > 1) {
         // Both rounds open at the same instant, so the earlier answer is the faster one.
         decidedBy = "speed";
         if (r.p1.answeredAt > r.p2.answeredAt) p1Hit = true;
@@ -2466,11 +2468,11 @@ export async function rankedAction(
       }
       if (!state.arena || !state.gameMode || state.gameMode === "classic") throw new RequestProblem(409, "This battle isn't played there.");
       if (state.mode !== "bot") return recordArena(tx, current, role, body, now);
-      const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), won = body.won === true;
-      if (won && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
-      state.arena[role] = { won, lives: n(body.lives, 3), stolen: n(body.stolen, 5), lost: n(body.lost, 5) };
-      const foe = role === "p1" ? "p2" : "p1"; state[role].lives = won ? Math.max(1, n(body.lives, 3)) : 0; state[foe].lives = won ? 0 : 1;
-      return finalizeMatch(tx, { ...current, state }, won ? role : foe, "knockout");
+      const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), draw = body.draw === true, won = !draw && body.won === true;
+      if ((won || draw) && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
+      state.arena[role] = { won, ...(draw ? { draw } : {}), lives: n(body.lives, 3), stolen: n(body.stolen, 5), lost: n(body.lost, 5) };
+      const foe = role === "p1" ? "p2" : "p1"; state[role].lives = won ? Math.max(1, n(body.lives, 3)) : 0; state[foe].lives = won || draw ? 0 : 1;
+      return finalizeMatch(tx, { ...current, state }, draw ? "draw" : won ? role : foe, "knockout");
     });
     if (match.status !== "active") cachedBattleLeaderboard = null;
     return fastBattlePayload(match, accountId);

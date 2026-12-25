@@ -688,7 +688,7 @@ export default function RankedLobby({
               <ul>
                 <li><b>♥</b><span>Miss a question and you lose a life.</span></li>
                 <li><b className="text-cyan-300">+</b><span>Rarer answers add bonus seconds to your next round.</span></li>
-                <li><b className="text-rose-300">⚡</b><span>Both answer 5 in a row: <strong>SHOWDOWN</strong>. The less niche pull loses a life; same rarity, the slower answer does.</span></li>
+                <li><b className="text-rose-300">⚡</b><span>Both answer 5 in a row: <strong>SHOWDOWN</strong>. The less niche pull loses a life; same rarity, the slower answer does, unless it is their last.</span></li>
                 <li><b className="text-amber-300">∞</b><span>After round 12 it&apos;s <strong>OVERTIME</strong>: every round is a Showdown until a K.O.</span></li>
                 <li><b className="text-orange-300">🤖</b><span>This bot plays at <strong>your rank</strong>. Bronze bots are easy, and every rank above gets a harder one.</span></li>
               </ul>

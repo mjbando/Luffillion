@@ -69,22 +69,23 @@ function mulberry32(seed: number) {
   };
 }
 
-const PLAYED_IDS = new Set(Object.entries(DAILY_SCHEDULE).filter(([day]) => day < "2026-12-25").flatMap(([, ids]) => ids));
-const QUESTION_BY_ID = new Map<string, Question>(QUESTION_BANK.map((q) => [q.id, applyDailyAudit(q, PLAYED_IDS.has(q.id))]));
+/** Made the first time it is needed. The battles and Adventure only borrow the answer checking, so their pages never pay for it. */
+const once = <T,>(make: () => T) => { let v: { it: T } | null = null; return () => (v ??= { it: make() }).it; };
+const playedIds = once(() => new Set(Object.entries(DAILY_SCHEDULE).filter(([day]) => day < "2026-12-25").flatMap(([, ids]) => ids)));
+const questionById = once(() => new Map<string, Question>(QUESTION_BANK.map((q) => [q.id, applyDailyAudit(q, playedIds().has(q.id))])));
 
 // Additive, day-scoped answer expansions retain the scheduled IDs, so saved runs
 // keep working while shared questions and other dates remain untouched.
-const DEC16_OVERRIDES = new Map<string, Question>();
-for (const [id, additions] of Object.entries(DEC16_EXTRA_ANSWERS)) {
-  const base = QUESTION_BY_ID.get(id);
+const dec16 = once(() => new Map(Object.entries(DEC16_EXTRA_ANSWERS).map(([id, additions]): [string, Question] => {
+  const base = questionById().get(id);
   if (!base) throw new Error(`Missing December 16 base question: ${id}`);
-  DEC16_OVERRIDES.set(id, { ...base, tiers: { ...base.tiers, epic: [...base.tiers.epic, ...additions] } });
-}
+  return [id, { ...base, tiers: { ...base.tiers, epic: [...base.tiers.epic, ...additions] } }];
+})));
 
-const DEC18_OVERRIDES = new Map((DEC18_QUESTIONS as Question[]).map((q) => [q.id, q]));
+const dec18 = once(() => new Map((DEC18_QUESTIONS as Question[]).map((q) => [q.id, q])));
 
 // December 20 daily-only replacement; shared question bank remains unchanged.
-const DEC20_OVERRIDES = new Map<string, Question>(([
+const dec20 = once(() => new Map<string, Question>(([
   {
     "id": "q-god-valley",
     "prompt": "Name one of the seven captains who received a piece of Luffy’s Vivre Card.",
@@ -369,15 +370,15 @@ const DEC20_OVERRIDES = new Map<string, Question>(([
       ]
     }
   }
-] as Question[]).map(q => [q.id, q]));
+] as Question[]).map(q => [q.id, q])));
 
 export function getQuestionById(id: string, day?: string): Question | undefined {
   const legacy = day ? LEGACY_DAYS[day] : undefined;
   if (legacy) return legacy.find((q) => q.id === id);
-  const override = day === "2026-12-16" ? DEC16_OVERRIDES.get(id)
-    : day === "2026-12-18" ? DEC18_OVERRIDES.get(id)
-    : day === "2026-12-20" ? DEC20_OVERRIDES.get(id) : undefined;
-  return override ?? QUESTION_BY_ID.get(id);
+  const override = day === "2026-12-16" ? dec16().get(id)
+    : day === "2026-12-18" ? dec18().get(id)
+    : day === "2026-12-20" ? dec20().get(id) : undefined;
+  return override ?? questionById().get(id);
 }
 
 // A fresh random set of 7 for a new run, avoiding recently seen questions when possible.

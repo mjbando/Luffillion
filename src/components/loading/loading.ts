@@ -30,7 +30,7 @@ const CSS = `.ld{position:fixed;inset:0;z-index:300;overflow:hidden;display:grid
 .ld[data-off]{animation:ld-off .48s cubic-bezier(.6,0,.8,.4) both;pointer-events:none}
 @keyframes ld-in{from{opacity:0}}@keyframes ld-tip{from{opacity:0;transform:translateY(6px)}}@keyframes ld-bar{from{left:-34%}to{left:100%}}@keyframes ld-off{from{clip-path:circle(120vmax at var(--ix) var(--iy))}to{clip-path:circle(0 at var(--ix) var(--iy))}}
 @media (min-width:700px){.ld-wheel{width:69px;height:69px}.ld-tip{min-height:1.2em}}@media (max-height:520px){.ld-wheel{width:46px;height:46px}.ld-tip{margin-top:9px;min-height:1.2em}}@media (prefers-reduced-motion:reduce){.ld,.ld *{animation-duration:.01s!important}.ld-bar{display:none}}`;
-const STAY = 850;
+const STAY = 450;
 interface Live { el: HTMLElement; place: Place; at: number; /** When the ship first showed. */ seen: number; stop: () => void }
 let live: Live | null = null, closing = 0, helper: Worker | null | undefined; const wants = new Map<string, Place>();
 /** Fetched while nothing is happening, so the ship is there the instant it is needed. */
