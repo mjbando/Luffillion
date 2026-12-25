@@ -1,5 +1,5 @@
 import { VOTE_COUNT_MS, advanceVote, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
-import { luffillionFinds, momentsEarned } from "./ranked-moments";
+import { luffillionFinds, IMPOSSIBLE_FINDS, momentsEarned } from "./ranked-moments";
 import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, isColosseumTournamentDay } from "./colosseum";
 import { readColosseum, recordColosseumWinAtomic } from "./colosseum-server";
 import { pickColosseumTournamentBot } from "@/data/colosseum-gladiators";
@@ -13,6 +13,7 @@ import { isBattleCharacterId, isCharacterId, DEFAULT_CHARACTER, type CharacterId
 import type { Tier } from "@/data/tiers";
 import type { Question } from "@/data/questions";
 import { RANKED_QUESTIONS, getRankedQuestion } from "./ranked-questions";
+import { readTrace } from "./fair-play-rules";
 import { activeAchievements } from "./achievements";
 import { ACHIEVEMENT_SEASON_2, achievementSeason, SEASON_1 } from "./achievement-season";
 import { LAUGH_TALE_ACHIEVEMENT, LAUGH_TALE_BADGE, LAUGH_TALE_LEVEL } from "./laugh-tale";
@@ -890,11 +891,15 @@ async function finalizeMatch(
     for (const [side, id, result] of [["p1", fresh.player1Id, p1Outcome], ["p2", fresh.player2Id, p2Outcome]] as const) {
       if (vsBot && side === "p2") continue;
       let finds = luffillionFinds(fresh.state, side);
-      if (finds) {
+      if (finds && finds < IMPOSSIBLE_FINDS) {
         const before = await tx.execute<{ n: number }>(sql`
-          SELECT count(*)::int AS n FROM ranked_matches m, jsonb_each(m.state->'rounds') r
-          WHERE m.status = 'finished' AND coalesce(m.state->>'mode', 'ranked') <> 'friendly' AND m.id <> ${fresh.id}
-            AND ((m.player1_id = ${id}::uuid AND r.value->'p1'->>'tier' = 'luffillion') OR (m.player2_id = ${id}::uuid AND r.value->'p2'->>'tier' = 'luffillion'))`);
+          SELECT count(*)::int AS n FROM (
+            -- Only this captain's own matches are opened; without this every match in the game was read, and the last answer hung.
+            SELECT state, player1_id = ${id}::uuid AS first FROM ranked_matches
+            WHERE (player1_id = ${id}::uuid OR player2_id = ${id}::uuid) AND status = 'finished' AND id <> ${fresh.id}
+              AND NOT EXISTS (SELECT 1 FROM achievement_unlocks WHERE account_id = ${id}::uuid AND achievement_id = 'moment-impossible') OFFSET 0
+          ) m, jsonb_each(m.state->'rounds') r
+          WHERE coalesce(m.state->>'mode', 'ranked') <> 'friendly' AND r.value->(CASE WHEN m.first THEN 'p1' ELSE 'p2' END)->>'tier' = 'luffillion'`);
         finds += Number(before.rows[0]?.n ?? 0);
       }
       const earned = momentsEarned(fresh.state, side, result === "win", reason === "forfeit", finds);
@@ -2352,8 +2357,9 @@ export async function rankedAction(
         tier: hit.tier,
         answeredAt: now,
       };
-      if (role === "p1") r.p1 = pick;
-      else r.p2 = pick;
+      const trace = readTrace(body.trace);
+      if (role === "p1") { r.p1 = pick; if (trace) r.p1Trace = trace; }
+      else { r.p2 = pick; if (trace) r.p2Trace = trace; }
 
       // In bot battles, once the human locks in a correct answer, settle the AI's planned
       // pick (or miss) immediately so the player never sits waiting 5-10s on a fake bot timer!

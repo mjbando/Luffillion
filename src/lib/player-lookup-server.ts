@@ -35,6 +35,8 @@ import type { Tier } from "@/data/tiers";
 import { RequestProblem } from "./account-server";
 import { getAdminRecoveryInspect, type AdminRecoveryInspect } from "./account-recovery-server";
 import { getQuestionById } from "./daily";
+import { answerSigns, hintRound, judge, type Answered, type Trace } from "./fair-play-rules";
+import { lastCheck } from "./fair-play-server";
 import { getRankedQuestion } from "./ranked-questions";
 import { peekRankedBanInfo, type RankedBanInfo } from "./ranked-moderation-server";
 import type { RankedMatchState, RankedRoundState } from "./ranked-types";
@@ -215,8 +217,9 @@ function analyzeRankedHistory(
     updatedAt: Date;
   }>,
   accountLookup: Map<string, { username: string; usernameKey: string }>,
+  hinted: Map<string, number>,
 ): { audit: RankedCheatAudit; telemetry: RankedTelemetry } {
-  const samples: RankedAuditRoundSample[] = [];
+  const samples: RankedAuditRoundSample[] = [], answered: Answered[] = [];
   const pvp = emptyBucket();
   const bot = emptyBucket();
   const friendly = { matches: 0, wins: 0, losses: 0, draws: 0 };
@@ -300,6 +303,8 @@ function analyzeRankedHistory(
       const oppAttempts = isP1 ? (r.p2Attempts ?? (oppPick ? 1 : 0)) : (r.p1Attempts ?? (oppPick ? 1 : 0));
 
       if (youMs !== null && youPick) {
+        const h = hinted.get(match.id), t: Trace | undefined = isP1 ? r.p1Trace : r.p2Trace;
+        answered.push({ matchId: match.id, round: idx + 1, at: match.createdAt.getTime(), ms: youMs, questionId: r.questionId, answer: youPick.answer, attempts: youAttempts, hint: h !== undefined && (h === 0 || h === idx + 1), trace: t ?? null });
         matchSamples.push({
           matchId: match.id,
           createdAt: match.createdAt,
@@ -544,60 +549,9 @@ function analyzeRankedHistory(
   const averageMs = sortedMs.length ? Math.round(totalMs / sortedMs.length) : null;
   const under1000Pct = answeredRounds > 0 ? Math.round((under1000MsCount / answeredRounds) * 100) : 0;
 
-  const reasons: string[] = [];
-  let verdict: "clean" | "suspicious" | "flagged" = "clean";
-
-  if (zeroMsCount >= 2) {
-    verdict = "flagged";
-    reasons.push(`${zeroMsCount} rounds locked at 0ms (pre-start submission exploit).`);
-  } else if (zeroMsCount === 1) {
-    verdict = "suspicious";
-    reasons.push("1 round locked at 0ms (pre-start submission timing).");
-  }
-
-  if (under500MsCount >= 2) {
-    verdict = "flagged";
-    reasons.push(`${under500MsCount} rounds answered in under 500ms (automated script speed).`);
-  } else if (under500MsCount === 1 && verdict === "clean") {
-    verdict = "suspicious";
-    reasons.push("1 round answered in under 500ms.");
-  }
-
-  if (answeredRounds >= 5 && under1000Pct >= 40) {
-    verdict = "flagged";
-    reasons.push(`${under1000MsCount}/${answeredRounds} rounds (${under1000Pct}%) answered in under 1.00s.`);
-  } else if ((answeredRounds >= 4 && under1000Pct >= 20) || under1000MsCount >= 3) {
-    if (verdict === "clean") verdict = "suspicious";
-    reasons.push(`${under1000MsCount}/${answeredRounds} rounds (${under1000Pct}%) answered in under 1.00s.`);
-  }
-
-  if (answeredRounds >= 5 && medianMs !== null && medianMs < 1100) {
-    verdict = "flagged";
-    reasons.push(`Median answer time is ${medianMs}ms across ${answeredRounds} rounds.`);
-  } else if (answeredRounds >= 5 && medianMs !== null && medianMs < 1500 && verdict === "clean") {
-    verdict = "suspicious";
-    reasons.push(`Unusually fast median answer time (${medianMs}ms across ${answeredRounds} rounds).`);
-  }
-
-  // Detect forfeit win-trading / single-opponent boosting
-  for (const opp of opponents) {
-    if (!opp.isBot && opp.instantOppForfeits >= 3) {
-      verdict = "flagged";
-      reasons.push(
-        `${opp.opponentUsername} forfeited in ≤1 round ${opp.instantOppForfeits} times (+${opp.netRp} net RP from ${opp.opponentUsername}).`,
-      );
-    } else if (!opp.isBot && opp.oppForfeits >= 4 && opp.netRp >= 150) {
-      if (verdict === "clean") verdict = "suspicious";
-      reasons.push(
-        `${opp.opponentUsername} forfeited ${opp.oppForfeits}/${opp.rankedMatches} ranked games (+${opp.netRp} net RP).`,
-      );
-    } else if (!opp.isBot && opp.rankedMatches >= 10 && opp.wins / opp.rankedMatches >= 0.9 && opp.netRp >= 400) {
-      if (verdict === "clean") verdict = "suspicious";
-      reasons.push(
-        `Farmed +${opp.netRp} net RP vs ${opp.opponentUsername} (${opp.wins}W–${opp.losses}L across ${opp.rankedMatches} ranked games).`,
-      );
-    }
-  }
+  // The same rules as the inbox, so the two never disagree.
+  const { trades, broken } = lastCheck(), judged = judge([...answerSigns(answered, broken), ...(trades.get(accountId) ?? [])]), verdict = judged ? (judged.level === "high" ? "flagged" as const : "suspicious" as const) : "clean" as const;
+  const reasons = (judged?.signs ?? []).map((x) => x.text);
 
   const totalNetRp = pvp.netRp + bot.netRp;
   if (bot.matches >= 15 && bot.netRp >= 500 && totalNetRp > 0) {
@@ -997,7 +951,8 @@ export async function inspectPlayer(id: string) {
       : [];
   const accountLookup = new Map(peerRows.map((r) => [r.id, { username: r.username, usernameKey: r.usernameKey }]));
 
-  const { audit: rankedAudit, telemetry: rankedTelemetry } = analyzeRankedHistory(id, ban, matches, accountLookup);
+  const hinted = new Map((await safe(() => db.select({ match: hintUsages.contextKey, clue: hintUsages.revealedClue }).from(hintUsages).where(and(eq(hintUsages.accountId, id), eq(hintUsages.mode, "ranked"))), [])).map((h) => [h.match, hintRound(h.clue)]));
+  const { audit: rankedAudit, telemetry: rankedTelemetry } = analyzeRankedHistory(id, ban, matches, accountLookup, hinted);
 
   // Merge outgoing + incoming friend links
   const friendMap = new Map<string, { id: string; username: string; direction: "added" | "addedBy" | "mutual"; createdAt: Date }>();

@@ -14,7 +14,7 @@ export interface SeasonPrize { ended: boolean; winner?: string | null; isWinner?
 /** Open the form again from anywhere, to change the request. */
 export const OPEN_CHAMPION = "luffillion:champion";
 /** Never in the middle of a battle or a timed question: only in the Ranked lobby, or before setting sail. */
-const calm = (path: string) => (path === "/ranked" ? !!document.querySelector(".rk-lobby") && !document.querySelector("[role=dialog], .rk-search") : path === "/" && !document.querySelector("dialog[open]") && [...document.querySelectorAll("button")].some((b) => /SET SAIL/.test(b.textContent ?? "")));
+export const calm = (path: string) => (path === "/ranked" ? !!document.querySelector(".rk-lobby") && !document.querySelector("[role=dialog], .rk-search") : path === "/" && !document.querySelector("dialog[open]") && [...document.querySelectorAll("button")].some((b) => /SET SAIL/.test(b.textContent ?? "")));
 
 /** Greets whoever finished Season 1 at #1, once they come back, and asks which skin they want added to the game. */
 export default function ChampionPopup() {

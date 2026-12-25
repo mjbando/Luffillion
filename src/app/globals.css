@@ -39,6 +39,7 @@
   .daily-adventure-entry small { font-size:12px; }
   .daily-adventure-mark { font-size:17px; }
 }
+.daily-adventure-entry.is-new { position:relative; } .entry-new { position:absolute; top:-11px; left:50%; translate:-50% 0; z-index:1; padding:2px 10px 3px; font:700 14px/1 "Pixelify Sans",monospace; letter-spacing:.1em; color:#2a1400; background:#ffd24a; box-shadow:0 0 0 2px #02040a,inset 0 2px 0 #fff3b0; pointer-events:none; }
 .adventure-log { margin:1rem 0; padding:.85rem; border:1px solid #3d5269; border-top:2px solid #b99b55; background:#13233a; }
 
 /* ---------- Pixel UI chrome ---------- */

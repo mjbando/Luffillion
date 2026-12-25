@@ -498,7 +498,7 @@ export default function Ranked() {
           error={error}
           muted={muted}
           onMute={toggleMute}
-          onGuess={(guess) => act({ action: "guess", matchId: currentMatch.id, guess })}
+          onGuess={(guess, trace) => act({ action: "guess", matchId: currentMatch.id, guess, ...(trace ? { trace } : {}) })}
           onForfeit={() => {
             const prompt = currentMatch.mode === "friendly"
               ? "Forfeit this friendly battle?"

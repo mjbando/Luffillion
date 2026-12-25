@@ -2,11 +2,15 @@ import { sql } from "drizzle-orm";
 import { isCharacterId } from "@/data/playable-characters";
 import { db } from "@/db";
 import { RequestProblem } from "./account-server";
+import { achievementSeason } from "./achievement-season";
+import { answerSigns, brokenDays, hintRound, judge, tradeSigns, type Answered, type Meeting, type Sign, type Trace } from "./fair-play-rules";
+import { RANKED_SEASON } from "./ranked";
 import { REPORT_MESSAGE_MAX, REPORTS_PER_DAY, type FairPlayDeskData, type FairPlayFlag, type FairPlayReport } from "./fair-play-types";
 import { ensureRankedModerationTables } from "./ranked-moderation-server";
+import { seasonOpenedAt } from "./season-reset-server";
 
 /** Reports players send in, and the automatic check that looks for cheating. Only captain "luffy" can read either. */
-const state = globalThis as unknown as { __luffillionFairPlay?: { ready: Promise<void> | null; flags: { value: FairPlayFlag[]; at: number } | null; job?: Promise<void> | null; failed?: boolean } };
+const state = globalThis as unknown as { __luffillionFairPlay?: { ready: Promise<void> | null; flags: { value: FairPlayFlag[]; at: number } | null; job?: Promise<void> | null; failed?: boolean; seen?: Map<string, Seen>; trades?: Map<string, Sign[]>; broken?: Set<string> } };
 const mem = (state.__luffillionFairPlay ??= { ready: null, flags: null });
 const FLAG_TTL_MS = 300_000, WAIT_MS = 2500;
 /** The check runs beside everything else. Until it is done, the desk shows the last one. */
@@ -56,76 +60,82 @@ export async function reportPlayer(reporterId: string, username: unknown, messag
   return { username: target.username };
 }
 
-interface MatchRow extends Record<string, unknown> { id: string; p1: string; p2: string; winner: string | null; created: number; updated: number; mode: string | null; reason: string | null; d1: string | null; d2: string | null; rounds: unknown }
-const PAGE = 400, DAYS = 30, num = (v: unknown) => { const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN; return Number.isFinite(n) ? n : null; };
+interface MatchRow extends Record<string, unknown> { id: string; p1: string; p2: string; winner: string | null; created: number; updated: number; mode: string | null; game: string | null; reason: string | null; w1: boolean | null; w2: boolean | null; rounds: unknown }
+/** What the check keeps of a finished match, so each one is only ever read once. */
+interface Seen { meeting: Meeting; ranked: boolean; updated: number; answers: { side: "p1" | "p2"; a: Omit<Answered, "hint" | "matchId" | "at"> }[] }
+const PAGE = 300, DAYS = 30, num = (v: unknown) => { const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN; return Number.isFinite(n) ? n : null; };
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+const rest = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
-/**
- * Looks at the last 30 days of battles since each player was last cleared. The matches are read a page at a
- * time, with only the answer times out of each, so a busy month never makes one long query, and an old match
- * saved in an odd shape is passed over instead of stopping the whole check.
- */
-async function findFlags(): Promise<FairPlayFlag[]> {
-  const cleared = new Map((await db.execute<{ id: string; at: number }>(sql`SELECT account_id AS id, (extract(epoch FROM cleared_at) * 1000)::float8 AS at FROM fair_play_reviews`)).rows.map((r) => [r.id, Number(r.at)]));
-  const times = new Map<string, number[]>(), rivals = new Map<string, { me: string; opp: string; matches: number; wins: number; quits: number; net: number }>(), seenBy = new Map<string, { matches: number; last: number }>();
-  let after: { created: string; id: string } | null = null;
-  for (let page = 0; page < 500; page++) {
-    const rows: (MatchRow & { key: string })[] = (await db.execute<MatchRow & { key: string }>(sql`
-      WITH page AS (
-        SELECT id FROM ranked_matches WHERE status = 'finished' AND created_at >= now() - make_interval(days => ${DAYS})
-          ${after ? sql`AND (created_at, id) > (${after.created}::timestamptz, ${after.id}::uuid)` : sql``}
-        ORDER BY created_at, id LIMIT ${PAGE}
-      )
-      SELECT m.id, m.player1_id AS p1, m.player2_id AS p2, m.winner_id AS winner, m.created_at::text AS key, (extract(epoch FROM m.created_at) * 1000)::float8 AS created, (extract(epoch FROM m.updated_at) * 1000)::float8 AS updated,
-        m.state->>'mode' AS mode, m.state#>>'{result,reason}' AS reason, m.state#>>'{result,p1,delta}' AS d1, m.state#>>'{result,p2,delta}' AS d2, m.state->'rounds' AS rounds
-      FROM page JOIN ranked_matches m USING (id) ORDER BY m.created_at, m.id`)).rows;
-    for (const m of rows) {
-      const rounds = Object.values(obj(m.rounds) ?? {}).map(obj).filter((r) => r !== null), ranked = m.mode !== "friendly" && m.mode !== "bot";
-      for (const [me, opp, side, delta] of [[m.p1, m.p2, "p1", m.d1], [m.p2, m.p1, "p2", m.d2]] as const) {
-        if (Number(m.created) <= (cleared.get(me) ?? -Infinity)) continue;
-        const s = seenBy.get(me) ?? { matches: 0, last: 0 }; s.matches++; s.last = Math.max(s.last, Number(m.updated)); seenBy.set(me, s);
-        for (const r of rounds) { const at = num(obj(r[side])?.answeredAt), from = num(r.startedAt); if (at !== null && from !== null) { const L = times.get(me); if (L) L.push(Math.max(0, at - from)); else times.set(me, [Math.max(0, at - from)]); } }
-        if (!ranked) continue;
-        const k = `${me} ${opp}`, v = rivals.get(k) ?? { me, opp, matches: 0, wins: 0, quits: 0, net: 0 }, won = m.winner === me; v.matches++; if (won) v.wins++; if (won && m.reason === "forfeit" && rounds.length <= 1) v.quits++; v.net += num(delta) ?? 0; rivals.set(k, v);
-      }
+function keep(m: MatchRow): Seen {
+  const answers: Seen["answers"] = [], rounds: Meeting["rounds"] = [];
+  for (const [key, raw] of Object.entries(obj(m.rounds) ?? {})) {
+    const r = obj(raw), from = num(r?.startedAt); if (!r) continue;
+    rounds.push({ p1: !!obj(r.p1) || (num(r.p1Attempts) ?? 0) > 0, p2: !!obj(r.p2) || (num(r.p2Attempts) ?? 0) > 0 });
+    for (const side of ["p1", "p2"] as const) {
+      const pick = obj(r[side]), at = num(pick?.answeredAt); if (!pick || at === null || from === null || typeof pick.answer !== "string" || (side === "p2" && m.mode === "bot")) continue;
+      const trace = r[`${side}Trace`];
+      answers.push({ side, a: { round: Number(key) + 1, ms: Math.max(0, at - from), questionId: String(r.questionId ?? ""), answer: pick.answer, attempts: num(r[`${side}Attempts`]) ?? 1, trace: Array.isArray(trace) && trace.length === 4 ? (trace as Trace) : null } });
     }
-    if (rows.length < PAGE) break; const end = rows[rows.length - 1]; after = { created: end.key, id: end.id };
   }
-  const speed = { rows: [...times].map(([account_id, L]) => { L.sort((a, b) => a - b); const mid = (L.length - 1) / 2; return { account_id, answers: L.length, zero: L.filter((t) => t === 0).length, under500: L.filter((t) => t < 500).length, under1000: L.filter((t) => t < 1000).length, median: (L[Math.floor(mid)] + L[Math.ceil(mid)]) / 2 }; }).filter((r) => r.under1000 > 0 || r.median < 1500) };
-  const often = [...rivals.values()].filter((r) => r.matches >= 10 || r.quits >= 3), names = new Map<string, string>(), oppIds = [...new Set(often.map((r) => r.opp))];
-  for (let i = 0; i < oppIds.length; i += 500) for (const r of (await db.execute<{ id: string; username: string }>(sql`SELECT id, username FROM captain_accounts WHERE username_key NOT LIKE '~%' AND id IN (${sql.join(oppIds.slice(i, i + 500).map((id) => sql`${id}::uuid`), sql`, `)})`)).rows) names.set(r.id, r.username);
-  const pairs = { rows: often.filter((r) => names.has(r.opp)).map((r) => ({ account_id: r.me, opp: names.get(r.opp)!, matches: r.matches, wins: r.wins, quits: r.quits, net: Math.round(r.net) })) };
-  const seen = { rows: [...seenBy].map(([account_id, s]) => ({ account_id, matches: s.matches, last: s.last })) };
-  const reports = await db.execute<{ account_id: string; n: number }>(sql`SELECT target_id AS account_id, count(DISTINCT reporter_id)::int AS n FROM player_reports WHERE resolved_at IS NULL GROUP BY target_id`);
-  const found = new Map<string, { strong: number; score: number; reasons: string[] }>();
-  const add = (id: string, score: number, reason: string, strong = false) => { const f = found.get(id) ?? { strong: 0, score: 0, reasons: [] }; f.score += score; if (strong) f.strong++; f.reasons.push(reason); found.set(id, f); };
-  for (const r of speed.rows) {
-    const s = { answers: Number(r.answers), zero: Number(r.zero), u5: Number(r.under500), u10: Number(r.under1000), median: r.median === null ? null : Math.round(Number(r.median)) }, id = r.account_id;
-    if (s.zero > 0) add(id, 4, `Answered ${s.zero} ${s.zero === 1 ? "question" : "questions"} the instant it appeared`, s.zero > 1);
-    if (s.u5 - s.zero > 0) add(id, 3, `Answered ${s.u5 - s.zero} ${s.u5 - s.zero === 1 ? "question" : "questions"} in under half a second`, s.u5 - s.zero > 1);
-    if (s.answers >= 5 && s.u10 / s.answers >= 0.2 && s.u10 >= 2) add(id, 2, `${s.u10} of ${s.answers} answers took less than 1 second`, s.u10 / s.answers >= 0.4);
-    if (s.answers >= 5 && s.median !== null && s.median < 1500) add(id, 2, `Usual answer time is ${(s.median / 1000).toFixed(1)} seconds`, s.median < 1100);
-  }
-  for (const r of pairs.rows) {
-    const n = Number(r.matches), w = Number(r.wins), q = Number(r.quits), net = Number(r.net), id = r.account_id;
-    if (q >= 3) add(id, 4, `${r.opp} quit right away ${q} times against them`, true);
-    if (n >= 20 && w / n >= 0.85) add(id, 3, `Won ${w} of ${n} ranked matches against ${r.opp} (${net >= 0 ? "+" : ""}${net} RP)`, n >= 30);
-    else if (n >= 30) add(id, n >= 60 ? 3 : 2, `Played ${r.opp} ${n} times in ranked in the last 30 days (won ${w})`, n >= 60);
-  }
-  const told = new Map(reports.rows.map((r) => [r.account_id, Number(r.n)]));
-  for (const [id, n] of told) if (n >= 3) add(id, 2, `Reported by ${n} different players`);
-  if (!found.size) return [];
-  const best = [...found].sort(([, a], [, b]) => b.score + (b.strong ? 100 : 0) - a.score - (a.strong ? 100 : 0)).slice(0, 1000);
-  const ids = sql.join(best.map(([id]) => sql`${id}::uuid`), sql`, `);
-  const who = await db.execute<{ id: string; username: string; equipped_character: string; points: number | null; banned: boolean }>(sql`
-    SELECT a.id, a.username, a.equipped_character, p.points, EXISTS (SELECT 1 FROM ranked_bans b WHERE b.account_id = a.id) AS banned
-    FROM captain_accounts a LEFT JOIN ranked_profiles p ON p.account_id = a.id WHERE a.id IN (${ids}) AND a.username_key NOT LIKE '~%'`);
-  const when = new Map(seen.rows.map((r) => [r.account_id, r]));
-  return who.rows.filter((r) => !r.banned).map((r): FairPlayFlag & { score: number } => {
-    const f = found.get(r.id)!, m = when.get(r.id);
-    return { accountId: r.id, username: r.username, characterId: isCharacterId(r.equipped_character) ? r.equipped_character : "luffy", points: Number(r.points ?? 0), banned: r.banned, level: f.strong > 0 ? "high" : "watch", reasons: f.reasons, matches: Number(m?.matches ?? 0), lastSeenAt: new Date(m?.last ?? Date.now()).toISOString(), reports: told.get(r.id) ?? 0, score: f.score + (f.strong ? 100 : 0) };
-  }).sort((a, b) => b.score - a.score).slice(0, 100).map(({ score, ...f }) => { void score; return f; });
+  const classic = !m.game || m.game === "classic";
+  return { ranked: m.mode !== "friendly" && m.mode !== "bot", updated: Number(m.updated), answers, meeting: { id: m.id, p1: m.p1, p2: m.p2, winner: m.winner, at: Number(m.created), ended: Number(m.updated), forfeit: m.reason === "forfeit", rounds, classic, bothClaimed: !!m.w1 && !!m.w2 } };
 }
+/** Reads the finished matches it hasn't seen yet, a page at a time with a breather between pages, so battles never wait for it. */
+async function readMatches(): Promise<Map<string, Seen>> {
+  const seen = (mem.seen ??= new Map()), start = Date.now() - DAYS * 86_400_000;
+  for (const [id, m] of seen) if (m.meeting.at < start) seen.delete(id);
+  const ids = (await db.execute<{ id: string }>(sql`SELECT id FROM ranked_matches WHERE status = 'finished' AND created_at >= ${new Date(start).toISOString()}::timestamptz ORDER BY created_at`)).rows.map((r) => r.id).filter((id) => !seen.has(id));
+  for (let i = 0; i < ids.length; i += PAGE) {
+    if (i) await rest(120);
+    const rows = (await db.execute<MatchRow>(sql`
+      SELECT m.id, m.player1_id AS p1, m.player2_id AS p2, m.winner_id AS winner, (extract(epoch FROM m.created_at) * 1000)::float8 AS created, (extract(epoch FROM m.updated_at) * 1000)::float8 AS updated,
+        s.mode, s."gameMode" AS game, s.result->>'reason' AS reason, s.arena->'p1'->>'won' = 'true' AS w1, s.arena->'p2'->>'won' = 'true' AS w2, s.rounds
+      FROM ranked_matches m CROSS JOIN LATERAL jsonb_to_record(CASE WHEN jsonb_typeof(m.state) = 'object' THEN m.state ELSE '{}'::jsonb END) AS s(mode text, "gameMode" text, result jsonb, arena jsonb, rounds jsonb)
+      WHERE m.id IN (${sql.join(ids.slice(i, i + PAGE).map((id) => sql`${id}::uuid`), sql`, `)})`)).rows;
+    for (const m of rows) seen.set(m.id, keep(m));
+  }
+  return seen;
+}
+
+/** Judges the last 30 days of battles since each player was last cleared, by the rules in fair-play-rules. */
+async function findFlags(): Promise<FairPlayFlag[]> {
+  const started = Date.now(), seen = await readMatches(), since = new Date(started - DAYS * 86_400_000).toISOString();
+  const cleared = new Map((await db.execute<{ id: string; at: number }>(sql`SELECT account_id AS id, (extract(epoch FROM cleared_at) * 1000)::float8 AS at FROM fair_play_reviews`)).rows.map((r) => [r.id, Number(r.at)]));
+  const hints = new Map((await db.execute<{ id: string; match: string; clue: string }>(sql`SELECT account_id AS id, context_key AS match, revealed_clue AS clue FROM hint_usages WHERE mode = 'ranked' AND used_at >= ${since}::timestamptz`)).rows.map((r) => [`${r.id} ${r.match}`, hintRound(r.clue)]));
+  // Trades are judged by this season alone: last season had the tournament, where the same few met all day.
+  const season = achievementSeason() === 2 ? seasonOpenedAt() : RANKED_SEASON.startsAt, answers = new Map<string, Answered[]>(), meetings: Meeting[] = [], played = new Map<string, { matches: number; last: number }>();
+  for (const m of seen.values()) {
+    const { p1, p2, at, id } = m.meeting, counts = (who: string) => at > (cleared.get(who) ?? -Infinity);
+    for (const who of [p1, p2]) if (counts(who)) { const v = played.get(who) ?? { matches: 0, last: 0 }; v.matches++; v.last = Math.max(v.last, m.updated); played.set(who, v); }
+    for (const { side, a } of m.answers) {
+      const who = side === "p1" ? p1 : p2, hint = hints.get(`${who} ${id}`); if (!counts(who)) continue;
+      const row: Answered = { ...a, matchId: id, at, hint: hint !== undefined && (hint === 0 || hint === a.round) }, L = answers.get(who); if (L) L.push(row); else answers.set(who, [row]);
+    }
+    if (m.ranked && at >= season && counts(p1) && counts(p2)) meetings.push(m.meeting);
+  }
+  const broken = brokenDays(answers.values()), signs = new Map<string, Sign[]>();
+  let n = 0; for (const [who, list] of answers) { const L = answerSigns(list, broken); if (L.length) signs.set(who, L); if (++n % 50 === 0) await rest(0); }
+  const people = [...new Set(meetings.flatMap((m) => [m.p1, m.p2]))], names = new Map<string, string>();
+  for (let i = 0; i < people.length; i += 500) for (const r of (await db.execute<{ id: string; username: string }>(sql`SELECT id, username FROM captain_accounts WHERE username_key NOT LIKE '~%' AND id IN (${sql.join(people.slice(i, i + 500).map((id) => sql`${id}::uuid`), sql`, `)})`)).rows) names.set(r.id, r.username);
+  const trades = tradeSigns(meetings.filter((m) => names.has(m.p1) && names.has(m.p2)), (id) => names.get(id) ?? "Another player"); mem.trades = trades; mem.broken = broken;
+  for (const [who, L] of trades) signs.set(who, [...(signs.get(who) ?? []), ...L]);
+  const verdicts = [...signs].map(([id, L]) => ({ id, v: judge(L)! })).sort((a, b) => b.v.score - a.v.score).slice(0, 300);
+  // Only totals, never names or answers: enough to see whether the rules fit how people really play.
+  console.log(`[fair-play] ${seen.size} matches, ${answers.size} players, ${[...answers.values()].reduce((t, L) => t + L.length, 0)} answers, days ignored: ${[...broken].join(" ") || "none"}, found: ${JSON.stringify(verdicts.flatMap((x) => x.v.signs).reduce<Record<string, number>>((o, x) => { const k = `${x.kind}:${x.strength}`; o[k] = (o[k] ?? 0) + 1; return o; }, {}))}, ${Date.now() - started} ms`);
+  if (!verdicts.length) return [];
+  const told = new Map((await db.execute<{ id: string; n: number }>(sql`SELECT target_id AS id, count(DISTINCT reporter_id)::int AS n FROM player_reports WHERE resolved_at IS NULL GROUP BY target_id`)).rows.map((r) => [r.id, Number(r.n)]));
+  const who = new Map((await db.execute<{ id: string; username: string; equipped_character: string; points: number | null; banned: boolean }>(sql`
+    SELECT a.id, a.username, a.equipped_character, p.points, EXISTS (SELECT 1 FROM ranked_bans b WHERE b.account_id = a.id) AS banned
+    FROM captain_accounts a LEFT JOIN ranked_profiles p ON p.account_id = a.id WHERE a.id IN (${sql.join(verdicts.map((x) => sql`${x.id}::uuid`), sql`, `)}) AND a.username_key NOT LIKE '~%'`)).rows.map((r) => [r.id, r]));
+  return verdicts.flatMap(({ id, v }): FairPlayFlag[] => {
+    const r = who.get(id), m = played.get(id); if (!r || r.banned) return [];
+    return [{ accountId: id, username: r.username, characterId: isCharacterId(r.equipped_character) ? r.equipped_character : "luffy", points: Number(r.points ?? 0), banned: false, level: v.level, reasons: v.signs.map(({ text, proof }) => ({ text, proof })), matches: m?.matches ?? 0, lastSeenAt: new Date(m?.last ?? Date.now()).toISOString(), reports: told.get(id) ?? 0 }];
+  }).slice(0, 100);
+}
+
+/** What the last check found about everybody, for the player lookup. */
+export const lastCheck = () => ({ trades: mem.trades ?? new Map<string, Sign[]>(), broken: mem.broken ?? new Set<string>() });
 
 export async function readFairPlayDesk(fresh = false): Promise<FairPlayDeskData> {
   await ensureTables();

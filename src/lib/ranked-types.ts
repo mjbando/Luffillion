@@ -44,6 +44,9 @@ export interface RankedRoundState {
   p2?: RankedRoundPick | null;
   p1Attempts: number;
   p2Attempts: number;
+  /** How the answer was typed (see fair-play-rules). Never sent to clients. */
+  p1Trace?: import("./fair-play-rules").Trace;
+  p2Trace?: import("./fair-play-rules").Trace;
   resolvedAt?: number;
   /** Who lost a life this round ("both" when neither player answered). */
   loser?: "p1" | "p2" | "both" | null;

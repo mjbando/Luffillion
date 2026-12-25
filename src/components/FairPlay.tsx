@@ -124,14 +124,16 @@ function Desk({ data, error, setData, reload, onClose }: { data: FairPlayDeskDat
               </div>
               <div className="mt-3">{m.done ? <span className="text-emerald-300">Done</span> : <button type="button" disabled={!!busy} onClick={() => void act("messageDone", m.id, "Marked as done.")} className="rk-btn-muted h-9 px-3 text-base disabled:opacity-50">MARK DONE</button>}</div>
             </li>))}</ul>)}
+          {data && tab === "flags" && <p className="mb-3 text-slate-400">Meeting the same opponent a lot never counts. Answers from Hint Tokens don&apos;t either.</p>}
           {data && tab === "flags" && (flags.length === 0 ? <p className="py-8 text-center text-slate-400">{data.checking ? "Checking the last 30 days of matches…" : data.checkFailed ? "The match check didn't finish. It will try again when you open this next." : "Nobody looks suspicious right now."}</p> : <ul className="space-y-3">{flags.map((f) => (
             <li key={f.accountId} className={`border bg-[#0f1c31] p-3 ${f.level === "high" ? "border-rose-400/60" : "border-amber-300/40"}`}>
               <div className="flex items-start gap-3">
                 <CharacterPortrait characterId={f.characterId} size={48} className="shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-baseline gap-x-3"><strong className="break-all text-xl font-normal text-white">{f.username}</strong><span className={f.level === "high" ? "text-rose-300" : "text-amber-200"}>{f.level === "high" ? "Very likely cheating" : "Worth a look"}</span></p>
+                  <p className="flex flex-wrap items-baseline gap-x-3"><strong className="break-all text-xl font-normal text-white">{f.username}</strong><span className={f.level === "high" ? "text-rose-300" : "text-amber-200"}>{f.level === "high" ? "Strong evidence of cheating" : "Worth a look, not proof"}</span></p>
                   <p className="text-slate-400">{f.points.toLocaleString("en-US")} RP · {f.matches} {f.matches === 1 ? "match" : "matches"} checked · last played {when(f.lastSeenAt)}</p>
-                  <ul className="mt-2 list-disc space-y-0.5 pl-5">{f.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+                  <ul className="mt-2 list-disc space-y-0.5 pl-5">{f.reasons.map((r) => <li key={r.text}>{r.text}{r.proof && <ul className="mb-1 text-slate-400">{r.proof.map((p, i) => <li key={i} className="break-words">{p}</li>)}</ul>}</li>)}</ul>
+                  {f.reports > 0 && <p className="mt-1 text-slate-400">Also reported by {f.reports} {f.reports === 1 ? "player" : "players"}.</p>}
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">{banUi(`f${f.accountId}`, f.accountId, f.username, f.banned)}

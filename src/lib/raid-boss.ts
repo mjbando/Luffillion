@@ -19,5 +19,10 @@ export const RAID_BOSS_ACHIEVEMENT = {
 /** Imu can be fought until Thu Dec 31, 2026, 6:00 PM Eastern. After that she and her finisher can no longer be won. */
 export const IMU_RAID_ENDS_AT = Date.parse("2026-12-31T18:00:00-05:00");
 export const imuRaidOpen = (now: number = Date.now()) => now < IMU_RAID_ENDS_AT;
+/**
+ * Which version of the fight a raid was. The first evening's ("imu") had about half her health; those raids were undone
+ * and don't count. A page that was open since before the fix can't start or win the new one.
+ */
+export const IMU_FIGHT = "imu-2", IMU_FIGHT_VERSION = 2;
 /** What beating her pays: both, the first time. */
 export const IMU_RAID_PRIZES = [{ kind: "character", name: "Celestial Imu" }, { kind: "victory", name: "Domi Reversi" }] as const;

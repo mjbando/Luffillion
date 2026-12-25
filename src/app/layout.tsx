@@ -6,6 +6,7 @@ import "@fontsource/pixelify-sans/700.css";
 import "./globals.css";
 import SitePresence from "@/components/SitePresence";
 import ChampionPopup from "@/components/ranked/ChampionPopup";
+import NoticePopup from "@/components/ranked/NoticePopup";
 
 export const metadata: Metadata = {
   title: "Luffillion",
@@ -24,7 +25,7 @@ gtag('js', new Date());` }} />
         {/* Google AdSense. Ad formats and placement are set in the AdSense dashboard (Ads → By site). */}
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3460671766515899" crossOrigin="anonymous"></script>
       </head>
-      <body className="bg-[#05070f] font-pixel text-slate-100 antialiased">{children}<SitePresence /><ChampionPopup /></body>
+      <body className="bg-[#05070f] font-pixel text-slate-100 antialiased">{children}<SitePresence /><ChampionPopup /><NoticePopup /></body>
     </html>
   );
 }

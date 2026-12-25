@@ -320,12 +320,12 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
                 )}
                 {!audit.ban.banned && audit.verdict === "flagged" && (
                   <span className="inline-flex items-center gap-1 border border-rose-400/80 bg-rose-950/60 px-2 py-0.5 font-pixel-display text-xs tracking-wider text-rose-200">
-                    ⚠ FLAGGED FAIR-PLAY ALERT
+                    ⚠ STRONG EVIDENCE OF CHEATING
                   </span>
                 )}
                 {!audit.ban.banned && audit.verdict === "suspicious" && (
                   <span className="inline-flex items-center gap-1 border border-amber-300/70 bg-amber-950/60 px-2 py-0.5 font-pixel-display text-xs tracking-wider text-amber-200">
-                    ⚠ SUSPICIOUS TELEMETRY
+                    ⚠ WORTH A LOOK
                   </span>
                 )}
                 {player.achievements.some((a) => a.id === "colosseum-champion") && (
@@ -958,10 +958,10 @@ export default function PlayerLookup({ onViewGames }: { onViewGames: (username: 
                 }`}
               >
                 {audit.verdict === "flagged"
-                  ? "FLAGGED — LIKELY EXPLOIT / BOOSTING"
+                  ? "STRONG EVIDENCE OF CHEATING"
                   : audit.verdict === "suspicious"
-                    ? "SUSPICIOUS TELEMETRY"
-                    : "CLEAN TIMING"}
+                    ? "WORTH A LOOK, NOT PROOF"
+                    : "CLEAN"}
               </span>
             </div>
 
