@@ -2,7 +2,7 @@ import { AWAY_MS } from "@/lib/arena-link";
 
 /** One move sent to the other captain. `k` says what kind it is. */
 export interface Move { k: string; [x: string]: unknown }
-export interface Outcome { won: boolean; lives: number; stolen: number; lost: number }
+export interface Outcome { won: boolean; draw?: boolean; lives: number; stolen: number; lost: number }
 interface Reply { role: "p1" | "p2"; moves: { n: number; d: Move }[]; away: number; live: boolean }
 
 const CSS = `.al{position:fixed;left:50%;top:max(84px,14vh);translate:-50% 0;z-index:380;max-width:min(92vw,520px);padding:10px 18px;background:#04061f;color:#ffe9a8;font:400 21px/1.15 "VT323",monospace;text-align:center;box-shadow:0 0 0 3px #ffd84a,0 0 0 6px #04061f;pointer-events:none}.al[data-bad]{color:#ffd0c8;box-shadow:0 0 0 3px #ff6a5a,0 0 0 6px #04061f}`;

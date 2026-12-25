@@ -17,10 +17,32 @@ const PAGES = {
   raid: { entry: "arena/raid.tsx", title: "Imu Raid", bg: "#0a0410", css: () => read(R + "raid/raid.css") + SORRY },
   voyage: { entry: "arena/voyage.tsx", title: "The Lost Voyage", bg: "#0a0c14", css: () => read("src/components/adventure/quest/qs.css") + SORRY },
 };
+/**
+ * The question lists take a phone about half a second to put together, on every visit, and come out the same every time.
+ * So they are put together here once and shipped finished: every different answer one time, and the lists as numbers.
+ */
+const inSrc = (b) => b.onResolve({ filter: /^@\// }, (a) => b.resolve("./" + a.path.slice(2), { resolveDir: path.join(root, "src"), kind: a.kind }));
+const made = (await esbuild.build({ stdin: { contents: `export { RANKED_QUESTIONS, getRankedQuestion } from "@/lib/ranked-questions"; export { QUESTION_BANK, ORIGINAL_QUESTIONS } from "@/data/questions"; export { RANKED_POOL_QUESTIONS } from "@/data/bank/ranked-pool";`, resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", logLevel: "warning", plugins: [{ name: "src", setup: inSrc }] })).outputFiles[0].text;
+const Q = await import("data:text/javascript;base64," + Buffer.from(made).toString("base64")), WORDS = new Map();
+const num = (w) => { if (!WORDS.has(w)) WORDS.set(w, WORDS.size); return WORDS.get(w); }, pack = (L) => L.map((q) => ({ ...q, tiers: Object.fromEntries(Object.entries(q.tiers).map(([t, l]) => [t, l.map(num)])) }));
+const live = new Set(Q.RANKED_QUESTIONS.map((q) => q.id)), retired = [...new Set([...Q.ORIGINAL_QUESTIONS, ...Q.RANKED_POOL_QUESTIONS].map((q) => q.id))].filter((i) => !live.has(i)).map((i) => Q.getRankedQuestion(i));
+const LISTS = JSON.stringify({ ranked: pack(Q.RANKED_QUESTIONS), retired: pack(retired), bank: pack(Q.QUESTION_BANK), words: [...WORDS.keys()] });
+const READY = {
+  "finished-lists": `const D = JSON.parse(${JSON.stringify(LISTS)}); export const open = (n) => D[n].map((q) => { for (const t in q.tiers) q.tiers[t] = q.tiers[t].map((w) => D.words[w]); return q; });`,
+  "ranked-questions": `import { open } from "ready:finished-lists"; import { acceptEnglishFruitNames } from "@/lib/daily"; export const RANKED_QUESTIONS = open("ranked"); const old = open("retired"); acceptEnglishFruitNames(RANKED_QUESTIONS); acceptEnglishFruitNames(old); const by = new Map([...old, ...RANKED_QUESTIONS].map((q) => [q.id, q])); export const getRankedQuestion = (id) => by.get(id);`,
+  questions: `import { open } from "ready:finished-lists"; export const QUESTION_BANK = open("bank"); export const ORIGINAL_QUESTIONS = QUESTION_BANK;`,
+  // Only a day's own voyage is checked again, and no voyage is dealt on these pages.
+  "ranked-audit": `export const applyDailyAudit = (q) => q, applyAnswerAudit = (q) => q;`,
+};
+const finished = (b) => {
+  b.onResolve({ filter: /^@\/(lib\/ranked-questions|data\/questions|data\/bank\/ranked-audit)$/ }, (a) => ({ path: a.path.split("/").pop(), namespace: "ready", sideEffects: false }));
+  b.onResolve({ filter: /^ready:/ }, (a) => ({ path: a.path.slice(6), namespace: "ready", sideEffects: false }));
+  b.onLoad({ filter: /.*/, namespace: "ready" }, (a) => ({ contents: READY[a.path], loader: "js", resolveDir: path.join(root, "src") }));
+};
 for (const [id, p] of Object.entries(PAGES)) {
   const js = (await esbuild.build({ entryPoints: [p.entry ?? "arena/entry.tsx"], bundle: true, write: false, minify: true, format: "iife", jsx: "automatic", target: "es2020", logLevel: "warning", define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_TREASURE_UPDATE": '"on"', "process.env": "{}", ARENA_ID: JSON.stringify(id) }, loader: { ".css": "empty" }, plugins: [{ name: "arena", setup(b) {
     b.onResolve({ filter: /^ARENA_MODE$/ }, () => ({ path: path.join(root, p.mode) })); b.onResolve({ filter: /^ARENA_SND\// }, (a) => ({ path: path.join(root, `arena/snd/${id}-${a.path.slice(10)}`) }));
-    b.onResolve({ filter: /^@\// }, (a) => b.resolve("./" + a.path.slice(2), { resolveDir: path.join(root, "src"), kind: a.kind }));
+    finished(b); inSrc(b);
   } }] })).outputFiles[0].text;
   const css = face("vt323.woff2", "VT323", 400) + face("pixelify-700.woff2", "Pixelify Sans", 700) + vars(ALL) + strip + `body{margin:0;background:${p.bg}}` + p.css();
   fs.writeFileSync(`${OUT}${id}.js`, js);

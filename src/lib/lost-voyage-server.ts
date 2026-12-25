@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { captainProgression } from "@/db/schema";
 import { COUNT, NEED } from "@/components/adventure/quest/data";
 import { XP_ADVENTURE_CLEAR, XP_ADVENTURE_PLAYED, type MysteryBoxRoll } from "@/data/battle-pass";
 import { RequestProblem } from "./account-server";
@@ -29,10 +28,10 @@ const ensure = () => (ready ??= db.execute(sql.raw(`
 
 async function hold(tx: Tx, accountId: string) {
   await tx.execute(sql`SELECT id FROM captain_accounts WHERE id = ${accountId}::uuid FOR UPDATE`);
-  await tx.insert(captainProgression).values({ accountId }).onConflictDoNothing();
-  await tx.execute(sql`INSERT INTO lost_voyages (account_id, save) VALUES (${accountId}::uuid, ${JSON.stringify(FRESH_VOYAGE)}::jsonb) ON CONFLICT DO NOTHING`);
-  const { rows: [r] } = await tx.execute<{ save: VoyageSave; run: Run | null }>(sql`SELECT save, run FROM lost_voyages WHERE account_id = ${accountId}::uuid FOR UPDATE`);
-  return { save: { ...FRESH_VOYAGE, ...r.save }, run: r.run };
+  // The account is locked now, so the rest can go in one trip: make whatever is missing and read what was there.
+  const { rows: [r] } = await tx.execute<{ save: VoyageSave; run: Run | null }>(sql`WITH p AS (INSERT INTO captain_progression (account_id) VALUES (${accountId}::uuid) ON CONFLICT DO NOTHING), v AS (INSERT INTO lost_voyages (account_id, save) VALUES (${accountId}::uuid, ${JSON.stringify(FRESH_VOYAGE)}::jsonb) ON CONFLICT DO NOTHING)
+    SELECT save, run FROM lost_voyages WHERE account_id = ${accountId}::uuid`);
+  return { save: { ...FRESH_VOYAGE, ...r?.save }, run: r?.run ?? null };
 }
 const keep = (tx: Tx, accountId: string, save: VoyageSave, run: Run | null) => tx.execute(sql`UPDATE lost_voyages SET save = ${JSON.stringify(save)}::jsonb, run = ${run ? JSON.stringify(run) : null}::jsonb, updated_at = now() WHERE account_id = ${accountId}::uuid`);
 
@@ -52,8 +51,10 @@ async function oldBoxes(accountId: string): Promise<string[]> {
 
 export async function loadVoyage(accountId: string) {
   await ensure();
-  const boxes = await oldBoxes(accountId);
-  const { rows: [r] } = await db.execute<{ save: VoyageSave | null; hints: number }>(sql`SELECT (SELECT save FROM lost_voyages WHERE account_id = ${accountId}::uuid) AS save, coalesce((SELECT hint_tokens FROM captain_progression WHERE account_id = ${accountId}::uuid), 0) AS hints`);
+  const read = async () => (await db.execute<{ save: VoyageSave | null; hints: number; old: boolean }>(sql`SELECT (SELECT save FROM lost_voyages WHERE account_id = ${accountId}::uuid) AS save, coalesce((SELECT hint_tokens FROM captain_progression WHERE account_id = ${accountId}::uuid), 0) AS hints,
+    (EXISTS (SELECT 1 FROM adventure_mystery_boxes WHERE account_id = ${accountId}::uuid AND revealed_at IS NULL) OR EXISTS (SELECT 1 FROM adventure_clears c WHERE c.account_id = ${accountId}::uuid AND c.level BETWEEN 10 AND 100 AND c.level % 10 = 0 AND NOT EXISTS (SELECT 1 FROM adventure_mystery_boxes b WHERE b.account_id = c.account_id AND b.level = c.level))) AS old`)).rows[0];
+  // Hardly anybody has old boxes left, so nobody else waits for them. A box can hold hint tokens, hence the second look.
+  let r = await read(), boxes: string[] = []; if (r.old) { boxes = await oldBoxes(accountId); r = await read(); }
   return { save: { ...FRESH_VOYAGE, ...r.save }, hints: r.hints, boxes };
 }
 /** Just the count, for the log. */
@@ -66,12 +67,12 @@ export async function voyageProgress(accountId: string) {
 export async function startLevel(accountId: string, level: unknown) {
   await ensure();
   const n = Number(level); if (!Number.isInteger(n) || n < 1 || n > COUNT) throw new RequestProblem(400, `Choose a level from 1 to ${COUNT}.`);
-  return db.transaction(async (tx) => {
-    const { save } = await hold(tx, accountId);
-    if (n > clearedLevels(save) + 1) throw new RequestProblem(403, `Clear level ${n - 1} first.`);
-    const run: Run = { id: randomUUID(), level: n, at: Date.now() }; await keep(tx, accountId, save, run);
-    return { run: run.id };
-  });
+  const { rows: [r] } = await db.execute<{ save: VoyageSave }>(sql`SELECT save FROM lost_voyages WHERE account_id = ${accountId}::uuid`);
+  if (n > clearedLevels({ ...FRESH_VOYAGE, ...r?.save }) + 1) throw new RequestProblem(403, `Clear level ${n - 1} first.`);
+  // Only the run is written, so a save made at the same moment is never put back.
+  const run: Run = { id: randomUUID(), level: n, at: Date.now() };
+  await db.execute(sql`INSERT INTO lost_voyages (account_id, save, run) VALUES (${accountId}::uuid, ${JSON.stringify(FRESH_VOYAGE)}::jsonb, ${JSON.stringify(run)}::jsonb) ON CONFLICT (account_id) DO UPDATE SET run = excluded.run, updated_at = now()`);
+  return { run: run.id };
 }
 /** Saves the result. Berries and clear XP are paid once per level, whichever voyage it is. */
 export async function finishLevel(accountId: string, body: Record<string, unknown>) {
@@ -90,9 +91,9 @@ export async function finishLevel(accountId: string, body: Record<string, unknow
         next.stars = { ...next.stars, [key]: Math.max(next.stars[key] ?? 0, starsFor(body.hearts)) };
         next.best = { ...next.best, [key]: Math.min(next.best[key] ?? 1e9, time) };
         const paid = await creditCoins(tx, accountId, { source: "adventure", ref: `s2:${key}`, amount: COINS_PER_ADVENTURE_LEVEL }); berries = paid;
-        xp += await creditXp(tx, accountId, { source: "adventure", ref: `s2:${key}`, amount: XP_ADVENTURE_CLEAR }, true);
       }
-      if (won || (right > 0 && age >= MIN_WIN_MS / 2)) xp += await creditXp(tx, accountId, { source: "adventure_play", ref: run.id, amount: XP_ADVENTURE_PLAYED }, true);
+      const awards = [...(won ? [{ source: "adventure" as const, ref: `s2:${key}`, amount: XP_ADVENTURE_CLEAR }] : []), ...(won || (right > 0 && age >= MIN_WIN_MS / 2) ? [{ source: "adventure_play" as const, ref: run.id, amount: XP_ADVENTURE_PLAYED }] : [])];
+      if (awards.length) xp = await creditXp(tx, accountId, awards, true);
     }
     await keep(tx, accountId, next, null);
     return { save: next, berries, xp };

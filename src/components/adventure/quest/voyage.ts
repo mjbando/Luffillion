@@ -41,7 +41,9 @@ export class Voyage {
   clear() { this.fx = []; this.tw = []; this.due = []; this.motes.p = []; Object.assign(this.st, { flash: 0, slow: 1, red: 0, dark: 0, dim: 0 }); }
   private async face(id: string): Promise<Face> { const { img, frames } = await loadSprite(id); return { img, white: solid(img, "#ffffff"), fw: img.width / frames, frames }; }
   /** Load the bosses' portraits for the chart. */
-  async portraits() { for (const s of [...STOPS]) void this.art.load(`m-${s.place}`); void this.art.load("ship"); await Promise.all(LEVELS.map(async (l) => { if (l.boss) this.faces.set(l.no, await this.face(l.foe[0])); })); }
+  async portraits(near = 1) { void this.art.load("ship"); const by = <T,>(L: readonly T[], at: (x: T) => number) => [...L].sort((a, b) => abs(at(a) - near) - abs(at(b) - near)); for (const s of by(STOPS, (s) => s.from)) void this.art.load(`m-${s.place}`); for (const l of by(LEVELS.filter((l) => l.boss), (l) => l.no)) { await new Promise((ok) => window.setTimeout(ok, 30)); if (!this.fg.isConnected) return; this.faces.set(l.no, await this.face(l.foe[0])); } }
+  /** Fetches and draws what a level needs before it is asked for, so it opens at once. */
+  async warm(level: Level) { await Promise.all([this.face(level.foe[0]), this.art.load(`b-${stopOf(level.no).place}`)]); }
 
   // ---------- the chart ----------
   openChart() { this.clear(); this.chart = true; this.level = null; this.size(); }

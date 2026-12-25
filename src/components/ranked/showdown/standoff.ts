@@ -10,7 +10,7 @@ import { COMMANDERS, HEARTS, type Commander, type Rival } from "./data";
 import type { Plaza } from "./plaza";
 import { FINISH_SECONDS } from "../finish/FinishStage";
 
-export type Stage = "watch" | "card" | "rally" | "clash" | "finish" | "won" | "lost";
+export type Stage = "watch" | "card" | "rally" | "clash" | "finish" | "won" | "lost" | "drawn";
 export interface View {
   /** The "did you mean" answer that Enter will send. */
   near?: string;
@@ -30,12 +30,12 @@ export class Standoff {
     this.deck = nameDeck(R, 26, 68);
   }
   // ---------- two captains ----------
-  private net: Link | null = null; private foeMoves: Move[] = []; private theirSeen: Seen | null = null; private ruling: number | null = null;
-  private hear(m: Move) { if (m.k === "asked") this.theirSeen = m.seen as Seen; else if (m.k === "nextq") { if (Number(m.n) === this.v.clash.n) this.turnPage(); } else if (m.k === "won") { this.ruling = m.side === this.net!.role ? 0 : 1; if (typeof m.x === "number") this.v.clash.x = -m.x; } else this.foeMoves.push(m); }
+  private net: Link | null = null; private foeMoves: Move[] = []; private theirSeen: Seen | null = null; private ruling: number | null = null; private even = false;
+  private hear(m: Move) { if (m.k === "asked") this.theirSeen = m.seen as Seen; else if (m.k === "nextq") { if (Number(m.n) === this.v.clash.n) this.turnPage(); } else if (m.k === "won") { this.ruling = m.side === "draw" ? -1 : m.side === this.net!.role ? 0 : 1; if (typeof m.x === "number") this.v.clash.x = -m.x; } else this.foeMoves.push(m); }
   /** Goes on once both captains are here, so neither starts behind. */
   private async meet(at: string) { const N = this.net; if (!N) return; N.arrive(at); while (!N.meet(at)) { N.hold(true); await this.wait(0.03); } N.hold(false); }
   /** Tells the server who won, the moment it is known. */
-  private settle(win: number) { this.net?.report({ won: win === 0, lives: win ? 0 : Math.max(1, this.v.hearts[0]), stolen: 0, lost: 0 }); }
+  private settle(win: number) { this.net?.report(win < 0 ? { won: false, draw: true, lives: 0, stolen: 0, lost: 0 } : { won: win === 0, lives: win ? 0 : Math.max(1, this.v.hearts[0]), stolen: 0, lost: 0 }); }
   private set(p: Partial<View>) { Object.assign(this.v, p); this.change(); }
   private wait(d: number) { return new Promise<void>((go, no) => { if (this.dead) no(new Over()); else this.waits.push({ t: this.clock + d, go, no }); }); }
   private soon(d: number, f: () => void) { void this.wait(d).then(f, () => undefined); }
@@ -53,6 +53,7 @@ export class Standoff {
         if (v.hearts[0] === 1 && v.hearts[1] === 1) { await this.clashRound(); break; }
         lead = await this.round(lead); if (Math.min(...v.hearts) <= 0) { const win = v.hearts[0] > 0 ? 0 : 1; this.settle(win); a.music("", 0.3); this.banner("FINISH THEM!", "", win ? "#8a9cff" : "#ff7a5a", 1.4); await this.wait(0.9); await this.lastBlow(win); break; }
       }
+      if (this.even) { a.play("cool", 0.6); this.banner("IT'S A DRAW!", "", "#ffe08a", 2.4); await this.wait(2.4); this.set({ stage: "drawn" }); a.music("m1", 1); return; }
       await this.finish(v.hearts[0] > 0 ? 0 : 1);
     } catch (e) { if (!(e instanceof Over)) throw e; }
   }
@@ -113,7 +114,10 @@ export class Standoff {
       if (this.net) { for (const m of this.foeMoves.splice(0)) if (m.k === "push") this.shove(m); if (!v.clash.left) { late += 0.03; if (late > 1.5) this.net.hold(true); } }
       if (this.clock > bot) { bot = this.clock + R.think * (0.9 + Math.random() * 0.9); if (Math.random() > R.blank + 0.05) { const e = this.botEntry(); if (e) { const blast = v.haki[1] >= 1, k = (blast ? 0.36 : D.PUSH[e.tier] * hot * 0.92); if (blast) { v.haki[1] = 0; a.play("blast", 0.7); this.say("HAAAA!", 1, 1); } else { this.credit(e, 1); s.pop(40, -58, e.name.toUpperCase(), "#c8d4ff", 14); } v.clash.x -= k; s.push(1, k); a.play("push", 0.6, 0.8); } } }
       s.clash.x = Math.max(-0.96, Math.min(0.96, v.clash.x)); const n = Math.ceil(v.clash.left); if (n < last) { last = n; if (n <= 5) a.play("count", 0.9, 1 + (5 - n) * 0.06); } this.change(); }
-    this.live = false; if (this.net?.host) { await this.wait(0.4); for (const m of this.foeMoves.splice(0)) if (m.k === "push") this.shove(m); } this.net?.hold(false); if (Math.abs(v.clash.x) < 0.004) v.clash.x = Math.random() - 0.5; const win = this.ruling ?? (v.clash.x > 0 ? 0 : 1), lose = 1 - win; if (this.net?.host) this.net.send({ k: "won", side: win ? "p2" : "p1", x: v.clash.x }); this.settle(win); v.hearts[lose] = 0; this.set({ stage: "watch", question: "", note: "" }); a.music("", 0.2); const custom = (win ? o.foeFinish : o.finish).id !== "default"; s.endClash(win, !custom); a.play("break", 1); await this.wait(0.35); this.banner(custom ? "FINISH THEM!" : "K.O.!", "", win ? "#8a9cff" : "#ff7a5a", 1.7); await this.wait(custom ? 0.9 : 2.3); if (custom) await this.lastBlow(win);
+    this.live = false; if (this.net?.host) { await this.wait(0.4); for (const m of this.foeMoves.splice(0)) if (m.k === "push") this.shove(m); } this.net?.hold(false); const win = this.ruling ?? (Math.abs(v.clash.x) < 0.02 ? -1 : v.clash.x > 0 ? 0 : 1), lose = 1 - win; if (this.net?.host) this.net.send({ k: "won", side: win < 0 ? "draw" : win ? "p2" : "p1", x: v.clash.x }); this.settle(win);
+    // Time ran out with the blast dead in the middle: nobody won.
+    if (win < 0) { this.even = true; this.set({ stage: "watch", question: "", note: "" }); a.music("", 0.2); a.play("break", 1); s.tween(s.clash, { on: 0 }, 0.3); for (const i of [0, 1]) s.tween(s.aura, { [i]: 0 } as never, 0.4); s.shake(12); this.banner("DEAD EVEN!", "Neither of you gave an inch", "#ffb0e0", 2.2); await this.wait(2.4); return; }
+     v.hearts[lose] = 0; this.set({ stage: "watch", question: "", note: "" }); a.music("", 0.2); const custom = (win ? o.foeFinish : o.finish).id !== "default"; s.endClash(win, !custom); a.play("break", 1); await this.wait(0.35); this.banner(custom ? "FINISH THEM!" : "K.O.!", "", win ? "#8a9cff" : "#ff7a5a", 1.7); await this.wait(custom ? 0.9 : 2.3); if (custom) await this.lastBlow(win);
   }
   /** The other captain pushes back. */
   private shove(m: Move) { const { v, s, a } = this, k = Math.max(0, Math.min(1.2, Number(m.by) || 0)); if (m.blast) { v.haki[1] = 0; a.play("blast", 0.7); this.banner("HAKI!", "", "#8a9cff", 0.8); } else { const e = this.theirs(m); this.credit(e, 1); s.pop(40, -58, e.name.toUpperCase(), "#c8d4ff", 14); } v.clash.x -= k; s.push(1, k); a.play("push", 0.6, 0.8); }
