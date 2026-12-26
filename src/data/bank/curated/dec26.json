@@ -1,0 +1,478 @@
+[
+  {
+    "id": "daily-dec26-01",
+    "prompt": "Name a character with a color in their name or nickname.",
+    "hint": "Think of beards, hair, legs and the Marine Admirals.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Marshall D. Teach|Blackbeard|Teach|Kurohige|Admiral Teach|Emperor Blackbeard|Black Beard",
+        "Edward Newgate|Whitebeard|Newgate|Shirohige|White Beard",
+        "Shanks|Red-Haired Shanks|Red Hair Shanks|Figarland Shanks|Saint Figarland Shanks|Red Hair",
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji|Sangoro|O-Soba Mask|Soba Mask|Stealth Black|Mr. Prince|Black Leg"
+      ],
+      "uncommon": [
+        "Akainu|Sakazuki|Fleet Admiral Akainu|Admiral Akainu|Fleet Admiral Sakazuki|Admiral Sakazuki|Red Dog",
+        "Aokiji|Kuzan|Admiral Aokiji|Former Admiral Kuzan|Former Admiral Aokiji|Blue Pheasant",
+        "Kizaru|Borsalino|Admiral Kizaru|Admiral Borsalino|Yellow Monkey",
+        "Zeff|Red-Leg Zeff|Chef Zeff|Red Leg|Red Leg Zeff",
+        "Smoker|White Hunter|Captain Smoker|Vice Admiral Smoker|Smoker the White Hunter|White Hunter Smoker|White Chase"
+      ],
+      "rare": [
+        "Fujitora|Issho|Admiral Fujitora|Admiral Issho|Wisteria Tiger|Purple Tiger",
+        "Ryokugyu|Aramaki|Green Bull|Greenbull|Admiral Ryokugyu|Admiral Aramaki|Admiral Green Bull|Admiral Greenbull",
+        "Black Maria|Maria",
+        "Señor Pink",
+        "Silvers Rayleigh|Rayleigh|Dark King|Dark King Rayleigh",
+        "Gol D. Roger|Gold Roger|Roger|Pirate King Roger",
+        "Shiki|Golden Lion Shiki|Shiki the Golden Lion|Golden Lion",
+        "Kuro|Captain Kuro|Klahadore|Kuro of a Hundred Plans",
+        "Hina|Black Cage Hina|Rear Admiral Hina|Black Cage",
+        "Foxy|Silver Fox Foxy|Silver Fox",
+        "Zephyr|Z|Black Arm Zephyr|Admiral Zephyr|Former Admiral Zephyr|Sensei Z|Black Arm",
+        "Viola|Violet|Princess Viola"
+      ],
+      "epic": [
+        "Dorry|Dorry the Blue Ogre|Blue Ogre Dorry|Blue Ogre",
+        "Brogy|Broggy|Brogy the Red Ogre|Red Ogre Brogy|Red Ogre",
+        "Brownbeard|Chadros Higelyges|Brown Beard",
+        "X Drake|Drake|Diez Drake|Red Flag X Drake|Red Flag",
+        "Blueno",
+        "Bluejam|Captain Bluejam",
+        "Miss Goldenweek|Ms. Goldenweek|Marianne",
+        "Scarlett",
+        "Kurozumi Orochi|Orochi|Shogun Orochi",
+        "Kurozumi Kanjuro|Kanjuro|Passion Kanjuro",
+        "Kuroobi",
+        "Shirahoshi|Princess Shirahoshi|Poseidon|Mermaid Princess",
+        "Gion|Momousagi|Peach Rabbit|Pink Rabbit",
+        "Tokikake|Chaton|Brown Pig",
+        "Whitey Bay|Ice Witch Whitey Bay",
+        "Indigo",
+        "Goldberg"
+      ],
+      "luffillion": [
+        "Blue Gilly|Gilly",
+        "Kurozumi Semimaru|Semimaru",
+        "Kurozumi Higurashi|Higurashi",
+        "Silver Axe|Kyo"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec26-02",
+    "prompt": "Name a prince or princess.",
+    "hint": "Royal children of any kingdom count, and so does anyone with the title.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Nefertari Vivi|Vivi|Miss Wednesday|Ms. Wednesday|Princess Vivi|Nefertari D. Vivi",
+        "Shirahoshi|Princess Shirahoshi|Poseidon|Mermaid Princess",
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji|Sangoro|O-Soba Mask|Soba Mask|Stealth Black|Mr. Prince"
+      ],
+      "uncommon": [
+        "Rebecca|Undefeated Woman Rebecca",
+        "Vinsmoke Reiju|Reiju|Poison Pink",
+        "Boa Hancock|Hancock|Pirate Empress|Snake Princess",
+        "Perona|Pellona|Ghost Princess Perona|Ghost Princess",
+        "Viola|Violet|Princess Viola",
+        "Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo|Shogun Momonosuke",
+        "Kozuki Hiyori|Hiyori|Komurasaki|Oiran Komurasaki"
+      ],
+      "rare": [
+        "Vinsmoke Ichiji|Vinsumōku Ichiji|Sparking Red|Ichiji",
+        "Vinsmoke Niji|Niji|Dengeki Blue",
+        "Vinsmoke Yonji|Yonji|Winch Green",
+        "Fukaboshi|Prince Fukaboshi",
+        "Ryuboshi",
+        "Manboshi",
+        "Loki|Prince Loki",
+        "Mansherry|Manshelly|Princess Mansherry|Princess Manshelly",
+        "Cavendish|Hakuba|Cavendish of the White Horse|White Horse Cavendish|Pirate Prince Cavendish|Pirate Prince"
+      ],
+      "epic": [
+        "Scarlett",
+        "Prince Grus|Grus",
+        "Wapol|King Wapol|Tin-Plate Wapol|Tin Plate Wapol",
+        "Kozuki Oden|Kouzuki Oden|Oden",
+        "Charlotte Pudding|Pudding|Princess Pudding",
+        "Sterry|Stelly|King Sterry"
+      ],
+      "luffillion": [
+        "Komane|Princess Komane",
+        "Sarie Nantokanette|Queen Sarie"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec26-03",
+    "prompt": "Name a relative of a Straw Hat, or someone who helped raise one.",
+    "hint": "Parents, siblings, grandparents, guardians and teachers.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Portgas D. Ace|Ace|Gol D. Ace|Fire Fist Ace",
+        "Sabo|Flame Emperor Sabo|Chief of Staff Sabo",
+        "Monkey D. Garp|Garp|Garp the Fist|Hero of the Marines|Vice Admiral Garp",
+        "Monkey D. Dragon|Dragon|Revolutionary Dragon|World's Worst Criminal",
+        "Zeff|Red-Leg Zeff|Chef Zeff|Red Leg|Red Leg Zeff"
+      ],
+      "uncommon": [
+        "Bell-mère|Bellemere|Bell-mere",
+        "Nojiko",
+        "Yasopp|Chaser Yasopp",
+        "Vinsmoke Judge|Judge|Garuda Judge",
+        "Vinsmoke Reiju|Reiju|Poison Pink",
+        "Dr. Kureha|Doctor Kureha|Kureha|Doctorine|Witch Kureha",
+        "Dr. Hiriluk|Doctor Hiriluk|Hiriluk|Hiluluk|Hiruluk|Doctor Hiluluk|Dr. Hiluluk|Dr. Hiruluk",
+        "Curly Dadan|Dadan"
+      ],
+      "rare": [
+        "Genzo|Gen",
+        "Nico Olvia|Olvia",
+        "Vinsmoke Ichiji|Vinsumōku Ichiji|Sparking Red|Ichiji",
+        "Vinsmoke Niji|Niji|Dengeki Blue",
+        "Vinsmoke Yonji|Yonji|Winch Green",
+        "Vinsmoke Sora|Queen Sora",
+        "Tom|Tom the Shipwright",
+        "Shimotsuki Koushirou|Shimotsuki Koushiro|Koushirou|Koushiro|Koshiro",
+        "Banchina|Bankina",
+        "Makino",
+        "Iceburg|Iceberg|Mayor Iceburg"
+      ],
+      "epic": [
+        "Professor Clover|Clover",
+        "Kokoro|Granny Kokoro",
+        "Dogra",
+        "Magra",
+        "Jaguar D. Saul|Saul|Hagwar D. Saul|Vice Admiral Saul|Jaggy",
+        "Woop Slap",
+        "Shimotsuki Ushimaru|Ushimaru"
+      ],
+      "luffillion": [
+        "Roronoa Arashi|Arashi",
+        "Tera",
+        "Shimotsuki Furiko|Furiko",
+        "Roronoa Pinzoro|Pinzoro",
+        "Oran",
+        "Shimotsuki Kozaburo|Shimotsuki Kouzaburou|Kozaburo"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec26-04",
+    "prompt": "Name a favorite food or drink of a One Piece character.",
+    "hint": "Every Straw Hat has one, and so do a few of their enemies.",
+    "tiers": {
+      "common": [
+        "Meat|Meat on the Bone|Beef|Steak|Bone-in Meat|Luffy's Meat",
+        "Sake|Alcohol|Booze|Beer|Rum|Ale|Liquor",
+        "Cola|Coke|Soda"
+      ],
+      "uncommon": [
+        "Donuts|Donut|Doughnut|Doughnuts|Mochi Donuts",
+        "Cotton Candy|Candy Floss",
+        "Tangerines|Tangerine|Mikan|Mikans|Mandarin|Mandarins|Orange|Oranges",
+        "Milk",
+        "Sweets|Candy|Dessert|Desserts|Sweet Food",
+        "Coffee"
+      ],
+      "rare": [
+        "Curry|Curry Rice",
+        "Hamburger|Hamburgers|Burger|Burgers|Cheeseburger",
+        "Sandwich|Sandwiches",
+        "Rice|White Rice",
+        "Rice Balls|Rice Ball|Onigiri",
+        "Spicy Seafood Pasta|Seafood Pasta|Pasta|Spaghetti|Spicy Pasta",
+        "Rice Crackers|Rice Cracker|Senbei|Crackers",
+        "Pizza",
+        "Red Bean Soup|Oshiruko|Sweet Red Bean Soup|Shiruko",
+        "Wine|Red Wine",
+        "Cherry Pie|Cherry Pies|Pie",
+        "Chocolate|Chocolates",
+        "Oden",
+        "Apple|Apples",
+        "Cake|Wedding Cake|Cakes"
+      ],
+      "epic": [
+        "Grilled Fish|Fish|Pike|Mackerel Pike|Saury|Pacific Saury|Seasonal Fish",
+        "Lobster|Lobsters",
+        "Tomato|Tomatoes",
+        "Sea King Meat|Sea King|Sea Kings",
+        "French Fries|Fries|Fried Food",
+        "Dango|Dumplings|Kibi Dango",
+        "Tea|Black Tea|Green Tea",
+        "Croquembouche|Croque-en-bouche",
+        "Semla|Semlor",
+        "Takoyaki|Octopus Balls",
+        "Hot Dog|Hot Dogs|Hotdog",
+        "Ramen|Noodles|Soba",
+        "Fruit|Fruits",
+        "Merienda|Snacks|Snack|Cookies|Cookie|Biscuits|Biscuit"
+      ],
+      "luffillion": [
+        "Crocodile Meat|Banana Gator Meat|Alligator Meat",
+        "Udon|Curry Udon"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec26-05",
+    "prompt": "Name a character who isn't a Straw Hat but has been aboard the Thousand Sunny.",
+    "hint": "Allies, stowaways, prisoners and a few unwelcome guests.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Trafalgar D. Water Law|Trafalgar Law|Law|Traffy|Torao|Tra-guy|Surgeon of Death",
+        "Carrot|Duke Carrot"
+      ],
+      "uncommon": [
+        "Kin'emon|Kinemon|Foxfire Kin'emon|Foxfire Kinemon",
+        "Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo|Shogun Momonosuke",
+        "Caesar Clown|Caesar|Gangster Gastino|Gastino",
+        "Pedro|Pedro of the Treetops",
+        "Jewelry Bonney|Bonney|Big Eater Jewelry Bonney",
+        "Silvers Rayleigh|Rayleigh|Dark King|Dark King Rayleigh"
+      ],
+      "rare": [
+        "Camie|Keimi|Caimie",
+        "Hatchan|Hachi|Octy",
+        "Pappag|Pappagu|Monsieur Pappag|Monsieur Pappagu",
+        "Caribou|Wet-Haired Caribou",
+        "Lilith|Vegapunk Lilith|Lilith (Vegapunk)",
+        "Pekoms|Nazoms",
+        "Bartholomew Kuma|Kuma|Tyrant Kuma|PX-0|PX0",
+        "Charlotte Linlin|Big Mom|O Lin|Olin",
+        "Charlotte Katakuri|Katakuri|Dogtooth",
+        "Charlotte Brulee|Brulee|Charlotte Brûlée|Brûlée",
+        "Uta|Diva Uta",
+        "Iceburg|Iceberg|Mayor Iceburg"
+      ],
+      "epic": [
+        "Duval|Iron Mask Duval",
+        "Paulie|Pauley",
+        "Lola|Zombie Lola|Warthog Lola",
+        "Zephyr|Z|Black Arm Zephyr|Admiral Zephyr|Former Admiral Zephyr|Sensei Z",
+        "Carina",
+        "Shiki|Golden Lion Shiki|Shiki the Golden Lion|Golden Lion",
+        "Vegapunk|Dr. Vegapunk|Dr Vegapunk",
+        "Charlotte Perospero|Perospero",
+        "Kokoro|Granny Kokoro",
+        "Chimney",
+        "Zambai|Zanbai",
+        "Raizo",
+        "Vegapunk Atlas|Atlas",
+        "Edison|Vegapunk Edison|Punk 03|Thinking"
+      ],
+      "luffillion": [
+        "Ain",
+        "Gonbe|Gombe|Gonbe the Rabbit",
+        "Surume|Kraken|The Kraken"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec26-06",
+    "prompt": "Name a character who has been locked in a cage, cell or prison.",
+    "hint": "Alabasta, Impel Down, Dressrosa and Wano all had full cells.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Straw Hat|Mugiwara|Luffytaro|Luffyland|Lucy|Gladiator Lucy",
+        "Portgas D. Ace|Ace|Gol D. Ace|Fire Fist Ace",
+        "Roronoa Zoro|Zoro|Roronoa Zolo|Zolo|Pirate Hunter Zoro|Zorojuro|Zoroland",
+        "Nami|Cat Burglar Nami|Onami",
+        "Crocodile|Sir Crocodile|Mr. 0|Mr 0|Desert King",
+        "Buggy|Buggy the Clown|Buggy the Star Clown|Emperor Buggy|Genius Jester|Buggy D. Clown",
+        "Jinbe|Jimbei|Jimbe|Knight of the Sea|First Son of the Sea|Jinbei"
+      ],
+      "uncommon": [
+        "Usopp|Sogeking|Soge King|Sniper King|God Usopp|Usohachi|Usoland",
+        "Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child|Devil Child Robin|Robiland",
+        "Franky|Cutty Flam|Franosuke|Iron Man Franky|Cyborg Franky|Fraland",
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji|Sangoro|O-Soba Mask|Soba Mask|Stealth Black|Mr. Prince",
+        "Smoker|White Hunter|Captain Smoker|Vice Admiral Smoker|Smoker the White Hunter|White Hunter Smoker|White Chase",
+        "Trafalgar D. Water Law|Trafalgar Law|Law|Traffy|Torao|Tra-guy|Surgeon of Death",
+        "Eustass Kid|Yūsutasu Kiddo|Eustass Kidd|Kid|Kidd|Captain Kid",
+        "Donquixote Doflamingo|Doflamingo|Doffy|Mingo|Joker|Heavenly Yaksha|Heavenly Demon|Young Master",
+        "Emporio Ivankov|Ivankov|Iva|Miracle Person",
+        "Mr. 2|Mr 2|Mr. 2 Bon Kurei|Bon Clay|Bentham|Bon Kurei|Mr. 2 Bon Clay",
+        "Mr. 3|Galdino",
+        "Bartholomew Kuma|Kuma|Tyrant Kuma|PX-0|PX0",
+        "Gol D. Roger|Gold Roger|Roger|Pirate King Roger"
+      ],
+      "rare": [
+        "Mr. 1|Daz Bones|Daz Bonez",
+        "Inazuma",
+        "Shiryu|Shiliew|Shiryu of the Rain|Shiliew of the Rain|Rain Shiryu",
+        "Killer|Kamazo|Kamazo the Manslayer|Massacre Soldier Killer",
+        "Hyogoro|Hyogoro of the Flower|Old Man Hyo|Boss Hyogoro",
+        "Kawamatsu",
+        "Rebecca|Undefeated Woman Rebecca",
+        "Caesar Clown|Caesar|Gangster Gastino|Gastino",
+        "Tashigi|Captain Tashigi|Ensign Tashigi|Chief Petty Officer Tashigi",
+        "Camie|Keimi|Caimie",
+        "Boa Hancock|Hancock|Pirate Empress|Snake Princess",
+        "Fisher Tiger|Tiger",
+        "Raizo",
+        "Kozuki Oden|Kouzuki Oden|Oden",
+        "Shiki|Golden Lion Shiki|Shiki the Golden Lion|Golden Lion",
+        "Jewelry Bonney|Bonney|Big Eater Jewelry Bonney",
+        "Loki|Prince Loki",
+        "Yamato|Kozuki Yamato|Yamato Kozuki",
+        "Vegapunk|Dr. Vegapunk|Dr Vegapunk",
+        "Silvers Rayleigh|Rayleigh|Dark King|Dark King Rayleigh",
+        "Tony Tony Chopper|Chopper|Tony Chopper|Choppemon|Cotton Candy Lover Chopper|Chobro|Bropper",
+        "Brook|Soul King|Soul King Brook|Bonekichi|Dead Bones Brook|Humming Brook",
+        "Carrot|Duke Carrot",
+        "Shirahoshi|Princess Shirahoshi|Poseidon|Mermaid Princess",
+        "Kyros|Thunder Soldier|Toy Soldier",
+        "Cavendish|Hakuba|Cavendish of the White Horse|White Horse Cavendish|Pirate Prince Cavendish|Pirate Prince"
+      ],
+      "epic": [
+        "Arlong|Saw Tooth Arlong",
+        "Catarina Devon|Devon|Katarina Devon|Crescent Moon Hunter",
+        "Sanjuan Wolf|Wolf|San Juan Wolf|Colossal Battleship",
+        "Avalo Pizarro|Pizarro|Abaro Pizarro|Corrupt King|Corrupt King Avalo Pizarro",
+        "Vasco Shot|Shot|Heavy Drinker|Heavy Drinker Vasco Shot",
+        "Miss Doublefinger|Ms. Doublefinger|Zala|Paula",
+        "Koala",
+        "Jaguar D. Saul|Saul|Hagwar D. Saul|Vice Admiral Saul|Jaggy",
+        "Neptune|King Neptune|Sea God Neptune",
+        "Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo|Shogun Momonosuke",
+        "Kin'emon|Kinemon|Foxfire Kin'emon|Foxfire Kinemon",
+        "Bellamy|Bellamy the Hyena",
+        "Bartolomeo|Barto|Bartolomeo the Cannibal|Rooster-kun",
+        "Sai|Don Sai",
+        "Boa Sandersonia|Sandersonia|Sonia",
+        "Boa Marigold|Marigold",
+        "Miss Merry Christmas|Ms. Merry Christmas|Drophy",
+        "Mr. 4|Mr 4|Babe",
+        "Hatchan|Hachi",
+        "Pappag|Pappagu|Monsieur Pappag|Monsieur Pappagu",
+        "Babanuki",
+        "Otama|O-Tama",
+        "Pound",
+        "Tom|Tom the Shipwright",
+        "Kozuki Sukiyaki|Kouzuki Sukiyaki|Sukiyaki|Tenguyama Hitetsu|Tengu Hitetsu|Hitetsu",
+        "Byrnndi World|World|World Destroyer",
+        "Douglas Bullet|Bullet|Demon Heir",
+        "Caribou|Wet-Haired Caribou",
+        "Scratchmen Apoo|Apoo|Roar of the Sea",
+        "Shinobu|Bewitching Kunoichi",
+        "Hack|Hundred-Dan Hack|Master Hack"
+      ],
+      "luffillion": [
+        "Olive",
+        "Alpacacino|Shuzo's bazooka",
+        "Daifugo"
+      ]
+    }
+  },
+  {
+    "id": "daily-dec26-07",
+    "prompt": "Name a character whose childhood was shown in a flashback.",
+    "hint": "Straw Hats, brothers, Warlords and even some villains.",
+    "matchAs": "characters",
+    "tiers": {
+      "common": [
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Straw Hat|Mugiwara|Luffytaro|Luffyland|Lucy|Gladiator Lucy",
+        "Roronoa Zoro|Zoro|Roronoa Zolo|Zolo|Pirate Hunter Zoro|Zorojuro|Zoroland",
+        "Nami|Cat Burglar Nami|Onami",
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji|Sangoro|O-Soba Mask|Soba Mask|Stealth Black|Mr. Prince",
+        "Nico Robin|Robin|Miss All Sunday|Ms. All Sunday|O-Robi|Devil Child|Devil Child Robin|Robiland",
+        "Portgas D. Ace|Ace|Gol D. Ace|Fire Fist Ace",
+        "Sabo|Flame Emperor Sabo|Chief of Staff Sabo",
+        "Usopp|Sogeking|Soge King|Sniper King|God Usopp|Usohachi|Usoland",
+        "Tony Tony Chopper|Chopper|Tony Chopper|Choppemon|Cotton Candy Lover Chopper|Chobro|Bropper"
+      ],
+      "uncommon": [
+        "Franky|Cutty Flam|Franosuke|Iron Man Franky|Cyborg Franky|Fraland",
+        "Trafalgar D. Water Law|Trafalgar Law|Law|Traffy|Torao|Tra-guy|Surgeon of Death",
+        "Donquixote Doflamingo|Doflamingo|Doffy|Mingo|Joker|Heavenly Yaksha|Heavenly Demon|Young Master",
+        "Charlotte Linlin|Big Mom|O Lin|Olin",
+        "Shanks|Red-Haired Shanks|Red Hair Shanks|Figarland Shanks|Saint Figarland Shanks|Red Hair",
+        "Buggy|Buggy the Clown|Buggy the Star Clown|Emperor Buggy|Genius Jester|Buggy D. Clown",
+        "Boa Hancock|Hancock|Pirate Empress|Snake Princess",
+        "Yamato|Kozuki Yamato|Yamato Kozuki",
+        "Kuina|Shimotsuki Kuina",
+        "Nojiko",
+        "Charlotte Katakuri|Katakuri|Dogtooth",
+        "Shirahoshi|Princess Shirahoshi|Poseidon|Mermaid Princess",
+        "Vinsmoke Reiju|Reiju|Poison Pink",
+        "Jewelry Bonney|Bonney|Big Eater Jewelry Bonney",
+        "Bartholomew Kuma|Kuma|Tyrant Kuma|PX-0|PX0",
+        "Nefertari Vivi|Vivi|Miss Wednesday|Ms. Wednesday|Princess Vivi|Nefertari D. Vivi"
+      ],
+      "rare": [
+        "Donquixote Rosinante|Rosinante|Corazon|Cora-san|Commander Rosinante|Second Corazon|2nd Corazon",
+        "Vinsmoke Ichiji|Vinsumōku Ichiji|Sparking Red|Ichiji",
+        "Vinsmoke Niji|Niji|Dengeki Blue",
+        "Vinsmoke Yonji|Yonji|Winch Green",
+        "Rebecca|Undefeated Woman Rebecca",
+        "Charlotte Pudding|Pudding|Princess Pudding",
+        "Kaido|Kaidou|Kaido of the Beasts|King of the Beasts",
+        "Kozuki Oden|Kouzuki Oden|Oden",
+        "Kozuki Momonosuke|Kouzuki Momonosuke|Momonosuke|Momo|Shogun Momonosuke",
+        "Kozuki Hiyori|Hiyori|Komurasaki|Oiran Komurasaki",
+        "Koala",
+        "Ginny|Ginney",
+        "Eustass Kid|Yūsutasu Kiddo|Eustass Kidd|Kid|Kidd|Captain Kid",
+        "Killer|Kamazo|Kamazo the Manslayer|Massacre Soldier Killer",
+        "Uta|Diva Uta",
+        "Loki|Prince Loki",
+        "Boa Sandersonia|Sandersonia|Sonia",
+        "Boa Marigold|Marigold",
+        "Baby 5|Baby Five|Baby5",
+        "Rob Lucci|Lucci|Pigeon Guy",
+        "Arlong|Saw Tooth Arlong",
+        "Jinbe|Jimbei|Jimbe|Knight of the Sea|First Son of the Sea|Jinbei",
+        "Fukaboshi|Prince Fukaboshi",
+        "Kin'emon|Kinemon|Foxfire Kin'emon|Foxfire Kinemon",
+        "Marshall D. Teach|Blackbeard|Teach|Kurohige|Admiral Teach|Emperor Blackbeard",
+        "Edward Newgate|Whitebeard|Newgate|Shirohige",
+        "X Drake|Drake|Diez Drake|Red Flag X Drake|Red Flag",
+        "Brook|Soul King|Soul King Brook|Bonekichi|Dead Bones Brook|Humming Brook",
+        "Charlotte Brulee|Brulee|Charlotte Brûlée|Brûlée",
+        "Iceburg|Iceberg|Mayor Iceburg"
+      ],
+      "epic": [
+        "Bepo",
+        "Penguin",
+        "Shachi|Sachi",
+        "Dellinger",
+        "Buffalo",
+        "Sugar|Sugar Beets|Sugar Beet",
+        "Monet|Harpy Monet",
+        "Koza|Kohza",
+        "Denjiro|Kyoshiro|Dozing Kyoshiro",
+        "Shinobu|Bewitching Kunoichi",
+        "Kikunojo|O-Kiku|Kiku|Lingering Snow Kikunojo",
+        "Izou|Izo",
+        "Emporio Ivankov|Ivankov|Iva|Miracle Person",
+        "Hajrudin|Hajrudin the New Giant|Mercenary Hajrudin",
+        "Ryuboshi",
+        "Manboshi",
+        "Kaku|Mountain Wind Kaku",
+        "Hatchan|Hachi",
+        "Fisher Tiger|Tiger",
+        "Sterry|Stelly|King Sterry",
+        "Bell-mère|Bellemere|Bell-mere",
+        "Kawamatsu",
+        "Raizo",
+        "Kurozumi Kanjuro|Kanjuro|Passion Kanjuro",
+        "Charlotte Perospero|Perospero",
+        "Smoker|White Hunter|Captain Smoker|Vice Admiral Smoker|Smoker the White Hunter|White Hunter Smoker|White Chase",
+        "Tashigi|Captain Tashigi|Ensign Tashigi|Chief Petty Officer Tashigi",
+        "Kaya",
+        "Ulti",
+        "Page One|Page 1|Pay-Pay",
+        "Alber"
+      ],
+      "luffillion": [
+        "Trafalgar Lami|Lami",
+        "Charlotte Compote|Compote"
+      ]
+    }
+  }
+]
