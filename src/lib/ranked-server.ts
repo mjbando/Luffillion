@@ -85,6 +85,22 @@ import type {
 } from "./ranked-types";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Every Ranked transaction takes its locks in one order, so two of them can never wait for each other:
+ * the match first, then the captains' accounts (sorted), then their ranked profiles.
+ * If the database still has to cancel one (another part of the game can hold a captain's rows), nothing of it
+ * was saved, so it simply runs again.
+ */
+async function inTransaction<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+  for (let tries = 1; ; tries++) {
+    try { return await db.transaction(work); } catch (error) {
+      const e = error as { code?: string; cause?: { code?: string } } | null, code = e?.cause?.code ?? e?.code;
+      if (code !== "40P01" || tries >= 3) throw error;
+      await new Promise((go) => setTimeout(go, 20 + Math.random() * 80 * tries));
+    }
+  }
+}
 type MatchRow = typeof rankedMatches.$inferSelect;
 
 const ONLINE_MS = 45_000;
@@ -172,7 +188,7 @@ async function isColosseumModeLive(nowMs = Date.now()): Promise<boolean> {
   return view?.status === "active";
 }
 
-async function createBotMatch(tx: Tx, humanId: string): Promise<MatchRow> {
+async function createBotMatch(tx: Tx, humanId: string, gear: Gear, colosseumActive: boolean): Promise<MatchRow> {
   await lockAccounts(tx, [humanId]);
   const [existing] = await tx
     .select({ id: rankedMatches.id })
@@ -181,9 +197,8 @@ async function createBotMatch(tx: Tx, humanId: string): Promise<MatchRow> {
     .limit(1);
   if (existing) throw new RequestProblem(409, "You're already in an active match.");
   const botId = await ensureBotAccount(tx);
-  const human = await buildPlayerCard(tx, humanId, RANKED_STARTING_LIVES);
+  const human = await buildPlayerCard(tx, humanId, gear, RANKED_STARTING_LIVES);
   const now = Date.now();
-  const colosseumActive = await isColosseumModeLive(now);
 
   let bot: RankedPlayerCard;
   let botLevel: number;
@@ -331,7 +346,17 @@ async function ensureRankedProfile(tx: Tx, accountId: string) {
   if (created.length) await grantRankChests(tx, accountId, 0);
 }
 
-async function buildPlayerCard(tx: Tx, accountId: string, lives = RANKED_STARTING_LIVES): Promise<RankedPlayerCard> {
+/**
+ * What a captain wears and carries into battle. Read before the transaction that makes the match: a transaction
+ * already holds one database connection, and when it is busy, asking for another leaves everybody waiting for each other.
+ */
+type Gear = Map<string, { cosmetics: Awaited<ReturnType<typeof cosmeticsForAccount>>; hintTokens: number; fruits: Awaited<ReturnType<typeof celestialFruits>> }>;
+async function readGear(ids: string[]): Promise<Gear> {
+  const [worn, hints, fruits] = await Promise.all([Promise.all(ids.map(cosmeticsForAccount)), hintTokensForAccounts(ids), Promise.all(ids.map((id) => celestialFruits(id)))]);
+  return new Map(ids.map((id, i) => [id, { cosmetics: worn[i], hintTokens: hints.get(id) ?? 0, fruits: fruits[i] }]));
+}
+
+async function buildPlayerCard(tx: Tx, accountId: string, gear: Gear, lives = RANKED_STARTING_LIVES): Promise<RankedPlayerCard> {
   await ensureRankedProfile(tx, accountId);
   const [row] = await tx
     .select({
@@ -354,12 +379,7 @@ async function buildPlayerCard(tx: Tx, accountId: string, lives = RANKED_STARTIN
 
   if (!row) throw new RequestProblem(404, "Captain account not found.");
   const tier = rankTierFor(row.points);
-  const [cosmetics, hintMap, fruits] = await Promise.all([
-    cosmeticsForAccount(row.accountId),
-    hintTokensForAccounts([row.accountId]),
-    celestialFruits(row.accountId),
-  ]);
-  const hintTokens = hintMap.get(row.accountId) ?? 0;
+  const { cosmetics, hintTokens, fruits } = gear.get(row.accountId)!;
   const matchCosmetics = { ...cosmetics, death: effectiveDeathAnimation(cosmetics.death, row.equippedCharacter), victory: effectiveVictoryAnimation(cosmetics.victory, row.equippedCharacter) };
   return {
     accountId: row.accountId,
@@ -382,7 +402,7 @@ async function buildPlayerCard(tx: Tx, accountId: string, lives = RANKED_STARTIN
   };
 }
 
-async function createMatch(tx: Tx, p1Id: string, p2Id: string, mode: "ranked" | "friendly" = "ranked"): Promise<MatchRow> {
+async function createMatch(tx: Tx, p1Id: string, p2Id: string, gear: Gear, mode: "ranked" | "friendly" = "ranked"): Promise<MatchRow> {
   await lockAccounts(tx, [p1Id, p2Id]);
   // Ensure neither captain already entered an active match.
   const [existing] = await tx
@@ -402,8 +422,8 @@ async function createMatch(tx: Tx, p1Id: string, p2Id: string, mode: "ranked" | 
     .limit(1);
   if (existing) throw new RequestProblem(409, "One of the captains is already in an active match.");
 
-  const p1Card = await buildPlayerCard(tx, p1Id, RANKED_STARTING_LIVES);
-  const p2Card = await buildPlayerCard(tx, p2Id, RANKED_STARTING_LIVES);
+  const p1Card = await buildPlayerCard(tx, p1Id, gear, RANKED_STARTING_LIVES);
+  const p2Card = await buildPlayerCard(tx, p2Id, gear, RANKED_STARTING_LIVES);
 
   const now = Date.now();
   const roundStartAt = now + RANKED_INTRO_MS;
@@ -983,12 +1003,12 @@ const lockArena = (tx: Tx, accountId: string, matchId: string) => tx.select().fr
   .where(and(eq(rankedMatches.id, matchId), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)))).for("update").limit(1);
 /** One captain's screen says how a shared battle ended. Returns whether the match is still open. */
 export async function reportArena(accountId: string, matchId: string, body: Record<string, unknown>): Promise<boolean> {
-  const m = await db.transaction(async (tx) => { const [raw] = await lockArena(tx, accountId, matchId); if (!raw || raw.status !== "active") return raw; return recordArena(tx, raw, raw.player1Id === accountId ? "p1" : "p2", body, Date.now()); });
+  const m = await inTransaction(async (tx) => { const [raw] = await lockArena(tx, accountId, matchId); if (!raw || raw.status !== "active") return raw; return recordArena(tx, raw, raw.player1Id === accountId ? "p1" : "p2", body, Date.now()); });
   if (m?.status !== "active") cachedBattleLeaderboard = null; return m?.status === "active";
 }
 /** The other captain has been gone too long. The caller has already checked that. */
 export async function claimArena(accountId: string, matchId: string): Promise<boolean> {
-  const m = await db.transaction(async (tx) => { const [raw] = await lockArena(tx, accountId, matchId); if (!raw || raw.status !== "active") return raw; const settled = await advanceMatch(tx, raw); return settled.status !== "active" ? settled : finalizeMatch(tx, settled, settled.player1Id === accountId ? "p1" : "p2", "forfeit"); });
+  const m = await inTransaction(async (tx) => { const [raw] = await lockArena(tx, accountId, matchId); if (!raw || raw.status !== "active") return raw; const settled = await advanceMatch(tx, raw); return settled.status !== "active" ? settled : finalizeMatch(tx, settled, settled.player1Id === accountId ? "p1" : "p2", "forfeit"); });
   if (m?.status !== "active") cachedBattleLeaderboard = null; return m?.status === "active";
 }
 
@@ -1008,7 +1028,7 @@ async function endEmptyArena(accountId: string, now = Date.now()): Promise<void>
     const startedAt = open?.state.arena?.startedAt;
     if (!open || !startedAt || open.state.mode === "bot" || now - startedAt < EMPTY_MS + 20_000) return;
     await ensureArenaTables();
-    await db.transaction(async (tx) => {
+    await inTransaction(async (tx) => {
       const [raw] = await lockArena(tx, accountId, open.id);
       if (!raw || raw.status !== "active") return;
       const { rows } = await tx.execute<{ role: "p1" | "p2"; seen: number }>(sql`SELECT role, (extract(epoch FROM seen_at) * 1000)::float8 AS seen FROM arena_seats WHERE match_id = ${open.id}::uuid`);
@@ -1124,6 +1144,8 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
       const bot = state.mode === "bot";
       const human = (id: string) => !bot || id === current.player1Id;
       // A missed question ends the streak even when the player made no guesses.
+      // A Showdown writes both captains' records, so their accounts are locked first, as everywhere else.
+      if (r.showdown) await lockAccounts(tx, [current.player1Id, current.player2Id]);
       const missed = [!p1Answered ? current.player1Id : null, !bot && !p2Answered ? current.player2Id : null].filter((id): id is string => Boolean(id));
       await resetRankedAnswerStreaks(tx, missed);
       const luffillionUnlocks = [
@@ -1528,7 +1550,7 @@ export async function settleRankedDailyHonors(): Promise<void> {
           .where(inArray(rankedDailyHonors.dayKey, days))).map((row) => row.day));
         for (const day of days) {
           if (settled.has(day)) continue;
-          await db.transaction(async (tx) => {
+          await inTransaction(async (tx) => {
             const winners = await topThreeAt(tx, day);
             const fresh = await tx.insert(rankedDailyHonors).values({ dayKey: day, winners }).onConflictDoNothing()
               .returning({ day: rankedDailyHonors.dayKey });
@@ -1940,7 +1962,8 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
   });
 
   for (const peer of eligible) {
-    const attempt = await db.transaction(async (tx): Promise<{ kind: "paired"; match: MatchRow } | { kind: "next" } | { kind: "stopped" }> => {
+    const gear = await readGear([peer.accountId, accountId]);
+    const attempt = await inTransaction(async (tx): Promise<{ kind: "paired"; match: MatchRow } | { kind: "next" } | { kind: "stopped" }> => {
       await lockAccounts(tx, [peer.accountId, accountId]);
       const pairCutoff = new Date(Date.now() - ONLINE_MS);
 
@@ -1986,7 +2009,7 @@ async function pairQueuedCaptain(accountId: string): Promise<MatchRow | null> {
         .limit(1);
       if (peerBusy) return { kind: "next" };
 
-      const match = await createMatch(tx, peer.accountId, accountId, "ranked");
+      const match = await createMatch(tx, peer.accountId, accountId, gear, "ranked");
       return { kind: "paired", match };
     });
 
@@ -2071,7 +2094,7 @@ export async function readRankedLobby(
       maybeTouchBattlePresence(accountId);
       let current = found;
       if (found.status === "active" && matchNeedsAdvance(found, Date.now())) {
-        current = await db.transaction(async (tx) => {
+        current = await inTransaction(async (tx) => {
           const [locked] = await tx
             .select()
             .from(rankedMatches)
@@ -2108,7 +2131,7 @@ export async function readRankedLobby(
     if (live) {
       let current = live;
       if (matchNeedsAdvance(live, Date.now())) {
-        current = await db.transaction(async (tx) => {
+        current = await inTransaction(async (tx) => {
           const [locked] = await tx.select().from(rankedMatches).where(eq(rankedMatches.id, live.id)).for("update").limit(1);
           return locked && locked.status === "active" ? advanceMatch(tx, locked) : (locked ?? live);
         });
@@ -2173,7 +2196,7 @@ export async function readRankedLobby(
         .limit(1);
       if (found) {
         activeMatch = found.status === "active" && matchNeedsAdvance(found, Date.now())
-          ? await db.transaction(async (tx) => {
+          ? await inTransaction(async (tx) => {
               const [locked] = await tx.select().from(rankedMatches).where(eq(rankedMatches.id, found.id)).for("update").limit(1);
               return locked && locked.status === "active" ? advanceMatch(tx, locked) : (locked ?? found);
             })
@@ -2195,7 +2218,7 @@ export async function readRankedLobby(
         .limit(1);
       if (live) {
         activeMatch = matchNeedsAdvance(live, Date.now())
-          ? await db.transaction(async (tx) => {
+          ? await inTransaction(async (tx) => {
               const [locked] = await tx.select().from(rankedMatches).where(eq(rankedMatches.id, live.id)).for("update").limit(1);
               return locked && locked.status === "active" ? advanceMatch(tx, locked) : (locked ?? live);
             })
@@ -2287,7 +2310,7 @@ export async function forfeitActiveMatchesForAccount(accountId: string): Promise
       ),
     );
   for (const row of active) {
-    await db.transaction(async (tx) => {
+    await inTransaction(async (tx) => {
       const [raw] = await tx
         .select()
         .from(rankedMatches)
@@ -2329,7 +2352,7 @@ export async function rankedAction(
     maybeTouchBattlePresence(accountId);
 
     const lockStart = performance.now();
-    const outcome = await db.transaction(async (tx): Promise<{ match: MatchRow; feedback?: RankedLobbyResponse["feedback"]; wrongQuestion?: Question }> => {
+    const outcome = await inTransaction(async (tx): Promise<{ match: MatchRow; feedback?: RankedLobbyResponse["feedback"]; wrongQuestion?: Question }> => {
       const [rawMatch] = await tx
         .select()
         .from(rankedMatches)
@@ -2451,7 +2474,7 @@ export async function rankedAction(
   if (action === "vote" || action === "arenaResult") {
     const matchId = body.matchId;
     if (!isUuid(matchId)) throw new RequestProblem(400, "Invalid match.");
-    const match = await db.transaction(async (tx) => {
+    const match = await inTransaction(async (tx) => {
       const [raw] = await tx.select().from(rankedMatches)
         .where(and(eq(rankedMatches.id, matchId), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId))))
         .for("update").limit(1);
@@ -2481,7 +2504,7 @@ export async function rankedAction(
   if (action === "forfeit") {
     const matchId = body.matchId;
     if (!isUuid(matchId)) throw new RequestProblem(400, "Invalid match.");
-    const match = await db.transaction(async tx => {
+    const match = await inTransaction(async tx => {
       const [raw] = await tx.select().from(rankedMatches)
         .where(and(eq(rankedMatches.id, matchId), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId))))
         .for("update").limit(1);
@@ -2508,7 +2531,7 @@ export async function rankedAction(
       .limit(1);
     if (live) {
       const advanced = matchNeedsAdvance(live, Date.now())
-        ? await db.transaction(async (tx) => {
+        ? await inTransaction(async (tx) => {
             const [locked] = await tx.select().from(rankedMatches).where(eq(rankedMatches.id, live.id)).for("update").limit(1);
             return locked && locked.status === "active" ? advanceMatch(tx, locked) : (locked ?? live);
           })
@@ -2529,43 +2552,40 @@ export async function rankedAction(
     return fastQueuePayload(true);
   }
 
-  return db.transaction(async (tx) => {
-    await ensureRankedProfile(tx, accountId);
+  // Everything the transaction below would otherwise ask another connection for.
+  // Accepting an invite starts a match, so both captains are read and locked together.
+  const [inviter] = action === "acceptInvite" && isUuid(body.challengeId)
+    ? await db.select({ id: rankedChallenges.fromAccountId }).from(rankedChallenges)
+        .where(and(eq(rankedChallenges.id, body.challengeId), eq(rankedChallenges.toAccountId, accountId))).limit(1)
+    : [];
+  const gear = inviter || action === "playBot" ? await readGear(inviter ? [accountId, inviter.id] : [accountId]) : new Map() as Gear;
+  const colosseumActive = action === "playBot" && await isColosseumModeLive();
+  const done = await inTransaction(async (tx): Promise<{ answer: Awaited<ReturnType<typeof rankedAction>> } | { lobby: MatchRow | null }> => {
     const nowDate = new Date();
     const now = nowDate.getTime();
+    const mine = and(eq(rankedMatches.status, "active"), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)));
+
+    // The match comes first (settling one locks both captains), then the accounts, then the profiles.
+    const [open] = await tx.select().from(rankedMatches).where(mine).for("update").limit(1);
+    const advanced = open ? await advanceMatch(tx, open) : null;
+    const settled = advanced?.status === "active" ? advanced : null;
+    await lockAccounts(tx, inviter ? [accountId, inviter.id] : [accountId]);
+    // Matchmaking may have paired this captain just before the lock was ours.
+    const live = settled ?? (await tx.select().from(rankedMatches).where(mine).orderBy(desc(rankedMatches.createdAt)).limit(1))[0] ?? null;
+    await ensureRankedProfile(tx, accountId);
     await tx.update(rankedProfiles).set({ lastSeenAt: nowDate }).where(eq(rankedProfiles.accountId, accountId));
 
-    // Helper: check if viewer already has an active match (after advancing expired rounds)
-    const getLiveMatch = async (): Promise<MatchRow | null> => {
-      const [live] = await tx
-        .select()
-        .from(rankedMatches)
-        .where(
-          and(
-            eq(rankedMatches.status, "active"),
-            or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
-          ),
-        )
-        .for("update")
-        .limit(1);
-      if (!live) return null;
-      const advanced = await advanceMatch(tx, live);
-      return advanced.status === "active" ? advanced : null;
-    };
-
     if (action === "playBot") {
-      const current = await getLiveMatch();
-      if (current) return fastBattlePayload(current, accountId);
+      if (live) return { answer: fastBattlePayload(live, accountId) };
       if (rankedSeasonOver()) throw new RequestProblem(409, rankedSeasonOverMessage());
       // A direct API call must follow the same queue wait as the lobby UI.
-      await lockAccounts(tx, [accountId]);
       const [profile] = await tx.select({ queuedAt: rankedProfiles.queuedAt })
         .from(rankedProfiles).where(eq(rankedProfiles.accountId, accountId)).limit(1);
       if (!botOfferAvailable(profile?.queuedAt?.getTime() ?? null, now) || !profile?.queuedAt || profile.queuedAt.getTime() <= now - ONLINE_MS) {
         throw new RequestProblem(409, "Join matchmaking and wait 15 seconds before playing a bot.");
       }
-      const match = await createBotMatch(tx, accountId);
-      return fastBattlePayload(match, accountId);
+      const match = await createBotMatch(tx, accountId, gear, colosseumActive);
+      return { answer: fastBattlePayload(match, accountId) };
     }
 
     if (action === "unqueue") {
@@ -2573,8 +2593,7 @@ export async function rankedAction(
         .update(rankedProfiles)
         .set({ queuedAt: null, updatedAt: nowDate })
         .where(eq(rankedProfiles.accountId, accountId));
-      const current = await getLiveMatch();
-      return current ? fastBattlePayload(current, accountId) : fastQueuePayload(false);
+      return { answer: live ? fastBattlePayload(live, accountId) : fastQueuePayload(false) };
     }
 
     if (action === "addFriend") {
@@ -2598,7 +2617,7 @@ export async function rankedAction(
         .where(eq(rankedFriends.accountId, accountId));
       if (count >= 100) throw new RequestProblem(409, "Your friends list is full (100 captains).");
       await tx.insert(rankedFriends).values({ accountId, friendId: targetId }).onConflictDoNothing();
-      return { ...(await buildLobbyData(tx, accountId, searchQuery, await getLiveMatch())) };
+      return { lobby: live };
     }
 
     if (action === "removeFriend") {
@@ -2606,12 +2625,11 @@ export async function rankedAction(
       await tx
         .delete(rankedFriends)
         .where(and(eq(rankedFriends.accountId, accountId), eq(rankedFriends.friendId, body.targetId)));
-      return { ...(await buildLobbyData(tx, accountId, searchQuery, await getLiveMatch())) };
+      return { lobby: live };
     }
 
     if (action === "friendlyInvite") {
-      const current = await getLiveMatch();
-      if (current) throw new RequestProblem(409, "Finish your current battle before sending a friendly invite.");
+      if (live) throw new RequestProblem(409, "Finish your current battle before sending a friendly invite.");
 
       let targetId = isUuid(body.targetId) ? body.targetId : null;
       if (!targetId && typeof body.targetUsername === "string" && body.targetUsername.trim()) {
@@ -2674,7 +2692,7 @@ export async function rankedAction(
         expiresAt: new Date(now + CHALLENGE_TTL_MS),
       });
 
-      return { ...(await buildLobbyData(tx, accountId, searchQuery, null)) };
+      return { lobby: null };
     }
 
     if (action === "acceptInvite") {
@@ -2689,12 +2707,12 @@ export async function rankedAction(
       if (!ch || ch.status !== "pending" || ch.expiresAt.getTime() < now) {
         throw new RequestProblem(409, "That invite has expired.");
       }
-      const match = await createMatch(tx, ch.fromAccountId, ch.toAccountId, "friendly");
+      const match = await createMatch(tx, ch.fromAccountId, ch.toAccountId, gear, "friendly");
       await tx
         .update(rankedChallenges)
         .set({ status: "accepted", matchId: match.id })
         .where(eq(rankedChallenges.id, ch.id));
-      return { ...(await buildLobbyData(tx, accountId, searchQuery, match)) };
+      return { lobby: match };
     }
 
     if (action === "declineInvite") {
@@ -2704,7 +2722,7 @@ export async function rankedAction(
         .update(rankedChallenges)
         .set({ status: "declined" })
         .where(and(eq(rankedChallenges.id, challengeId), eq(rankedChallenges.toAccountId, accountId), eq(rankedChallenges.status, "pending")));
-      return { ...(await buildLobbyData(tx, accountId, searchQuery, null)) };
+      return { lobby: null };
     }
 
     if (action === "cancelInvite") {
@@ -2714,9 +2732,11 @@ export async function rankedAction(
         .update(rankedChallenges)
         .set({ status: "cancelled" })
         .where(and(eq(rankedChallenges.id, challengeId), eq(rankedChallenges.fromAccountId, accountId), eq(rankedChallenges.status, "pending")));
-      return { ...(await buildLobbyData(tx, accountId, searchQuery, null)) };
+      return { lobby: null };
     }
 
     throw new RequestProblem(400, "Unknown ranked action.");
   });
+  // The lobby is read once the change is saved and its connection is free again.
+  return "answer" in done ? done.answer : buildLobbyData(db as unknown as Tx, accountId, searchQuery, done.lobby);
 }
