@@ -50,5 +50,8 @@ export class Link {
     if (!document.getElementById("al-css")) { const s = document.createElement("style"); s.id = "al-css"; s.textContent = CSS; document.head.append(s); }
     if (!this.note) { this.note = document.createElement("p"); this.note.className = "al"; this.note.setAttribute("role", "status"); document.body.append(this.note); } if (this.note.textContent !== text) this.note.textContent = text; this.note.toggleAttribute("data-bad", lost || this.away > 5000);
   }
+  /** Lets the server know what went wrong on this screen, a few times at most. */
+  private notes = 0;
+  tellServer(what: string) { if (this.dead || this.notes++ > 3) return; void this.ask({ note: what.slice(0, 220) }).catch(() => undefined); }
   close() { this.dead = true; this.hold(false); this.wake?.(); }
 }

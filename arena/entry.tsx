@@ -30,6 +30,11 @@ const lost = (): Promise<void> => { let here = false; try { here = sessionStorag
 const seat = link?.open().then(() => { try { sessionStorage.setItem("arena", link.id); } catch { /* not allowed here */ } });
 const both = link ? Promise.all([open, seat]).then(() => { if (link.over) return lost(); }, lost) : open;
 if (link) window.addEventListener("beforeunload", (e) => { if (link.live) e.preventDefault(); });
+if (link) {
+  window.addEventListener("arena-note", (e) => link.tellServer(`${ARENA_ID} ${String((e as CustomEvent).detail)}`));
+  window.addEventListener("unhandledrejection", (e) => link.tellServer(`${ARENA_ID} stopped: ${e.reason?.name ?? ""} ${e.reason?.message ?? e.reason}`));
+  window.addEventListener("error", (e) => link.tellServer(`${ARENA_ID} error: ${e.message}`));
+}
 const hint = purse(given ? given.hints ?? 0 : 5);
 function App() {
   const [m, set] = useState(() => given ?? find()), [n, next] = useState(0);
