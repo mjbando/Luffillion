@@ -19,7 +19,7 @@ import { colosseumBossFinisherAuraFrames, colosseumBossFinisherFrames, COLOSSEUM
 assert.equal(isColosseumTournamentDay(Date.parse("2026-12-07T20:30:00.000Z")), true);
 assert.equal(canMatchRanks(0, 10_000, true), true);
 assert.equal(canMatchRanks(5000, 250, true), true);
-assert.equal(canMatchRanks(5000, 999, false), false);
+assert.equal(canMatchRanks(7500, 1599, false), false);
 
 // 2. Champion tier has ONLY Chinjao & Lucy, both with bespoke finishers
 const champions = COLOSSEUM_TOURNAMENT_BOTS.filter((b) => b.rankTier === "champion");
@@ -76,7 +76,7 @@ for (const fin of [
 }
 
 // 6. Weighted randomization: monotonic expectation + nonzero probability for every tier in both directions
-const samplePoints = [100, 350, 700, 1500, 2500, 3500];
+const samplePoints = [100, 450, 1000, 2000, 3500, 5500];
 let prevMean = -1;
 for (const pts of samplePoints) {
   const probs = colosseumBotTierProbabilities(pts);
@@ -97,15 +97,15 @@ const bronzeSeen = new Set<string>();
 const champSeen = new Set<string>();
 for (let i = 0; i < 3000; i++) {
   bronzeSeen.add(pickColosseumTournamentBot(100, rand).rankTier);
-  champSeen.add(pickColosseumTournamentBot(3500, rand).rankTier);
+  champSeen.add(pickColosseumTournamentBot(5500, rand).rankTier);
 }
 assert.equal(bronzeSeen.size, 6, "Bronze players can encounter all 6 Colosseum bot ranks");
 assert.equal(champSeen.size, 6, "Champion players can encounter all 6 Colosseum bot ranks");
 
 // 7. RP delta scales with opponent bot rank
 const evenBotWin = computeBotDelta(400, 1, "win", 400);
-const upsetVsLucy = computeBotDelta(400, 1, "win", 3680);
-const lossVsLucy = computeBotDelta(400, 1, "loss", 3680);
+const upsetVsLucy = computeBotDelta(400, 1, "win", 5850);
+const lossVsLucy = computeBotDelta(400, 1, "loss", 5850);
 const evenBotLoss = computeBotDelta(400, 1, "loss", 400);
 assert.ok(upsetVsLucy.delta > evenBotWin.delta, `Upset vs Champion Lucy (+${upsetVsLucy.delta}) > even (+${evenBotWin.delta})`);
 assert.ok(Math.abs(lossVsLucy.delta) < Math.abs(evenBotLoss.delta), `Loss vs Champion Lucy (${lossVsLucy.delta}) hurts less than even loss (${evenBotLoss.delta})`);

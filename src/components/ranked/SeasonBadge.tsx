@@ -1,6 +1,6 @@
 "use client";
 import type { CSSProperties } from "react";
-import { rankTierFor, RANK_TIERS } from "@/lib/ranked";
+import { seasonRankFor, RANK_TIERS } from "@/lib/ranked";
 import type { RankedSeasonFinish } from "@/lib/ranked-types";
 import "./season-badge.css";
 
@@ -23,7 +23,7 @@ export function SeasonTag({ badge }: { badge: { season: number; tier: string } }
 }
 /** The banner on a player card. */
 export default function SeasonBadge({ finish, className = "" }: { finish: Pick<RankedSeasonFinish, "season" | "points" | "position" | "wins" | "losses">; className?: string }) {
-  const tier = rankTierFor(finish.points);
+  const tier = seasonRankFor(finish.season, finish.points);
   return <div className={`sb-card ${className}`} data-season-badge={tier.id} style={{ "--sb": GLOW[tier.id] } as CSSProperties}>
     <span className="sb-sea" aria-hidden="true" /><SeasonEmblem tier={tier.id} size={96} />
     <div><small>SEASON {finish.season} · {(NAMES[finish.season] ?? "").toUpperCase()}</small><strong>{tier.name}</strong><p>{finish.points.toLocaleString("en-US")} RP{finish.position ? <> · Finished <b>#{finish.position}</b></> : null} · {finish.wins}W {finish.losses}L</p></div>

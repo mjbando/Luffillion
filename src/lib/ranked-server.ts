@@ -67,6 +67,7 @@ import {
   rankedSeasonOver,
   RANKED_SEASON,
   rankedSeasonOverMessage,
+  IMMORTAL_MIN,
 } from "./ranked";
 import type {
   OnlinePlayerSummary,
@@ -698,7 +699,7 @@ async function finalizeMatch(
           }
         }
       }
-      if (side.delta.newPoints >= 10_000) immortalIds.push(side.id);
+      if (side.delta.newPoints >= IMMORTAL_MIN) immortalIds.push(side.id);
 
       if (won) {
         wonSideId = side.id;

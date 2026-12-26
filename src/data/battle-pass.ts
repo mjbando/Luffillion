@@ -28,8 +28,8 @@ export const XP_DAILY_VOYAGE = 75;
 export const XP_DAILY_WIN_BONUS = 75; // 5+/7 solved on a Daily Voyage (150 XP total)
 export const XP_DAILY_FLAWLESS_BONUS = 40; // 7/7 solved on a Daily Voyage (190 XP total)
 export const XP_ARCHIVE_VOYAGE = 55;
-export const XP_ADVENTURE_PLAYED = 25;
-export const XP_ADVENTURE_CLEAR = 95;
+export const XP_ADVENTURE_PLAYED = 10;
+export const XP_ADVENTURE_CLEAR = 40;
 export const XP_RANKED_PLAYED = 45;
 export const XP_RANKED_WIN_PVP = 80; // +45 played = 125 XP total for a PvP win
 export const XP_RANKED_WIN_BOT = 45; // +45 played = 90 XP total for a Bot win
@@ -39,6 +39,8 @@ export const RANKED_XP_HALF_MATCHES = 20;
 export function rankedXpFactor(matchesAlreadyPlayedToday: number): number {
   return matchesAlreadyPlayedToday < RANKED_XP_FULL_MATCHES ? 1 : matchesAlreadyPlayedToday < RANKED_XP_HALF_MATCHES ? 0.5 : 0.25;
 }
+/** Adventure tapers the same way: full for the first 10 levels of a day, half for the next 10, a quarter after that. */
+export const adventureXpFactor = rankedXpFactor;
 export const XP_ACHIEVEMENT_STANDARD = 125;
 export const XP_ACHIEVEMENT_ELITE = 225;
 export const XP_ACHIEVEMENT_MYTHIC = 350;

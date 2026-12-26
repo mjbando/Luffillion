@@ -274,7 +274,7 @@ export interface ColosseumTournamentBotSpec {
  * - Every Diamond and Champion bot carries its signature tournament special-attack finisher!
  */
 export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = [
-  // BRONZE (0–249 RP) — Early Eliminations & Preliminaries
+  // BRONZE (0–299 RP) — Early Eliminations & Preliminaries
   {
     id: "spartan",
     name: "Spartan",
@@ -282,7 +282,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "bronze",
     rankIndex: 0,
     rankName: "Bronze",
-    rankPoints: 80,
+    rankPoints: 95,
     bounty: 15_000,
     title: "51× Monthly Gladiator",
     block: "Preliminaries",
@@ -294,7 +294,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "bronze",
     rankIndex: 0,
     rankName: "Bronze",
-    rankPoints: 130,
+    rankPoints: 155,
     bounty: 20_000,
     title: "Spiked Brawler · Block D",
     block: "Block D",
@@ -306,7 +306,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "bronze",
     rankIndex: 0,
     rankName: "Bronze",
-    rankPoints: 175,
+    rankPoints: 210,
     bounty: 25_000,
     title: "Pyro Gladiator · Block D",
     block: "Block D",
@@ -318,13 +318,13 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "bronze",
     rankIndex: 0,
     rankName: "Bronze",
-    rankPoints: 220,
+    rankPoints: 265,
     bounty: 35_000,
     title: "Bandit Sniper · Block C",
     block: "Block C",
   },
 
-  // SILVER (250–499 RP) — Notable Block Mid-Carders
+  // SILVER (300–799 RP) — Notable Block Mid-Carders
   {
     id: "dagama",
     name: "Dagama",
@@ -332,7 +332,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "silver",
     rankIndex: 1,
     rankName: "Silver",
-    rankPoints: 290,
+    rankPoints: 380,
     bounty: 55_000,
     title: "Prodence Tactician · Block B",
     block: "Block B",
@@ -344,7 +344,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "silver",
     rankIndex: 1,
     rankName: "Silver",
-    rankPoints: 355,
+    rankPoints: 510,
     bounty: 70_000,
     title: "Trident Bombers · Block B",
     block: "Block B",
@@ -356,7 +356,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "silver",
     rankIndex: 1,
     rankName: "Silver",
-    rankPoints: 415,
+    rankPoints: 630,
     bounty: 85_000,
     title: "Happo Vice-Leader · Block C",
     block: "Block C",
@@ -368,13 +368,13 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "silver",
     rankIndex: 1,
     rankName: "Silver",
-    rankPoints: 475,
+    rankPoints: 750,
     bounty: 100_000,
     title: "100-Dan Karate · Block B",
     block: "Block B",
   },
 
-  // GOLD (500–999 RP) — Late-Block Contenders
+  // GOLD (800–1599 RP) — Late-Block Contenders
   {
     id: "orlumbus",
     name: "Orlumbus",
@@ -382,7 +382,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "gold",
     rankIndex: 2,
     rankName: "Gold",
-    rankPoints: 585,
+    rankPoints: 935,
     bounty: 148_000,
     title: "Yonta Maria Commodore · Block D",
     block: "Block D",
@@ -394,7 +394,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "gold",
     rankIndex: 2,
     rankName: "Gold",
-    rankPoints: 705,
+    rankPoints: 1130,
     bounty: 165_000,
     title: "Jao Kun Do Master · Block B",
     block: "Block B",
@@ -406,7 +406,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "gold",
     rankIndex: 2,
     rankName: "Gold",
-    rankPoints: 825,
+    rankPoints: 1320,
     bounty: 180_000,
     title: "The Beheader · Block D",
     block: "Block D",
@@ -418,13 +418,13 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "gold",
     rankIndex: 2,
     rankName: "Gold",
-    rankPoints: 945,
+    rankPoints: 1510,
     bounty: 195_000,
     title: "The Hyena · Block B",
     block: "Block B",
   },
 
-  // PLATINUM (1000–1999 RP) — Elite Block Semi-Finalists & Block D Winner
+  // PLATINUM (1600–2999 RP) — Elite Block Semi-Finalists & Block D Winner
   {
     id: "ideo",
     name: "Ideo",
@@ -432,7 +432,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "platinum",
     rankIndex: 3,
     rankName: "Platinum",
-    rankPoints: 1180,
+    rankPoints: 1850,
     bounty: 235_000,
     title: "Destruction Cannon · Block C",
     block: "Block C",
@@ -444,7 +444,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "platinum",
     rankIndex: 3,
     rankName: "Platinum",
-    rankPoints: 1440,
+    rankPoints: 2215,
     bounty: 260_000,
     title: "Giant Warrior · Block C",
     block: "Block C",
@@ -456,7 +456,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "platinum",
     rankIndex: 3,
     rankName: "Platinum",
-    rankPoints: 1690,
+    rankPoints: 2565,
     bounty: 280_000,
     title: "13th Happo Leader · Block C",
     block: "Block C",
@@ -468,13 +468,13 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "platinum",
     rankIndex: 3,
     rankName: "Platinum",
-    rankPoints: 1910,
+    rankPoints: 2875,
     bounty: 300_000,
     title: "Undefeated · Block D Winner",
     block: "Block D",
   },
 
-  // DIAMOND (2000–2999 RP) — Block Winners & Ultimate Heavyweights (Custom Special-Attack Finishers!)
+  // DIAMOND (3000–4999 RP) — Block Winners & Ultimate Heavyweights (Custom Special-Attack Finishers!)
   {
     id: "elizabello",
     name: "Elizabello II",
@@ -482,7 +482,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "diamond",
     rankIndex: 4,
     rankName: "Diamond",
-    rankPoints: 2220,
+    rankPoints: 3440,
     bounty: 360_000,
     title: "The Fighting King · Block B",
     block: "Block B",
@@ -495,7 +495,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "diamond",
     rankIndex: 4,
     rankName: "Diamond",
-    rankPoints: 2460,
+    rankPoints: 3920,
     bounty: 380_000,
     title: "Pirate Prince · Hakuba",
     block: "Block D",
@@ -508,7 +508,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "diamond",
     rankIndex: 4,
     rankName: "Diamond",
-    rankPoints: 2680,
+    rankPoints: 4360,
     bounty: 400_000,
     title: "Block B Winner · The Cannibal",
     block: "Block B",
@@ -521,7 +521,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "diamond",
     rankIndex: 4,
     rankName: "Diamond",
-    rankPoints: 2890,
+    rankPoints: 4780,
     bounty: 440_000,
     title: "Block A Winner · Champion",
     block: "Block A",
@@ -536,7 +536,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "champion",
     rankIndex: 5,
     rankName: "Champion",
-    rankPoints: 3350,
+    rankPoints: 5440,
     bounty: 542_000,
     title: "The Drill · Block C Finalist",
     block: "Block C",
@@ -549,7 +549,7 @@ export const COLOSSEUM_TOURNAMENT_BOTS: readonly ColosseumTournamentBotSpec[] = 
     rankTier: "champion",
     rankIndex: 5,
     rankName: "Champion",
-    rankPoints: 3680,
+    rankPoints: 5850,
     bounty: 550_000,
     title: "Gladiator #0556 · Champion",
     block: "Finals",
@@ -566,11 +566,11 @@ const TIER_DISTANCE_WEIGHTS = [38, 24, 11, 5, 2.2, 1.0] as const;
 
 export function playerColosseumTierIndex(points: number): 0 | 1 | 2 | 3 | 4 | 5 {
   const safe = Math.max(0, points);
-  if (safe >= 3000) return 5;
-  if (safe >= 2000) return 4;
-  if (safe >= 1000) return 3;
-  if (safe >= 500) return 2;
-  if (safe >= 250) return 1;
+  if (safe >= 5000) return 5;
+  if (safe >= 3000) return 4;
+  if (safe >= 1600) return 3;
+  if (safe >= 800) return 2;
+  if (safe >= 300) return 1;
   return 0;
 }
 

@@ -71,3 +71,5 @@
 .ir-trouble { margin: 10px auto 0; max-width: 560px; padding: 8px 14px; background: #5a1622; color: #fff; font-size: 19px; line-height: 1.15; text-align: center; }
 
 .fruit-icon { display: inline-block; flex: none; background: center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 7px #ff2450bb); } @media (max-width: 620px) { .ir-prize, .ir-loot { flex-wrap: wrap; justify-content: center; text-align: center; } }
+/* one captain, ready or not */
+.ir-slots.is-solo { grid-template-columns: 84px; } .ir-slots.is-solo + .ir-readyrow { grid-column: 2; } @media (max-width: 560px) { .ir-slots.is-solo + .ir-readyrow { align-items: stretch; text-align: center; } }
