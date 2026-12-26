@@ -22,11 +22,14 @@ export class RaidSound {
     await Promise.race([first, new Promise((ok) => window.setTimeout(ok, 1500))]);
   }
   mute(m: boolean) { this.muted = m; if (this.ctx) this.out.gain.setTargetAtTime(m ? 0 : 0.95, this.ctx.currentTime, 0.03); }
-  play(n: string, vol = 1, rate = 1, delay = 0) {
+  /** A sound that will not play never stops the fight. */
+  play(n: string, vol = 1, rate = 1, delay = 0) { try { this.hit(n, vol, rate, delay); } catch { /* this phone would not play it */ } }
+  private hit(n: string, vol: number, rate: number, delay: number) {
     const at = this.info.sfx[n], c = this.ctx, b = this.buf.sfx; if (!at || !c || !b) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol * (this.level[n] ?? 1); s.connect(g).connect(this.fx); s.start(c.currentTime + delay, at[0] + 0.0, at[1] + 0.05); this.live.set(n, s); s.onended = () => { if (this.live.get(n) === s) this.live.delete(n); };
   }
   cut(n: string) { try { this.live.get(n)?.stop(); } catch { /* already over */ } }
-  music(n: string, fade = 0.5) {
+  music(n: string, fade = 0.5) { try { this.tune(n, fade); } catch { this.cur = null; } }
+  private tune(n: string, fade: number) {
     this.want = n; const c = this.ctx; if (!c) return; if (this.cur && (this.cur.n !== n || !n)) { const o = this.cur; o.g.gain.setTargetAtTime(0, c.currentTime, fade / 3); o.src.stop(c.currentTime + fade * 2 + 0.1); this.cur = null; }
     const b = this.buf[n]; if (!n || !b || this.cur) return; const [L, bpm] = this.info.music[n], s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + 0.05; s.buffer = b; s.loop = true; s.loopStart = 0.5; s.loopEnd = 0.5 + L; g.gain.value = 0; g.gain.setTargetAtTime(1, t, fade / 4); s.connect(g).connect(this.mus); s.start(t, 0.5); this.cur = { n, src: s, g }; this.onStart(bpm, 0.05 + (c.outputLatency || 0.02));
   }
