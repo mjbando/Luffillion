@@ -4,11 +4,10 @@ export type Move = "dodge" | "jump" | "guard" | "strike";
 export type Special = "overwhelm" | "sanctuary" | "liberate" | "ward";
 export type Form = 0 | 1 | 2 | 3;
 
-export const LOBBY_SECONDS = 60;
 export const ROUND_LIMIT = 30;
-export const HEARTS_SOLO = 4, HEARTS_TEAM = 4;
-/** Per-player health falls as the crew grows, so company always helps. */
-export const BOSS_HP = [0, 12000, 15500, 17500, 19000] as const;
+export const HEARTS = 4;
+/** One captain against her, always. Tuned so that even an expert player wins about one fight in forty. */
+export const BOSS_HP = 14500;
 /** She changes when her health drops to these shares, and no blow can skip a form. */
 export const FORM_AT = [1, 0.74, 0.46, 0.18] as const;
 export const TIER_DAMAGE: Record<Tier, number> = { common: 70, uncommon: 110, rare: 165, epic: 250, luffillion: 420 };
@@ -65,8 +64,8 @@ export const MOVES: readonly { id: Move; name: string; rule: string }[] = [
   { id: "guard", name: "GUARD", rule: "It is EVERYWHERE" }, { id: "strike", name: "STRIKE", rule: "A GOLD EYE opens" },
 ];
 export const SPECIALS: Record<Special, { name: string; what: string }> = {
-  overwhelm: { name: "OVERWHELM", what: "One giant blow" }, sanctuary: { name: "SANCTUARY", what: "Rare! Everyone gets 1 heart back" },
-  liberate: { name: "LIBERATE", what: "Rare! Bring a teammate back with 2 hearts" }, ward: { name: "HAKI WARD", what: "Block the crew's next hit" },
+  overwhelm: { name: "OVERWHELM", what: "One giant blow" }, sanctuary: { name: "SANCTUARY", what: "Rare! Get 1 heart back" },
+  liberate: { name: "LIBERATE", what: "Rare! Bring a teammate back with 2 hearts" }, ward: { name: "HAKI WARD", what: "Block her next hit" },
 };
 export const FORMS = [
   { name: "THE EMPTY THRONE", title: "Imu, Sovereign of the World" }, { name: "THE CROWNED ABYSS", title: "Imu, Unveiled" },

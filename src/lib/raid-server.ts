@@ -8,7 +8,7 @@ import { IMU_FIGHT, IMU_FIGHT_VERSION, imuRaidOpen, RAID_FREE_ATTEMPTS } from ".
 import { undoEasyRaids } from "./raid-undo-server";
 
 /** Shortest fight that can be a win, and the longest a started one may stay open (also past her last evening). */
-const MIN_WIN_MS = 75_000, MAX_RUN_MS = 60 * 60_000;
+const MIN_WIN_MS = 210_000, MAX_RUN_MS = 60 * 60_000;
 let ready: Promise<void> | null = null;
 const ensure = () => (ready ??= db.execute(sql.raw(`
   CREATE TABLE IF NOT EXISTS raid_runs (
@@ -58,7 +58,7 @@ export async function finishRaid(accountId: string, run: unknown, won: boolean) 
   await db.transaction(async (tx) => {
     const r = await mine(tx, accountId, run);
     if (r.finished) return;
-    if (r.boss !== IMU_FIGHT) { if (won) throw new RequestProblem(409, "This raid was set to the wrong difficulty, so it can't be counted. You have your attempt back: refresh the page and try again."); return; }
+    if (r.boss !== IMU_FIGHT) { if (won) throw new RequestProblem(409, "This raid was updated while you were in it, so it can't be counted. You have your attempt back: refresh the page and try again."); return; }
     if (won && (r.age < MIN_WIN_MS || r.age > MAX_RUN_MS)) throw new RequestProblem(409, "That raid can't be counted.");
     await tx.execute(sql`UPDATE raid_runs SET finished_at = now(), won = ${won} WHERE id = ${r.id}::uuid`);
     if (!won) return;

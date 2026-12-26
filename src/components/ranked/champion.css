@@ -14,3 +14,5 @@
 @media (max-width: 480px) { .cp-card { margin-top: 82px; } } @media (prefers-reduced-motion: reduce) { .cp * { animation: none !important; } }
 
 .cp-note { background: radial-gradient(circle at 50% 34%, #3a1050, #12081e 48%, #02040c 80%); } .cp-boss { position: absolute; left: 50%; top: -84px; translate: -50% 0; filter: drop-shadow(0 8px 0 #0009); } .cp-note .cp-card { padding-top: 78px; } .cp-note .cp-text + .cp-text { margin-top: 12px; }
+.cp-moves { list-style: none; margin: 16px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cp-moves li { display: grid; gap: 3px; padding: 11px 6px 12px; background: #050d22; box-shadow: 0 0 0 2px #02040a, 0 0 0 4px #2a5a78; } .cp-moves span { color: #6df0d0; font-size: 18px; } .cp-moves b { color: #ffd75e; font: 700 clamp(19px, 5vw, 25px)/1.1 "Pixelify Sans", monospace; } .cp-moves small { color: #c9d6ee; font-size: 17px; }
+.cp-note.is-plain .cp-card { margin-top: 0; padding-top: 14px; }

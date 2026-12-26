@@ -40,26 +40,26 @@ export interface RankTierInfo {
 }
 
 export const RANK_TIERS: RankTierInfo[] = [
-  { id: "bronze", name: "Bronze", min: 0, nextMin: 250, color: "#cd7f32", badge: "bg-amber-900/40 text-amber-200 ring-amber-600/60", border: "border-amber-700/60" },
-  { id: "silver", name: "Silver", min: 250, nextMin: 500, color: "#cbd5e1", badge: "bg-slate-400/20 text-slate-100 ring-slate-300/60", border: "border-slate-300/60" },
-  { id: "gold", name: "Gold", min: 500, nextMin: 1000, color: "#ffd700", badge: "bg-yellow-400/20 text-yellow-200 ring-yellow-300/70", border: "border-yellow-300/70" },
-  { id: "platinum", name: "Platinum", min: 1000, nextMin: 2000, color: "#5eead4", badge: "bg-teal-400/20 text-teal-100 ring-teal-300/70", border: "border-teal-300/70" },
-  { id: "diamond", name: "Diamond", min: 2000, nextMin: 3000, color: "#60a5fa", badge: "bg-sky-400/20 text-sky-100 ring-sky-300/70", border: "border-sky-300/70" },
-  { id: "champion", name: "Champion", min: 3000, nextMin: 5000, color: "#e879f9", badge: "bg-fuchsia-500/20 text-fuchsia-100 ring-fuchsia-300/70", border: "border-fuchsia-400/70" },
-  { id: "legend", name: "Legend I", min: 5000, nextMin: 6000, color: "#fb7185", badge: "bg-gradient-to-r from-amber-300 via-rose-400 to-fuchsia-400 text-slate-950 ring-amber-200", border: "border-rose-400" },
-  { id: "legend2", name: "Legend II", min: 6000, nextMin: 7000, color: "#f472b6", badge: "bg-gradient-to-r from-rose-300 via-pink-400 to-fuchsia-400 text-slate-950 ring-rose-200", border: "border-pink-400" },
-  { id: "legend3", name: "Legend III", min: 7000, nextMin: 8000, color: "#e879f9", badge: "bg-gradient-to-r from-fuchsia-300 via-purple-400 to-violet-400 text-slate-950 ring-fuchsia-200", border: "border-fuchsia-400" },
-  { id: "legend4", name: "Legend IV", min: 8000, nextMin: 9000, color: "#a78bfa", badge: "bg-gradient-to-r from-violet-300 via-purple-400 to-indigo-400 text-slate-950 ring-violet-200", border: "border-violet-400" },
-  { id: "legend5", name: "Legend V", min: 9000, nextMin: 10000, color: "#818cf8", badge: "bg-gradient-to-r from-indigo-300 via-blue-400 to-cyan-300 text-slate-950 ring-indigo-200", border: "border-indigo-400" },
-  { id: "immortal", name: "Immortal", min: 10000, nextMin: null, color: "#fbbf24", badge: "bg-gradient-to-r from-yellow-200 via-amber-300 to-orange-400 text-slate-950 ring-yellow-100", border: "border-amber-300" },
+  { id: "bronze", name: "Bronze", min: 0, nextMin: 300, color: "#cd7f32", badge: "bg-amber-900/40 text-amber-200 ring-amber-600/60", border: "border-amber-700/60" },
+  { id: "silver", name: "Silver", min: 300, nextMin: 800, color: "#cbd5e1", badge: "bg-slate-400/20 text-slate-100 ring-slate-300/60", border: "border-slate-300/60" },
+  { id: "gold", name: "Gold", min: 800, nextMin: 1600, color: "#ffd700", badge: "bg-yellow-400/20 text-yellow-200 ring-yellow-300/70", border: "border-yellow-300/70" },
+  { id: "platinum", name: "Platinum", min: 1600, nextMin: 3000, color: "#5eead4", badge: "bg-teal-400/20 text-teal-100 ring-teal-300/70", border: "border-teal-300/70" },
+  { id: "diamond", name: "Diamond", min: 3000, nextMin: 5000, color: "#60a5fa", badge: "bg-sky-400/20 text-sky-100 ring-sky-300/70", border: "border-sky-300/70" },
+  { id: "champion", name: "Champion", min: 5000, nextMin: 7500, color: "#e879f9", badge: "bg-fuchsia-500/20 text-fuchsia-100 ring-fuchsia-300/70", border: "border-fuchsia-400/70" },
+  { id: "legend", name: "Legend I", min: 7500, nextMin: 9000, color: "#fb7185", badge: "bg-gradient-to-r from-amber-300 via-rose-400 to-fuchsia-400 text-slate-950 ring-amber-200", border: "border-rose-400" },
+  { id: "legend2", name: "Legend II", min: 9000, nextMin: 10500, color: "#f472b6", badge: "bg-gradient-to-r from-rose-300 via-pink-400 to-fuchsia-400 text-slate-950 ring-rose-200", border: "border-pink-400" },
+  { id: "legend3", name: "Legend III", min: 10500, nextMin: 12000, color: "#e879f9", badge: "bg-gradient-to-r from-fuchsia-300 via-purple-400 to-violet-400 text-slate-950 ring-fuchsia-200", border: "border-fuchsia-400" },
+  { id: "legend4", name: "Legend IV", min: 12000, nextMin: 13500, color: "#a78bfa", badge: "bg-gradient-to-r from-violet-300 via-purple-400 to-indigo-400 text-slate-950 ring-violet-200", border: "border-violet-400" },
+  { id: "legend5", name: "Legend V", min: 13500, nextMin: 15000, color: "#818cf8", badge: "bg-gradient-to-r from-indigo-300 via-blue-400 to-cyan-300 text-slate-950 ring-indigo-200", border: "border-indigo-400" },
+  { id: "immortal", name: "Immortal", min: 15000, nextMin: null, color: "#fbbf24", badge: "bg-gradient-to-r from-yellow-200 via-amber-300 to-orange-400 text-slate-950 ring-yellow-100", border: "border-amber-300" },
 ];
 
 /** RP where the Legend ladder begins (Legend I). */
-export const LEGEND_MIN = 5000;
+export const LEGEND_MIN = 7500;
 /** RP where Immortal begins. RP keeps climbing past this, but the rank stays Immortal. */
-export const IMMORTAL_MIN = 10000;
+export const IMMORTAL_MIN = 15000;
 
-/** True once a captain has reached the Legend ladder (5,000 RP or more). */
+/** True once a captain has reached the Legend ladder (LEGEND_MIN or more). */
 export function isLegendTier(points: number): boolean {
   return Math.max(0, points) >= LEGEND_MIN;
 }
@@ -82,6 +82,13 @@ export function rankTierFor(points: number): RankTierInfo {
   return RANK_TIERS[rankIndexFor(points)];
 }
 
+/** Where the ranks began in Season 1. Its results and badges keep the rank they were won with. */
+const SEASON_1_MINS = [0, 250, 500, 1000, 2000, 3000, 5000, 6000, 7000, 8000, 9000, 10000] as const;
+/** The rank `points` was in the season they were earned in. */
+export function seasonRankFor(season: number, points: number): RankTierInfo {
+  return season === 1 ? RANK_TIERS[SEASON_1_MINS.reduce<number>((at, min, i) => (points >= min ? i : at), 0)] : rankTierFor(points);
+}
+
 /**
  * Rank protection: once you reach a rank you can't drop out of it, so losses never take you
  * below the lowest RP of your current rank (Silver stays at 250 or more, Gold at 500, ...).
@@ -90,12 +97,15 @@ export function rankFloorFor(points: number): number {
   return rankTierFor(points).min;
 }
 
-export function streakBonusFor(winStreak: number): number {
-  if (winStreak >= 10) return 20;
-  if (winStreak >= 5) return 10;
-  if (winStreak >= 3) return 5;
+export function streakBonusFor(winStreak: number, points = 0): number {
+  if (rankIndexFor(points) >= STREAK_BONUS_ENDS) return 0;
+  if (winStreak >= 10) return 10;
+  if (winStreak >= 5) return 6;
+  if (winStreak >= 3) return 3;
   return 0;
 }
+/** Diamond and above: the streak itself still counts, but it pays no extra RP. */
+export const STREAK_BONUS_ENDS = 4;
 
 // ---------- Longer modes pay more ----------
 export type RankedGameMode = "classic" | "showdown" | "davyback" | "roulette";
@@ -315,6 +325,13 @@ export function canMatchRanks(a: number, b: number, allRanksCollide = false): bo
 export const RP_EVEN_WIN = 30;
 export const RP_EVEN_LOSS = 20;
 export const RP_EVEN_DRAW = 10;
+/**
+ * What a win over your own rank pays, by the rank you hold: Bronze, Silver, Gold, Platinum, Diamond, Champion,
+ * Legend I to V, Immortal. The climb gets steeper so a season lasts its whole month. Losses cost the same at every rank.
+ */
+export const RP_WIN_BY_RANK = [30, 28, 26, 23, 20, 18, 16, 16, 16, 16, 16, 15] as const;
+export const evenWinFor = (points: number): number => RP_WIN_BY_RANK[rankIndexFor(points)];
+export const evenDrawFor = (points: number): number => Math.round((RP_EVEN_DRAW * evenWinFor(points)) / RP_EVEN_WIN);
 
 /** How many ranks the opponent stands above you (below you when negative), up to the most that can meet. */
 export function rankGap(playerPoints: number, opponentPoints: number): number {
@@ -328,14 +345,15 @@ export function rankGap(playerPoints: number, opponentPoints: number): number {
  *   win             +16      +20      +24      +30     +37       +45       +56
  *   loss            -37      -30      -25      -20     -16       -13       -11
  *
- * Two captains of the same rank stay near +30 and -20, nudged a little by the RP between them.
+ * That is for a Bronze captain. Wins and draws shrink with the rank you hold (RP_WIN_BY_RANK).
+ * Two captains of the same rank stay near those numbers, nudged a little by the RP between them.
  */
 export function baseRankDelta(playerPoints: number, opponentPoints: number, outcome: "win" | "loss" | "draw"): number {
   const gap = rankGap(playerPoints, opponentPoints), above = Math.max(-150, Math.min(150, Math.max(0, opponentPoints) - Math.max(0, playerPoints)));
   if (!gap && outcome === "loss") return -sameRankLoss(playerPoints, opponentPoints);
-  if (outcome === "win") return Math.round(RP_EVEN_WIN * 2 ** (0.3 * gap)) + (gap ? 0 : Math.round(above / 50));
+  if (outcome === "win") return Math.round(evenWinFor(playerPoints) * 2 ** (0.3 * gap)) + (gap ? 0 : Math.round(above / 50));
   if (outcome === "loss") return -Math.round(RP_EVEN_LOSS * 2 ** (-0.3 * gap));
-  return Math.round(RP_EVEN_DRAW * 2 ** (0.3 * gap));
+  return Math.round((RP_EVEN_DRAW * evenWinFor(playerPoints) * 2 ** (0.3 * gap)) / RP_EVEN_WIN);
 }
 
 /** Same-rank losses stay close to the even -20: 1 RP more or less per 50 RP of gap, between -17 and -23. */
@@ -361,7 +379,7 @@ export function computeSingleDelta(
   let newStreak = oldStreak;
   if (outcome === "win") {
     newStreak = oldStreak + 1;
-    streakBonus = streakBonusFor(newStreak);
+    streakBonus = streakBonusFor(newStreak, oldRp);
   } else if (outcome === "loss") {
     newStreak = 0;
   }
@@ -394,7 +412,7 @@ export function computeSingleDelta(
 export const BOT_RP_FACTOR = 0.5;
 
 /**
- * Bot battle RP: half of an even-match result (win +15, loss -10, draw +5), with no streak bonus.
+ * Bot battle RP: half of an even-match result (in Bronze: win +15, loss -10, draw +5), with no streak bonus.
  * Bot battles do count for the win streak (wins extend it, losses reset it); the bot gets
  * harder with every win in the streak, so it can't be farmed.
  */

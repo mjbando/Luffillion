@@ -6,7 +6,7 @@ import { accounts, achievementUnlocks, characterUnlocks, rankedProfiles, rewardC
 import { characterById } from "@/data/playable-characters";
 import { rosterEntry } from "@/data/roster";
 import { CELESTIAL_BONUS, CELESTIAL_CHEST_PRICE, CELESTIAL_POOL } from "@/data/season2-characters";
-import { RANK_TIERS } from "./ranked";
+import { LEGEND_MIN, RANK_TIERS } from "./ranked";
 import { UPDATE_LIVE } from "./release";
 import { CHARACTER_POOLS, CHEST_PRICES, TREASURE_CHESTS, rollRarity, type ChestRarity, type TreasureRarity } from "./treasure";
 import {
@@ -120,7 +120,7 @@ export async function loadRankedAchievements(tx: Executor, accountId: string): P
     const row = byRef.get(seasonRef(a.tier));
     return {
       ...a,
-      ...(a.tier === "legend" && (profile?.points ?? 0) < 5000
+      ...(a.tier === "legend" && (profile?.points ?? 0) < LEGEND_MIN
         ? { title: "Legend Rank", description: "Reach Legend rank in Ranked." }
         : {}),
       unlocked: Boolean(row),

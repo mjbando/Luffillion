@@ -4,7 +4,7 @@ import { RequestProblem } from "./account-server";
 import { ACHIEVEMENT_SEASON_2, SEASON_1 } from "./achievement-season";
 import { BOUNTY_MILESTONES, RANKED_ACHIEVEMENTS, RANKED_BERRY_ACHIEVEMENTS, RANK_CHEST_SOURCE } from "./ranked-achievements";
 import { ensureRankedModerationTables } from "./ranked-moderation-server";
-import { RANK_TIERS, rankTierFor } from "./ranked";
+import { RANK_TIERS, seasonRankFor } from "./ranked";
 import { LAUGH_TALE_BADGE, LAUGH_TALE_LEVEL } from "./laugh-tale";
 import { UPDATE_LIVE } from "./release";
 import { ensurePrizeTable, saveSeason1Champion } from "./season-prize-server";
@@ -154,7 +154,7 @@ export async function seasonHistoryFor(accountId: string): Promise<SeasonFinish[
   await ensureSeasonRecordsTable();
   const result = await db.execute<{ season: number; points: number; position: number | null; wins: number; losses: number; draws: number }>(sql`
     SELECT season, points, position, wins, losses, draws FROM ranked_season_records WHERE account_id = ${accountId}::uuid ORDER BY season DESC`);
-  return result.rows.map((row) => { const tier = rankTierFor(row.points); return { ...row, tier: tier.id, rankName: tier.name }; });
+  return result.rows.map((row) => { const tier = seasonRankFor(row.season, row.points); return { ...row, tier: tier.id, rankName: tier.name }; });
 }
 
 export interface SeasonBadgeState { finishes: SeasonFinish[]; season: number | null; byName: boolean; onProfile: boolean }

@@ -11,9 +11,9 @@ for (const tier of RANK_TIERS) {
   assert.equal(rankFloorFor(tier.min), tier.min);
   if (tier.nextMin !== null) assert.equal(rankTierFor(tier.nextMin - 1).id, tier.id);
 }
-assert.equal(isLegendTier(4999), false);
-assert.equal(isLegendTier(5000), true);
-assert.deepEqual(legendLadderTiers().map(t => t.min), [5000, 6000, 7000, 8000, 9000, 10000]);
+assert.equal(isLegendTier(7499), false);
+assert.equal(isLegendTier(7500), true);
+assert.deepEqual(legendLadderTiers().map(t => t.min), [7500, 9000, 10500, 12000, 13500, 15000]);
 assert.equal(rankTierFor(50000).id, "immortal");
 for (const tier of legendLadderTiers()) {
   assert.equal(RANKED_ACHIEVEMENTS.find(a => a.tier === tier.id)?.chest, "mythic");
@@ -30,11 +30,11 @@ for (const sprite of [runnerSprite("koleniko"), runnerSprite("koleniko", true), 
 }
 console.log("Legend ladder, rank protection, Mythic chests and Koleniko checks passed");
 
-assert.ok(canMatchRanks(5000, 1000));
-assert.ok(canMatchRanks(10000, 1000));
-assert.ok(canMatchRanks(1000, 9000));
-assert.ok(!canMatchRanks(5000, 999));
-assert.ok(!canMatchRanks(500, 5000));
+assert.ok(canMatchRanks(7500, 1600));
+assert.ok(canMatchRanks(15000, 1600));
+assert.ok(canMatchRanks(1600, 13500));
+assert.ok(!canMatchRanks(7500, 1599));
+assert.ok(!canMatchRanks(800, 7500));
 assert.equal(LEADERBOARD_SIZE, 50);
 assert.equal(bountyTitle(5_000_000), "Yonko");
 assert.equal(bountyTitle(100_000_000), "Pirate King");

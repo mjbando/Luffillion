@@ -22,7 +22,7 @@ import { AbyssBackdrop, DeadMansChest } from "./DavyJonesScene";
 import HarborScene from "./abyss/HarborScene";
 import { PLAYABLE_CHARACTERS, characterById, type CharacterId } from "@/data/playable-characters";
 import { RETIRED_RECRUITS } from "@/data/roster";
-import { BOT_OFFER_SECONDS, BOT_RP_FACTOR, BOUNTY_TITLES, canMatchRanks, isLegendTier, LEADERBOARD_SIZE, legendLadderTiers, nextBountyTitle, RANKED_SEASON, RANK_TIERS, RANKED_MAX_TIER_GAP, RP_EVEN_DRAW, RP_EVEN_LOSS, RP_EVEN_WIN, rankTierFor, titleClass } from "@/lib/ranked";
+import { BOT_OFFER_SECONDS, BOT_RP_FACTOR, BOUNTY_TITLES, canMatchRanks, isLegendTier, LEADERBOARD_SIZE, legendLadderTiers, nextBountyTitle, RANKED_SEASON, IMMORTAL_MIN, LEGEND_MIN, RANK_TIERS, RANKED_MAX_TIER_GAP, RP_EVEN_DRAW, RP_EVEN_LOSS, RP_EVEN_WIN, rankTierFor, titleClass } from "@/lib/ranked";
 
 const BOT_WIN_RP = Math.round(RP_EVEN_WIN * BOT_RP_FACTOR);
 const BOT_LOSS_RP = -Math.round(RP_EVEN_LOSS * BOT_RP_FACTOR);
@@ -538,7 +538,7 @@ export default function RankedLobby({
                     <div className="flex items-baseline justify-between text-base">
                       <span style={{ color: tier.color }}>{profile.rankPoints} RP</span>
                       <span className="text-sm text-slate-400">
-                        {tier.nextMin ? `${tier.nextMin - profile.rankPoints} to ${tier.nextMin === 5000 && !isLegendTier(profile.rankPoints) ? "Legend" : rankTierFor(tier.nextMin).name}` : "Max Tier"}
+                        {tier.nextMin ? `${tier.nextMin - profile.rankPoints} to ${tier.nextMin === LEGEND_MIN && !isLegendTier(profile.rankPoints) ? "Legend" : rankTierFor(tier.nextMin).name}` : "Max Tier"}
                       </span>
                     </div>
                     <div className="rk-xp" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pctToNext} aria-label="Progress to next rank">
@@ -603,7 +603,7 @@ export default function RankedLobby({
                     : "RANK LADDER"}
               </p>
               <ol className="rk-ladder">
-                {(isLegendTier(profile?.rankPoints ?? 0) ? [...legendLadderTiers()].reverse() : RANK_TIERS.filter((t) => t.min <= 5000).reverse()).map((t) => {
+                {(isLegendTier(profile?.rankPoints ?? 0) ? [...legendLadderTiers()].reverse() : RANK_TIERS.filter((t) => t.min <= LEGEND_MIN).reverse()).map((t) => {
                   const idx = RANK_TIERS.findIndex((x) => x.id === t.id);
                   const state = !profile ? "" : idx === tierIndex ? "is-you" : idx < tierIndex ? "is-cleared" : "is-locked";
                   const reachable = Boolean(profile) && idx !== tierIndex && canMatchRanks(profile!.rankPoints, t.min, colosseumTournamentDay);
@@ -624,7 +624,7 @@ export default function RankedLobby({
                 <p>• Win: +30 RP against your own rank. Beat a higher rank for +37, +45 or +56 (1, 2 or 3 ranks up); a lower rank pays +24, +20 or +16.</p>
                 <p>• Loss: -20 RP against your own rank. Losing to a higher rank costs only 16, 13 or 11; losing to a lower rank costs 25, 30 or 37.</p>
                 <p>• Beat the #1 ranked captain: double RP for that win.</p>
-                <p>• Rank protection: once you reach a rank you can&apos;t drop out of it (Silver never goes below 250 RP, Gold below 500, and so on).</p>
+                <p>• Rank protection: once you reach a rank you can&apos;t drop out of it (Silver never goes below {RANK_TIERS[1].min} RP, Gold below {RANK_TIERS[2].min}, and so on).</p>
                 <p>• Draw: +10 RP, more vs stronger captains.</p>
                 <p>• Within the same rank, the RP between you moves this by 3 at most.</p>
                 <p>• Win streaks: +10 RP (3 wins), +20 RP (5 wins), +50 RP (10 wins), plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
@@ -650,8 +650,8 @@ export default function RankedLobby({
                 <p className="rk-eyebrow">✦ LEGEND&apos;S SANCTUM ✦</p>
                 <p className="rk-legend-menu-sub">Only the mightiest captains may enter. Your legend grows with every victory.</p>
                 <ul className="rk-legend-menu-list">
-                  <li><b>✦</b><span><strong>Legend I–V:</strong> climb from 5,000 to 9,000 RP. Each rank-up pays a <strong>Mythic Chest</strong>.</span></li>
-                  <li><b>♛</b><span><strong>Immortal (10,000 RP):</strong> the summit. RP keeps rising, but the crown never slips. Earn a <strong>free next-season pass entitlement</strong>.</span></li>
+                  <li><b>✦</b><span><strong>Legend I–V:</strong> climb from {LEGEND_MIN.toLocaleString("en-US")} to {RANK_TIERS[10].min.toLocaleString("en-US")} RP. Each rank-up pays a <strong>Mythic Chest</strong>.</span></li>
+                  <li><b>♛</b><span><strong>Immortal ({IMMORTAL_MIN.toLocaleString("en-US")} RP):</strong> the summit. RP keeps rising, but the crown never slips. Earn a <strong>free next-season pass entitlement</strong>.</span></li>
                   <li><b>฿</b><span><strong>Bounty title:</strong> reach 10,000,000 bounty to become the <strong>Pirate King</strong>.</span></li>
                   <li><b>★</b><span><strong>Rank protection:</strong> once you reach a Legend tier, losses can never drop you out of it.</span></li>
                 </ul>

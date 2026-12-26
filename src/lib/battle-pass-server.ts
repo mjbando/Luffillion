@@ -46,8 +46,6 @@ import {
   XP_ACHIEVEMENT_ELITE,
   XP_ACHIEVEMENT_MYTHIC,
   XP_ACHIEVEMENT_STANDARD,
-  XP_ADVENTURE_CLEAR,
-  XP_ADVENTURE_PLAYED,
   XP_ARCHIVE_VOYAGE,
   XP_DAILY_FLAWLESS_BONUS,
   XP_DAILY_VOYAGE,
@@ -55,6 +53,7 @@ import {
   XP_RANKED_PLAYED,
   XP_RANKED_WIN_BOT,
   XP_RANKED_WIN_PVP,
+  adventureXpFactor,
   rankedXpFactor,
   type BattlePassStateResponse,
   type CosmeticKind,
@@ -75,7 +74,7 @@ import { bossQuestion } from "@/data/adventure/boss-questions";
 import { ADVENTURE_SECONDS } from "@/data/adventure/levels";
 import { isArchiveDay } from "./archive";
 import { getRankedQuestion } from "./ranked-questions";
-import { rankTierFor } from "./ranked";
+import { seasonRankFor } from "./ranked";
 import { UPDATE_LIVE } from "./release";
 import { achievementSeason } from "./achievement-season";
 import { ensureSeasonReset, seasonOpenedAt, seasonResetApplied } from "./season-reset-server";
@@ -667,7 +666,7 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
         .then((res) => res.rows)
         .catch(() => [] as Array<{ account_id: string; worn: string }>),
     ]);
-    const seasonById = new Map(seasonRows.map((r) => [r.account_id, { byName: r.by_name, badge: { season: r.season, tier: rankTierFor(r.points).id as string } }]));
+    const seasonById = new Map(seasonRows.map((r) => [r.account_id, { byName: r.by_name, badge: { season: r.season, tier: seasonRankFor(r.season, r.points).id as string } }]));
     const wornById = new Map(wornRows.map((r) => [r.account_id, r.worn]));
     const byId = new Map(rows.map((r) => [r.accountId, r]));
     const winnerIds = new Set(badgeRows.filter((r) => r.badge === COLOSSEUM_WINNER_BADGE).map((r) => r.accountId));
@@ -798,12 +797,21 @@ export async function creditXp(
         sql`(${xpLedger.createdAt} AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date`));
     battleFactor = rankedXpFactor(daily?.count ?? 0);
   }
+  // Each finished level leaves one "adventure_play" row, so those count the levels played today.
+  let levelFactor = 1;
+  if (list.some((a) => a.source === "adventure" || a.source === "adventure_play")) {
+    const [daily] = await tx.select({ count: sql<number>`count(*)::int` }).from(xpLedger)
+      .where(and(eq(xpLedger.accountId, accountId), eq(xpLedger.source, "adventure_play"), sql`${xpLedger.amount} > 0`,
+        sql`(${xpLedger.createdAt} AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date`));
+    levelFactor = adventureXpFactor(daily?.count ?? 0);
+  }
   const rows = list.map((a) => ({
     accountId,
     source: a.source,
     ref: a.ref.slice(0, 64),
     amount: (a.source === "ranked_play" || a.source === "ranked_win"
-      ? Math.max(1, Math.round(a.amount * battleFactor)) : a.amount) * multiplier,
+      ? Math.max(1, Math.round(a.amount * battleFactor))
+      : a.source === "adventure" || a.source === "adventure_play" ? Math.max(1, Math.round(a.amount * levelFactor)) : a.amount) * multiplier,
   }));
 
   const inserted = await tx
@@ -883,6 +891,8 @@ export async function ensureCaptainXpBackfilled(accountId: string): Promise<void
     const guards: XpAward[] = [];
     const days = new Set<string>();
     const dayOf = (date: Date) => date.toISOString().slice(0, 10);
+    // This places captains by what they did in Season 1, so it counts what a level paid back then.
+    const SEASON_1_CLEAR_XP = 95, SEASON_1_PLAY_XP = 25;
     let voyageXp = 0, adventureXp = 0, rankedXp = 0, games = 0, wins = 0;
     const liveDays = new Set(dailyRows.map(r => r.day));
     for (const row of dailyRows) {
@@ -901,14 +911,14 @@ export async function ensureCaptainXpBackfilled(accountId: string): Promise<void
     const cleared = new Set(clearRows.map(row => row.level));
     for (let level=1; level<=oldCompleted; level++) cleared.add(level);
     for (const level of cleared) {
-      adventureXp += XP_ADVENTURE_CLEAR;
+      adventureXp += SEASON_1_CLEAR_XP;
       guards.push({source:"adventure",ref:String(level),amount:0});
     }
     let passed = 0;
     for (const row of attemptRows) {
       if (row.status === "passed") { passed++; games++; wins++; days.add(dayOf(row.at)); }
       else if (row.status === "failed" && Object.values(row.state?.rounds ?? {}).some(rd => rd?.status === "solved")) {
-        games++; days.add(dayOf(row.at)); adventureXp += XP_ADVENTURE_PLAYED;
+        games++; days.add(dayOf(row.at)); adventureXp += SEASON_1_PLAY_XP;
         guards.push({source:"adventure_play",ref:row.id,amount:0});
       }
     }

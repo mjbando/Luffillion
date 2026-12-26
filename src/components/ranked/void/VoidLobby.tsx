@@ -31,11 +31,7 @@ import { AbyssBackdrop, DeadMansChest } from "../DavyJonesScene";
 import KingdomScene from "./KingdomScene";
 import { PLAYABLE_CHARACTERS, characterById, type CharacterId } from "@/data/playable-characters";
 import { RETIRED_RECRUITS } from "@/data/roster";
-import { BOT_OFFER_SECONDS, BOT_RP_FACTOR, BOUNTY_TITLES, canMatchRanks, isLegendTier, LEADERBOARD_SIZE, legendLadderTiers, nextBountyTitle, RANKED_SEASON, RANK_TIERS, RANKED_MAX_TIER_GAP, RP_EVEN_DRAW, RP_EVEN_LOSS, RP_EVEN_WIN, rankTierFor, titleClass } from "@/lib/ranked";
-
-const BOT_WIN_RP = Math.round(RP_EVEN_WIN * BOT_RP_FACTOR);
-const BOT_LOSS_RP = -Math.round(RP_EVEN_LOSS * BOT_RP_FACTOR);
-const BOT_DRAW_RP = Math.round(RP_EVEN_DRAW * BOT_RP_FACTOR);
+import { BOT_OFFER_SECONDS, BOT_RP_FACTOR, BOUNTY_TITLES, canMatchRanks, isLegendTier, LEADERBOARD_SIZE, legendLadderTiers, nextBountyTitle, RANKED_SEASON, IMMORTAL_MIN, LEGEND_MIN, RANK_TIERS, RANKED_MAX_TIER_GAP, RP_WIN_BY_RANK, evenDrawFor, evenWinFor, rankTierFor, titleClass } from "@/lib/ranked";
 import type { FriendSummary, RankedLobbyResponse, RankedMatchView, RankedPublicProfile } from "@/lib/ranked-types";
 import { voyageRequest } from "@/lib/voyage-client";
 import { formatBerries } from "@/lib/achievements";
@@ -176,7 +172,7 @@ export default function RankedLobby({
   onInspectMatch,
   onRaid,
 }: {
-  /** Opens the weekly raid's own 60 second lobby. */
+  /** Opens the weekly raid. */
   onRaid: () => void;
   data: RankedLobbyResponse;
   colosseum: ColosseumView | null;
@@ -237,6 +233,8 @@ export default function RankedLobby({
   const colosseumTournamentDay = isColosseumTournamentDay(serverNow, colosseumActive);
   const friendsOnline = friends.filter((f) => f.online).length;
   const tier = rankTierFor(profile?.rankPoints ?? 0);
+  /** What a win pays this captain, by how many ranks the other one stands above. */
+  const win = (gap: number) => Math.round(evenWinFor(profile?.rankPoints ?? 0) * 2 ** (0.3 * gap));
   const pctToNext = tier.nextMin && profile
     ? Math.min(100, Math.round(((profile.rankPoints - tier.min) / (tier.nextMin - tier.min)) * 100))
     : 100;
@@ -559,7 +557,7 @@ export default function RankedLobby({
                     <div className="flex items-baseline justify-between text-base">
                       <span style={{ color: tier.color }}>{profile.rankPoints} RP</span>
                       <span className="text-sm text-slate-400">
-                        {tier.nextMin ? `${tier.nextMin - profile.rankPoints} to ${tier.nextMin === 5000 && !isLegendTier(profile.rankPoints) ? "Legend" : rankTierFor(tier.nextMin).name}` : "Max Tier"}
+                        {tier.nextMin ? `${tier.nextMin - profile.rankPoints} to ${tier.nextMin === LEGEND_MIN && !isLegendTier(profile.rankPoints) ? "Legend" : rankTierFor(tier.nextMin).name}` : "Max Tier"}
                       </span>
                     </div>
                     <div className="rk-xp" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pctToNext} aria-label="Progress to next rank">
@@ -624,7 +622,7 @@ export default function RankedLobby({
                     : "RANK LADDER"}
               </p>
               <ol className="rk-ladder">
-                {(isLegendTier(profile?.rankPoints ?? 0) ? [...legendLadderTiers()].reverse() : RANK_TIERS.filter((t) => t.min <= 5000).reverse()).map((t) => {
+                {(isLegendTier(profile?.rankPoints ?? 0) ? [...legendLadderTiers()].reverse() : RANK_TIERS.filter((t) => t.min <= LEGEND_MIN).reverse()).map((t) => {
                   const idx = RANK_TIERS.findIndex((x) => x.id === t.id);
                   const state = !profile ? "" : idx === tierIndex ? "is-you" : idx < tierIndex ? "is-cleared" : "is-locked";
                   const reachable = Boolean(profile) && idx !== tierIndex && canMatchRanks(profile!.rankPoints, t.min, colosseumTournamentDay);
@@ -642,13 +640,14 @@ export default function RankedLobby({
               <details className="rk-ladder-details">
                 <summary>More information <span aria-hidden="true">▾</span></summary>
                 <div className="mt-3 space-y-1 text-sm text-slate-400">
-                <p>• Win: +30 RP against your own rank. Beat a higher rank for +37, +45 or +56 (1, 2 or 3 ranks up); a lower rank pays +24, +20 or +16.</p>
+                <p>• Win: RP goes by the rank you hold. Against your own rank: {RANK_TIERS.slice(0, 7).map((t, i) => `${t.id === "legend" ? "Legend" : t.name} +${RP_WIN_BY_RANK[i]}`).join(", ")}, Immortal +{RP_WIN_BY_RANK[11]}.</p>
+                <p>• For you right now: +{win(0)} RP against your own rank, +{win(1)}, +{win(2)} or +{win(3)} for beating a captain 1, 2 or 3 ranks up, and +{win(-1)}, +{win(-2)} or +{win(-3)} for 1, 2 or 3 ranks down.</p>
                 <p>• Loss: -20 RP against your own rank. Losing to a higher rank costs only 16, 13 or 11; losing to a lower rank costs 25, 30 or 37.</p>
                 <p>• Beat the #1 ranked captain: double RP for that win.</p>
-                <p>• Rank protection: once you reach a rank you can&apos;t drop out of it (Silver never goes below 250 RP, Gold below 500, and so on).</p>
-                <p>• Draw: +10 RP, more vs stronger captains.</p>
+                <p>• Rank protection: once you reach a rank you can&apos;t drop out of it (Silver never goes below {RANK_TIERS[1].min} RP, Gold below {RANK_TIERS[2].min}, and so on).</p>
+                <p>• Draw: +{evenDrawFor(profile?.rankPoints ?? 0)} RP at your rank, more vs stronger captains.</p>
                 <p>• Within the same rank, the RP between you moves this by 3 at most.</p>
-                <p>• Win streaks: +5 RP (3 wins), +10 RP (5 wins), +20 RP (10 wins), plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
+                <p>• Win streaks: +3 RP (3 wins), +6 RP (5 wins), +10 RP (10 wins) up to Platinum. From Diamond on, streaks pay no extra RP. Plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
                 <p>• Longer modes pay more for a win: Classic and Execution Grounds are the normal amount, Devil Fruit Roulette +20%, Davy Back Fight +30%.</p>
                 <p>• Rank chests: reach a rank to earn its treasure chest (Bronze is free for everyone, Legend is mythic).</p>
                 <p>• Matchmaking: closest rank first, and never more than {RANKED_MAX_TIER_GAP} ranks apart. Legend divisions count as one rank.</p>
@@ -672,8 +671,8 @@ export default function RankedLobby({
                 <p className="rk-eyebrow">✦ LEGEND&apos;S SANCTUM ✦</p>
                 <p className="rk-legend-menu-sub">Only the mightiest captains may enter. Your legend grows with every victory.</p>
                 <ul className="rk-legend-menu-list">
-                  <li><b>✦</b><span><strong>Legend I–V:</strong> climb from 5,000 to 9,000 RP. Each rank-up pays a <strong>Mythic Chest</strong>.</span></li>
-                  <li><b>♛</b><span><strong>Immortal (10,000 RP):</strong> the summit. RP keeps rising, but the crown never slips. Earn a <strong>free next-season pass entitlement</strong>.</span></li>
+                  <li><b>✦</b><span><strong>Legend I–V:</strong> climb from {LEGEND_MIN.toLocaleString("en-US")} to {RANK_TIERS[10].min.toLocaleString("en-US")} RP. Each rank-up pays a <strong>Mythic Chest</strong>.</span></li>
+                  <li><b>♛</b><span><strong>Immortal ({IMMORTAL_MIN.toLocaleString("en-US")} RP):</strong> the summit. RP keeps rising, but the crown never slips. Earn a <strong>free next-season pass entitlement</strong>.</span></li>
                   <li><b>฿</b><span><strong>Bounty title:</strong> reach 10,000,000 bounty to become the <strong>Pirate King</strong>.</span></li>
                   <li><b>★</b><span><strong>Rank protection:</strong> once you reach a Legend tier, losses can never drop you out of it.</span></li>
                 </ul>
@@ -924,7 +923,7 @@ export default function RankedLobby({
                 : `We've been searching for ${elapsed}s for an eligible captain. Want to battle a bot instead?`}
             </p>
             <ul className="rk-bot-offer-rules">
-              <li><b>½</b><span>Half RP (scaled by opponent rank): even win <strong className="text-emerald-300">+{BOT_WIN_RP}</strong> · upsets vs higher-rank Gladiators pay up to <strong className="text-emerald-300">+50 RP</strong>!</span></li>
+              <li><b>½</b><span>Half RP (scaled by opponent rank): even win <strong className="text-emerald-300">+{Math.round(win(0) * BOT_RP_FACTOR)}</strong>{colosseumTournamentDay ? <> · Gladiators of a higher rank pay more</> : null}.</span></li>
               <li><b>🔥</b><span>Counts for your record, win streak, Colosseum wins, berries and bounty.</span></li>
               <li><b>⚔</b><span>{colosseumTournamentDay ? <>Diamond (<strong>Elizabello II, Bartolomeo, Cavendish, Burgess</strong>) &amp; Champion (<strong>Don Chinjao, Lucy</strong>) bosses unleash custom finishers!</> : <>Bots get <strong>increasingly more difficult</strong> according to your win streak{profile && profile.winStreak > 0 ? ` (current streak: ${profile.winStreak})` : ""}.</>}</span></li>
             </ul>

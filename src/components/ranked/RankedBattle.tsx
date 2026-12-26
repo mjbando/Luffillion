@@ -24,6 +24,7 @@ import { TIER_CONFIG, type Tier } from "@/data/tiers";
 import {
   BOUNTY_FLAWLESS_BONUS, BOUNTY_PER_WIN, BOUNTY_UPSET_ONE, BOUNTY_UPSET_TWO,
   RANKED_MAX_ROUNDS, RANKED_SECONDS, RANKED_SHOWDOWN_STREAK, RANKED_STARTING_LIVES, RANKED_TIER_BONUS_SECONDS, rankIndexFor, rankTierFor, titleClass,
+  LEGEND_MIN,
 } from "@/lib/ranked";
 import type { RankedLobbyResponse, RankedMatchView, RankedPlayerCard, RankedRoundPick } from "@/lib/ranked-types";
 import {
@@ -1912,7 +1913,7 @@ export default function RankedBattle({
         const oldT = rankTierFor(result.you.oldPoints);
         const newT = rankTierFor(result.you.newPoints);
         const isImmortal = newT.id === "immortal";
-        const isLegend = !isImmortal && newT.min >= 5000;
+        const isLegend = !isImmortal && newT.min >= LEGEND_MIN;
         const rankChest = result.rewards
           .map((id) => RANKED_ACHIEVEMENTS.find((a) => a.id === id))
           .find((a) => a && a.tier !== "bronze");

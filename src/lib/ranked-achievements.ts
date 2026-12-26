@@ -27,17 +27,17 @@ const rankChest = (tier: RankTierInfo["id"], name: string, chest: ChestRarity, d
 
 export const RANKED_ACHIEVEMENTS: readonly RankedAchievementDef[] = [
   rankChest("bronze", "Bronze", "uncommon", "A free welcome chest for every captain."),
-  rankChest("silver", "Silver", "uncommon", "Reach 250 RP. Ranked and bot battles both count."),
-  rankChest("gold", "Gold", "rare", "Reach 500 RP. Ranked and bot battles both count."),
-  rankChest("platinum", "Platinum", "epic", "Reach 1,000 RP. Ranked and bot battles both count."),
-  rankChest("diamond", "Diamond", "epic", "Reach 2,000 RP. Ranked and bot battles both count."),
-  rankChest("champion", "Champion", "legendary", "Reach 3,000 RP. Ranked and bot battles both count."),
-  rankChest("legend", "Legend I", "mythic", "Reach 5,000 RP. Ranked and bot battles both count."),
-  rankChest("legend2", "Legend II", "mythic", "Reach 6,000 RP. Ranked and bot battles both count."),
-  rankChest("legend3", "Legend III", "mythic", "Reach 7,000 RP. Ranked and bot battles both count."),
-  rankChest("legend4", "Legend IV", "mythic", "Reach 8,000 RP. Ranked and bot battles both count."),
-  rankChest("legend5", "Legend V", "mythic", "Reach 9,000 RP. Ranked and bot battles both count."),
-  rankChest("immortal", "Immortal", "mythic", "Reach 10,000 RP. Ranked and bot battles both count. Earns a free next-season pass entitlement."),
+  rankChest("silver", "Silver", "uncommon", "Reach 300 RP. Ranked and bot battles both count."),
+  rankChest("gold", "Gold", "rare", "Reach 800 RP. Ranked and bot battles both count."),
+  rankChest("platinum", "Platinum", "epic", "Reach 1,600 RP. Ranked and bot battles both count."),
+  rankChest("diamond", "Diamond", "epic", "Reach 3,000 RP. Ranked and bot battles both count."),
+  rankChest("champion", "Champion", "legendary", "Reach 5,000 RP. Ranked and bot battles both count."),
+  rankChest("legend", "Legend I", "mythic", "Reach 7,500 RP. Ranked and bot battles both count."),
+  rankChest("legend2", "Legend II", "mythic", "Reach 9,000 RP. Ranked and bot battles both count."),
+  rankChest("legend3", "Legend III", "mythic", "Reach 10,500 RP. Ranked and bot battles both count."),
+  rankChest("legend4", "Legend IV", "mythic", "Reach 12,000 RP. Ranked and bot battles both count."),
+  rankChest("legend5", "Legend V", "mythic", "Reach 13,500 RP. Ranked and bot battles both count."),
+  rankChest("immortal", "Immortal", "mythic", "Reach 15,000 RP. Ranked and bot battles both count. Earns a free next-season pass entitlement."),
 ];
 
 /** Rank tier of a rank chest. From Season 2 on the ref starts with its season ("s2:gold"). */

@@ -1,12 +1,13 @@
 import { NextRequest } from "next/server";
 import { currentCaptain, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
+import { ensureBalance } from "@/lib/balance-server";
 import { noticeFor, seenNotice } from "@/lib/raid-undo-server";
 
 export const dynamic = "force-dynamic";
 
 /** A note waiting for this captain, if there is one. */
 export async function GET(req: NextRequest) {
-  try { const captain = await currentCaptain(req); return privateJson({ notice: captain ? await noticeFor(captain.id) : null }); } catch (error) { return failure(error); }
+  try { ensureBalance(); const captain = await currentCaptain(req); return privateJson({ notice: captain ? await noticeFor(captain.id) : null }); } catch (error) { return failure(error); }
 }
 export async function POST(req: NextRequest) {
   try {
