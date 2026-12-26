@@ -30,7 +30,16 @@
         "Hina|Black Cage Hina|Rear Admiral Hina|Black Cage",
         "Foxy|Silver Fox Foxy|Silver Fox",
         "Zephyr|Z|Black Arm Zephyr|Admiral Zephyr|Former Admiral Zephyr|Sensei Z|Black Arm",
-        "Viola|Violet|Princess Viola"
+        "Viola|Violet|Princess Viola",
+        "Buggy|Buggy the Clown|Buggy the Star Clown|Emperor Buggy|Genius Jester|Buggy D. Clown|Red Nose|Red Nose Buggy",
+        "Vinsmoke Reiju|Reiju|Poison Pink",
+        "Vinsmoke Ichiji|Vinsumōku Ichiji|Sparking Red|Ichiji",
+        "Vinsmoke Niji|Niji|Dengeki Blue|Electric Blue",
+        "Vinsmoke Yonji|Yonji|Winch Green",
+        "Portgas D. Rouge|Rouge",
+        "Gild Tesoro|Tesoro|Monster of the New World|Gold Emperor",
+        "Edward Weevil|Whitebeard Jr.|Edowādo Wīburu|Weevil|Whitebeard Junior",
+        "Tama|O-Tama|Otama|Kurozumi Tama"
       ],
       "epic": [
         "Dorry|Dorry the Blue Ogre|Blue Ogre Dorry|Blue Ogre",
@@ -49,13 +58,54 @@
         "Tokikake|Chaton|Brown Pig",
         "Whitey Bay|Ice Witch Whitey Bay",
         "Indigo",
-        "Goldberg"
+        "Goldberg",
+        "Tony Tony Chopper|Chopper|Tony Chopper|Choppemon|Cotton Candy Lover Chopper|Chobro|Bropper|Blue-Nosed Reindeer|Blue Nose",
+        "Gin|Gin the Man-Demon",
+        "Demaro Black|Black|Fake Luffy|Three-Tongued Demaro Black",
+        "Kuromarimo",
+        "Patrick Redfield|Redfield|Red the Aloof|The Red Count|Red Count",
+        "Black Back|Blackback",
+        "Bluegrass|Vice Admiral Bluegrass",
+        "Blumarine",
+        "Red King|Vice Admiral Red King",
+        "Charlotte Brownie|Brownie",
+        "Olive",
+        "Blondie"
       ],
       "luffillion": [
         "Blue Gilly|Gilly",
         "Kurozumi Semimaru|Semimaru",
         "Kurozumi Higurashi|Higurashi",
-        "Silver Axe|Kyo"
+        "Silver Axe|Kyo",
+        "Pinky|Monstrous Bird Pinky",
+        "Pink",
+        "Blue Fan",
+        "Blue Dia",
+        "Redwolf",
+        "Noir",
+        "Goldfish Princess",
+        "Emeraude",
+        "Rubis",
+        "Saphir",
+        "White Walkie",
+        "Shiro|Sailor Shiro",
+        "Dr. Kurotsuru|Doctor Kurotsuru|Kurotsuru",
+        "Kuroba",
+        "Kurosawa",
+        "Shirotsu",
+        "Yamabuki",
+        "Peachbeard|Momohige|Pinkbeard",
+        "George Black",
+        "Pink Koinu",
+        "Kurokoma",
+        "Kuronyan",
+        "Shironyan",
+        "Whitejack",
+        "Super White Bear",
+        "Barbarossa",
+        "Douglas Gray",
+        "Silver-Silver",
+        "Makkuro"
       ]
     }
   },
@@ -96,11 +146,17 @@
         "Wapol|King Wapol|Tin-Plate Wapol|Tin Plate Wapol",
         "Kozuki Oden|Kouzuki Oden|Oden",
         "Charlotte Pudding|Pudding|Princess Pudding",
-        "Sterry|Stelly|King Sterry"
+        "Sterry|Stelly|King Sterry",
+        "Shakuyaku|Shakky|Shakki",
+        "Gloriosa|Elder Nyon|Grandma Nyon|Nyon",
+        "Tritoma"
       ],
       "luffillion": [
         "Komane|Princess Komane",
-        "Sarie Nantokanette|Queen Sarie"
+        "Sarie Nantokanette|Queen Sarie",
+        "Bellett",
+        "Ancient Mermaid Princess|The Ancient Mermaid Princess|Original Poseidon|The Original Poseidon|First Poseidon|Void Century Poseidon",
+        "Goldfish Princess"
       ]
     }
   },
@@ -138,7 +194,12 @@
         "Shimotsuki Koushirou|Shimotsuki Koushiro|Koushirou|Koushiro|Koshiro",
         "Banchina|Bankina",
         "Makino",
-        "Iceburg|Iceberg|Mayor Iceburg"
+        "Iceburg|Iceberg|Mayor Iceburg",
+        "Shanks|Red-Haired Shanks|Red Hair Shanks|Figarland Shanks|Saint Figarland Shanks|Red Hair",
+        "Kuina|Shimotsuki Kuina",
+        "Shimotsuki Ryuma|Ryuma|Sword God Ryuma|King Ryuma",
+        "Silvers Rayleigh|Rayleigh|Dark King|Dark King Rayleigh",
+        "Dracule Mihawk|Mihawk|Hawk-Eyes|Hawkeyes|Hawk Eyes Mihawk|Hawk Eyes|Hawk-Eye|Hawk Eye|Hawk-Eye Mihawk|Hawkeye|Marine Hunter"
       ],
       "epic": [
         "Professor Clover|Clover",
@@ -147,7 +208,12 @@
         "Magra",
         "Jaguar D. Saul|Saul|Hagwar D. Saul|Vice Admiral Saul|Jaggy",
         "Woop Slap",
-        "Shimotsuki Ushimaru|Ushimaru"
+        "Shimotsuki Ushimaru|Ushimaru",
+        "Patty",
+        "Carne",
+        "Heracles|Heracles'n|Heraclesn",
+        "Haredas",
+        "Nako|Dr. Nako|Doctor Nako"
       ],
       "luffillion": [
         "Roronoa Arashi|Arashi",
@@ -155,7 +221,16 @@
         "Shimotsuki Furiko|Furiko",
         "Roronoa Pinzoro|Pinzoro",
         "Oran",
-        "Shimotsuki Kozaburo|Shimotsuki Kouzaburou|Kozaburo"
+        "Shimotsuki Kozaburo|Shimotsuki Kouzaburou|Kozaburo",
+        "Roji",
+        "Mizuira",
+        "Roche",
+        "Rint",
+        "Gram",
+        "Zadie",
+        "Busshiri",
+        "Lines",
+        "Hocha"
       ]
     }
   },
@@ -192,7 +267,10 @@
         "Chocolate|Chocolates",
         "Oden",
         "Apple|Apples",
-        "Cake|Wedding Cake|Cakes"
+        "Cake|Wedding Cake|Cakes",
+        "Seafood|Shrimp|Prawns|Crab|Octopus|Squid",
+        "Pineapple|Pineapples",
+        "Banana|Bananas"
       ],
       "epic": [
         "Grilled Fish|Fish|Pike|Mackerel Pike|Saury|Pacific Saury|Seasonal Fish",
@@ -208,7 +286,17 @@
         "Hot Dog|Hot Dogs|Hotdog",
         "Ramen|Noodles|Soba",
         "Fruit|Fruits",
-        "Merienda|Snacks|Snack|Cookies|Cookie|Biscuits|Biscuit"
+        "Merienda|Snacks|Snack|Cookies|Cookie|Biscuits|Biscuit",
+        "Cabbage|Lettuce|Cabbage Rolls",
+        "Chicken|Fried Chicken",
+        "Peppers|Chili Peppers|Spicy Food|Peperoncino",
+        "Ice Cream|Shaved Ice",
+        "Bento|Lunch Box",
+        "Stew|Soup",
+        "Salad|Vegetables",
+        "Juice|Orange Juice",
+        "Pudding",
+        "Pancakes|Pancake|Waffles"
       ],
       "luffillion": [
         "Crocodile Meat|Banana Gator Meat|Alligator Meat",
@@ -246,7 +334,11 @@
         "Charlotte Katakuri|Katakuri|Dogtooth",
         "Charlotte Brulee|Brulee|Charlotte Brûlée|Brûlée",
         "Uta|Diva Uta",
-        "Iceburg|Iceberg|Mayor Iceburg"
+        "Iceburg|Iceberg|Mayor Iceburg",
+        "Giolla|Jora|Jolla",
+        "Zeus|Nami's Zeus",
+        "Prometheus",
+        "Napoleon"
       ],
       "epic": [
         "Duval|Iron Mask Duval",
@@ -262,12 +354,18 @@
         "Zambai|Zanbai",
         "Raizo",
         "Vegapunk Atlas|Atlas",
-        "Edison|Vegapunk Edison|Punk 03|Thinking"
+        "Edison|Vegapunk Edison|Punk 03|Thinking",
+        "Tilestone",
+        "Peepley Lulu|Peeply Lulu|Lulu",
+        "Kiwi",
+        "Mozu"
       ],
       "luffillion": [
         "Ain",
         "Gonbe|Gombe|Gonbe the Rabbit",
-        "Surume|Kraken|The Kraken"
+        "Surume|Kraken|The Kraken",
+        "Binz",
+        "Megalo"
       ]
     }
   },
@@ -327,7 +425,21 @@
         "Carrot|Duke Carrot",
         "Shirahoshi|Princess Shirahoshi|Poseidon|Mermaid Princess",
         "Kyros|Thunder Soldier|Toy Soldier",
-        "Cavendish|Hakuba|Cavendish of the White Horse|White Horse Cavendish|Pirate Prince Cavendish|Pirate Prince"
+        "Cavendish|Hakuba|Cavendish of the White Horse|White Horse Cavendish|Pirate Prince Cavendish|Pirate Prince",
+        "Kaido|Kaidou|Kaido of the Beasts|King of the Beasts",
+        "Charlotte Linlin|Big Mom|O Lin|Olin",
+        "Koby|Coby|Koby the Hero",
+        "Charlotte Pudding|Pudding|Princess Pudding",
+        "King|Alber|Arber|King the Wildfire|King the Conflagration",
+        "Mansherry|Manshelly|Princess Mansherry|Princess Manshelly",
+        "Heat",
+        "Bepo",
+        "Gecko Moria|Moria|Moriah|Gekko Moria|Gekko Moriah|Gecko Moriah",
+        "Hody Jones|Hody|Hordy Jones",
+        "Wire",
+        "Nico Olvia|Olvia",
+        "Riku Doldo III|King Riku|Ricky|Gladiator Ricky|Riku",
+        "Edward Weevil|Whitebeard Jr.|Edowādo Wīburu|Weevil|Whitebeard Junior"
       ],
       "epic": [
         "Arlong|Saw Tooth Arlong",
@@ -360,12 +472,47 @@
         "Caribou|Wet-Haired Caribou",
         "Scratchmen Apoo|Apoo|Roar of the Sea",
         "Shinobu|Bewitching Kunoichi",
-        "Hack|Hundred-Dan Hack|Master Hack"
+        "Hack|Hundred-Dan Hack|Master Hack",
+        "Trebol",
+        "Diamante|Hero of the Colosseum",
+        "Pica|Picca",
+        "Giolla|Jora|Jolla",
+        "Gladius",
+        "Machvise|Mach Vise",
+        "Senor Pink|Señor Pink|Pink|Sr. Pink|Sr Pink",
+        "Lao G|Lao-G|LaoG",
+        "Dellinger",
+        "Buffalo",
+        "Sugar|Sugar Beets|Sugar Beet",
+        "Vander Decken IX|Vander Decken 9|Vander Decken|Decken",
+        "Dosun",
+        "Zeo",
+        "Daruma",
+        "Ikaros Much|Ikarosu Muhhi",
+        "Hyouzou|Hyozou",
+        "Kuroobi",
+        "Chew|Choo",
+        "Morgan|Axe-Hand Morgan|Captain Morgan|Axe Hand Morgan",
+        "Gem|Mr. 5|Mr 5",
+        "Mikita|Miss Valentine|Ms. Valentine",
+        "Marianne|Miss Goldenweek|Ms. Goldenweek",
+        "Shachi|Sachi",
+        "Penguin",
+        "Shimotsuki Yasuie|Yasuie|Tonoyasu",
+        "Pedro|Pedro of the Treetops",
+        "Vegapunk York|York",
+        "Ginny|Ginney",
+        "Jean Bart",
+        "Mont Blanc Noland|Montblanc Noland|Noland|Liar Noland",
+        "Gild Tesoro|Tesoro|Monster of the New World|Gold Emperor",
+        "Carina",
+        "Patrick Redfield|Redfield|Red the Aloof|The Red Count|Red Count"
       ],
       "luffillion": [
         "Olive",
         "Alpacacino|Shuzo's bazooka",
-        "Daifugo"
+        "Daifugo",
+        "Raise Max"
       ]
     }
   },
@@ -434,7 +581,19 @@
         "X Drake|Drake|Diez Drake|Red Flag X Drake|Red Flag",
         "Brook|Soul King|Soul King Brook|Bonekichi|Dead Bones Brook|Humming Brook",
         "Charlotte Brulee|Brulee|Charlotte Brûlée|Brûlée",
-        "Iceburg|Iceberg|Mayor Iceburg"
+        "Iceburg|Iceberg|Mayor Iceburg",
+        "Inuarashi|Inu|Duke Dogstorm|Dogstorm|Duke Inuarashi",
+        "Nekomamushi|Neko|Master Cat Viper|Cat Viper|Master Nekomamushi",
+        "Viola|Violet|Princess Viola",
+        "Kyros|Thunder Soldier|Toy Soldier",
+        "Hody Jones|Hody|Hordy Jones",
+        "Bellamy|Bellamy the Hyena",
+        "Charlotte Oven|Shārotto Ōbun|Oven",
+        "Charlotte Daifuku|Daifuku",
+        "Vergo|Demon Bamboo Vergo|Vice Admiral Vergo",
+        "Heat",
+        "Wire",
+        "Harald|King Harald|Harald of Elbaf"
       ],
       "epic": [
         "Bepo",
@@ -467,11 +626,32 @@
         "Kaya",
         "Ulti",
         "Page One|Page 1|Pay-Pay",
-        "Alber"
+        "Alber",
+        "Mont Blanc Cricket|Montblanc Cricket|Cricket",
+        "Kurozumi Orochi|Orochi|Shogun Orochi",
+        "Pica|Picca",
+        "Gladius",
+        "Sentomaru",
+        "Shyarly|Madam Shyarly|Madame Shyarly|Madam Sharley|Shirley|Madam Shirley|Sharley|Madam Sharly",
+        "Dosun",
+        "Zeo",
+        "Daruma",
+        "Ikaros Much|Ikarosu Muhhi",
+        "Kuroobi",
+        "Chew|Choo",
+        "Gild Tesoro|Tesoro|Monster of the New World|Gold Emperor",
+        "Carina",
+        "Douglas Bullet|Bullet|Demon Heir",
+        "Kalifa|Califa"
       ],
       "luffillion": [
         "Trafalgar Lami|Lami",
-        "Charlotte Compote|Compote"
+        "Charlotte Compote|Compote",
+        "Victoria Shiruton Doruyanaika",
+        "Byrnndi World|World|World Destroyer",
+        "Byrnndi Pojio|Pojio",
+        "Shuraiya Bascùd|Shuraiya|Shuraiya Bascud",
+        "Adelle Bascùd|Adelle|Adelle Bascud"
       ]
     }
   }
