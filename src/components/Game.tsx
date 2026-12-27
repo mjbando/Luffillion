@@ -917,7 +917,7 @@ export default function Game({
         historyRevision={`${daily.day}:${stats?.you?.score ?? "pending"}`} saveMessage={saveMessage}
         initialMode={accountMode} claimRewardPrompt={claimRewardPrompt}
         onSessionChange={sessionChanged} onClose={() => setAccountOpen(false)} />}
-      {!allDone && !daily.archive && !menuTab && !accountOpen && !donationOpen && (
+      {waitingToStart && activeIndex === 0 && !allDone && !daily.archive && !menuTab && !accountOpen && !donationOpen && (
         <AdSlot mode="home" eventId={daily.day} />
       )}
       {posterOpen && allDone && <WantedPosterModal poster={posterData} onClose={() => setPosterOpen(false)} />}

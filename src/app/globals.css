@@ -373,7 +373,8 @@
     text-align: center;
   }
   .ad-slot:not(:empty) { background: #10192a; box-shadow: 0 0 0 1px #889bb544; }
-  .ad-slot.ad-home { right: 24px; }
+  /* 308px keeps the 150px gap below the sound button on short screens. */
+  .ad-slot.ad-home { right: 24px; top: max(calc(50% - 86px), 308px); }
   .ad-slot.ad-ranked { top: -196px; right: auto; left: calc(50% + 528px); }
   .ad-slot.ad-tournament { position: static; margin: 0 24px 0 160px; flex: 0 0 180px; }
   .ad-result-anchor:has(.ad-slot:not(.ad-compact)) { position: relative; height: 0; }
