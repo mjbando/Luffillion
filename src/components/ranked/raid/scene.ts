@@ -29,6 +29,11 @@ function asScript(url: string): Promise<string> {
     el.onload = () => { window.clearTimeout(late); el.remove(); const d = (window as unknown as { arenaPics?: Record<string, string> }).arenaPics?.[url]; if (d) ok(d); else no(new Error("empty script")); }; document.head.append(el);
   });
 }
+/** A picture's address out of the stylesheet. Some versions of Safari hand it back with a backslash before every slash and dot (\/art\/c-imu\.png), which leads nowhere until they are taken out. */
+export function artAddress(name: string): string | undefined {
+  const raw = /url\(\s*["']?(.*?)["']?\s*\)/.exec(getComputedStyle(document.documentElement).getPropertyValue(name))?.[1];
+  return raw?.replace(/\\(?:([0-9a-f]{1,6})\s?|(.))/gi, (_, hex: string | undefined, ch: string | undefined) => (hex ? String.fromCodePoint(parseInt(hex, 16)) : ch ?? ""));
+}
 /** Opens a picture whichever way works on this phone: as it is, as a fresh copy, or carried in by a script. */
 export async function openPicture(url: string): Promise<HTMLImageElement> {
   const why: string[] = [], ways: (() => string | Promise<string>)[] = [() => url, () => `${url}?fresh=1`, () => asScript(url)], says = (e: unknown) => (e instanceof Error ? `${e.name} ${e.message}` : String(e));
@@ -52,7 +57,7 @@ export function loadSprite(id: string) {
   let p = spriteCache.get(id);
   if (!p) {
     p = (async () => {
-      const sky = id.startsWith("celestial-"), art = (n: string) => /url\(["']?(.*?)["']?\)/.exec(getComputedStyle(document.documentElement).getPropertyValue(n).trim())?.[1], url = art(sky ? `--a-c-${id.slice(10)}` : `--a-s-${id}`), haki = url && art(`--a-h-${sky ? id.slice(10) : id}`), sign = url && sky ? art(`--a-d-${id.slice(10)}`) : undefined;
+      const sky = id.startsWith("celestial-"), art = artAddress, url = art(sky ? `--a-c-${id.slice(10)}` : `--a-s-${id}`), haki = url && art(`--a-h-${sky ? id.slice(10) : id}`), sign = url && sky ? art(`--a-d-${id.slice(10)}`) : undefined;
       if (url) { const open = openPicture, [i, k, own] = await Promise.all([open(url), haki ? open(haki).catch(() => null) : null, sign ? open(sign).catch(() => null) : null]), c = document.createElement("canvas"), g = c.getContext("2d")!, w = i.width / 32;
         if (!k) { c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0); return { img: c, frames: 32, scale: 0.86, grow: 1 }; }
         // Haki reaches past the captain at the sides and top. The feet stay on the last row, so everyone still stands on the ground. What a celestial carries takes two strips of the body to play once.
