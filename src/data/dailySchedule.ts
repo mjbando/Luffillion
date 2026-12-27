@@ -32,6 +32,7 @@ export const DAILY_SCHEDULE: Record<string, string[]> = {
   "2026-12-24": ["daily-dec24-01","daily-dec24-02","daily-dec24-03","daily-dec24-04","daily-dec24-05","daily-dec24-06","daily-dec24-07"],
   "2026-12-25": ["daily-dec25-01","daily-dec25-02","daily-dec25-03","daily-dec25-04","daily-dec25-05","daily-dec25-06","daily-dec25-07"],
   "2026-12-26": ["daily-dec26-01","daily-dec26-02","daily-dec26-03","daily-dec26-04","daily-dec26-05","daily-dec26-06","daily-dec26-07"],
+  "2026-12-27": ["daily-dec27-01","daily-dec27-02","daily-dec27-03","daily-dec27-04","daily-dec27-05","daily-dec27-06","daily-dec27-07"],
 };
 
 // Preserve the original exclusions so these replacements do not change unscheduled days.
@@ -41,4 +42,5 @@ export const DAILY_REPLACEMENT_EXCLUSIONS: Record<string, string[]> = {
   "2026-12-24": ["q-been-skypiea","q-wano-locations","q-staff","beast-pirates","q-fought-luffy","q-facial-hair","q-baratie-arlong-characters"],
   "2026-12-25": ["q-arc-dressrosa","q-sagas-of-op","q-den-den","q-sword-members","q-commanders","q-flashback-only","q-straw-hat-mentor"],
   "2026-12-26": ["q-arc-egghead","q-thousand-sunny-parts","q-named-attack","q-heart-kid-pirates","q-cover-story","q-non-human","q-mysterious-four"],
+  "2026-12-27": ["q-new-fishman-pirates","minks","q-logia-user","q-arc-romance-dawn","q-ancient-weapons","q-galley-franky","q-pirate-ship"],
 };
