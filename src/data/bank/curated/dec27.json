@@ -23,7 +23,10 @@
         "Jabra|Jyabura",
         "Sentomaru",
         "Pedro|Pedro of the Treetops",
-        "Tamago|Baron Tamago|Viscount Hiyoko|Count Niwatori"
+        "Tamago|Baron Tamago|Viscount Hiyoko|Count Niwatori",
+        "Edward Weevil|Whitebeard Jr.|Edowādo Wīburu|Weevil|Whitebeard Junior",
+        "Urouge|Mad Monk Urouge",
+        "Wyper|Wiper|Berserker Wyper"
       ],
       "epic": [
         "Thatch|Twin Blade Thatch|Twin-Blade Thatch|Thatch of the Twin Blades",
@@ -32,7 +35,12 @@
         "Buggy|Buggy the Clown|Buggy the Star Clown|Emperor Buggy|Genius Jester|Buggy D. Clown",
         "Brook|Soul King|Soul King Brook|Bonekichi|Dead Bones Brook|Humming Brook",
         "Higuma|Higuma the Bear",
-        "Kumadori"
+        "Kumadori",
+        "Harald|King Harald|Harald of Elbaf",
+        "Oars|Oars Zombie|Zombie 900|Oz|Oz Zombie|Zombie No. 900",
+        "Little Oars Jr.|Little Oars Junior|Oars Jr|Oars Junior",
+        "Peachbeard|Momohige|Pinkbeard",
+        "Forliewbs|Foryubus"
       ],
       "luffillion": [
         "Komei|Vice Admiral Komei"
@@ -170,7 +178,49 @@
         "Shakuyaku|Shakky|Shakki",
         "Vinsmoke Reiju|Reiju|Poison Pink",
         "Yasopp|Chaser Yasopp",
-        "Alvida|Iron Mace Alvida|Lady Alvida|Slip-Slip Alvida"
+        "Alvida|Iron Mace Alvida|Lady Alvida|Slip-Slip Alvida",
+        "Kozuki Toki|Kouzuki Toki|Toki|Amatsuki Toki|Lady Toki",
+        "Yamato|Kozuki Yamato|Yamato Kozuki",
+        "Portgas D. Rouge|Rouge",
+        "Emporio Ivankov|Ivankov|Iva|Miracle Person",
+        "Inazuma",
+        "Koala",
+        "Hack|Hundred-Dan Hack|Master Hack",
+        "Kuina|Shimotsuki Kuina",
+        "Nojiko",
+        "Sakazuki|Akainu|Fleet Admiral Sakazuki|Fleet Admiral Akainu|Admiral Akainu|Red Dog",
+        "Hody Jones|Hody|Hordy Jones",
+        "Vander Decken IX|Vander Decken 9|Vander Decken|Decken",
+        "Fisher Tiger|Tiger",
+        "Ginny|Ginney",
+        "Scarlett",
+        "Monet|Harpy Monet",
+        "Sugar|Sugar Beets|Sugar Beet",
+        "Senor Pink|Señor Pink|Pink|Sr. Pink|Sr Pink",
+        "Bartolomeo|Barto|Bartolomeo the Cannibal|Rooster-kun",
+        "Cavendish|Hakuba|Cavendish of the White Horse|White Horse Cavendish|Pirate Prince Cavendish|Pirate Prince",
+        "Benn Beckman|Ben Beckman|Beckman",
+        "Scopper Gaban|Gaban|Gyaban|Ya-san|Scopper Gyaban",
+        "Charlotte Oven|Shārotto Ōbun|Oven",
+        "Charlotte Daifuku|Daifuku",
+        "Charlotte Katakuri|Katakuri|Dogtooth",
+        "Denjiro|Kyoshiro|Dozing Kyoshiro",
+        "Shimotsuki Yasuie|Yasuie|Tonoyasu",
+        "Borsalino|Kizaru|Admiral Kizaru|Admiral Borsalino|Yellow Monkey",
+        "Sentomaru",
+        "Magellan",
+        "Hannyabal",
+        "Jozu|Diamond Jozu",
+        "Spandam",
+        "Don Krieg|Krieg|Fleet Admiral Don Krieg|Pirate Fleet Admiral Don Krieg",
+        "Gin|Gin the Man-Demon",
+        "Patty",
+        "Carne",
+        "Shirahoshi|Princess Shirahoshi|Poseidon|Mermaid Princess",
+        "Megalo",
+        "Bell-mere|Bellmere|Bellemere|Belle-Mere|Belle Mere",
+        "Genzo|Gen",
+        "Figarland Shamrock|Shamrock|Saint Figarland Shamrock"
       ],
       "epic": [
         "Sham",
@@ -274,7 +324,65 @@
         "Magra",
         "Vegapunk|Dr. Vegapunk|Dr Vegapunk",
         "Caesar Clown|Caesar|Gangster Gastino|Gastino",
-        "Kumashi|Kumacy"
+        "Kumashi|Kumacy",
+        "Vinsmoke Ichiji|Vinsumōku Ichiji|Sparking Red|Ichiji",
+        "Vinsmoke Judge|Judge|Garuda Judge",
+        "Nico Olvia|Olvia",
+        "Figarland Garling|Garling|Saint Garling",
+        "Funkfreed",
+        "Salome",
+        "Ragnir|Loki's hammer",
+        "Farul|Faruru",
+        "Russian",
+        "Terracotta",
+        "Kurozumi Orochi|Orochi|Shogun Orochi",
+        "Toko|O-Toko|Otoko",
+        "Shinobu|Bewitching Kunoichi",
+        "Diamante|Hero of the Colosseum",
+        "Pica|Picca",
+        "Jabra|Jyabura",
+        "Fukurou|Fukuro",
+        "Laki|Raki",
+        "Braham",
+        "Genbo",
+        "Motobaro|Duval's Bull",
+        "Duval|Iron Mask Duval",
+        "Shimotsuki Koushirou|Shimotsuki Koushiro|Koushirou|Koushiro|Koshiro",
+        "Mr. 6|Mr 6",
+        "Miss Mother's Day|Ms. Mother's Day|Miss Mothers Day|Ms. Mothers Day",
+        "Mr. 10|Mr 10",
+        "Miss Tuesday|Ms. Tuesday",
+        "Mr. 12|Mr 12",
+        "Miss Saturday|Ms. Saturday",
+        "Miss Thursday|Ms. Thursday",
+        "Oran",
+        "Roji",
+        "Roronoa Arashi|Arashi",
+        "Tera",
+        "Trafalgar Lami|Lami",
+        "Vista|Flower Sword Vista|Flower Swords Vista|Flower Sword",
+        "Gild Tesoro|Tesoro|Monster of the New World|Gold Emperor",
+        "Stella|Tesoro's Stella",
+        "Carina",
+        "Baccarat",
+        "Douglas Bullet|Bullet|Demon Heir",
+        "Buena Festa|Festa",
+        "Shiki|Golden Lion Shiki|Shiki the Golden Lion|Golden Lion",
+        "Dr. Indigo|Doctor Indigo|Indigo",
+        "Zephyr|Z|Black Arm Zephyr|Admiral Zephyr|Former Admiral Zephyr|Sensei Z",
+        "Ain",
+        "Binz",
+        "Byrnndi World|World|World Destroyer",
+        "Byrnndi Pojio|Pojio",
+        "Byojack",
+        "Shuraiya Bascùd|Shuraiya|Shuraiya Bascud",
+        "Adelle Bascùd|Adelle|Adelle Bascud",
+        "Woonan",
+        "Ganzo",
+        "Saga",
+        "Maya",
+        "Gunko|Saint Manmayer Gunko|Manmayer Gunko|Princess Shuri|Shuri",
+        "Saint Rimoshifu Killingham|Rimoshifu Killingham|Killingham|Saint Killingham"
       ],
       "luffillion": [
         "Miss Father's Day|Ms. Father's Day|Miss Fathers Day|Ms. Fathers Day"
@@ -351,7 +459,11 @@
         "Alvida|Iron Mace Alvida|Lady Alvida|Slip-Slip Alvida",
         "Killer|Kamazo|Kamazo the Manslayer|Massacre Soldier Killer",
         "Donquixote Doflamingo|Doflamingo|Doffy|Mingo|Joker|Heavenly Yaksha|Heavenly Demon|Young Master",
-        "Shimotsuki Yasuie|Yasuie|Tonoyasu"
+        "Shimotsuki Yasuie|Yasuie|Tonoyasu",
+        "Bepo",
+        "Shachi|Sachi",
+        "Penguin",
+        "Rocks D. Xebec|Xebec|Rocks|Rocks D Xebec|Rocks D Zebec"
       ],
       "epic": [
         "Kurozumi Higurashi|Higurashi",
@@ -401,7 +513,24 @@
         "Mr. 13|Mr 13",
         "Don Krieg|Krieg|Fleet Admiral Don Krieg|Pirate Fleet Admiral Don Krieg",
         "Monet|Harpy Monet",
-        "York|Vegapunk York|York (Vegapunk)"
+        "York|Vegapunk York|York (Vegapunk)",
+        "Mr. 4|Mr 4|Babe",
+        "Miss Merry Christmas|Ms. Merry Christmas|Drophy",
+        "Mr. 6|Mr 6",
+        "Mr. 10|Mr 10",
+        "Mr. 12|Mr 12",
+        "Miss Mother's Day|Ms. Mother's Day|Miss Mothers Day|Ms. Mothers Day",
+        "Miss Saturday|Ms. Saturday",
+        "Miss Thursday|Ms. Thursday",
+        "Miss Tuesday|Ms. Tuesday",
+        "Mr. Beans|Mr Beans",
+        "Mother Carmel|Carmel|Sister Carmel|Mountain Witch",
+        "Masked Deuce|Deuce",
+        "Zephyr|Z|Black Arm Zephyr|Admiral Zephyr|Former Admiral Zephyr|Sensei Z",
+        "Adelle Bascùd|Adelle|Adelle Bascud",
+        "Niseluffy|Nise Luffy",
+        "Nisezoro",
+        "Niseusopp|Nise Usopp"
       ],
       "luffillion": [
         "Turco|Fake Franky"
@@ -478,7 +607,10 @@
         "Donquixote Homing|Homing|Saint Homing|Saint Donquixote Homing",
         "Charlotte Linlin|Big Mom|O Lin|Olin",
         "Duval|Iron Mask Duval",
-        "Foxy|Silver Fox Foxy|Silver Fox"
+        "Foxy|Silver Fox Foxy|Silver Fox",
+        "Scopper Gaban|Gaban|Gyaban|Ya-san|Scopper Gyaban",
+        "Gild Tesoro|Tesoro|Monster of the New World|Gold Emperor",
+        "Urashima"
       ],
       "epic": [
         "Russian",
@@ -512,7 +644,19 @@
         "Mousse",
         "Hatchan|Hachi",
         "Pappag|Pappagu|Monsieur Pappag|Monsieur Pappagu",
-        "Daddy Masterson|Daddy the Father"
+        "Daddy Masterson|Daddy the Father",
+        "Ripley",
+        "Oran",
+        "Roji",
+        "Moda",
+        "Stella|Tesoro's Stella",
+        "Zephyr|Z|Black Arm Zephyr|Admiral Zephyr|Former Admiral Zephyr|Sensei Z",
+        "Bingo",
+        "Bongo",
+        "Bungo",
+        "Saga",
+        "Maya",
+        "Shiki|Golden Lion Shiki|Shiki the Golden Lion|Golden Lion"
       ],
       "luffillion": [
         "Moodie"
@@ -632,7 +776,8 @@
         "Streusen",
         "Jango|Django|One-Two Jango",
         "Yasopp|Chaser Yasopp",
-        "Shinobu|Bewitching Kunoichi"
+        "Shinobu|Bewitching Kunoichi",
+        "Kozuki Sukiyaki|Kouzuki Sukiyaki|Sukiyaki|Tenguyama Hitetsu|Tengu Hitetsu|Hitetsu"
       ],
       "luffillion": [
         "Caroline|Queen Caroline"
@@ -845,7 +990,13 @@
         "Sky Knight's House|Gan Fall's House",
         "Sacrificial Altar",
         "Labophase|Egghead Labophase|Egghead",
-        "Skull Dome|Live Floor"
+        "Skull Dome|Live Floor",
+        "Little East Blue|Boss Turtle Island",
+        "Mecha Island|Karakuri Island|Mechanical Island",
+        "Moon|The Moon|Fairy Vearth|Endless Vearth",
+        "Golden Belfry|Golden Bell|Shandoras Belfry",
+        "Bondola|Red Line Bondola",
+        "Seducing Woods|Seducing Forest"
       ],
       "luffillion": [
         "Puffing Ice"
@@ -931,7 +1082,11 @@
         "Daruma",
         "Ikaros Much|Ikarosu Muhhi",
         "Hannyabal",
-        "Uta|Diva Uta"
+        "Uta|Diva Uta",
+        "Tera",
+        "Nefertari Titi|Titi",
+        "Konbu",
+        "Donquixote Doflamingo's mother|Doflamingo's mother|Rosinante's mother|Doflamingo's Mother|Homing's Wife|Doflamingo's Mom"
       ],
       "luffillion": [
         "Mousse"
