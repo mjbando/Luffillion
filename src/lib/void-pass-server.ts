@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, battlePassClaims, captainProgression } from "@/db/schema";
 import type { PassReward } from "@/data/battle-pass";
-import { VOID_HEAD_START, VOID_LEVELS, VOID_THRESHOLDS } from "@/components/ranked/void/void-pass-data";
+import { VOID_LEVELS, xpForTier } from "@/components/ranked/void/void-pass-data";
 import { RequestProblem } from "./account-server";
 import { ACHIEVEMENT_SEASON_2 } from "./achievement-season";
 import { applySingleReward, claimAllBattlePassRewards, ensureBattlePassTables, ensureCaptainXpBackfilled, invalidateCosmeticCache } from "./battle-pass-server";
@@ -12,8 +12,8 @@ import type { SeasonPassState, SeasonPassTrack } from "./void-pass";
 const SEASON = ACHIEVEMENT_SEASON_2.number, MAX = VOID_LEVELS.length;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** Tiers reached from play, plus the nine that come with the pass. */
-export const seasonTier = (xp: number, premium: boolean) => Math.min(MAX, Math.max(1, VOID_THRESHOLDS.filter((n) => xp >= n).length) + (premium ? VOID_HEAD_START : 0));
+/** The highest tier this much XP reaches. The pass brings nine tiers with it, but not the last three. */
+export const seasonTier = (xp: number, premium: boolean) => Math.max(1, VOID_LEVELS.filter((l) => xp >= xpForTier(l.level, premium)).length);
 
 /** Only XP earned after everyone was reset counts; the one-time placement from Season 1 does not. */
 async function progress(tx: Pick<Tx, "execute">, accountId: string) {

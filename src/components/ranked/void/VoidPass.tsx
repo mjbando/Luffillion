@@ -12,7 +12,7 @@ import { useCheckout } from "./BerryStore";
 import { checkoutUrl, PASS_PRODUCT, price, type Product } from "@/lib/store";
 import { voyageRequest } from "@/lib/voyage-client";
 import type { SeasonPassState } from "@/lib/void-pass";
-import { VOID_HEAD_START, VOID_LEVELS as LEVELS, VOID_THRESHOLDS, type VoidReward } from "./void-pass-data";
+import { VOID_LEVELS as LEVELS, xpForTier, type VoidReward } from "./void-pass-data";
 
 type Track = "free" | "paid";
 type Status = "claimed" | "locked" | "premium" | "ready";
@@ -25,7 +25,6 @@ const FINISHERS: Record<string, { label: string; art: string; who: string }> = {
 };
 const show = (r: VoidReward): VoidReward => (FINISHERS[r.itemId] ? { ...r, label: FINISHERS[r.itemId].label, sublabel: `Ranked finisher · ${FINISHERS[r.itemId].who}` } : r);
 const num = (n: number) => n.toLocaleString("en-US");
-const tierXp = (t: number) => VOID_THRESHOLDS[Math.min(49, t - 1)];
 
 function Art({ reward: r, big = false, name = "Captain" }: { reward: VoidReward; big?: boolean; name?: string }) {
   const pic = FINISHERS[r.itemId]?.art;
@@ -41,9 +40,9 @@ function Art({ reward: r, big = false, name = "Captain" }: { reward: VoidReward;
 /** The Lost History: Season II's 50-tier pass. */
 export default function VoidPass({ onTreasury, accountId = null, name, onSignIn, onChanged }: { onTreasury: () => void; accountId?: string | null; name?: string; onSignIn?: () => void; /** Something was collected or bought. */ onChanged?: () => void }) {
   const [pass, setPass] = useState<SeasonPassState | null>(null), [trouble, setTrouble] = useState(""), [busy, setBusy] = useState(false);
-  const premium = !!pass?.premium, TIER = pass?.tier ?? 1, free = Math.max(1, TIER - (premium ? VOID_HEAD_START : 0));
-  // The nine tiers that come with the pass are added on top, so the bar shows the XP between the tiers that play has reached.
-  const XP = pass?.xp ?? 0, XP_NEED = free < 50 ? tierXp(free + 1) - tierXp(free) : 1, XP_NOW = Math.max(0, Math.min(XP_NEED, XP - tierXp(free)));
+  const premium = !!pass?.premium, TIER = pass?.tier ?? 1;
+  // The bar runs from the tier this captain is on to the next one.
+  const XP = pass?.xp ?? 0, XP_NEED = TIER < 50 ? xpForTier(TIER + 1, premium) - xpForTier(TIER, premium) : 1, XP_NOW = Math.max(0, Math.min(XP_NEED, XP - xpForTier(TIER, premium)));
   const claimed = useMemo<ReadonlySet<string>>(() => new Set(pass?.claimed), [pass]);
   const [pick, setPick] = useState<{ level: number; track: Track }>({ level: 50, track: "paid" });
   const [flash, setFlash] = useState<ReadonlySet<string>>(new Set());
@@ -86,7 +85,7 @@ export default function VoidPass({ onTreasury, accountId = null, name, onSignIn,
   function choose(level: number, track: Track, scroll = false) { playClick(); setPick({ level, track }); if (scroll) center(level); }
 
   const cur = show(LEVELS[pick.level - 1][pick.track]!), st = status(pick.level, pick.track), tone = TONE[cur.rarity];
-  const action = st === "locked" ? `${num(Math.max(1, tierXp(Math.max(1, pick.level - (premium ? VOID_HEAD_START : 0))) - XP))} XP TO UNLOCK` : st === "claimed" ? "CLAIMED" : st === "ready" ? "CLAIM REWARD" : "PASS REQUIRED";
+  const action = st === "locked" ? `${num(Math.max(1, xpForTier(pick.level, premium) - XP))} XP TO UNLOCK` : st === "claimed" ? "CLAIMED" : st === "ready" ? "CLAIM REWARD" : "PASS REQUIRED";
 
   const slot = (level: number, track: Track) => {
     const raw = LEVELS[level - 1][track];

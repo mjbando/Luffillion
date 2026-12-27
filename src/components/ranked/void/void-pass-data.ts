@@ -1,8 +1,8 @@
 /** Season II pass data, copied from the latest Celestial build. */
 export interface VoidReward { label: string; itemId: string; type: string; rarity: string; sublabel: string; amount?: number; accent?: string }
 export interface VoidLevel { level: number; free: VoidReward | null; paid: VoidReward }
-/** XP needed for each tier. Every tier asks a little more than the last, and tier 50 is reached at 20,000. */
-export const VOID_THRESHOLDS: readonly number[] = [0,180,375,575,785,1005,1235,1470,1720,1975,2245,2520,2805,3100,3405,3720,4045,4375,4720,5070,5430,5800,6180,6570,6970,7375,7795,8220,8660,9105,9560,10025,10500,10980,11475,11975,12490,13010,13540,14080,14630,15190,15760,16335,16925,17520,18125,18740,19365,20000];
+/** XP needed for each tier. Every tier asks a little more than the last, up to the three grand prizes at the end: 19,000, 22,500 and 25,000. */
+export const VOID_THRESHOLDS: readonly number[] = [0,180,375,575,785,1005,1235,1470,1720,1975,2245,2520,2805,3100,3405,3720,4045,4375,4720,5070,5430,5800,6180,6570,6970,7375,7795,8220,8660,9105,9560,10025,10500,10980,11475,11975,12490,13010,13540,14080,14630,15190,15760,16335,16925,17520,18125,19000,22500,25000];
 export const VOID_LEVELS: readonly VoidLevel[] = [
   {"level": 1, "free": {"label": "Tide Coin", "itemId": "s2-1f", "type": "double_xp", "rarity": "uncommon", "sublabel": "1 × XP Boost", "amount": 1, "accent": "hsl(47 95% 74%)"}, "paid": {"label": "Sun Dial", "itemId": "rare", "type": "chest", "rarity": "rare", "sublabel": "Rare Chest", "amount": 1, "accent": "hsl(47 95% 74%)"}},
   {"level": 2, "free": {"label": "Lost Log", "itemId": "s2-lost-log", "type": "name_color", "rarity": "uncommon", "sublabel": "Name Color", "amount": 1, "accent": "hsl(188,95%,74%)"}, "paid": {"label": "Clay Seal", "itemId": "s2-2p", "type": "hint_token", "rarity": "rare", "sublabel": "2 Hint Tokens", "amount": 2, "accent": "hsl(94 95% 74%)"}},
@@ -57,3 +57,7 @@ export const VOID_LEVELS: readonly VoidLevel[] = [
 ];
 /** Buying the pass adds nine tiers, so a new captain starts at tier 10. */
 export const VOID_HEAD_START = 9;
+/** The Nika Fruit, Heaven’s Judgment and Beast Luffy have to be earned in full: the nine tiers do not bring them closer. */
+export const VOID_GRAND_FROM = 48;
+/** XP a captain needs for a tier, with or without the pass. */
+export const xpForTier = (tier: number, premium: boolean) => VOID_THRESHOLDS[Math.min(VOID_THRESHOLDS.length, Math.max(1, tier >= VOID_GRAND_FROM || !premium ? tier : tier - VOID_HEAD_START)) - 1];

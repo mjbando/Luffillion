@@ -39,6 +39,12 @@ const finished = (b) => {
   b.onResolve({ filter: /^ready:/ }, (a) => ({ path: a.path.slice(6), namespace: "ready", sideEffects: false }));
   b.onLoad({ filter: /.*/, namespace: "ready" }, (a) => ({ contents: READY[a.path], loader: "js", resolveDir: path.join(root, "src") }));
 };
+// Some phones refuse a skin's picture before it is even asked for. For them, each one can also be fetched as a small script, the way the battle itself is.
+for (const f of fs.readdirSync(OUT)) if (/^pic-.*\.js$/.test(f)) fs.unlinkSync(OUT + f);
+for (const n of ALL.filter((x) => /^[schd]-/.test(x))) {
+  const url = /url\(["']?([^)"']+)/.exec(vars([n]))[1], file = path.basename(url), type = file.endsWith(".png") ? "png" : "webp";
+  fs.writeFileSync(`${OUT}pic-${file.replace(/\.\w+$/, "")}.js`, `(window.arenaPics??={})[${JSON.stringify(url)}]="data:image/${type};base64,${fs.readFileSync("public" + url).toString("base64")}";\n`);
+}
 for (const [id, p] of Object.entries(PAGES)) {
   const js = (await esbuild.build({ entryPoints: [p.entry ?? "arena/entry.tsx"], bundle: true, write: false, minify: true, format: "iife", jsx: "automatic", target: "es2020", logLevel: "warning", define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_TREASURE_UPDATE": '"on"', "process.env": "{}", ARENA_ID: JSON.stringify(id) }, loader: { ".css": "empty" }, plugins: [{ name: "arena", setup(b) {
     b.onResolve({ filter: /^ARENA_MODE$/ }, () => ({ path: path.join(root, p.mode) })); b.onResolve({ filter: /^ARENA_SND\// }, (a) => ({ path: path.join(root, `arena/snd/${id}-${a.path.slice(10)}`) }));
