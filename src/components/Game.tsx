@@ -1,6 +1,6 @@
 "use client";
 
-import AdSlot, { RESULTS_AD_SLOT } from "./AdSlot";
+import AdSlot from "./AdSlot";
 import { useMobileKeyboardViewport } from "@/hooks/useMobileKeyboardViewport";
 import "./daily-keyboard.css";
 import Link from "next/link";
@@ -1339,6 +1339,7 @@ export default function Game({
                     </Link>
                     <RankedEntryLink />
                   </div>
+                  {!daily.archive && !menuTab && !accountOpen && !donationOpen && <AdSlot mode="home" eventId="landing" />}
                 </>
               )}
             </div>
@@ -1907,7 +1908,7 @@ function CountdownScreen({
         <button type="button" aria-haspopup="dialog" onClick={onAccount} className="mt-2 inline-flex items-center justify-center gap-2 py-1.5 text-base text-cyan-200 underline-offset-4 hover:underline">
           <LogIcon />{signedIn ? "Open my Captain's Log" : "Already have an account? Sign in"} ▸
         </button>
-        <AdSlot slot={RESULTS_AD_SLOT} />
+        <AdSlot mode="daily" eventId={poster.day} />
       </div>
     </div>
   );

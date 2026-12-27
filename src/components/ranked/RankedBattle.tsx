@@ -1,5 +1,6 @@
 "use client";
 
+import AdSlot from "../AdSlot";
 import { beat, loadCount } from "./count-in";
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Anchor, Flag, Swords, Volume2, VolumeX, X } from "lucide-react";
@@ -1811,6 +1812,9 @@ export default function RankedBattle({
                     ))}
                   </div>
                 </div>
+              )}
+              {!colosseum && match.mode !== "friendly" && result.reason !== "forfeit" && (
+                <AdSlot mode="ranked" eventId={String(match.id)} delay={hasCustomFinisher ? 6000 : 2000} />
               )}
             </div>
           ) : phase === "intro" ? (

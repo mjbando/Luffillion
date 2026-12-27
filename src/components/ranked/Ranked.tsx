@@ -1,5 +1,6 @@
 "use client";
 
+import AdSlot from "../AdSlot";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import RankedLobby from "./void/VoidLobby";
@@ -583,6 +584,15 @@ export default function Ranked() {
           }}
         />
       )}
+      {!raid && !busy && !accountOpen && !data.inQueue && !inspectingMatchId &&
+        currentMatch?.status !== "active" && colosseum?.status === "finished" &&
+        colosseum.endsAt && colosseum.yourResult && colosseum.yourResult.wins > 0 && (
+          <section className="px-4 py-5 text-center" aria-label="Final tournament standings">
+            <h2>Colosseum · Final standings</h2>
+            <p>#{colosseum.yourResult.place} · {colosseum.yourResult.wins} wins</p>
+            <AdSlot mode="tournament" eventId={colosseum.endsAt} />
+          </section>
+        )}
     </LadderProvider>
   );
 }

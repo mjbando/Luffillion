@@ -361,9 +361,11 @@
 @media (prefers-reduced-motion: reduce) { .pixel-speaker .ps-wave, .rail-square.is-muted .ps-mute { animation: none !important; } }
 
 /* Ads: quiet, labelled, and gone when unfilled. */
-.ad-slot { margin-top: 1rem; border-top: 1px solid rgb(255 255 255 / 0.1); padding-top: 0.6rem; }
-.ad-slot-label { margin-bottom: 0.35rem; font-size: 0.75rem; letter-spacing: 0.3em; color: rgb(100 116 139); }
-.ad-slot:has(ins.adsbygoogle[data-ad-status="unfilled"]) { display: none; }
+.ad-slot { width: min(100%, 728px); min-width: 0; margin-inline: auto; text-align: center; }
+.ad-slot:not(:empty) { padding-top: 150px; }
+.ad-slot-label { font: 11px/20px sans-serif; letter-spacing: .16em; color: #94a3b8; }
+.ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
+body:has(.ld, .rk-film, [aria-modal=true]) .ad-slot { display: none; }
 
 /* Daily Voyage: a guess that's on its way to the server. */
 .guess-pending { animation: guess-pending-pulse 0.9s ease-in-out infinite; }
@@ -381,3 +383,13 @@
 
 /* The title font joins "fi" into a shape that reads as an A. */
 *, ::before, ::after { font-variant-ligatures: none !important; }
+
+/* Keep a full-size playfield. Only a filled results footer can create a
+   second row. On short displays scroll instead of squeezing the controls. */
+.arena-shell:has(> .ad-slot ins[data-ad-status="filled"]) {
+  display: grid;
+  grid-template-rows: minmax(min(600px, 100dvh), 1fr) auto;
+  overflow-y: auto;
+}
+.arena-shell > iframe { min-height: 0; }
+.arena-shell > .ad-slot { max-width: 720px; }

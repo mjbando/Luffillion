@@ -23,8 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: `window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());` }} />
-        {/* Google AdSense. Ad formats and placement are set in the AdSense dashboard (Ads → By site). */}
-        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3460671766515899" crossOrigin="anonymous"></script>
+        <meta name="google-adsense-account" content="ca-pub-3460671766515899" />
       </head>
       <body className="bg-[#05070f] font-pixel text-slate-100 antialiased">{children}<SitePresence /><ChampionPopup /><NoticePopup /><LoadingGate /></body>
     </html>
