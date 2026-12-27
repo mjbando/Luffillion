@@ -360,12 +360,37 @@
 @keyframes ps-mute-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pixel-speaker .ps-wave, .rail-square.is-muted .ps-mute { animation: none !important; } }
 
-/* Ads: quiet, labelled, and gone when unfilled. */
-.ad-slot { width: min(100%, 728px); min-width: 0; margin-inline: auto; text-align: center; }
-.ad-slot:not(:empty) { padding-top: 150px; }
-.ad-slot-label { font: 11px/20px sans-serif; letter-spacing: .16em; color: #94a3b8; }
-.ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
-body:has(.ld, .rk-film, [aria-modal=true]) .ad-slot { display: none; }
+/* One compact sponsor space in the desktop margin. Never resize the game. */
+.ad-slot { display: none; }
+@media (min-width: 1440px) and (min-height: 720px) and (hover: hover) and (pointer: fine) {
+  .ad-slot {
+    display: block;
+    position: absolute;
+    z-index: 12;
+    width: 180px;
+    top: calc(50% - 86px);
+    right: max(22px, calc(50% - 760px));
+    text-align: center;
+  }
+  .ad-slot:not(:empty) { background: #10192a; box-shadow: 0 0 0 1px #889bb544; }
+  .ad-slot.ad-home { right: 24px; }
+  .ad-slot.ad-ranked { top: -196px; right: auto; left: calc(50% + 528px); }
+  .ad-slot.ad-tournament { position: static; margin: 0 24px 0 160px; flex: 0 0 180px; }
+  .ad-result-anchor:has(.ad-slot:not(.ad-compact)) { position: relative; height: 0; }
+  .tournament-finish:has(.ad-slot ins[data-ad-status="filled"]) { display: flex; align-items: center; justify-content: center; }
+}
+.ad-slot-label { font: 10px/22px system-ui, sans-serif; letter-spacing: .14em; color: #bcc9d9; }
+.ad-slot.ad-compact {
+  display: block; position: static; width: min(300px, 100%); margin: 0 auto;
+  text-align: center; line-height: 0;
+}
+.ad-slot.ad-compact:empty { position: absolute; bottom: 0; top: auto; left: 0; right: 0; height: 0; }
+.ad-slot.ad-compact:not(:empty) { margin-top: 32px; margin-bottom: 20px; background: #10192a; }
+.xm-over:has(> .ad-compact:not(:empty)) { grid-template-rows: auto max-content; grid-template-columns: minmax(0, 1fr); }
+.arena-shell:has(> .ad-compact:not(:empty)) { overflow-y: auto; }
+.ad-slot.ad-compact:has(ins[data-ad-status="unfilled"]),
+.ad-slot:has(ins[data-ad-status="unfilled"]),
+body:has(.ld, .rk-film, .rk-rankup-backdrop, [aria-modal=true]) .ad-slot { display: none; }
 
 /* Daily Voyage: a guess that's on its way to the server. */
 .guess-pending { animation: guess-pending-pulse 0.9s ease-in-out infinite; }
@@ -383,13 +408,3 @@ body:has(.ld, .rk-film, [aria-modal=true]) .ad-slot { display: none; }
 
 /* The title font joins "fi" into a shape that reads as an A. */
 *, ::before, ::after { font-variant-ligatures: none !important; }
-
-/* Keep a full-size playfield. Only a filled results footer can create a
-   second row. On short displays scroll instead of squeezing the controls. */
-.arena-shell:has(> .ad-slot ins[data-ad-status="filled"]) {
-  display: grid;
-  grid-template-rows: minmax(min(600px, 100dvh), 1fr) auto;
-  overflow-y: auto;
-}
-.arena-shell > iframe { min-height: 0; }
-.arena-shell > .ad-slot { max-width: 720px; }

@@ -1813,9 +1813,6 @@ export default function RankedBattle({
                   </div>
                 </div>
               )}
-              {!colosseum && match.mode !== "friendly" && result.reason !== "forfeit" && (
-                <AdSlot mode="ranked" eventId={String(match.id)} delay={hasCustomFinisher ? 6000 : 2000} />
-              )}
             </div>
           ) : phase === "intro" ? (
             <div className="py-2 text-center">
@@ -1911,6 +1908,11 @@ export default function RankedBattle({
             </div>
           ) : null}
         </section>
+        {result && !colosseum && match.mode !== "friendly" && result.reason !== "forfeit" && (
+          <div className="ad-result-anchor">
+            <AdSlot mode="ranked" eventId={String(match.id)} delay={hasCustomFinisher ? 6000 : 2000} />
+          </div>
+        )}
       </div>
 
       {promoted && result && rankUpOpen && (() => {

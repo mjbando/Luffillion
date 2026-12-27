@@ -917,6 +917,9 @@ export default function Game({
         historyRevision={`${daily.day}:${stats?.you?.score ?? "pending"}`} saveMessage={saveMessage}
         initialMode={accountMode} claimRewardPrompt={claimRewardPrompt}
         onSessionChange={sessionChanged} onClose={() => setAccountOpen(false)} />}
+      {!allDone && !daily.archive && !menuTab && !accountOpen && !donationOpen && (
+        <AdSlot mode="home" eventId={daily.day} />
+      )}
       {posterOpen && allDone && <WantedPosterModal poster={posterData} onClose={() => setPosterOpen(false)} />}
       <PixelWorld christmas={xmas} key={`${daily.day}:${daily.captain?.id ?? "guest"}`} sightingKey={`${daily.day}:${daily.captain?.id ?? "guest"}`} storageKey={daily.captain ? undefined : `luffillion-pos:${daily.day}`} signal={runSignal} initialPos={Math.max(initialPos, journeyPos)} goldHat={hasGoldHat} characterId={equippedCharacter} onStatus={handleWorld} />
       {sagaBanner && <SagaArrivalBanner key={sagaBanner.id} saga={sagaBanner.saga} christmas={xmas} />}
@@ -1339,7 +1342,6 @@ export default function Game({
                     </Link>
                     <RankedEntryLink />
                   </div>
-                  {!daily.archive && !menuTab && !accountOpen && !donationOpen && <AdSlot mode="home" eventId="landing" />}
                 </>
               )}
             </div>
@@ -1908,8 +1910,8 @@ function CountdownScreen({
         <button type="button" aria-haspopup="dialog" onClick={onAccount} className="mt-2 inline-flex items-center justify-center gap-2 py-1.5 text-base text-cyan-200 underline-offset-4 hover:underline">
           <LogIcon />{signedIn ? "Open my Captain's Log" : "Already have an account? Sign in"} ▸
         </button>
-        <AdSlot mode="daily" eventId={poster.day} />
       </div>
+      <AdSlot mode="daily" eventId={poster.day} />
     </div>
   );
 }
