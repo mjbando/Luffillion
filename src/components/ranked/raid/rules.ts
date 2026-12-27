@@ -6,8 +6,8 @@ export type Form = 0 | 1 | 2 | 3;
 
 export const ROUND_LIMIT = 30;
 export const HEARTS = 4;
-/** Her health for a crew of one to four. The numbers are the owner's. Simulated experts win about 5 to 8% in a crew and almost never alone. */
-export const CREW_HP = [0, 15000, 27500, 40000, 50000] as const;
+/** Her health for a crew of one to four. The owner's targets: simulated experts win 5% as two, 7.5% as three and 10% as four, and almost never alone. */
+export const CREW_HP = [0, 15000, 28000, 39200, 48900] as const;
 export const BOSS_HP = CREW_HP[1];
 /** She changes when her health drops to these shares, and no blow can skip a form. */
 export const FORM_AT = [1, 0.74, 0.46, 0.18] as const;
