@@ -131,7 +131,7 @@ function Ask({ v, me, answer, hint, find }: { v: View; me: Fighter; answer: (t: 
     <p className="ir-q">{v.question}</p>
     {locked ? <p className="ir-lock" style={{ "--c": R.TIER_COLOR[locked.tier as R.Tier] } as CSSProperties}><b>{locked.name}</b><span>{R.TIER_NAME[locked.tier as R.Tier]}</span></p>
       : !gone && <div key={bad} className={bad ? "is-bad" : ""}><input ref={box} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={v.near ? `${v.near}? Press Enter` : bad ? "Not on the list. Try another" : "Type your answer"} aria-label="Your answer" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="send" maxLength={60} /><button type="submit" className="ir-btn is-gold" onPointerDown={(e) => e.preventDefault()}><Swords size={20} /><span>HIT</span></button></div>}
-    {!locked && !gone && <ArenaHint hint={hint} question={v.question} find={find} use={answer} />}
+    {!locked && !gone && <ArenaHint hint={hint} asked={v.round} find={find} use={answer} />}
   </form>;
 }
 function Pick({ v, me, choose }: { v: View; me: Fighter; choose: (p: Special) => void }) {

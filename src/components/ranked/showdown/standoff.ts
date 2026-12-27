@@ -14,7 +14,7 @@ export type Stage = "watch" | "card" | "rally" | "clash" | "finish" | "won" | "l
 export interface View {
   /** The "did you mean" answer that Enter will send. */
   near?: string;
-  stage: Stage; round: number; cmd: Commander; hearts: [number, number]; side: number; fuse: number; phase: number; /** Goes up each time an answer cools the bomb. */ cooled: number; passes: number; question: string; iced: number; feed: { t: string; tier: string; side: number; n: number }[]; haki: [number, number]; streak: number; now: number; thinking: boolean; clash: { x: number; left: number; total: number; n: number }; left: number; total: number;
+  stage: Stage; round: number; cmd: Commander; hearts: [number, number]; side: number; fuse: number; phase: number; /** Goes up each time an answer cools the bomb. */ cooled: number; passes: number; /** Goes up with every new question. */ asked: number; question: string; iced: number; feed: { t: string; tier: string; side: number; n: number }[]; haki: [number, number]; streak: number; now: number; thinking: boolean; clash: { x: number; left: number; total: number; n: number }; left: number; total: number;
   /** The finisher on stage, and who is on the wrong end of it. */
   finish: { f: D.Finish; lose: number } | null; banner: { big: string; small: string; tone: string } | null; say: { t: string; who: number } | null; bounty: [number, number]; note: string; stats: { answers: number; best: ParsedEntry | null; streak: number; hits: number; seconds: number };
 }
@@ -26,7 +26,7 @@ export class Standoff {
   v: View; clock = 0; dead = false; private waits: { t: number; go: () => void; no: (e: Error) => void }[] = []; private skipNow = false; q: Question | null = null; private deck: Deck<Question>; used = new Set<string>(); private live = false; private end = 0; private whole = 1; private pending: { e: ParsedEntry; side: number } | "blast" | null = null; private botAt = 0; private words = 0; private wordAt = 0; private beatAt = 0; private got = 0; /** One marine runs the whole match. */ private marine: Commander; private answers = 0; private hush = false;
   constructor(public s: Plaza, public a: RaidSound, public o: Options, private change: () => void) {
     this.net = o.link ?? null; const R = this.net?.rng("setup") ?? Math.random, first = this.net ? COMMANDERS[Math.floor(R() * COMMANDERS.length)] : o.first > 0 ? COMMANDERS[o.first] : COMMANDERS[0]; this.marine = first;
-    this.v = { stage: "watch", round: 0, cmd: first, hearts: [HEARTS, HEARTS], side: 0, fuse: 0, phase: 0, cooled: 0, passes: 0, question: "", iced: 0, feed: [], haki: [0, 0], streak: 0, now: 0, thinking: false, clash: { x: 0, left: 0, total: 1, n: 0 }, left: 0, total: 1, finish: null, banner: null, say: null, bounty: [30, this.net ? 30 : Math.round(o.rival.skill * 1600)], note: "", stats: { answers: 0, best: null, streak: 0, hits: 0, seconds: 0 } };
+    this.v = { stage: "watch", round: 0, cmd: first, hearts: [HEARTS, HEARTS], side: 0, fuse: 0, phase: 0, cooled: 0, passes: 0, asked: 0, question: "", iced: 0, feed: [], haki: [0, 0], streak: 0, now: 0, thinking: false, clash: { x: 0, left: 0, total: 1, n: 0 }, left: 0, total: 1, finish: null, banner: null, say: null, bounty: [30, this.net ? 30 : Math.round(o.rival.skill * 1600)], note: "", stats: { answers: 0, best: null, streak: 0, hits: 0, seconds: 0 } };
     this.deck = nameDeck(R, 26, 68);
   }
   // ---------- two captains ----------
@@ -70,9 +70,11 @@ export class Standoff {
   }
   private light(d: number) { this.whole = d; this.end = this.clock + d; }
   private again = new SecondGuess();
+  /** An answer counts as taken the moment it is sent. */
+  taken(name: string) { const p = this.pending; return this.used.has(name) || (!!p && p !== "blast" && p.e.name === name); }
   /** What a hint would say now. */
-  hint() { return hintFor(this.q, this.used); }
-  private newQ() { this.prev = null; this.again.clear(); this.v.near = ""; this.q = this.deck.next(); warmQuestion(this.q); this.used = new Set(); this.got = 0; this.words = this.v.cmd.move === "meteor" && this.v.stage !== "clash" ? 1 : 99; this.wordAt = this.clock + 0.35; this.v.question = this.text(); this.change(); }
+  hint() { return this.live ? hintFor(this.q, this.used) : null; }
+  private newQ() { this.prev = null; this.again.clear(); this.v.near = ""; this.q = this.deck.next(); warmQuestion(this.q); this.used = new Set(); this.got = 0; this.words = this.v.cmd.move === "meteor" && this.v.stage !== "clash" ? 1 : 99; this.wordAt = this.clock + 0.35; this.v.asked++; this.v.question = this.text(); this.change(); }
   /** The last stand changes its question once, at the same moment for both. A word already half typed still counts for a second or two. */
   private paged = true; private prev: { q: Question; used: Set<string>; till: number } | null = null;
   private turnPage() { if (this.paged || !this.live) return; this.paged = true; const old = { q: this.q!, used: this.used, till: this.clock + 2.2 }; this.newQ(); this.prev = old; this.banner("NEW QUESTION!", "", "#ffd84a", 0.9); this.a.play("pick", 0.9, 0.8); }

@@ -18,7 +18,7 @@ export interface View {
   /** The "did you mean" answer that Enter will send. */
   meant?: string;
   stage: Stage; round: number; you: Body; foe: Body; left: number; total: number; banner: { big: string; small: string; tone: string } | null; say: string | null; count: number; style: Style; cine: { side: Side; move: string; name: string; color: string } | null;
-  near: Pocket[]; prizes: FruitId[]; hold: number; question: string; face: string; options: Option[]; picked: number; right: number; feed: { t: string; tier: string; who: Side; n: number }[]; star: Side | null; bomb: Side | null; sun: Side | null; mash: { n: number; left: number } | null; foeSpins: boolean;
+  near: Pocket[]; prizes: FruitId[]; hold: number; /** Goes up with every new question. */ asked: number; question: string; face: string; options: Option[]; picked: number; right: number; feed: { t: string; tier: string; who: Side; n: number }[]; star: Side | null; bomb: Side | null; sun: Side | null; mash: { n: number; left: number } | null; foeSpins: boolean;
   stats: { answers: number; best: ParsedEntry | null; streak: number; finishers: number; eaten: FruitId[]; dealt: number }; won: boolean; /** Nobody won. */ draw?: boolean;
 }
 export interface Options { rival: Rival; player: readonly [string, string, string]; fruit: FruitId | null; /** Celestial fruits this captain has won. */ owned?: readonly FruitId[]; /** And the ones the other captain has. */ foeOwned?: readonly FruitId[]; /** Another captain on the other end. */ link?: Link }
@@ -32,7 +32,7 @@ const fresh = (): Body => ({ hp: D.HEALTH, late: D.HEALTH, fruit: null, awake: f
 export class Duel {
   v: View; clock = 0; dead = false; private waits: { t: number; go: () => void; no: (e: Error) => void }[] = []; private chosen: string | number | null = null; private holding = false; private power = 0; busy = false; private playing = false; q: Question | null = null; private names: Deck<Question>; private quick: Deck<Pick>; private who: Deck<D.Meal>; used = new Set<string>(); target = ""; private bag: Style[] = []; private foeAt = 0; private foeUlt = 0; private burnAt = 0; private over: Side | "both" | null = null; private starLeft = 0; private cracked = 0;
   constructor(public s: Hall, public a: RaidSound, public o: Options, private change: () => void) {
-    this.v = { stage: "watch", round: 0, you: fresh(), foe: fresh(), left: 0, total: 1, banner: null, say: null, count: 0, style: "name", cine: null, near: [], prizes: [], hold: 0, question: "", face: "", options: [], picked: -1, right: -1, feed: [], star: null, bomb: null, sun: null, mash: null, foeSpins: true, stats: { answers: 0, best: null, streak: 0, finishers: 0, eaten: [], dealt: 0 }, won: false };
+    this.v = { stage: "watch", round: 0, you: fresh(), foe: fresh(), left: 0, total: 1, banner: null, say: null, count: 0, style: "name", cine: null, near: [], prizes: [], hold: 0, asked: 0, question: "", face: "", options: [], picked: -1, right: -1, feed: [], star: null, bomb: null, sun: null, mash: null, foeSpins: true, stats: { answers: 0, best: null, streak: 0, finishers: 0, eaten: [], dealt: 0 }, won: false };
     this.net = o.link ?? null; const R = this.net?.rng("setup") ?? Math.random;
     this.names = nameDeck(R, 12, 72); this.quick = pickDeck(R); this.who = new Deck("eat", D.MEALS, (m) => m.key, R);
   }
@@ -200,12 +200,13 @@ export class Duel {
   private paged = false; private prev: { q: Question; used: Set<string>; till: number } | null = null;
   private turnPage() { if (this.paged || this.v.style !== "name") return; this.paged = true; this.prev = { q: this.q!, used: this.used, till: this.clock + 2.2 }; this.nextQ(); this.banner("NEW QUESTION!", "", "#8ae0ff", 0.9); this.a.play("pick", 0.9, 0.8); }
   private nextQ() {
-    const v = this.v; this.again.clear(); v.meant = ""; if (v.style === "name") { this.q = this.names.next(); warmQuestion(this.q); this.used = new Set(); this.set({ question: this.q.prompt }); return; }
+    const v = this.v; this.again.clear(); v.meant = ""; v.asked++; if (v.style === "name") { this.q = this.names.next(); warmQuestion(this.q); this.used = new Set(); this.set({ question: this.q.prompt }); return; }
     if (v.style === "quick") { const q = this.quick.next(); this.target = q.from[0]; this.set({ question: q.ask, face: "", options: mixUp(q.from.map((name, i) => ({ name, ...(q.faces ? { face: q.faces[i] } : {}) }))), picked: -1, right: -1 }); return; }
     const { meal: e, flip } = this.who.next(), rest = mixUp(D.EATERS.filter((x) => x !== e)).slice(0, 3); this.target = flip ? e[0] : e[2]; this.set({ question: flip ? `What did ${e[2]} eat?` : `Who ate the ${e[0]} Fruit?`, face: flip ? e[1] : "", options: mixUp([e, ...rest]).map((x) => (flip ? { name: x[0] } : { name: x[2], face: x[1] })), picked: -1, right: -1 });
   }
+  taken(name: string) { return this.used.has(name); }
   /** What a hint would say now. */
-  hint() { return this.v.style === "name" ? hintFor(this.q, this.used) : this.v.picked >= 0 ? null : this.target || null; }
+  hint() { if (!this.playing) return null; return this.v.style === "name" ? hintFor(this.q, this.used) : this.v.picked >= 0 ? null : this.target || null; }
   private again = new SecondGuess();
   answer(typed: string): "good" | "bad" | "old" | "off" {
     const { v, a } = this, b = v.you; if (!this.playing || this.busy || b.frozen > 0 || v.style !== "name" || !this.q) return "off"; const text = this.again.take(typed); v.meant = ""; if (!text) return "off"; const now = acceptGuess(this.q, text), late = !now && this.prev && this.clock < this.prev.till ? this.prev : null, e = now ?? (late ? acceptGuess(late.q, text) : null), used = late ? late.used : this.used; if (!e) { v.meant = this.again.miss(this.q, text); a.play("bad", 0.8); b.combo = 0; if (b.venom) b.cure = 3; this.change(); return "bad"; } if (used.has(e.name)) { a.play("bad", 0.5, 1.4); return "old"; }
