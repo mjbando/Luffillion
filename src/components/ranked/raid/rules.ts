@@ -6,8 +6,9 @@ export type Form = 0 | 1 | 2 | 3;
 
 export const ROUND_LIMIT = 30;
 export const HEARTS = 4;
-/** One captain against her, always. Tuned so that even an expert player wins about one fight in forty. */
-export const BOSS_HP = 14500;
+/** Her health for a crew of one to four. Each captain has less to do in company, so every real teammate helps; alone, even an expert wins about one fight in forty. */
+export const CREW_HP = [0, 14500, 25500, 35500, 45000] as const;
+export const BOSS_HP = CREW_HP[1];
 /** She changes when her health drops to these shares, and no blow can skip a form. */
 export const FORM_AT = [1, 0.74, 0.46, 0.18] as const;
 export const TIER_DAMAGE: Record<Tier, number> = { common: 70, uncommon: 110, rare: 165, epic: 250, luffillion: 420 };
