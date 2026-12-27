@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { solves } from "@/db/schema";
-import { getDailyRun, getQuestionById, parseEntries, todayKey } from "@/lib/daily";
+import { getDailyRun, getQuestionById, isUpcomingQuestion, parseEntries, todayKey } from "@/lib/daily";
 import { isArchiveDay } from "@/lib/archive";
 import { UPDATE_LIVE } from "@/lib/release";
 import { TIER_ORDER, type Tier } from "@/data/tiers";
@@ -76,7 +76,8 @@ export async function GET(request: Request) {
     return Response.json({ day, items });
   }
 
-  const question = getQuestionById(url.searchParams.get("q") ?? "", day);
+  const id = url.searchParams.get("q") ?? "";
+  const question = isUpcomingQuestion(id) ? undefined : getQuestionById(id, day);
   if (!question) {
     return Response.json({ error: "Invalid question." }, { status: 400 });
   }

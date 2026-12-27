@@ -495,6 +495,12 @@ export function getDailyRun(day: string): Question[] {
   return run;
 }
 
+/** True for a question that belongs only to a voyage that hasn't sailed yet, so nobody can look it up early. */
+export function isUpcomingQuestion(id: string, today: string = todayKey()): boolean {
+  const days = Object.keys(DAILY_SCHEDULE).filter((day) => DAILY_SCHEDULE[day].includes(id));
+  return days.length > 0 && days.every((day) => day > today);
+}
+
 export function msUntilNextDay(now: Date = new Date()): number {
   const currentKey = todayKey(now);
   const parts = new Intl.DateTimeFormat("en-US", {

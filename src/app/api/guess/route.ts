@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { db } from "@/db";
 import { solves } from "@/db/schema";
-import { acceptGuess, getDailyRun, getQuestionById, suggestGuess, todayKey, warmQuestion } from "@/lib/daily";
+import { acceptGuess, getDailyRun, getQuestionById, isUpcomingQuestion, suggestGuess, todayKey, warmQuestion } from "@/lib/daily";
 import { isArchiveDay } from "@/lib/archive";
 import { UPDATE_LIVE } from "@/lib/release";
 
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   if (archiveDay === null) return Response.json({ error: "That voyage isn't in the archive." }, { status: 400 });
   const today = todayKey();
   if (!archiveDay) ensureTodayWarmed(today);
-  const question = getQuestionById(questionId, archiveDay ?? today);
+  const question = isUpcomingQuestion(questionId, today) ? undefined : getQuestionById(questionId, archiveDay ?? today);
   if (!question) return Response.json({ error: "Invalid question." }, { status: 400 });
   if (body.warm === true) {
     warmQuestion(question);

@@ -26,7 +26,9 @@ const made = (await esbuild.build({ stdin: { contents: `export { RANKED_QUESTION
 const Q = await import("data:text/javascript;base64," + Buffer.from(made).toString("base64")), WORDS = new Map();
 const num = (w) => { if (!WORDS.has(w)) WORDS.set(w, WORDS.size); return WORDS.get(w); }, pack = (L) => L.map((q) => ({ ...q, tiers: Object.fromEntries(Object.entries(q.tiers).map(([t, l]) => [t, l.map(num)])) }));
 const live = new Set(Q.RANKED_QUESTIONS.map((q) => q.id)), retired = [...new Set([...Q.ORIGINAL_QUESTIONS, ...Q.RANKED_POOL_QUESTIONS].map((q) => q.id))].filter((i) => !live.has(i)).map((i) => Q.getRankedQuestion(i));
-const LISTS = JSON.stringify({ ranked: pack(Q.RANKED_QUESTIONS), retired: pack(retired), bank: pack(Q.QUESTION_BANK), words: [...WORDS.keys()] });
+// Voyages written ahead of time stay on the server, so nobody can read their answers here before the day.
+const coming = new Set(JSON.parse(read("src/data/bank/curated/dec28-jan24.json")).map((q) => q.id));
+const LISTS = JSON.stringify({ ranked: pack(Q.RANKED_QUESTIONS), retired: pack(retired), bank: pack(Q.QUESTION_BANK.filter((q) => !coming.has(q.id))), words: [...WORDS.keys()] });
 const READY = {
   "finished-lists": `const D = JSON.parse(${JSON.stringify(LISTS)}); export const open = (n) => D[n].map((q) => { for (const t in q.tiers) q.tiers[t] = q.tiers[t].map((w) => D.words[w]); return q; });`,
   "ranked-questions": `import { open } from "ready:finished-lists"; import { acceptEnglishFruitNames } from "@/lib/daily"; export const RANKED_QUESTIONS = open("ranked"); const old = open("retired"); acceptEnglishFruitNames(RANKED_QUESTIONS); acceptEnglishFruitNames(old); const by = new Map([...old, ...RANKED_QUESTIONS].map((q) => [q.id, q])); export const getRankedQuestion = (id) => by.get(id);`,
