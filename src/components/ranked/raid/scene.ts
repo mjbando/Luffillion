@@ -21,15 +21,24 @@ const beat = (t: number, keys: readonly (readonly [number, number])[]) => { cons
 const surge = (t: number) => { const a = beat((t * 2) % 1, [[0, 1], [0.2, 0.55], [0.45, 1], [0.7, 0.65], [0.85, 1], [1, 1]]), b = beat((t * 3 + 0.7) % 1, [[0, 0], [0.35, 0.95], [0.6, 0.4], [0.75, 0.9], [1, 0]]); return Math.min(1, 0.5 * (1 - (1 - a) * (1 - b)) + (a + b) / 3.9); };
 /** Tells whoever is listening that something on this screen went wrong but the fight carries on. */
 const note = (what: string) => { try { window.dispatchEvent(new CustomEvent("arena-note", { detail: what })); } catch { /* nobody listens */ } };
-/** Opens a picture. Some phones refuse to decode one they have loaded, or keep a broken copy of it, so it takes whichever way works and then asks for a new copy. */
+/** The same picture, fetched as a small script. A phone that turns pictures away still loads the battle's own code. */
+function asScript(url: string): Promise<string> {
+  return new Promise((ok, no) => {
+    const name = /([^/]+)\.\w+$/.exec(url)?.[1], el = document.createElement("script"), late = window.setTimeout(() => no(new Error("slow script")), 9000); if (!name) { no(new Error("no name")); return; }
+    el.src = `/arena/pic-${name}.js`; el.onerror = () => { window.clearTimeout(late); el.remove(); no(new Error("script blocked")); };
+    el.onload = () => { window.clearTimeout(late); el.remove(); const d = (window as unknown as { arenaPics?: Record<string, string> }).arenaPics?.[url]; if (d) ok(d); else no(new Error("empty script")); }; document.head.append(el);
+  });
+}
+/** Opens a picture whichever way works on this phone: as it is, as a fresh copy, or carried in by a script. */
 export async function openPicture(url: string): Promise<HTMLImageElement> {
-  let why: unknown = null;
-  for (const src of [url, `${url}?fresh=1`]) {
-    const i = new Image(), here = new Promise<void>((ok, no) => { i.onload = () => ok(); i.onerror = () => no(new Error("load")); });
-    let late = 0; const slow = new Promise<never>((_, no) => { late = window.setTimeout(() => no(new Error("slow")), 7000); }); i.src = src; here.catch(() => undefined);
-    try { await Promise.race([i.decode().catch((e: unknown) => { why = e; return here; }), here, slow]); if (i.naturalWidth) return i; } catch (e) { why ??= e; } finally { window.clearTimeout(late); }
+  const why: string[] = [], ways: (() => string | Promise<string>)[] = [() => url, () => `${url}?fresh=1`, () => asScript(url)], says = (e: unknown) => (e instanceof Error ? `${e.name} ${e.message}` : String(e));
+  for (const [n, way] of ways.entries()) {
+    let late = 0; try {
+      const src = await way(), i = new Image(), here = new Promise<void>((ok, no) => { i.onload = () => ok(); i.onerror = () => no(new Error("load")); }), slow = new Promise<never>((_, no) => { late = window.setTimeout(() => no(new Error("slow")), 7000); }); i.src = src; here.catch(() => undefined);
+      await Promise.race([i.decode().catch(() => here), here, slow]); if (!i.naturalWidth) throw new Error("empty"); if (n) note(`rescued ${/[^/]+$/.exec(url)?.[0]} way ${n + 1} after ${why.join("; ")}`); return i;
+    } catch (e) { why.push(says(e)); } finally { window.clearTimeout(late); }
   }
-  throw why ?? new Error("empty");
+  throw new Error(why.join("; "));
 }
 const spriteCache = new Map<string, Promise<{ img: Img; frames: number; scale: number; /** How much taller the picture is than the captain in it, haki included. */ grow: number }>>();
 /** A captain drawn from the pixel art in the code itself, which needs no picture. It also stands in when a picture will not open, so a fight never waits for one. */
