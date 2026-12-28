@@ -647,7 +647,7 @@ export default function RankedLobby({
                 <p>• Rank protection: once you reach a rank you can&apos;t drop out of it (Silver never goes below {RANK_TIERS[1].min} RP, Gold below {RANK_TIERS[2].min}, and so on).</p>
                 <p>• Draw: +{evenDrawFor(profile?.rankPoints ?? 0)} RP at your rank, more vs stronger captains.</p>
                 <p>• Within the same rank, the RP between you moves this by 3 at most.</p>
-                <p>• Win streaks: +3 RP (3 wins), +6 RP (5 wins), +10 RP (10 wins) up to Platinum. From Diamond on, streaks pay no extra RP. Plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
+                <p>• Win streaks: +3 RP (3 wins), +6 RP (5 wins), +10 RP (10 wins) at every rank. Bot battles keep your streak but don&apos;t pay this bonus. Plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
                 <p>• Longer modes pay more for a win: Classic and Execution Grounds are the normal amount, Devil Fruit Roulette +20%, Davy Back Fight +30%.</p>
                 <p>• Rank chests: reach a rank to earn its treasure chest (Bronze is free for everyone, Legend is mythic).</p>
                 <p>• Matchmaking: closest rank first, and never more than {RANKED_MAX_TIER_GAP} ranks apart. Legend divisions count as one rank.</p>

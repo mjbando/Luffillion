@@ -97,15 +97,13 @@ export function rankFloorFor(points: number): number {
   return rankTierFor(points).min;
 }
 
-export function streakBonusFor(winStreak: number, points = 0): number {
-  if (rankIndexFor(points) >= STREAK_BONUS_ENDS) return 0;
+/** Extra RP for a win on a streak, the same at every rank. */
+export function streakBonusFor(winStreak: number): number {
   if (winStreak >= 10) return 10;
   if (winStreak >= 5) return 6;
   if (winStreak >= 3) return 3;
   return 0;
 }
-/** Diamond and above: the streak itself still counts, but it pays no extra RP. */
-export const STREAK_BONUS_ENDS = 4;
 
 // ---------- Longer modes pay more ----------
 export type RankedGameMode = "classic" | "showdown" | "davyback" | "roulette";
@@ -379,7 +377,7 @@ export function computeSingleDelta(
   let newStreak = oldStreak;
   if (outcome === "win") {
     newStreak = oldStreak + 1;
-    streakBonus = streakBonusFor(newStreak, oldRp);
+    streakBonus = streakBonusFor(newStreak);
   } else if (outcome === "loss") {
     newStreak = 0;
   }
