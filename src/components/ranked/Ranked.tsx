@@ -587,9 +587,9 @@ export default function Ranked() {
       {!raid && !busy && !accountOpen && !data.inQueue && !inspectingMatchId &&
         currentMatch?.status !== "active" && colosseum?.status === "finished" &&
         colosseum.endsAt && colosseum.yourResult && colosseum.yourResult.wins > 0 && (
-          <section className="px-4 py-5 text-center" aria-label="Final tournament standings">
-            <h2>Colosseum · Final standings</h2>
-            <p>#{colosseum.yourResult.place} · {colosseum.yourResult.wins} wins</p>
+          <section className="tournament-finish px-4 py-5 text-center" aria-label="Final tournament standings">
+            <div><h2>Colosseum · Final standings</h2>
+            <p>#{colosseum.yourResult.place} · {colosseum.yourResult.wins} wins</p></div>
             <AdSlot mode="tournament" eventId={colosseum.endsAt} />
           </section>
         )}

@@ -4,11 +4,13 @@ import ArenaHint, { useArenaHint, type ArenaHintState, type HintPurse } from "..
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ChevronsDown, ChevronsUp, Eye, Heart, HelpCircle, LogOut, Shield, Swords, Volume2, VolumeX } from "lucide-react";
 import { IMU_RAID_ENDS_AT, RAID_BOSS_ACHIEVEMENT } from "@/lib/raid-boss";
+import { CREW_MAX, CREW_SECONDS } from "@/lib/raid-crew";
 import FruitIcon from "../roulette/FruitIcon";
 import { RaidBossMedallion } from "../RaidBossBadge";
 import * as R from "./rules";
 import type { Form, Move, Special } from "./rules";
 import { Fight, type Fighter, type View } from "./fight";
+import type { CrewLink } from "./crew";
 import { Scene } from "./scene";
 import { RaidSound, type SoundInfo, type SoundSource } from "./sound";
 
@@ -17,15 +19,15 @@ const CUE: Record<Move, string> = { jump: "#ff4a5e", dodge: "#b45cff", guard: "#
 const CAPTAINS = [["beast-luffy", "Beast Luffy", "#d9a8ff"], ["emet", "Emet", "#ff9a5c"], ["shanks", "Shanks", "#ef8491"], ["law", "Law", "#e0c254"], ["roger", "Roger", "#f6c45a"], ["davy-jones", "Davy Jones", "#2dd4bf"]] as const;
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export interface RaidServer { start: () => Promise<void>; finish: (won: boolean) => Promise<void>; /** What the title screen says about tries. */ note: () => string }
-export interface ImuRaidProps { username: string; sound: SoundSource; soundInfo: SoundInfo; /** The gates are opening, or have opened. */ onBusy?: (busy: boolean) => void; onLeave?: () => void; /** Shows the crew-size, form and practice switches. */ preview?: boolean; onFight?: (f: Fight, s: Scene) => void; /** The captain you have equipped. You go in as them. */ captain?: string; /** Opens on the crew lobby. */ direct?: boolean; /** The captain's hint tokens. One can be spent in each raid. */ hint?: HintPurse; /** Counts the fight on the captain's account. */ server?: RaidServer }
+export interface RaidServer { /** Opens the lobby where other captains can join. */ crew: () => Promise<CrewLink>; start: () => Promise<void>; finish: (won: boolean) => Promise<void>; /** What the title screen says about tries. */ note: () => string }
+export interface ImuRaidProps { username: string; sound: SoundSource; soundInfo: SoundInfo; /** The gates are opening, or have opened. */ onBusy?: (busy: boolean) => void; onLeave?: () => void; /** Shows the form and practice switches. */ preview?: boolean; onFight?: (f: Fight, s: Scene) => void; /** The captain you have equipped. You go in as them. */ captain?: string; /** Opens on the crew lobby. */ direct?: boolean; /** The captain's hint tokens. One can be spent in each raid. */ hint?: HintPurse; /** Counts the fight on the captain's account. */ server?: RaidServer }
 
 export default function ImuRaid({ username, sound, soundInfo, onBusy, onLeave, preview = false, onFight, captain, direct = false, hint, server }: ImuRaidProps) {
   const root = useRef<HTMLDivElement>(null), wrap = useRef<HTMLDivElement>(null), bg = useRef<HTMLCanvasElement>(null), fg = useRef<HTMLCanvasElement>(null), deck = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null), fight = useRef<Fight | null>(null), audio = useRef<RaidSound | null>(null);
   const [view, setView] = useState<View | null>(null), [, bump] = useState(0), [muted, setMuted] = useState(false), [loading, setLoading] = useState(false), [help, setHelp] = useState(false), [quit, setQuit] = useState(false);
   const [cap, setCap] = useState(0), [form, setForm] = useState<Form>(0), [safe, setSafe] = useState(false), [run, setRun] = useState(0), [tight, setTight] = useState(false);
-  const hinted = useArenaHint(hint, run), [trouble, setTrouble] = useState(""), [saved, setSaved] = useState(""), going = useRef(false);
+  const hinted = useArenaHint(hint, run), [trouble, setTrouble] = useState(""), [saved, setSaved] = useState(""), going = useRef(false), crew = useRef<CrewLink | null>(null);
   const settle = useCallback(async (won: boolean) => { if (!server || !going.current) return; setTrouble(""); try { await server.finish(won); going.current = false; if (won) setSaved("Saved to your account."); } catch (e) { setTrouble(e instanceof Error ? e.message : "Your win isn't saved yet."); } }, [server]);
 
   // One arena for the whole visit; a new fight only swaps who stands in it.
@@ -35,7 +37,7 @@ export default function ImuRaid({ username, sound, soundInfo, onBusy, onLeave, p
     // The keyboard takes half a phone, so the arena is fitted to whatever is left.
     const fit = () => { const v = window.visualViewport, h = v?.height ?? window.innerHeight, el = root.current; if (!el) return; el.style.height = `${h}px`; el.style.top = `${v?.offsetTop ?? 0}px`; setTight(h < 520 && window.innerWidth < 900); s.size(); };
     fit(); window.visualViewport?.addEventListener("resize", fit); window.visualViewport?.addEventListener("scroll", fit); window.addEventListener("resize", fit);
-    return () => { cancelAnimationFrame(raf); window.visualViewport?.removeEventListener("resize", fit); window.visualViewport?.removeEventListener("scroll", fit); window.removeEventListener("resize", fit); fight.current?.stop(); audio.current?.stop(); s.stop(); };
+    return () => { cancelAnimationFrame(raf); window.visualViewport?.removeEventListener("resize", fit); window.visualViewport?.removeEventListener("scroll", fit); window.removeEventListener("resize", fit); fight.current?.stop(); void crew.current?.leave(); audio.current?.stop(); s.stop(); };
   }, []);
   const stage = view?.stage ?? "title", cine = !!view?.cine;
   useEffect(() => { const s = scene.current, d = deck.current; if (!s) return; const set = () => { const h = d ? d.offsetHeight : 0, want = s.actors.length && (cine || stage === "lost") ? s.cineInset : d ? Math.max(0, h - 6) : stage === "title" ? Math.round((root.current?.clientHeight ?? 700) * (window.innerWidth < 900 ? 0.5 : 0.42)) : 40; if (Math.abs(want - s.inset) > 6) { s.inset = want; s.size(); } }; set(); if (!d) return; const o = new ResizeObserver(set); o.observe(d); return () => o.disconnect(); }, [stage, tight, cine]);
@@ -44,15 +46,15 @@ export default function ImuRaid({ username, sound, soundInfo, onBusy, onLeave, p
   useEffect(() => { document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = ""; }; }, []);
 
   const begin = useCallback(async (watch?: "taken" | "lost") => {
-    const s = scene.current!; setTrouble(""); setSaved(""); if (server) { setLoading(true); if (going.current) await settle(false); try { await server.start(); going.current = true; } catch (e) { setTrouble(e instanceof Error ? e.message : "The raid couldn't open. Try again."); setLoading(false); setView(null); return; } } setLoading(true); audio.current ??= new RaidSound(sound, soundInfo); audio.current.mute(muted); try { await audio.current.start(); } catch { /* the raid still works in silence */ }
+    const s = scene.current!; setTrouble(""); setSaved(""); void crew.current?.leave(); crew.current = null; if (server) { setLoading(true); if (going.current) await settle(false); try { crew.current = await server.crew(); } catch (e) { setTrouble(e instanceof Error ? e.message : "The raid couldn't open. Try again."); setLoading(false); setView(null); return; } } setLoading(true); audio.current ??= new RaidSound(sound, soundInfo); audio.current.mute(muted); try { await audio.current.start(); } catch { /* the raid still works in silence */ }
     fight.current?.stop(); s.actors = []; s.fx = []; s.tw = []; s.motes.p = []; Object.assign(s.cam, { x: 0, y: 0, z: 1 }); s.slow = 1; s.lights(0);
-    const c = captain ? [captain, "", CAPTAINS.find((x) => x[0] === captain)?.[2] ?? "#ffd84a"] as const : CAPTAINS[cap], f = new Fight(s, audio.current, { startForm: form, immortal: safe, captain: { id: c[0], name: username, color: c[2] }, watch, count: () => countIn("raid", undefined, () => !!audio.current?.muted, () => !!fight.current), done: () => { fight.current = null; s.actors = []; s.fx = []; s.tw = []; s.lights(0); audio.current?.music("", 0.4); setView(null); } }, () => bump((n) => n + 1)); fight.current = f; onFight?.(f, s); setView(f.v); setLoading(false); setRun((n) => n + 1); void f.run();
+    const c = captain ? [captain, "", CAPTAINS.find((x) => x[0] === captain)?.[2] ?? "#ffd84a"] as const : CAPTAINS[cap], f = new Fight(s, audio.current, { startForm: form, immortal: safe, captain: { id: c[0], name: username, color: c[2] }, watch, crew: crew.current ?? undefined, begin: server ? async () => { await server.start(); going.current = true; } : undefined, cut: (why) => { void settle(false); void crew.current?.leave(); crew.current = null; fight.current = null; s.actors = []; s.fx = []; s.tw = []; s.lights(0); audio.current?.music("", 0.4); setQuit(false); setView(null); setTrouble(why); }, count: () => countIn("raid", undefined, () => !!audio.current?.muted, () => !!fight.current), done: () => { fight.current = null; s.actors = []; s.fx = []; s.tw = []; s.lights(0); audio.current?.music("", 0.4); setView(null); } }, () => bump((n) => n + 1)); fight.current = f; onFight?.(f, s); setView(f.v); setLoading(false); setRun((n) => n + 1); void f.run();
   }, [cap, form, safe, username, sound, soundInfo, muted, onFight, captain, server, settle]);
   useEffect(() => { onBusy?.(loading); }, [loading, onBusy]);
   const go = useRef(begin); useEffect(() => { go.current = begin; }, [begin]);
   useEffect(() => { if (!direct) return; const id = window.setTimeout(() => void go.current(), 60), wake = () => void audio.current?.ctx?.resume(); window.addEventListener("pointerdown", wake); window.addEventListener("keydown", wake); return () => { window.clearTimeout(id); window.removeEventListener("pointerdown", wake); window.removeEventListener("keydown", wake); }; }, [direct]);
   const tap = useCallback(() => fight.current?.tap(), []), hold = useCallback((on: boolean) => { if (fight.current) fight.current.holding = on; }, []);
-  const leave = () => { void settle(false); fight.current?.stop(); fight.current = null; audio.current?.music("", 0.4); const s = scene.current!; s.actors = []; s.fx = []; s.tw = []; s.lights(0); setView(null); setQuit(false); };
+  const leave = () => { void settle(false); void crew.current?.leave(); crew.current = null; fight.current?.stop(); fight.current = null; audio.current?.music("", 0.4); const s = scene.current!; s.actors = []; s.fx = []; s.tw = []; s.lights(0); setView(null); setQuit(false); };
 
   const me = view?.fighters.find((f) => f.you), v = view, over = useOver();
   return (
@@ -65,7 +67,7 @@ export default function ImuRaid({ username, sound, soundInfo, onBusy, onLeave, p
         <div className="ir-loot"><i className="ir-loot-imu" /><SealMark /><FruitIcon id="akuma" size={56} /><p><b>Defeat Imu and win all three</b><span>Her character skin, her victory animation and her devil fruit</span></p></div>
         {!captain && <div className="ir-caps" role="group" aria-label="Choose your captain">{CAPTAINS.map(([id, name], i) => <Cap key={id} id={id} name={name} on={i === cap} pick={() => setCap(i)} />)}</div>}
         <button type="button" className="ir-go" disabled={loading || over} onClick={() => void begin()}>{over ? "THE RAID HAS ENDED" : loading ? "OPENING THE GATES…" : "ENTER THE RAID"}</button>
-        <p className="ir-fine">One captain against Imu. No crew, no help.{server ? ` ${server.note()}` : ""}</p>{trouble && <p className="ir-trouble" role="alert">{trouble}</p>}
+        <p className="ir-fine">Other captains get {CREW_SECONDS} seconds to join you, up to {CREW_MAX} in a crew.{server ? ` ${server.note()}` : ""}</p>{trouble && <p className="ir-trouble" role="alert">{trouble}</p>}
         {preview && <details className="ir-prev"><summary>Preview options</summary>
           <Row label="Start at" value={form} set={(n) => setForm(n as Form)} items={[[0, "Form 1"], [1, "2"], [2, "3"], [3, "4"]]} />
           <div className="ir-row"><span>Watch</span><div role="group" aria-label="Watch"><button type="button" disabled={loading} onClick={() => void begin("taken")}>Being taken</button><button type="button" disabled={loading} onClick={() => void begin("lost")}>Defeat</button></div></div>
@@ -75,12 +77,13 @@ export default function ImuRaid({ username, sound, soundInfo, onBusy, onLeave, p
 
       {v && !cine && stage !== "intro" && stage !== "won" && stage !== "lost" && stage !== "lobby" && <Boss v={v} />}
       {v?.banner && <div className="ir-banner" key={v.banner.big + v.banner.small} style={{ "--tone": v.banner.tone } as CSSProperties} role="status"><strong>{v.banner.big}</strong>{v.banner.small && <span>{v.banner.small}</span>}</div>}
+      {v?.waiting && <p className="ir-hold" role="status">{v.waiting}</p>}
       {v && me && stage === "read" && !me.thrall && <Tell v={v} me={me} />}
 
       {v && me && !cine && !["won", "lost", "intro"].includes(stage) && <div ref={deck} className="ir-deck">
         {stage !== "lobby" && <Crew L={v.fighters} />}
         <div className="ir-panel">
-          {stage === "lobby" && <Lobby me={me} ready={() => fight.current?.ready(true)} />}
+          {stage === "lobby" && <Lobby v={v} me={me} ready={(on) => fight.current?.ready(on)} more={() => crew.current?.more()} />}
           {stage === "question" && <Ask key={`${run}-${v.round}`} v={v} me={me} answer={(t) => fight.current?.answer(t) ?? "off"} hint={hinted} find={() => fight.current?.hint() ?? null} />}
           {stage === "pick" && <Pick v={v} me={me} choose={(p) => fight.current?.choose(p)} />}
           {stage === "read" && <Moves v={v} me={me} move={(m) => fight.current?.move(m)} />}
@@ -91,10 +94,10 @@ export default function ImuRaid({ username, sound, soundInfo, onBusy, onLeave, p
 
       {v && stage === "won" && <End v={v} won again={() => void begin()} leave={leave} saved={saved} trouble={trouble} retry={() => void settle(true)} />}
       {v && stage === "lost" && <End v={v} again={() => void begin()} leave={leave} />}
-      {help && <Sheet close={() => setHelp(false)}><h2>How to beat her</h2><ul className="ir-rules"><li><b>Answer.</b> The rarer your answer, the harder you hit. No answer costs you a heart.</li><li><b>Keep it going.</b> Every right answer in a row makes the next one stronger.</li><li><b>Read her.</b> After every second question she attacks. Her body tells you the right move.</li></ul>
+      {help && <Sheet close={() => setHelp(false)}><h2>How to beat her</h2><ul className="ir-rules"><li><b>Answer.</b> The rarer your answer, the harder you hit. No answer costs you a heart.</li><li><b>Think differently.</b> In a crew everyone gets the same question. Two captains with the same answer deal half. If everyone answers and nobody matches, you all hit 20% harder.</li><li><b>Keep it going.</b> Every right answer in a row makes the next one stronger.</li><li><b>Read her.</b> After every second question she attacks. Her body tells you the right move.</li></ul>
         <ul className="ir-cues">{R.MOVES.map((m) => <li key={m.id} style={{ "--c": CUE[m.id] } as CSSProperties}><i>{ICON[m.id]}</i><b>{m.name}</b><span>{m.rule}</span></li>)}</ul>
-        <ul className="ir-rules"><li><b>Every 5th round</b> is a special: hit harder, or block her next attack. Getting a heart back is very rare.</li><li><b>You have 4 hearts.</b> Lose them all and she takes you. The raid is over.</li><li><b>She changes</b> three times, and from the third form she fakes her tells.</li></ul></Sheet>}
-      {quit && <Sheet close={() => setQuit(false)}><h2>Leave the raid?</h2><p>This counts as your attempt.</p><div className="ir-two"><button type="button" className="ir-btn" onClick={() => setQuit(false)}>STAY</button><button type="button" className="ir-btn is-red" onClick={leave}>LEAVE</button></div></Sheet>}
+        <ul className="ir-rules"><li><b>Every 5th round</b> is a special: hit harder, or block her next attack. Getting a heart back is very rare.</li><li><b>You have 4 hearts.</b> Lose them all and she takes you. Alone, the raid is over.</li><li><b>In a crew you’re not out.</b> Keep answering to fill your bar. Once it is full, a special round may give your crew the chance to bring you back, up to twice, with 2 hearts.</li><li><b>More captains, more health.</b> She gets stronger with every captain in the crew, but less than each one adds. If someone leaves, she weakens again.</li><li><b>She changes</b> three times, and from the third form she fakes her tells.</li></ul></Sheet>}
+      {quit && <Sheet close={() => setQuit(false)}><h2>Leave the raid?</h2><p>{stage === "lobby" ? "You haven't used your attempt yet." : v && v.fighters.length > 1 ? "This counts as your attempt, and your crew fights on without you." : "This counts as your attempt."}</p><div className="ir-two"><button type="button" className="ir-btn" onClick={() => setQuit(false)}>STAY</button><button type="button" className="ir-btn is-red" onClick={leave}>LEAVE</button></div></Sheet>}
     </div>
   );
 }
@@ -102,10 +105,14 @@ export default function ImuRaid({ username, sound, soundInfo, onBusy, onLeave, p
 /** How long she can still be fought. */
 function useOver() { const [now, setNow] = useState(() => Date.now()); useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id); }, []); return now >= IMU_RAID_ENDS_AT; }
 function Leaves() { const [now, setNow] = useState(() => Date.now()); useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id); }, []); const s = Math.max(0, Math.floor((IMU_RAID_ENDS_AT - now) / 1000)), p = (n: number) => String(n).padStart(2, "0"); return <p className="ir-leaves" role="timer">{s ? <>Leaves in <b>{Math.floor(s / 86400)}d {p(Math.floor(s / 3600) % 24)}h {p(Math.floor(s / 60) % 60)}m {p(s % 60)}s</b><span>December 31, 6:00 PM ET</span></> : <b>She is gone</b>}</p>; }
-/** One last breath before the fight. She waits. */
-function Lobby({ me, ready }: { me: Fighter; ready: () => void }) {
-  return <div className="ir-lobby"><ul className="ir-slots is-solo"><li data-ready={me.ready} style={{ "--c": me.color } as CSSProperties}><i style={{ backgroundImage: `url(${me.face})` }} /><b>YOU</b><span>{me.ready ? "READY" : "Not ready"}</span></li></ul>
-    <div className="ir-readyrow"><p>You face her alone. Almost nobody wins.</p><button type="button" className="ir-btn is-gold" autoFocus disabled={me.ready} onClick={ready}>READY UP</button></div>
+/** Four places on the field. It starts when everyone is ready, or when the clock runs out. Nobody goes in alone by accident. */
+function Lobby({ v, me, ready, more }: { v: View; me: Fighter; ready: (on: boolean) => void; more: () => void }) {
+  const [sure, setSure] = useState(false), n = v.fighters.length, alone = n < 2, crew = v.lobbyLeft !== null, set = v.fighters.filter((f) => f.ready).length, ask = sure && alone && !me.ready, late = crew && alone && v.lobbyLeft === 0 && !me.ready;
+  return <div className="ir-lobby"><p className="ir-big" role="timer" aria-label={`${v.lobbyLeft ?? 0} seconds left`}>{v.lobbyLeft ?? "–"}</p>
+    <ul className="ir-slots">{Array.from({ length: CREW_MAX }, (_, i) => { const f = v.fighters[i]; return <li key={f ? f.seat : `open${i}`} data-ready={f?.ready} data-empty={!f} style={{ "--c": f?.color ?? "#3a4a86" } as CSSProperties}>{f ? <><i style={{ backgroundImage: `url(${f.face})` }} /><b>{f.you ? "YOU" : f.name}</b><span>{f.ready ? "READY" : "Not ready"}</span></> : <><i /><b>Open</b><span>Waiting…</span></>}</li>; })}</ul>
+    {ask ? <div className="ir-sure" role="alertdialog" aria-label="Go in alone?"><p><b>Are you sure?</b> Imu is very hard to beat alone. If she takes you, nobody can bring you back.</p><div className="ir-two"><button type="button" className="ir-btn" autoFocus onClick={() => { setSure(false); if (v.lobbyLeft === 0) more(); }}>WAIT FOR OTHERS</button><button type="button" className="ir-btn is-red" onClick={() => ready(true)}>GO ALONE</button></div></div>
+      : late ? <div className="ir-sure" role="alertdialog" aria-label="Nobody joined"><p><b>Nobody joined this time.</b> Imu is very hard to beat alone.</p><div className="ir-two"><button type="button" className="ir-btn is-gold" autoFocus onClick={more}>WAIT {CREW_SECONDS} MORE</button><button type="button" className="ir-btn is-red" onClick={() => setSure(true)}>GO ALONE</button></div></div>
+      : <div className="ir-readyrow"><p aria-live="polite">{alone ? "Wait for others to join, or go in by yourself." : `${set} of ${n} ready. It starts when everyone is, or when the time is up.`}</p>{me.ready && !alone ? <button type="button" className="ir-btn" onClick={() => ready(false)}>NOT READY</button> : <button type="button" className="ir-btn is-gold" disabled={me.ready} onClick={() => (alone ? setSure(true) : ready(true))}>READY UP</button>}</div>}
   </div>;
 }
 function Cap({ id, name, on, pick }: { id: string; name: string; on: boolean; pick: () => void }) {
