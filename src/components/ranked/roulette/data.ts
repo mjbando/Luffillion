@@ -59,6 +59,11 @@ export const RARE = 3, EPIC_SECOND = 0.4, MYTHIC_CHANCE = 0.2, JACKPOT_CHANCE = 
 /** Celestial fruits are never in the mix for everybody. Once a captain has won one, it takes a common pocket on their own wheel this often. */
 export const CELESTIAL_CHANCE = 0.07;
 export const CELESTIALS: readonly FruitId[] = ["joy", "akuma"];
+/** What the jackpot offers, best first: a Celestial this captain has won if it is on their wheel, then a Mythic, then Epics, three in all. */
+export function jackpotPrizes(wheel: readonly Pocket[], owned: readonly FruitId[], R: () => number = Math.random): FruitId[] {
+  const some = (r: Rank) => IDS.filter((i) => FRUITS[i].rank === r).map((x) => [R(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  return [...CELESTIALS.filter((i) => wheel.includes(i) && owned.includes(i)), some("mythic")[0], ...some("epic")].slice(0, 3);
+}
 export const HIT: Record<string, number> = { common: 24, uncommon: 31, rare: 42, epic: 58, luffillion: 90 };
 export const FILL: Record<string, number> = { common: 0.2, uncommon: 0.25, rare: 0.34, epic: 0.5, luffillion: 0.8 }, /** One right pick. */ PICK_FILL = 0.17, /** What can be carried into the next round. */ CARRY = 0.25;
 export const TIER_NAME: Record<string, string> = { common: "", uncommon: "NICE!", rare: "RARE!", epic: "EPIC!", luffillion: "LUFFILLION!" };
