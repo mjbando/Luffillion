@@ -6,7 +6,7 @@ import CharacterPortrait from "../../CharacterPortrait";
 import type { OpenedReward } from "../../ChestOpening";
 import FruitIcon from "../roulette/FruitIcon";
 import Reward from "./Reward";
-import { H, Road, STOPS, W, at, type RoadState } from "./road";
+import { H, Road, STOPS, W, at, signAt, type RoadState } from "./road";
 import { setQuest } from "../creator-store";
 import { characterById, type CharacterId } from "@/data/playable-characters";
 import { CREATOR_FILMS, CREATOR_FRUITS } from "@/lib/celestial-fruits";
@@ -75,7 +75,7 @@ export default function Journey({ quest, from, intro, onClose }: { quest: Creato
     <header className="jr-top"><div><h2>Road to the Last Stop</h2><p><b>{quest.step}</b> of {STOPS.length} stops finished</p></div><button ref={x} type="button" className="jr-x" onClick={onClose} aria-label="Close">×</button><ol className="jr-pips" aria-hidden="true">{QUEST_STOPS.map((_, i) => <li key={i} data-s={i < quest.step ? "done" : i === quest.step ? "now" : ""} />)}</ol></header>
     <div className="jr-map">
       <div ref={box} className="jr-scroll"><div className="jr-tall" style={{ height: H * k }}><div className="jr-stick"><canvas ref={canvas} aria-hidden="true" /></div>
-        <ol className="jr-stops">{STOPS.map(([sx, sy], i) => { const s = i < quest.step ? "done" : i === quest.step ? "now" : "lock", w = waiting.includes(i), has = quest.claimed.includes(i), left = sx < 180; return <li key={i} style={{ left: `${((sx + (left ? -34 : 34)) / W) * 100}%`, top: (sy - 20) * k }}><button type="button" data-s={s} data-wait={w || undefined} aria-pressed={pick === i} onClick={() => go(i)} aria-label={`Stop ${i + 1}, ${QUEST_STOPS[i].ask}. ${has ? "Finished, reward collected" : w ? "Finished, reward waiting" : s === "now" ? "You are here" : "Locked"}`}>{!has && <span className="jr-float" style={{ scale: String(Math.min(1.35, k)) }}><Prize i={i} skin={quest.skin} own={false} size={50} /></span>}{w && <em>COLLECT!</em>}</button></li>; })}</ol>
+        <ol className="jr-stops">{STOPS.map((_, i) => { const [sx, sy] = signAt(i); const s = i < quest.step ? "done" : i === quest.step ? "now" : "lock", w = waiting.includes(i), has = quest.claimed.includes(i); return <li key={i} style={{ left: `${(sx / W) * 100}%`, top: (sy - 36) * k }}><button type="button" data-s={s} data-wait={w || undefined} aria-pressed={pick === i} onClick={() => go(i)} aria-label={`Stop ${i + 1}, ${QUEST_STOPS[i].ask}. ${has ? "Finished, reward collected" : w ? "Finished, reward waiting" : s === "now" ? "You are here" : "Locked"}`}>{!has && <span className="jr-float" style={{ scale: String(Math.min(1.35, k)) }}><Prize i={i} skin={quest.skin} own={false} size={50} /></span>}{w && <em>COLLECT!</em>}</button></li>; })}</ol>
       </div></div>
       {hello && <button type="button" className="jr-hello" onClick={() => { playClick(); setHello(false); }}><span><small>WELCOME BACK</small><strong>{who}</strong><em>This road was built for you, and nobody else can see it. Finish each stop to open the way to the next. Three things that exist only for you are waiting further on.</em><b>START THE BUS</b></span></button>}
     </div>

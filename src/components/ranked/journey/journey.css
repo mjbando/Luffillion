@@ -25,5 +25,3 @@
 @media (min-width: 900px) and (min-height: 560px) { .jr { grid-template: auto minmax(0, 1fr) / minmax(0, 620px) 380px; justify-content: center; gap: 0 26px; } .jr-top { grid-column: 1; width: 100%; } .jr-map { grid-area: 2 / 1; width: 100%; } .jr-card { grid-area: 1 / 2 / 3; align-self: center; width: 100%; grid-template-columns: minmax(0, 1fr); padding: 24px; box-shadow: 0 0 0 3px #02040a, 0 0 0 6px #ffc832 !important; } .jr-card[data-s="lock"] { box-shadow: 0 0 0 3px #02040a, 0 0 0 6px #5c5c7c !important; } .jr-say { text-align: center; } .jr-say h3 { font-size: 30px; } .jr-how, .jr-lock { font-size: 21px; } .jr-modes { justify-content: center; } }
 @media (max-height: 560px) { .jr-card { min-height: 0; padding-top: 8px; } .jr-art { min-height: 0; } .jr-art .jr-prize { min-height: 0; scale: .7; margin: -16px 0; } }
 @media (prefers-reduced-motion: reduce) { .jr *, .jr { animation: none !important; } }
-/* the way in */
-.jb-banner { margin: 0 !important; } .jb-banner .vc-mode-art { background-size: cover !important; background-position: 62% 60% !important; }
