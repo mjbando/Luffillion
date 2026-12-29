@@ -382,14 +382,24 @@
         "Gecko Moria|Moria",
         "Raizo",
         "Kikunojo|Kiku|O-Kiku",
-        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro"
+        "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro",
+        "Franky|Cutty Flam|Franosuke",
+        "Sanji|Vinsmoke Sanji|Black Leg Sanji|Sangoro|O-Soba Mask|Stealth Black",
+        "Dorry",
+        "Pekoms",
+        "Kawamatsu"
       ],
       "epic": [
         "Kozuki Sukiyaki|Sukiyaki|Tenguyama Hitetsu|Hitetsu",
         "Pagaya",
         "Pound",
         "Kurozumi Kanjuro|Kanjuro",
-        "Merry"
+        "Merry",
+        "Gin",
+        "Atlas",
+        "Shaka",
+        "Edison",
+        "Pythagoras"
       ],
       "luffillion": [
         "Charlotte Moscato|Moscato"
@@ -581,7 +591,9 @@
         "Gecko Moria|Gekko Moria|Moria",
         "Killer|Kamazo|Kamazo the Manslayer",
         "Kozuki Momonosuke|Momonosuke|Momo",
-        "Kin'emon|Kinemon|Foxfire Kin'emon|Foxfire Kinemon"
+        "Kin'emon|Kinemon|Foxfire Kin'emon|Foxfire Kinemon",
+        "Edward Newgate|Whitebeard|Newgate",
+        "Rocks D. Xebec|Xebec|Rocks"
       ],
       "epic": [
         "Kikunojo|O-Kiku|Kiku",
@@ -592,7 +604,11 @@
         "Raizo",
         "Kawamatsu",
         "Ashura Doji|Shutenmaru",
-        "Monkey D. Garp|Garp|Garp the Fist|Hero of the Marines"
+        "Monkey D. Garp|Garp|Garp the Fist|Hero of the Marines",
+        "Speed",
+        "Shinobu",
+        "Imu|Im",
+        "Saint Jaygarcia Saturn|Saturn|Jaygarcia Saturn"
       ],
       "luffillion": [
         "Guernica|Guernika"
@@ -623,7 +639,31 @@
         "Sai|Don Sai",
         "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro",
         "Kozuki Hiyori|Hiyori|Komurasaki",
-        "Sterry|Stelly|King Sterry"
+        "Sterry|Stelly|King Sterry",
+        "Saint Charlos|Charlos",
+        "Charlotte Linlin|Big Mom|Linlin",
+        "Wapol",
+        "Nefertari Vivi|Vivi|Miss Wednesday",
+        "Ginny",
+        "Bartholomew Kuma|Kuma|Tyrant Kuma",
+        "Victoria Cindry|Cindry",
+        "Usopp|Sogeking|Sniper King|God Usopp|Usohachi",
+        "Roronoa Zoro|Zoro|Pirate Hunter Zoro|Zorojuro",
+        "Kozuki Oden|Oden",
+        "Kozuki Toki|Toki",
+        "Kyros|Thunder Soldier",
+        "Scarlet",
+        "Neptune|King Neptune",
+        "Otohime|Queen Otohime",
+        "Senor Pink",
+        "Silvers Rayleigh|Rayleigh|Dark King",
+        "Shakuyaku|Shakky",
+        "Vinsmoke Judge|Judge",
+        "Vinsmoke Sora|Sora",
+        "Harald|King Harald",
+        "Ida",
+        "Yasopp",
+        "Kin'emon|Kinemon|Foxfire Kinemon"
       ],
       "epic": [
         "Sarie Nantokanette",
@@ -632,7 +672,51 @@
         "Capone Bege|Bege",
         "Kinderella",
         "Aladdin",
-        "Charlotte Praline|Praline"
+        "Charlotte Praline|Praline",
+        "Uholisia",
+        "Marie",
+        "Judy",
+        "Kingbaum",
+        "Lady Tree",
+        "Burst",
+        "Saga",
+        "Maya",
+        "Russian",
+        "Estrid",
+        "Eris",
+        "Pound",
+        "Igaram|Mr. 8",
+        "Terracotta",
+        "Tsurujo|O-Tsuru|Otsuru",
+        "Nefertari Cobra|Cobra|King Cobra",
+        "Nefertari Titi|Titi",
+        "Banchina",
+        "Donquixote Homing|Homing",
+        "Nico Olvia|Olvia",
+        "Kalgara|Calgara",
+        "Mousse",
+        "Seto",
+        "Herb",
+        "Toto",
+        "Aswa",
+        "Riku Doldo III|King Riku|Riku",
+        "Shimotsuki Kozaburo|Kozaburo",
+        "Koushirou|Koshiro",
+        "Hyogoro|Boss Hyogoro",
+        "Outlook III",
+        "Didit",
+        "Ipponmatsu",
+        "Ipponume",
+        "Kyuji",
+        "Koda",
+        "Mr. 9",
+        "Miss Monday",
+        "Jonathan|Vice Admiral Jonathan",
+        "Jessica",
+        "Salchow",
+        "Arbell",
+        "Monkey D. Garp|Garp",
+        "Rocks D. Xebec|Xebec|Rocks"
       ],
       "luffillion": [
         "Gotti"
@@ -665,7 +749,6 @@
       ],
       "rare": [
         "Benn Beckman|Ben Beckman|Beckman",
-        "Inuarashi|Duke Dogstorm|Dogstorm",
         "Dr. Vegapunk|Vegapunk|Stella",
         "Nico Olvia|Olvia",
         "Hody Jones|Hody",
@@ -676,24 +759,23 @@
         "Kozuki Sukiyaki|Sukiyaki|Tenguyama Hitetsu|Hitetsu",
         "Saint Jaygarcia Saturn|Saturn|Jaygarcia Saturn",
         "Saint Marcus Mars|Marcus Mars",
-        "Saint Topman Warcury|Warcury|Topman Warcury",
-        "Saint Ethanbaron V. Nusjuro|Nusjuro|Ethanbaron V. Nusjuro",
         "Saint Figarland Garling|Figarland Garling|Garling",
         "S-Snake",
         "S-Hawk",
         "S-Bear",
         "S-Shark",
-        "Chinjao|Don Chinjao",
         "Gloriosa|Elder Nyon",
-        "Hyogoro|Boss Hyogoro",
         "Jarul",
         "Inazuma",
         "Merry",
-        "Riku Doldo III|King Riku|Riku",
-        "Foxy|Silver Fox Foxy",
-        "Gladius",
         "Speed",
-        "Whitey Bay"
+        "Mohji",
+        "Kong",
+        "Hatchan|Hachi",
+        "Mother Carmel|Carmel",
+        "Gordon",
+        "Saint Shepherd Ju Peter|Ju Peter|Shepherd Ju Peter",
+        "Disco"
       ],
       "epic": [
         "Chocho",
@@ -701,9 +783,7 @@
         "S-Wani|S-Crocodile|S-Croc",
         "Shimotsuki Kozaburo|Kozaburo",
         "Kurozumi Semimaru|Semimaru",
-        "Professor Clover|Clover",
         "Boodle",
-        "Toto",
         "Haredas",
         "Charlotte Raisin|Raisin",
         "Mr. 7",
@@ -735,23 +815,24 @@
         "Hotdog",
         "Mekao",
         "Rokuroshi",
-        "Whitejack",
-        "Kizuna",
         "Chiya",
-        "Francois",
-        "Jean Noueilles|Noueilles",
-        "Susaburo",
-        "Shupeal",
-        "Koyama",
         "Laskey",
         "Den",
-        "Amazon",
         "Bolster",
         "Dandelion",
         "Fang",
         "Coburn",
         "Bankuro",
-        "Gonzo"
+        "Gonzo",
+        "Nako",
+        "Zenny",
+        "Komei",
+        "Naguri",
+        "Bizarre",
+        "Henzo",
+        "Mr. 11",
+        "Bongo",
+        "Puppu"
       ],
       "luffillion": [
         "Jorul"
@@ -872,7 +953,42 @@
         "Wyper|Wiper",
         "Laki",
         "Monkey D. Garp|Garp",
-        "King|Alber"
+        "King|Alber",
+        "Gunko|Shuri|Manmayer Gunko",
+        "Hina|Black Cage Hina",
+        "Camie|Keimi",
+        "Jack|Jack the Drought",
+        "Queen|Queen the Plague",
+        "Marco|Marco the Phoenix",
+        "Magellan",
+        "Spandam",
+        "Sengoku|Sengoku the Buddha",
+        "Who's-Who|Whos Who",
+        "Issho|Fujitora",
+        "Aramaki|Ryokugyu|Green Bull",
+        "Dorry",
+        "Brogy",
+        "Saint Shepherd Sommers|Sommers",
+        "Bartolomeo",
+        "Cavendish|Hakuba",
+        "Absalom",
+        "Dr. Hogback|Hogback",
+        "Makino",
+        "Paulie",
+        "Goldberg",
+        "Road",
+        "Trebol",
+        "Zephyr|Z",
+        "Wanda",
+        "Pedro",
+        "Sasaki",
+        "Sai|Don Sai",
+        "Jozu|Diamond Jozu",
+        "Vista|Flower Sword Vista",
+        "Duval",
+        "Johnny",
+        "Yosaku",
+        "Victoria Cindry|Cindry"
       ],
       "epic": [
         "Iceburg|Iceberg",
@@ -1008,7 +1124,77 @@
         "Linaria",
         "Sunacchi",
         "Apis",
-        "Tobio"
+        "Tobio",
+        "Ideo",
+        "Braham",
+        "Stansen",
+        "Kebi",
+        "Okame",
+        "Kamakiri",
+        "Genbo",
+        "Pomsky",
+        "Isoka",
+        "Rongo",
+        "Akibi",
+        "Bluegrass",
+        "Doll",
+        "Farul",
+        "Ann",
+        "Totts",
+        "Natto",
+        "Rasa",
+        "Mato",
+        "Henzo",
+        "Pukau",
+        "Balloon",
+        "Rapanui Pasqua|Pasqua",
+        "Chinpy",
+        "Silk",
+        "Dahlia",
+        "Mari",
+        "Eric|Eric (Child)",
+        "Saga",
+        "Bolster",
+        "Ahho Zurako|Zurako",
+        "Kizuna",
+        "Abi",
+        "Akihiro",
+        "Akisu",
+        "Amanda",
+        "Anna",
+        "Antonio",
+        "Atoli",
+        "Ayako",
+        "Carol",
+        "Chip",
+        "Dip",
+        "Courtney",
+        "Daisy",
+        "Dias",
+        "Doni",
+        "Drim",
+        "Fata",
+        "Harry",
+        "Holy",
+        "Jiro",
+        "Kodama",
+        "Lil",
+        "Lina",
+        "Martha",
+        "Medaka",
+        "Milia",
+        "Pasta",
+        "Pokke",
+        "Purin",
+        "Renny",
+        "Rick",
+        "Soran",
+        "Tajio",
+        "Tempo",
+        "Torta",
+        "Xiao",
+        "Yoko",
+        "Zomino"
       ],
       "luffillion": [
         "Shin Jaiya"
@@ -1113,7 +1299,8 @@
         "Vinsmoke Reiju|Reiju|Poison Pink",
         "Imu|Im",
         "Jaguar D. Saul|Saul",
-        "Donquixote Rosinante|Corazon|Rosinante"
+        "Donquixote Rosinante|Corazon|Rosinante",
+        "Kurozumi Orochi|Orochi"
       ],
       "epic": [
         "Buckingham Stussy|Miss Bakkin|Bakkin",
@@ -1161,7 +1348,7 @@
         "Hocha",
         "Gram",
         "Zadie",
-        "Lint",
+        "Lint|Rint",
         "Mansherry|Princess Mansherry",
         "Nekomamushi|Master Cat Viper|Cat Viper",
         "Kozuki Oden|Oden",
@@ -1169,7 +1356,25 @@
         "Dalton",
         "Bogard",
         "Sai|Don Sai",
-        "Orlumbus"
+        "Orlumbus",
+        "Dagama",
+        "Kurozumi Higurashi|Higurashi",
+        "Hack (Archaeologist)",
+        "Henzo",
+        "Battler",
+        "Rita Suerte",
+        "Fang",
+        "Isaac",
+        "Adachi Core",
+        "Daizu",
+        "Edamame",
+        "Bolam",
+        "Ginger",
+        "M. Danbo",
+        "Myskina Acier|Acier",
+        "Niphtal",
+        "Saien",
+        "Ga Kusha"
       ],
       "luffillion": [
         "Busshiri"
@@ -1290,7 +1495,16 @@
         "Jerry",
         "Yokozuna",
         "Sodom",
-        "Gomorrah"
+        "Gomorrah",
+        "Hattori",
+        "Tamagon",
+        "Kiev",
+        "Kop",
+        "Schollzo",
+        "Lylat",
+        "Ottoland",
+        "Dago",
+        "Footbianco"
       ],
       "luffillion": [
         "Corgi"
@@ -1326,10 +1540,20 @@
         "Three-Eye Tribe|Three-Eyed Tribe|Three-Eye|Three Eyed|Third Eye",
         "Snakeneck Tribe|Snakeneck|Snake Neck Tribe|Snake-Neck|Longneck",
         "Ancient Giant|Ancient Giants",
-        "Kuja|Kuja Tribe"
+        "Kuja|Kuja Tribe",
+        "Wotan|Wotans",
+        "Kumate Tribe|Kumate",
+        "Moon People|Automata|Space People|Moon Person",
+        "Longlimb Human|Longlimb Humans|Longlimb|Long Limb",
+        "Longlimbneck|Longlimbnecks|Long Limb Neck",
+        "Dosundada|Dosundada Tribe",
+        "Kinokobito|Mushroom People|Mushroom Person",
+        "Centaur|Centaurs",
+        "Fairy|Fairies",
+        "Wandering Clan"
       ],
       "luffillion": [
-        "Wotan|Wotans"
+        "Zushindodo|Zushindodo Tribe"
       ]
     }
   },
@@ -1363,7 +1587,23 @@
         "Charlotte Katakuri|Katakuri",
         "Charlotte Smoothie|Smoothie",
         "Charlotte Cracker|Cracker",
-        "Nami|Cat Burglar Nami|Onami"
+        "Nami|Cat Burglar Nami|Onami",
+        "Vinsmoke Ichiji|Ichiji|Sparking Red",
+        "Vinsmoke Niji|Niji|Dengeki Blue",
+        "Vinsmoke Yonji|Yonji|Winch Green",
+        "Buggy|Buggy the Clown|Buggy the Star Clown",
+        "Crocodile|Sir Crocodile|Mr. 0",
+        "Dracule Mihawk|Mihawk|Hawk-Eyes|Hawk Eyes Mihawk",
+        "Charlotte Daifuku|Daifuku",
+        "Charlotte Oven|Oven",
+        "Issho|Fujitora",
+        "Aramaki|Ryokugyu|Green Bull",
+        "Gol D. Roger|Gold Roger|Roger",
+        "Silvers Rayleigh|Rayleigh|Dark King",
+        "Scopper Gaban|Gaban|Gyaban",
+        "Trebol",
+        "Diamante",
+        "Pica"
       ],
       "epic": [
         "Fukaboshi",
@@ -1381,7 +1621,24 @@
         "Dogra",
         "Magra",
         "Satori",
-        "Hotori"
+        "Hotori",
+        "Dr. Hogback|Hogback",
+        "Absalom",
+        "Perona",
+        "Hatchan|Hachi",
+        "Chew|Choo",
+        "Kuroobi",
+        "Zeus",
+        "Prometheus",
+        "Napoleon",
+        "Kuro|Captain Kuro|Klahadore",
+        "Sham",
+        "Buchi",
+        "Mohji",
+        "Cabaji",
+        "Zambai",
+        "Mozu",
+        "Kiwi"
       ],
       "luffillion": [
         "Kotori"
@@ -1411,12 +1668,38 @@
         "Yama",
         "Gedatsu",
         "Kuromarimo",
-        "Chess"
+        "Chess",
+        "Pell",
+        "Tashigi",
+        "Giolla|Jora",
+        "Charlotte Brulee|Brulee",
+        "Dosun",
+        "Daruma",
+        "Dr. Hogback|Hogback"
       ],
       "epic": [
         "Lassoo|Lasso",
         "Hotori",
-        "Kotori"
+        "Kotori",
+        "Tararan",
+        "Hammond",
+        "Jigoro",
+        "Inuppe",
+        "Road",
+        "Randolph",
+        "Diesel",
+        "Noble Croc",
+        "Eric",
+        "Honey Queen",
+        "Arbell",
+        "Hockera",
+        "Toma",
+        "Zappa|Shimoi Zappa",
+        "Agehaguera",
+        "Boo Kong",
+        "Jube",
+        "Baccarat",
+        "Tanaka"
       ],
       "luffillion": [
         "Chessmarimo"
@@ -1567,7 +1850,10 @@
         "Uta",
         "Brook|Soul King|Bonekichi",
         "Hatchan|Hachi",
-        "Eustass Kid|Captain Kid|Kid"
+        "Eustass Kid|Captain Kid|Kid",
+        "Boa Hancock|Hancock|Pirate Empress",
+        "Nefertari Vivi|Vivi|Miss Wednesday",
+        "Masira"
       ],
       "epic": [
         "Hina|Black Cage Hina",
@@ -1713,7 +1999,8 @@
         "Gedatsu",
         "Vinsmoke Yonji|Yonji|Winch Green",
         "Absalom",
-        "Cabaji"
+        "Cabaji",
+        "Nola"
       ],
       "luffillion": [
         "Kasagoba"
@@ -1728,7 +2015,7 @@
       "common": [
         "Oni Giri|Onigiri|Demon Slash|Ogre Cutter|Santoryu Oni Giri|Demon Cutter",
         "Santoryu Ogi: Sanzen Sekai|Sanzen Sekai|Three Thousand Worlds",
-        "Asura|Ashura|Kyutoryu|Kyutoryu Asura|Nine Sword Style|Nine Swords Style|Kiki Kyutoryu Asura"
+        "Asura|Ashura|Kyutoryu|Kyutoryu Asura|Nine Sword Style|Nine Swords Style|Kiki Kyutoryu Asura|Demon Aura Nine-Sword Style Asura|Demon Aura Nine Sword Style"
       ],
       "uncommon": [
         "Santoryu|Three Sword Style|Three Swords Style|3 Sword Style|Santouryu",
@@ -1803,7 +2090,15 @@
         "Kusari Tatsu Maki|Chain Dragon Twister",
         "Ashura: Punch|Asura Punch",
         "Gomu Gomu no Kaiten Ono|Kaiten Ono",
-        "Roppyaku Pound Cannon|Gomu Gomu no Diable Mouton Jet Roppyaku Pound Cannon|600 Million Belly Jackpot|600 Million Berry Jackpot|600 Million Jackpot"
+        "600 Million Belly Jackpot|600 Million Berry Jackpot|600 Million Jackpot|Santoryu Ogi: Rokuoku Belly Jackpot",
+        "Gomu Gomu no Diable Mouton Jet Roppyaku Pound Cannon|Roppyaku Pound Cannon|600 Pound Cannon|Diable Mouton Jet 600 Pound Cannon",
+        "Gomu Gomu no Sanbyaku Pound Cannon|300 Pound Cannon|Sanbyaku Pound Cannon|Gum-Gum 300 Pound Cannon",
+        "Gomu Gomu no Tatsu Epaule Maki Muchi Shoot|Tatsu Epaule Maki Muchi Shoot|Tatsu Epaule",
+        "Armee de L'air Power Shoot|Armee de L'air",
+        "Knee Crash|Knee Crush",
+        "Rengoku Bien Cuit Yaki Oni Giri: Grill Shot|Bien Cuit Grill Shot|Grill Shot",
+        "Tobu Zangeki|Flying Slash|Flying Slash Attack",
+        "Ifrit Jambe Epaule Gear 3 Whip Strike|Whip Strike"
       ],
       "luffillion": [
         "Hida Sanga Bakuretsu|Hida Sanga Bakuretsu Secret Strike"
@@ -1843,7 +2138,8 @@
         "Inu Inu no Mi, Model: Tanuki|Inu Inu no Mi, Model: Bake-danuki|Tanuki|Bake-danuki|Dog-Dog Fruit, Model: Bake-danuki|Tanuki Fruit",
         "Risu Risu no Mi, Model: Ratatoskr|Ratatoskr|Squirrel-Squirrel Fruit, Model: Ratatoskr|Ragnirs fruit",
         "Cerberus Fruit|Cerberus|Cerberus's fruit|Inu Inu no Mi, Model: Cerberus|Shamrocks sword fruit",
-        "Tori Tori no Mi, Model: Nue|Nue|Nue Fruit"
+        "Tori Tori no Mi, Model: Nue|Nue|Nue Fruit",
+        "Vegapunk's Artificial Dragon Fruit|Artificial Dragon Fruit|Momonosuke's fruit|Artificial Devil Fruit"
       ],
       "luffillion": [
         "Neko Neko no Mi, Model: Nekomata|Nekomata|Cat-Cat Fruit, Model: Nekomata|Bendigers fruit"
@@ -2005,16 +2301,16 @@
     "tiers": {
       "common": [
         "Alabasta|Arabasta|Alabasta Kingdom|Arabasta Kingdom|Sandy Island|Alubarna",
-        "Water 7|Water Seven",
+        "Water 7|Water Seven|Shipbuilding Island|Ship Building Island",
         "Sabaody Archipelago|Sabaody|Shabondy Archipelago|Shabondy|Sabaody Island"
       ],
       "uncommon": [
         "Drum Island|Drum|Drum Kingdom|Sakura Kingdom",
-        "Skypiea|Sky Island|Upper Yard|Angel Island",
+        "Skypiea|Sky Island|Upper Yard|Angel Island|Birka|White Sea|White-White Sea",
         "Little Garden",
-        "Jaya|Mock Town",
+        "Jaya|Mock Town|Shandora",
         "Whisky Peak|Whiskey Peak|Cactus Island",
-        "Enies Lobby",
+        "Enies Lobby|Judicial Island|Enies Lobby Main Island",
         "Marineford|Marine Headquarters",
         "Fish-Man Island|Fishman Island|Ryugu Kingdom"
       ],
@@ -2022,7 +2318,7 @@
         "Long Ring Long Land|Long Ring Island",
         "Banaro Island|Banaro",
         "Kuraigana Island|Kuraigana|Shikkearu Kingdom",
-        "Momoiro Island|Kamabakka Kingdom|Kamabakka",
+        "Momoiro Island|Kamabakka Kingdom|Kamabakka|Momoiro",
         "Boin Archipelago|Bowin Islands|Boin",
         "Karakuri Island|Karakuri|Baldimore|Future Kingdom|Future Island",
         "Pucci|Putchi",
@@ -2035,7 +2331,10 @@
         "Spa Island",
         "Goat Island",
         "Foolshout Island|Foolshout",
-        "Merveille"
+        "Merveille",
+        "Ukkari Hot-Spring Island|Ukkari",
+        "Thriller Bark",
+        "Weatheria"
       ],
       "epic": [
         "Kyuka Island|Kyuka",
@@ -2081,7 +2380,12 @@
         "Reminiscence Island",
         "Swamp Island",
         "Little East Blue|Kansorn Island",
-        "Trap Tower"
+        "Trap Tower",
+        "Granu Island|Granu",
+        "Malti Island|Malti",
+        "Oligo Island|Oligo",
+        "Sorbi Island|Sorbi",
+        "Xyli Island|Xyli"
       ],
       "luffillion": [
         "Renaisse"
