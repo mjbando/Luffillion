@@ -1,4 +1,5 @@
 import type { TreasureRarity } from "@/lib/treasure";
+import { creator } from "./creator";
 import { TAU, bounce, clamp, hump, inC, io, lerp, noise, outBack, outC, rnd, seg, type P, type Scene, type Stage } from "./stage";
 
 const sin = Math.sin, cos = Math.cos, abs = Math.abs, PI = Math.PI;
@@ -234,4 +235,4 @@ const celestial: Scene = {
 const beatGlow = (t: number) => [3.1, 3.45, 3.8, 4.15, 6.6].reduce((a, q) => a + hump(seg(t, q, q + 0.3)), 0), up2 = (t: number) => t > 2.6;
 function ball(s: Stage, x: number, y: number, r: number, c: string[]) { s.disc(x, y, r + 1, "#05071e"); s.disc(x, y, r, c[0]); s.disc(x - r * 0.2, y - r * 0.2, r * 0.76, c[1]); s.disc(x - r * 0.36, y - r * 0.4, r * 0.36, c[2]); s.line(x - r * 0.6, y + r * 0.3, x + r * 0.5, y + r * 0.1, c[0]); }
 
-export const SCENES: Record<TreasureRarity | "celestial", Scene> = { common, uncommon, rare, epic, legendary, mythic, celestial };
+export const SCENES: Record<TreasureRarity | "celestial" | "creator", Scene> = { common, uncommon, rare, epic, legendary, mythic, celestial, creator };

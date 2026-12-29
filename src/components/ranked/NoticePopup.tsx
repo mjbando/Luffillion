@@ -9,6 +9,7 @@ import { UPDATE_LIVE } from "@/lib/release";
 import { playClick } from "@/lib/sound";
 import { voyageRequest } from "@/lib/voyage-client";
 import { calm } from "./ChampionPopup";
+import { CREATOR_CHEST } from "./CreatorChest";
 
 interface Notice { kind: string; detail: string }
 
@@ -30,7 +31,7 @@ function Balance({ detail, close, button }: { detail: string; close: () => void;
 /** Tells everyone who fought the easy Imu what happened and what it means for them. Shown once, never during a battle or a timed question. */
 export default function NoticePopup() {
   const path = usePathname(), [notice, setNotice] = useState<Notice | null>(null), [open, setOpen] = useState(false), button = useRef<HTMLButtonElement>(null);
-  const load = useCallback(async () => { if (!UPDATE_LIVE) return; try { setNotice((await voyageRequest<{ notice: Notice | null }>("/api/notices")).notice); } catch { /* asked again next visit */ } }, []);
+  const load = useCallback(async () => { if (!UPDATE_LIVE) return; try { const d = await voyageRequest<{ notice: Notice | null; creatorChest?: { skin: string; accountId: string } | null }>("/api/notices"); setNotice(d.notice); window.dispatchEvent(new CustomEvent(CREATOR_CHEST, { detail: d.creatorChest ?? null })); } catch { /* asked again next visit */ } }, []);
   useEffect(() => { const id = window.setTimeout(() => void load(), 700), who = () => { setOpen(false); setNotice(null); void load(); }; window.addEventListener("luffillion:session-changed", who); return () => { window.clearTimeout(id); window.removeEventListener("luffillion:session-changed", who); }; }, [load]);
   useEffect(() => { if (!notice || open) return; const id = window.setInterval(() => { if (calm(path) && !document.querySelector(".cp")) setOpen(true); }, 700); return () => window.clearInterval(id); }, [notice, open, path]);
   useEffect(() => { if (open) button.current?.focus(); }, [open]);

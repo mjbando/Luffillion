@@ -6,6 +6,8 @@ import { VOID_LEVELS } from "../void-pass-data";
 import { cap, Notice, Pill, RARITY, RARITY_ORDER, Section } from "../VoidWindow";
 import { SignIn, type RoomProps } from "../VoidMenu";
 import { RETIRED_RECRUITS, rosterEntry, TREASURE_ROSTER } from "@/data/roster";
+import { CREATOR_CHEST } from "../../CreatorChest";
+import { CREATOR_FRUITS } from "@/lib/celestial-fruits";
 import { characterById, CREATOR_CHARACTERS, PLAYABLE_CHARACTERS } from "@/data/playable-characters";
 import { STRAW_HAT_CREW } from "@/lib/ranked-achievements";
 import { voyageRequest } from "@/lib/voyage-client";
@@ -50,7 +52,8 @@ export default function Crew({ captain, onSignIn, report, onReport, loadError, r
       <div className="vr-title"><h2 data-text="Characters">Characters</h2><p>Equip any captain you’ve recruited.</p></div>
       <span className="vc-beam" aria-hidden="true" /><span className="vc-hero" key={cur.id}><VoidPortrait characterId={cur.id} size={210} className={cur.owned ? "" : "brightness-0"} /></span>
       <div className="vc-plate" aria-live="polite"><Pill rarity={cur.rarity} />{cur.rarity === "creator" && <b className="vc-one">1 / 1</b>}<h3>{cur.owned ? cur.name : "???"}</h3><em>{cur.owned ? cur.epithet : "Unknown recruit"}</em>{cur.owned && <p>{cur.detail}</p>}
-        <button type="button" className={`vr-btn ${on || !cur.owned ? "" : "is-gold"}`} disabled={on || busy || !cur.owned} onClick={() => void equip()}>{on ? "✓ EQUIPPED" : !cur.owned ? cur.how.toUpperCase() : busy ? "EQUIPPING…" : "SET SAIL AS THIS CAPTAIN"}</button></div>
+        <button type="button" className={`vr-btn ${on || !cur.owned ? "" : "is-gold"}`} disabled={on || busy || !cur.owned} onClick={() => void equip()}>{on ? "✓ EQUIPPED" : !cur.owned ? cur.how.toUpperCase() : busy ? "EQUIPPING…" : "SET SAIL AS THIS CAPTAIN"}</button>
+        {cur.owned && CREATOR_FRUITS.some((f) => f.skin === cur.id) && <button type="button" className="vr-btn vc-replay" onClick={() => { playClick(); window.dispatchEvent(new CustomEvent(CREATOR_CHEST, { detail: { skin: cur.id, accountId: captain.id, again: true } })); }}>WATCH YOUR CHEST AGAIN</button>}</div>
       <p className="vc-count"><b>{have}</b>/{crew.length}<small>RECRUITED</small></p>
     </div>
     <div className="vr-pad">

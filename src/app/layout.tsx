@@ -8,6 +8,7 @@ import SitePresence from "@/components/SitePresence";
 import ChampionPopup from "@/components/ranked/ChampionPopup";
 import LoadingGate from "@/components/loading/LoadingGate";
 import NoticePopup from "@/components/ranked/NoticePopup";
+import CreatorChest from "@/components/ranked/CreatorChest";
 
 export const metadata: Metadata = {
   title: "Luffillion",
@@ -25,7 +26,7 @@ function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());` }} />
         <meta name="google-adsense-account" content="ca-pub-3460671766515899" />
       </head>
-      <body className="bg-[#05070f] font-pixel text-slate-100 antialiased">{children}<SitePresence /><ChampionPopup /><NoticePopup /><LoadingGate /></body>
+      <body className="bg-[#05070f] font-pixel text-slate-100 antialiased">{children}<SitePresence /><ChampionPopup /><NoticePopup /><CreatorChest /><LoadingGate /></body>
     </html>
   );
 }

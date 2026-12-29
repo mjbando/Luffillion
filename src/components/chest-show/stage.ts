@@ -47,6 +47,8 @@ export class Stage {
   g: C; W = 0; H = 0; cx = 0; gy = 0; now = 0;
   /** The colour of what is inside, once the server has said. */
   col = "#ffffff"; rank = 0;
+  /** More pictures, for a scene that has some of its own. */
+  extra: HTMLImageElement | null = null;
   private cache = new Map<string, HTMLCanvasElement>();
   constructor(readonly canvas: HTMLCanvasElement, readonly strip: HTMLImageElement, readonly props: HTMLImageElement) { this.g = canvas.getContext("2d")!; }
   size(vw: number, vh: number) {

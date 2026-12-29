@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import BerryMark from "./BerryMark";
 import CharacterPortrait from "./CharacterPortrait";
@@ -11,10 +11,10 @@ import { CHEST_PRICES, TREASURE_CHESTS, TREASURE_RARITY_COLORS, rarityRank, type
 import { loadScore, playScore } from "@/lib/score";
 import { playClick } from "@/lib/sound";
 
-type OpenedChest = ChestRarity | "celestial";
-const CELESTIAL_COLOR = "#8ce8ff";
-const rankOf = (r: OpenedChest) => (r === "celestial" ? 5 : rarityRank(r));
-const colorOf = (r: OpenedChest) => (r === "celestial" ? CELESTIAL_COLOR : TREASURE_RARITY_COLORS[r]);
+type OpenedChest = ChestRarity | "celestial" | "creator";
+const EXTRA_COLORS = { celestial: "#8ce8ff", creator: "#ffc832" };
+const rankOf = (r: OpenedChest) => (r === "celestial" || r === "creator" ? 5 : rarityRank(r));
+const colorOf = (r: OpenedChest) => (r === "celestial" || r === "creator" ? EXTRA_COLORS[r] : TREASURE_RARITY_COLORS[r]);
 
 export interface ChestReward {
   chestRarity: ChestRarity;
@@ -29,8 +29,11 @@ export interface ChestReward {
 
 export type OpenedReward = Omit<ChestReward, "chestRarity" | "rewardRarity"> & { chestRarity: OpenedChest; rewardRarity: OpenedChest };
 
+/** Something else in the chest, turned over after the first card, and what can be done with it all. */
+export interface Encore { ask: string; card: ReactNode; act: string; onAct: () => void }
+
 type Phase = "show" | "reveal";
-const BANNERS: Partial<Record<OpenedChest, string>> = { rare: "RARE!", epic: "EPIC!", legendary: "LEGENDARY!", mythic: "MYTHIC!!", celestial: "CELESTIAL!!" };
+const BANNERS: Partial<Record<OpenedChest, string>> = { rare: "RARE!", epic: "EPIC!", legendary: "LEGENDARY!", mythic: "MYTHIC!!", celestial: "CELESTIAL!!", creator: "CREATOR!!" };
 
 interface Confetti { id: number; left: number; delay: number; dur: number; color: string; drift: number; spin: number }
 interface Ember { id: number; left: number; delay: number; dur: number; size: number; drift: number; color: string }
@@ -62,7 +65,7 @@ function prefersReducedMotion() {
  * Every chest opens in a scene of its own (chest-show/scenes.ts), made from what that chest looks like. The light
  * then turns the colour of what is inside, the recruit rises out of it and the card turns over. Tap to skip.
  */
-export default function ChestOpening({ chest, reward, coins, onAgain, onClose, free = false, price }: {
+export default function ChestOpening({ chest, reward, coins, onAgain, onClose, free = false, price, encore }: {
   chest: OpenedChest;
   /** Null while the server is still rolling the chest. */
   reward: OpenedReward | null;
@@ -73,14 +76,16 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
   /** Reward chest: no price; the second button reads OPEN NEXT. */
   free?: boolean;
   price?: number;
+  encore?: Encore;
 }) {
   const [phase, setPhase] = useState<Phase>("show");
   const [rising, setRising] = useState<{ y: number } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null), closeRef = useRef<HTMLButtonElement>(null), rewardRef = useRef(reward), skipRef = useRef(false);
-  const celestial = reward?.rewardRarity === "celestial";
+  const [second, setSecond] = useState(false);
+  const celestial = reward?.rewardRarity === "celestial", creator = reward?.rewardRarity === "creator";
   const rank = reward ? rankOf(reward.rewardRarity) : 0;
   const character = reward ? characterById(reward.characterId) : null;
-  const cost = price ?? (chest === "celestial" ? 0 : CHEST_PRICES[chest]);
+  const cost = price ?? (chest === "celestial" || chest === "creator" ? 0 : CHEST_PRICES[chest]);
   useEffect(() => { rewardRef.current = reward; }, [reward]);
 
   // The picture. Its clock stops at the scene's waiting point until the server has answered.
@@ -102,14 +107,14 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
       // The sound comes in two halves, because the picture may have to wait between them.
       if (!shown && !reduced && part === 0) { part = 1; stops.push(playScore(`chest-${chest}-a`, t)); }
       if (!shown && !reduced && part === 1 && got && t >= scene.hold) { part = 2; stops.push(playScore(`chest-${chest}-b`, t - scene.hold)); }
-      if (!shown && !risen && t >= scene.rise) { risen = true; setRising({ y: ((s.gy - 92) * window.innerHeight) / s.H }); }
+      if (!shown && !risen && t >= scene.rise) { risen = true; setRising({ y: ((s.gy - (chest === "creator" ? 66 : 92)) * window.innerHeight) / s.H }); }
       if (got && !shown && t >= scene.end) reveal(got);
       const from = performance.now(); paint(s, t); cost = cost * 0.85 + (performance.now() - from) * 0.15;
     };
     let failed = false; const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
     const sound = Promise.race([Promise.all([`chest-${chest}-a`, `chest-${chest}-b`].map((n) => loadScore(n))).catch(() => null), new Promise((r) => window.setTimeout(r, 1500))]);
-    Promise.all([load(`/chests/${chest}.png`), load("/chests/props.png"), sound]).then(async ([strip, props]) => {
-      if (gone) return; const s = new Stage(canvas, strip, props); s.size(window.innerWidth, window.innerHeight);
+    Promise.all([load(`/chests/${chest}.png`), load("/chests/props.png"), sound, chest === "creator" ? load("/chests/creator-props.png") : null]).then(async ([strip, props, , extra]) => {
+      if (gone) return; const s = new Stage(canvas, strip, props); s.extra = extra; s.size(window.innerWidth, window.innerHeight);
       // Paint the big moments once beforehand, so none of them stutters when it comes.
       if (!reduced) for (const at of [0.1, scene.hold, (scene.hold + scene.open) / 2, scene.open - 0.1, scene.open + 0.1, scene.open + 0.6, scene.rise + 0.4]) { s.now = at; paint(s, at); s.g.clearRect(0, 0, s.W, s.H); await new Promise((r) => window.setTimeout(r, 0)); if (gone) return; }
       s.now = 0; last = 0; stage = s;
@@ -118,7 +123,7 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
     return () => { gone = true; stops.forEach((f) => f()); cancelAnimationFrame(raf); window.removeEventListener("resize", fit); };
   }, [chest]);
 
-  useEffect(() => { if (phase === "reveal") closeRef.current?.focus(); }, [phase]);
+  useEffect(() => { if (phase === "reveal") closeRef.current?.focus(); }, [phase, second]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -131,19 +136,20 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
 
   const fx = useMemo(() => {
     const random = seeded(reward ? `${reward.chestRarity}:${reward.characterId}:${reward.rewardRarity}` : chest);
+    const golden = reward?.rewardRarity === "creator", CREATOR = ["#ffc832", "#ffffff", "#fff2b0", "#5a78e8", "#ffc832", "#2d4094"];
     const confetti: Confetti[] = Array.from({ length: rank >= 3 ? 30 + rank * 12 : 0 }, (_, i) => ({
       id: i, left: random() * 100, delay: random() * 1.6, dur: 2.2 + random() * 1.8,
-      color: rank >= 5 ? ["#fb7185", "#fbbf24", "#4ade80", "#60a5fa", "#c084fc", "#ffffff"][i % 6] : [TREASURE_RARITY_COLORS[TREASURE_CHESTS[rank]], "#ffffff", "#fde68a"][i % 3],
+      color: golden ? CREATOR[i % 6] : rank >= 5 ? ["#fb7185", "#fbbf24", "#4ade80", "#60a5fa", "#c084fc", "#ffffff"][i % 6] : [TREASURE_RARITY_COLORS[TREASURE_CHESTS[rank]], "#ffffff", "#fde68a"][i % 3],
       drift: (random() - 0.5) * 120, spin: 360 + random() * 720,
     }));
     // Legendary+: embers drifting up through the whole scene (gold, or rainbow for Mythic).
-    const palette = rank >= 5 ? RAINBOW : GOLDS;
+    const palette = rank >= 5 && !golden ? RAINBOW : GOLDS;
     const embers: Ember[] = Array.from({ length: rank >= 5 ? 36 : rank === 4 ? 18 : 0 }, (_, i) => ({
       id: i, left: random() * 100, delay: random() * 3, dur: 2.4 + random() * 2.6, size: 2 + Math.round(random() * (rank >= 5 ? 4 : 3)),
       drift: (random() - 0.5) * 140, color: palette[i % palette.length],
     }));
     const meteors: Meteor[] = Array.from({ length: rank >= 5 ? 7 : 0 }, (_, i) => ({
-      id: i, top: -10 + random() * 55, left: -20 + random() * 70, delay: i * 0.55 + random() * 0.4, dur: 1.1 + random() * 0.7, color: RAINBOW[i % 5],
+      id: i, top: -10 + random() * 55, left: -20 + random() * 70, delay: i * 0.55 + random() * 0.4, dur: 1.1 + random() * 0.7, color: (golden ? CREATOR : RAINBOW)[i % 5],
     }));
     // Legendary: still sparkles that twinkle in place around the reveal card.
     const twinkles: Twinkle[] = rank === 4 ? [[-150, -70], [148, -40], [-132, 92], [140, 110], [-60, -150], [72, 158]].map(([x, y], i) => ({
@@ -207,7 +213,8 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
 
       {opened && <div className="tc-stage">
         <div className="tc-chest-zone">
-          {phase === "reveal" && reward && character && (
+          {second && encore && <div className="tc-card tc-encore" role="status" aria-live="polite">{encore.card}</div>}
+          {phase === "reveal" && !second && reward && character && (
             <div className="tc-card" role="status" aria-live="polite">
               {fx.twinkles.length > 0 && (
                 <div className="tc-twinkles" aria-hidden="true">
@@ -215,13 +222,13 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
                 </div>
               )}
               <div className="tc-portrait"><CharacterPortrait characterId={reward.characterId} size={140} /></div>
-              <p className="tc-rarity">{celestial ? "✦ Celestial ✦" : rank >= 5 ? "✦ Mythic ✦" : label(reward.rewardRarity)}</p>
+              <p className="tc-rarity">{celestial ? "✦ Celestial ✦" : creator ? <>✦ Creator ✦ <b className="tc-one">1 / 1</b></> : rank >= 5 ? "✦ Mythic ✦" : label(reward.rewardRarity)}</p>
               <p className="tc-name">{reward.characterName}</p>
               {!celestial && <p className="tc-epithet">{character.epithet}</p>}
               <p className={reward.duplicateCoins ? "tc-dupe" : "tc-new"}>
                 {reward.duplicateCoins
                   ? <>Already in your crew · <BerryMark size={14} /> +{reward.duplicateCoins} {free ? "berries" : "berries refunded"}</>
-                  : "NEW RECRUIT · now playable"}
+                  : creator ? "Made for you. The only one there is." : "NEW RECRUIT · now playable"}
               </p>
               {reward.celestialChest && <p className="tc-new">A CELESTIAL CHEST WAS INSIDE! It is waiting with your unopened chests.</p>}
             </div>
@@ -230,9 +237,14 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
 
         {phase === "reveal" && (
           <div className="tc-actions" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="ts-btn ts-btn-muted" ref={closeRef} onClick={() => { playClick(); onClose(); }}>
-              COLLECT
-            </button>
+            {encore && !second ? (
+              <button type="button" className="ts-btn ts-btn-gold" ref={closeRef} onClick={() => { playScore(`reveal-${reward?.rewardRarity}`); setSecond(true); }}>{encore.ask}</button>
+            ) : (
+              <button type="button" className="ts-btn ts-btn-muted" ref={closeRef} onClick={() => { playClick(); onClose(); }}>
+                COLLECT
+              </button>
+            )}
+            {encore && second && <button type="button" className="ts-btn ts-btn-gold" onClick={encore.onAct}>{encore.act}</button>}
             {onAgain && (free ? (
               <button type="button" className="ts-btn ts-btn-gold" onClick={onAgain}>OPEN NEXT CHEST ▸</button>
             ) : (

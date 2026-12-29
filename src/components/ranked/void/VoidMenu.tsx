@@ -10,6 +10,7 @@ import Boosts from "./rooms/Boosts";
 import Banned from "./rooms/Banned";
 import type { AchievementCollection } from "../../AchievementsPanel";
 import type { Captain } from "@/lib/voyage";
+import { EQUIPPED } from "../CreatorChest";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playClick } from "@/lib/sound";
 
@@ -49,6 +50,7 @@ export default function VoidMenu({ captain, onSignIn, onChanged, onEquipped, onT
   const close = () => { setOpen(null); void reload(); onChanged?.(); };
   const signIn = () => { setOpen(null); onSignIn(); };
   const equip = (id: string) => { setEquipped(id); onEquipped?.(id); };
+  useEffect(() => { const on = (e: Event) => setEquipped((e as CustomEvent<string>).detail); window.addEventListener(EQUIPPED, on); return () => window.removeEventListener(EQUIPPED, on); }, []);
   const shared = { captain, onSignIn: signIn, report, reload, loadError: error, onReport: setReport };
 
   return <>
