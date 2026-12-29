@@ -58,6 +58,7 @@ def hair(A,k,ox,oy,cu):
 def head(k,eyes='calm',W=None,H=None,ox=None,oy=None,cu=False):
     """k pixels to one pixel of his sprite; the origin is the middle of his face. Drawn after his own photo:
     a long, straight-set face, a thin moustache, a wide band under loose dark waves, a plain black headset."""
+    both=eyes=='duel'; eyes='fire' if both else eyes # duel: one calm eye, one lit, for the cover
     W,H=W or int(34*k),H or int(32*k); ox=ox or W/2; oy=oy or int(21*k); A=Art(W,H); A.at(k,ox,oy); ln=max(1.,k*.16); S=lambda p,R,b,**o: A.shape(cr(p,8,True),R,bev=max(1.5,b*k),ink=INK,**o); T=lambda p: cr(p,8)
     S([(-8.6,1.5),(-9.6,-3),(-8,-9),(0,-10.4),(8,-9),(9.6,-3),(8.6,1.5)],DARK,3,base=.16,k=.1)
     f=S([(-6.4,-9.),(-7.2,-5.),(-7.35,-.4),(-6.95,3.6),(-5.7,6.4),(-2.9,8.55),(0,9.1),(2.9,8.55),(5.7,6.4),(6.95,3.6),(7.35,-.4),(7.2,-5.),(6.4,-9.)],SKIN,3.2,base=.66,k=.32,grad=(-.14,-.16))
@@ -68,13 +69,14 @@ def head(k,eyes='calm',W=None,H=None,ox=None,oy=None,cu=False):
     # a straight nose
     A.line(T([(.75,-1.4),(.95,.6),(1.35,1.85),(.8,2.5)]),'#a0604c',ln*1.05,over=f); tint([(-.55,-1.8),(.35,-1.8),(.5,1.5),(0,2.2),(-.6,1.5)],'#fff0dc',.5); A.line(T([(-1.25,2.1),(-.8,2.65),(-.3,2.5)]),'#7a3c30',ln,over=f); A.line(T([(.35,2.6),(.8,2.65),(1.3,2.1)]),'#7a3c30',ln,over=f)
     for d in(-1,1):
-        X=lambda x: d*x
-        if eyes=='shut':
+        X=lambda x: d*x; it='fire' if both else eyes
+        if both and d<0: it='calm'
+        if it=='shut':
             A.line(T([(X(1.7),-.1),(X(3.3),.5),(X(5.1),0)]),'#24120e',ln*1.7,over=f); A.line(T([(X(2.1),-1.),(X(3.4),-1.15),(X(5),-.8)]),'#a86a54',ln*.9,over=f)
             for v in(3.6,4.7): A.line([(X(v),.42-.12*(v-3)),(X(v+.2),.7-.16*(v-3))],'#24120e',ln*.6,over=f)
         else:
-            e=cr([(X(1.55),.35),(X(2.5),-.62),(X(4.2),-.78),(X(5.45),-.2),(X(4.7),.72),(X(2.9),.86)],8,True); em=A.shape(e,WHITE if eyes=='calm' else LIT,bev=max(1.5,k*.5),base=.76,k=.25,ink='#3a1e18',grad=(0,.4)); cx=X(3.45)
-            if eyes=='calm':
+            e=cr([(X(1.55),.35),(X(2.5),-.62),(X(4.2),-.78),(X(5.45),-.2),(X(4.7),.72),(X(2.9),.86)],8,True); em=A.shape(e,WHITE if it=='calm' else LIT,bev=max(1.5,k*.5),base=.76,k=.25,ink='#3a1e18',grad=(0,.4)); cx=X(3.45)
+            if it=='calm':
                 A.shape(circ(cx,-.12,1.02,1.08),ramp('#1c3448','#3c6484','#6c96b4','#a8cade','#e4f4fc'),bev=max(1.5,k*.45),base=.5,k=.5,ink='#14283c',clip=em); A.shape(circ(cx,-.12,.42,.5),BLACK,bev=2,base=.1,k=.1,ink=None,clip=em); A.shape(circ(cx-.42,-.5,.27),WHITE,bev=1.5,base=1,k=0,ink=None,clip=em)
             else: A.shape(circ(cx,-.1,1.1,1.15),GOLD,bev=max(1.5,k*.45),base=.82,k=.4,ink='#a85a08',clip=em); A.shape(circ(cx,-.1,.5,.72),WHITE,bev=2,base=1,k=0,ink=None,clip=em); A.em[em]=1
             A.line(T([(X(1.5),.1),(X(2.4),-.72),(X(4.3),-.88),(X(5.5),-.25)]),'#3a1e18',ln*1.35); A.line(T([(X(2.4),-1.22),(X(3.9),-1.36),(X(5.2),-1.)]),'#a86a54',ln*.6,over=f); A.line(T([(X(2.2),1.15),(X(3.7),1.45),(X(5.),1.)]),'#c08068',ln*.85,over=f)

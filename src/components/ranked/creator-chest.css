@@ -22,8 +22,9 @@
 .tc-reward-creator .tc-actions { position: relative; z-index: 4; }
 /* His victory animation, waiting to be watched. */
 .cc-still { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; background: #05030d center / cover no-repeat; box-shadow: 0 0 0 2px #02040a, 0 0 0 4px #ffc832, 0 0 18px #ffc83266; cursor: pointer; }
-.cc-still i { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; translate: -50% -50%; background: #111a48ee; box-shadow: 0 0 0 3px #02040a, 0 0 0 6px #ffc832; border-radius: 50%; }
-.cc-still i::after { content: ""; position: absolute; left: 21px; top: 16px; border-left: 21px solid #fff; border-block: 13px solid transparent; }
+/* the play button keeps to the corner, off the cover art */
+.cc-still i { position: absolute; right: 12px; bottom: 12px; width: 40px; height: 40px; background: #111a48ee; box-shadow: 0 0 0 3px #02040a, 0 0 0 6px #ffc832; border-radius: 50%; }
+.cc-still i::after { content: ""; position: absolute; left: 14px; top: 11px; border-left: 15px solid #fff; border-block: 9px solid transparent; }
 .cc-still:hover i, .cc-still:focus-visible i { scale: 1.1; } .cc-still:focus-visible { outline: 3px solid #7deaff; outline-offset: 5px; }
 .tc-reward-creator .tc-encore .cc-still { width: calc(100% + 24px); margin: 2px -12px 12px; }
 .vb-fruits .vb-film { flex-wrap: wrap; } .vb-film > .cc-still { flex: 1 1 260px; max-width: 420px; }
