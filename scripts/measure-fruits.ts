@@ -23,7 +23,7 @@ async function match(id: D.FruitId | null, g: string): Promise<[number, number]>
   duels.forEach((d) => { void d.run(); }); const next = [0, 0], fire = [0, 0], tap = [0, 0], wipe = [0, 0], up = [0, 0], star = [false, false];
   for (let n = 0; n < 40000 && !(out[0] && out[1]); n++) {
     const fight = duels[0].playing || duels[1].playing, dt = fight ? 0.05 : 0.1; now += dt;
-    for (const i of [0, 1]) { const d = duels[i], v = d.v, y = v.you, f = v.foe; while (wire[i].length && wire[i][0].at <= now) { const m = wire[i].shift()!.d; if (m.k === "sync") met[i].add(m.at); else links[i].box.push(m); } d.tick(dt);
+    for (const i of [0, 1]) { const d = duels[i], v = d.v, y = v.you; while (wire[i].length && wire[i][0].at <= now) { const m = wire[i].shift()!.d; if (m.k === "sync") met[i].add(m.at); else links[i].box.push(m); } d.tick(dt);
       if (v.star && !star[i]) d.s.star.hp = 1; star[i] = !!v.star; if (v.stage === "choose") d.choose("spin"); else if (v.stage === "nudge") { const w = v.near.map((p: Any) => (p === "stone" ? -1 : p === "jackpot" ? 9 : D.RANKS[D.FRUITS[p as D.FruitId].rank].n)), top = Math.max(...w); d.choose(any([0, 1, 2].filter((k) => w[k] === top)) - 1); } else if (v.stage === "jackpot") d.choose(v.prizes[0]); else if (v.stage === "throw") d.hold(v.hold < 0.2);
       if (v.mash) { if (now > tap[i]) { tap[i] = now + 0.12; d.mash(); } } if (!d.playing || d.busy) { if (!d.playing) { next[i] = now + span(1, 2.2); fire[i] = 0; } continue; }
       // Ice: a moment to see it, then tap, tap, tap. Strings: they stop answering and cut. Goo: they wipe it off first.
@@ -32,7 +32,7 @@ async function match(id: D.FruitId | null, g: string): Promise<[number, number]>
       if (y.goo > 0) { wipe[i] ||= now + 2.6; if (now > wipe[i]) { wipe[i] = 0; d.wiped(); } next[i] = Math.max(next[i], now + 0.4); } else wipe[i] = 0;
       if (now > next[i]) { const slow = (y.flip > 0 ? 1.6 : 1) * (y.dark > 0 ? 1.4 : 1) * (y.crack > 0 ? 1.3 : 1); if (v.style === "name") { const t = word(); next[i] = now + span(2.1, 4.3) * slow; d.strike("you", D.HIT[t], D.FILL[t]); } else if (Math.random() < 0.87) { next[i] = now + span(1.4, 2.5) * slow; d.strike("you", 27, D.PICK_FILL); } else { next[i] = now + 1.1 + span(1.2, 2.2) * slow; y.combo = 0; if (y.venom) y.cure = 3; } }
       // Specials go off as soon as they are ready, except the ones anybody would save for when they are hurt.
-      if (y.gauge >= 1 && y.fruit) { const lost = D.HEALTH - y.hp, k = d.stake, wait = v.left > 5 && ((y.fruit === "room" && f.hp - y.hp < 150) || (["phoenix", "qilin", "bloom"].includes(y.fruit) && lost < 120 * k) || (["time", "paw"].includes(y.fruit) && Math.max(0, ...d.past.you.map((x: number[]) => x[1])) - y.hp < 90 * k)); if (wait) fire[i] = 0; else { fire[i] ||= now + span(0.3, 1.1); if (now > fire[i]) { fire[i] = 0; d.fire(); } } } } await pause();
+      if (y.gauge >= 1 && y.fruit) { const lost = D.HEALTH - y.hp, k = d.stake, wait = v.left > 5 && ((["phoenix", "qilin", "bloom"].includes(y.fruit) && lost < 120 * k) || (["time", "paw"].includes(y.fruit) && Math.max(0, ...d.past.you.map((x: number[]) => x[1])) - y.hp < 90 * k)); if (wait) fire[i] = 0; else { fire[i] ||= now + span(0.3, 1.1); if (now > fire[i]) { fire[i] = 0; d.fire(); } } } } await pause();
   }
   const a = duels[0].v.you.hp, b = duels[1].v.you.hp; duels.forEach((d) => d.stop()); return [out[0]?.draw ? 0.5 : out[0]?.won ? 1 : 0, (out[0]?.won ? a : out[0]?.draw ? 0 : -b) / D.HEALTH];
 }
