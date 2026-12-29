@@ -1,3 +1,4 @@
+import { ROULETTE_MIN_FRUITS } from "./ranked-vote";
 import { FRUITS, IDS, WON, type FruitId } from "@/components/ranked/roulette/data";
 import type { Rarity } from "@/data/davy-roster";
 
@@ -22,7 +23,7 @@ const mix = <T,>(L: readonly T[], R: () => number) => L.map((x) => [R(), x] as c
 export const dealFruits = (rarity: Rarity, owned: ReadonlySet<string>, R: () => number = Math.random): FruitId[] => mix(GROWN.filter((i) => rarityOfFruit(i) === rarity && !owned.has(i)), R).slice(0, PICK);
 /** Eight fruits for a captain who hasn't picked their own yet, and for bots: the same spread everybody starts with. */
 export function loanBag(R: () => number = Math.random): FruitId[] { const have = new Set<string>(); for (const r of STARTERS) have.add(dealFruits(r, have, R)[0]); return [...have] as FruitId[]; }
-export const isBag = (v: unknown): v is FruitId[] => Array.isArray(v) && v.length >= STARTERS.length && v.every((i) => GROWN.includes(i)) && new Set(v).size === v.length;
+export const isBag = (v: unknown): v is FruitId[] => Array.isArray(v) && v.length >= ROULETTE_MIN_FRUITS && v.every((i) => GROWN.includes(i)) && new Set(v).size === v.length;
 
 export interface TreeState {
   /** The fruits this captain owns. `slot` is where one hung if it was a starting fruit. */

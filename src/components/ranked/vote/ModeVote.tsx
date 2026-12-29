@@ -4,7 +4,7 @@ import { Lock } from "lucide-react";
 import CharacterPortrait from "../../CharacterPortrait";
 import { SeasonTag } from "../SeasonBadge";
 import RankedUsername from "../RankedUsername";
-import { GATHER_MS, modeInfo, RANKED_MODES, REVEAL_MS, SPIN_MS, type VoteMode } from "@/lib/ranked-vote";
+import { voteLockReason, GATHER_MS, modeInfo, RANKED_MODES, REVEAL_MS, SPIN_MS, type VoteMode } from "@/lib/ranked-vote";
 import type { RankedMatchView, RankedPlayerCard } from "@/lib/ranked-types";
 import { loadScore, playScore } from "@/lib/score";
 import { playClick, playTick } from "@/lib/sound";
@@ -61,7 +61,7 @@ export default function ModeVote({ match, serverOffset, onVote, onForfeit, accou
   useEffect(() => { if (picking && sec <= 3 && sec > 0) playTick(true); }, [sec, picking]);
 
   const land = useCallback((id: VoteMode) => { const c = at(id), tone = modeInfo(id).tone; if (!c) return; fx.current?.ring(c.x, c.y, tone, 230); fx.current?.burst(c.x, c.y, [tone, "#ffffff", "#ffe9a8"], 60, 170); quake(); }, [at, quake]);
-  const shut = (id: VoteMode) => (v.locked?.you.includes(id) ? (id === "roulette" ? "Open your 8 fruits first" : "Open your packs first") : v.locked?.foe.includes(id) ? "Your rival hasn't unlocked this" : "");
+  const shut = (id: VoteMode) => voteLockReason(id, !!v.locked?.you.includes(id), !!v.locked?.foe.includes(id));
   function choose(id: VoteMode) { if (!picking || id === yours || shut(id)) return; playClick(); setMine(id); onVote(id); playScore("vote-you"); window.setTimeout(() => land(id), 90); }
 
   // The rival's vote was kept secret until now.

@@ -1,7 +1,7 @@
 import { proveAnswers } from "./answer-proof";
 import { bagsForMatch, ensureFruitTables, shine } from "@/lib/fruit-tree-server";
 import { decksForMatch, ensureDeckTables, openPlunder } from "@/lib/davy-deck-server";
-import { VOTE_COUNT_MS, advanceVote, canVote, type VoteMode, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
+import { voteLockReason, VOTE_COUNT_MS, advanceVote, canVote, type VoteMode, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
 import { luffillionFinds, IMPOSSIBLE_FINDS, momentsEarned } from "./ranked-moments";
 import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, isColosseumTournamentDay } from "./colosseum";
 import { readColosseum, recordColosseumWinAtomic } from "./colosseum-server";
@@ -2544,7 +2544,10 @@ export async function rankedAction(
       if (action === "vote") {
         if (!isVoteMode(body.mode)) throw new RequestProblem(400, "Pick one of the battles.");
         if (!state.vote || state.gameMode) return current;
-        if (!canVote(state.vote, body.mode)) throw new RequestProblem(409, !state.vote.locked![role].includes(body.mode) ? "Your rival can't play that one yet. Pick another." : body.mode === "roulette" ? "Open your first eight fruits on the Devil Fruit Tree to play this." : "Open your packs and fill your deck to play this.");
+        if (!canVote(state.vote, body.mode)) {
+          const locks = state.vote.locked!;
+          throw new RequestProblem(409, voteLockReason(body.mode, locks[role].includes(body.mode), locks[role === "p1" ? "p2" : "p1"].includes(body.mode)));
+        }
         state.vote[role] = body.mode;
         return advanceMatch(tx, { ...current, state }, now, true);
       }
