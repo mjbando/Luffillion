@@ -8,7 +8,7 @@ import { flameMove, prepareFlame } from "./flame";
 import { drawBomb, moreMoves } from "./moves";
 import { lasting, THIRD, thirdMove } from "./moves3";
 import { loadSheet } from "./sheets";
-import { FRUITS, IDS, type FruitId, type Pocket } from "./data";
+import { FRUITS, IDS, WON, type FruitId, type Pocket } from "./data";
 import { makeVoid, rgb } from "./void";
 
 export type Side = "you" | "foe";
@@ -28,7 +28,7 @@ export class Hall {
   bomb = { on: 0, side: "you" as Side, k: 1, left: 1 }; sun = { on: 0, side: "you" as Side, n: 0, left: 1 };
   star = { on: 0, side: "you" as Side, left: 1, hp: 1 };
   constructor(public wrap: HTMLElement, public bg: HTMLCanvasElement, public fg: HTMLCanvasElement) { this.sky = makeVoid(bg); this.c = fg.getContext("2d")!; this.deal([]); this.size(); }
-  deal(p: Pocket[]) { this.pockets = p.length ? p : Array.from({ length: POCKETS }, (_, i) => (i === 3 ? "jackpot" : i === 9 ? "stone" : IDS[i])); }
+  deal(p: Pocket[]) { this.pockets = p.length ? p : Array.from({ length: POCKETS }, (_, i) => (i === 3 ? "jackpot" : i === 9 ? "stone" : IDS.filter((f) => !WON.includes(f))[i])); }
   /** Paints the sculpted finishers in a quiet moment, before anyone can use them. */
   ready(ids: readonly FruitId[] = []) { window.setTimeout(prepareFlame, 400); ids.forEach((id, i) => { if (id === "joy" || id === "akuma") window.setTimeout(() => prepare(id), 900 + i * 700); }); }
   size() { const w = this.wrap.clientWidth, h = this.wrap.clientHeight; if (w < 40 || h < 40) return; const room = max(140, h - this.inset); this.s = max(0.5, min(w / 300, room / 290)); this.vw = Math.ceil(w / this.s); this.vh = Math.ceil(h / this.s); this.hz = round(room / this.s - 104); this.k = this.hz > 296 ? 1 : 0.625; this.bg.width = this.vw; this.bg.height = this.vh; this.fg.width = this.vw * this.Q; this.fg.height = this.vh * this.Q; if (this.look !== "full") this.aim(this.look, 0.2); }
