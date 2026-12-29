@@ -3,16 +3,19 @@ import type { Rarity } from "@/data/davy-roster";
 
 /** The fruits waiting on everybody's tree from the start, in the order they hang. The same spread as the Davy Back packs. */
 export const STARTERS: readonly Rarity[] = ["common", "uncommon", "common", "rare", "epic", "uncommon", "common", "legendary"];
-/** What the tree grows after that, one at a time, until the book is full. Anybody can look ahead. */
-const T: Record<string, Rarity> = { C: "common", U: "uncommon", R: "rare", E: "epic", L: "legendary", M: "mythic" };
-export const TRACK: readonly Rarity[] = [..."CUCRUECURLURCEMRUCLEMRULEMM"].map((c) => T[c]);
 /** Sunlight each one needs, and where sunlight comes from. Only ranked Roulette counts, and leaving early earns none. */
-export const COST: Record<string, number> = { common: 2, uncommon: 3, rare: 4, epic: 6, legendary: 8, mythic: 10 };
+export const COST: Record<string, number> = { common: 3, uncommon: 5, rare: 8, epic: 12, legendary: 14, mythic: 15, celestial: 30 };
 export const SUN = { win: 2, loss: 1, bot: 1 } as const;
 export const PICK = 3;
 export const rarityOfFruit = (id: string): Rarity => { const r = FRUITS[id as FruitId]?.rank; return !r || r === "creator" ? "celestial" : r; };
 /** Everything the tree can grow. Celestial and creator fruits are won somewhere else. */
 export const GROWN: readonly FruitId[] = IDS.filter((i) => !WON.includes(i));
+/**
+ * What the tree grows after the first eight, one at a time, until the book is full. Anybody can look ahead. Every rarity
+ * is spread evenly over its own stretch: commons run out first, mythics start a third of the way in, and the celestial waits past the middle.
+ */
+const STRETCH: readonly (readonly [Rarity, number, number])[] = [["common", 0, 0.72], ["uncommon", 0.02, 0.82], ["rare", 0.05, 0.9], ["epic", 0.09, 0.95], ["legendary", 0.17, 0.97], ["mythic", 0.3, 0.99], ["celestial", 0.62, 0.62]];
+export const TRACK: readonly Rarity[] = STRETCH.flatMap(([r, a, b]) => { const n = GROWN.filter((i) => rarityOfFruit(i) === r).length - STARTERS.filter((x) => x === r).length; return Array.from({ length: n }, (_, i) => [a + ((b - a) * (i + (n > 1 ? 0 : 1))) / Math.max(1, n - 1), r] as const); }).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 
 const mix = <T,>(L: readonly T[], R: () => number) => L.map((x) => [R(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 /** The fruits one can turn into: up to three this captain doesn't have yet. */

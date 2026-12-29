@@ -1,7 +1,8 @@
 import type { Hue } from "../raid/fx";
 import { EATERS_MORE } from "@/data/arena/who";
 /** Everything the table is dealt from: the fruits, the rivals and the questions about who ate what. Balance numbers live here. */
-export type FruitId = "flame" | "ice" | "thunder" | "quake" | "dark" | "light" | "magma" | "string" | "gravity" | "room" | "phoenix" | "barrier" | "sand" | "joy" | "rubber" | "smoke" | "bloom" | "giant" | "mini" | "fury" | "slime" | "venom" | "shadow" | "love" | "tide" | "dice" | "flip" | "beast" | "bomb" | "dragon" | "blood" | "mirror" | "trade" | "nova" | "time" | "soul" | "akuma" | "band";
+export type FruitId = "flame" | "ice" | "thunder" | "quake" | "dark" | "light" | "magma" | "string" | "gravity" | "room" | "phoenix" | "barrier" | "sand" | "joy" | "rubber" | "smoke" | "bloom" | "giant" | "mini" | "fury" | "slime" | "venom" | "shadow" | "love" | "tide" | "dice" | "flip" | "beast" | "bomb" | "dragon" | "blood" | "mirror" | "trade" | "nova" | "time" | "soul" | "akuma" | "band"
+  | "chop" | "spring" | "kilo" | "spike" | "wax" | "snow" | "bubble" | "swamp" | "munch" | "slow" | "biscuit" | "door" | "gas" | "magnet" | "diamond" | "mochi" | "paw" | "forest" | "leopard" | "float" | "hobby" | "thorn" | "mammoth" | "buddha" | "homie" | "orochi" | "wolf" | "azure" | "qilin" | "age" | "nidhogg";
 export type Pocket = FruitId | "stone" | "jackpot";
 export type Rank = "common" | "uncommon" | "rare" | "epic" | "legendary" | "mythic" | "creator" | "celestial";
 export type Style = "name" | "who" | "quick";
@@ -46,12 +47,44 @@ export const FRUITS: Record<FruitId, Fruit> = {
   joy: { name: "Nika", move: "GIANT'S LAUGH", does: "The biggest hit of all, and it heals you", rank: "celestial", hue: h("#e8902a", "#ffe98c", "#ffffff"), dom: 13 },
   akuma: { name: "Akuma", move: "DOMI REVERSI", does: "Crushes them, steals half their power and flips their screen", rank: "celestial", hue: h("#4a0010", "#ff2450", "#ffc0a0"), dom: 4 },
   band: { name: "Headband", move: "LOCKED IN", does: "Ties them up and spins them out. You keep a third of your power", rank: "creator", hue: h("#1c2c74", "#ffc832", "#fffbe6"), dom: 7 },
+  chop: { name: "Chop", move: "CHOP-CHOP FESTIVAL", does: "Hits, then their next 2 hits miss you", rank: "common", hue: h("#1c4c9c", "#48b0e8", "#fff4ea"), dom: 21 },
+  spring: { name: "Spring", move: "SPRING HOPPER", does: "Hits and jumps your streak up by 5", rank: "common", hue: h("#5a6484", "#d6dff0", "#ffffff"), dom: 21 },
+  kilo: { name: "Kilo", move: "TEN TON PRESS", does: "Hits harder the healthier they are", rank: "common", hue: h("#a8641c", "#ffb42c", "#fff6c8"), dom: 21 },
+  spike: { name: "Spike", move: "STINGER STEP", does: "Their next 4 hits prick them back", rank: "common", hue: h("#3c2470", "#a48ae0", "#f0e8ff"), dom: 21 },
+  wax: { name: "Wax", move: "CANDLE CHAMPION", does: "Hits and gives you a wax shield", rank: "common", hue: h("#8478b8", "#e0dcff", "#ffffff"), dom: 13 },
+  snow: { name: "Snow", move: "WHITEOUT", does: "Hits and freezes away some of their power", rank: "common", hue: h("#5c98cc", "#bfe6ff", "#ffffff"), dom: 12 },
+  bubble: { name: "Bubble", move: "FOAM PARTY", does: "Their power fills half as fast for 10 seconds", rank: "uncommon", hue: h("#c0489c", "#ff9ae0", "#fff0fc"), dom: 15 },
+  swamp: { name: "Swamp", move: "BOTTOMLESS BOG", does: "Pulls some of their power into yours", rank: "uncommon", hue: h("#33441a", "#7c9438", "#e8ffa0"), dom: 20 },
+  munch: { name: "Munch", move: "DINNER TIME", does: "Eats everything good on them and heals you", rank: "uncommon", hue: h("#54607c", "#a8b4c8", "#ffffff"), dom: 17 },
+  slow: { name: "Slow", move: "SLOW BEAM", does: "Their power can't fill for 6 seconds", rank: "uncommon", hue: h("#6c28a8", "#d08cff", "#fbf0ff"), dom: 14 },
+  biscuit: { name: "Biscuit", move: "COOKIE KNIGHT", does: "Hits, shields you and heals you a little", rank: "uncommon", hue: h("#7c4414", "#ecb468", "#fff4d8"), dom: 18 },
+  door: { name: "Door", move: "AIR DOOR", does: "Comes from behind, straight past any shield", rank: "uncommon", hue: h("#0c4438", "#58d0a0", "#eafff4"), dom: 11 },
+  gas: { name: "Gas", move: "SMILING CLOUD", does: "Chokes them for 9 seconds", rank: "rare", hue: h("#4c1c78", "#b880ec", "#fff0ff"), dom: 23 },
+  magnet: { name: "Magnet", move: "IRON TITAN", does: "Hits harder every round", rank: "rare", hue: h("#8c1c3c", "#ff6a7c", "#eaf0ff"), dom: 2 },
+  diamond: { name: "Diamond", move: "BRILLIANT RUSH", does: "You take half damage for 9 seconds", rank: "rare", hue: h("#1c7cb8", "#8ce8ff", "#ffffff"), dom: 19 },
+  mochi: { name: "Mochi", move: "DOUGH BARRAGE", does: "Your next 3 hits do double", rank: "rare", hue: h("#a86c60", "#ffd8c8", "#ffffff"), dom: 21 },
+  paw: { name: "Paw", move: "PAW CANNON", does: "Hands back the pain you just took", rank: "rare", hue: h("#8c1430", "#ff7a8c", "#fff0f2"), dom: 5 },
+  forest: { name: "Forest", move: "THIRSTY GROVE", does: "Roots drink their health for 8 seconds", rank: "rare", hue: h("#14401c", "#48b850", "#e4ffb0"), dom: 16 },
+  leopard: { name: "Leopard", move: "SIX KING FANG", does: "Big hit. Your hits can crit for 6 seconds", rank: "epic", hue: h("#7c4c0c", "#f4c050", "#fff8d8"), dom: 3 },
+  float: { name: "Float", move: "ISLAND FALL", does: "Drops an island. No specials for them for 7 seconds", rank: "epic", hue: h("#4c3c8c", "#a894e8", "#f0ecff"), dom: 8 },
+  hobby: { name: "Hobby", move: "TOY BOX", does: "Turns them into a toy: weak hits and no specials", rank: "epic", hue: h("#a81c64", "#ff7ac0", "#fff0b0"), dom: 18 },
+  thorn: { name: "Thorn", move: "BRIAR GARDEN", does: "Every hit they land hurts them for 9 seconds", rank: "epic", hue: h("#5c0c1c", "#e02848", "#e4ffd0"), dom: 20 },
+  mammoth: { name: "Mammoth", move: "LAST STAMPEDE", does: "Tramples them, and you stay huge for 7 seconds", rank: "epic", hue: h("#5c3820", "#c88448", "#fff4d8"), dom: 12 },
+  buddha: { name: "Buddha", move: "GOLDEN PALM", does: "Huge shockwave, and you take half damage for 6 seconds", rank: "legendary", hue: h("#a86410", "#ffc83c", "#fffbe0"), dom: 5 },
+  homie: { name: "Homie", move: "SUN AND STORM", does: "A sun and a storm hit together, and take their life for you", rank: "legendary", hue: h("#a83c0c", "#ffa024", "#fff4c8"), dom: 22 },
+  orochi: { name: "Orochi", move: "EIGHT HEADS", does: "8 bites, and every one feeds you", rank: "legendary", hue: h("#3c1c68", "#a068dc", "#ffe8a0"), dom: 17 },
+  wolf: { name: "Wolf", move: "FROST HOWL", does: "Freezes them solid and shields you in ice", rank: "legendary", hue: h("#2864a8", "#a8ecff", "#ffffff"), dom: 1 },
+  azure: { name: "Azure", move: "TYRANT'S BREATH", does: "A dragon burns through any shield and keeps burning", rank: "mythic", hue: h("#143c8c", "#48a0ff", "#ffe8a0"), dom: 2 },
+  qilin: { name: "Qilin", move: "DREAM'S END", does: "Puts them to sleep while you heal", rank: "mythic", hue: h("#6c2ca8", "#e8a0ff", "#fff0ff"), dom: 16 },
+  age: { name: "Age", move: "DISTANT FUTURE", does: "Awakens you, and makes them old and weak", rank: "mythic", hue: h("#a83c78", "#ffa8d8", "#fff4fb"), dom: 14 },
+  nidhogg: { name: "Nidhoggr", move: "WORLD EATER", does: "Black lightning. Halves their power and stops their specials", rank: "celestial", hue: h("#0c1034", "#5c7cff", "#d8fbff"), dom: 2 },
 };
 export const IDS = Object.keys(FRUITS) as FruitId[];
 export const RANKS: Record<Rank, { name: string; color: string; n: number }> = { common: { name: "Common", color: "#cbd8ea", n: 0 }, uncommon: { name: "Uncommon", color: "#7ae89a", n: 1 }, rare: { name: "Rare", color: "#6ac8ff", n: 2 }, epic: { name: "Epic", color: "#d08cff", n: 3 }, legendary: { name: "Legendary", color: "#ffc83c", n: 4 }, mythic: { name: "Mythic", color: "#ff7a8c", n: 5 }, creator: { name: "Creator 1/1", color: "#ffe27a", n: 5 }, celestial: { name: "Celestial", color: "#8af6ff", n: 6 } };
 export const HEALTH = 1400, ROUND = 26, ROUNDS = 9, STAKES = [1, 1.15, 1.35, 1.6, 1.9, 2.3, 2.8, 3.4, 4], AWAKE = 1.5;
 /** Damage when a finisher lands; the special effect is on top. */
-export const POWER: Record<FruitId, number> = { flame: 110, sand: 105, barrier: 45, light: 125, ice: 100, phoenix: 40, string: 70, thunder: 195, magma: 160, gravity: 240, room: 130, dark: 120, quake: 215, joy: 278, rubber: 70, smoke: 65, bloom: 45, giant: 80, mini: 75, fury: 50, slime: 85, venom: 60, shadow: 60, love: 75, tide: 140, dice: 50, flip: 95, beast: 135, bomb: 250, dragon: 150, blood: 100, mirror: 130, trade: 110, nova: 100, time: 60, soul: 55, akuma: 225, band: 150 };
+export const POWER: Record<FruitId, number> = { flame: 110, sand: 105, barrier: 45, light: 125, ice: 100, phoenix: 40, string: 70, thunder: 195, magma: 160, gravity: 240, room: 130, dark: 120, quake: 215, joy: 278, rubber: 70, smoke: 65, bloom: 45, giant: 80, mini: 75, fury: 50, slime: 85, venom: 60, shadow: 60, love: 75, tide: 140, dice: 50, flip: 95, beast: 135, bomb: 250, dragon: 150, blood: 100, mirror: 130, trade: 110, nova: 100, time: 60, soul: 55, akuma: 225, band: 150,
+  chop: 85, spring: 105, kilo: 60, spike: 80, wax: 60, snow: 75, bubble: 85, swamp: 85, munch: 80, slow: 80, biscuit: 55, door: 130, gas: 60, magnet: 85, diamond: 95, mochi: 105, paw: 65, forest: 70, leopard: 175, float: 155, hobby: 85, thorn: 120, mammoth: 150, buddha: 185, homie: 140, orochi: 160, wolf: 140, azure: 205, qilin: 150, age: 130, nidhogg: 240 };
 /** How full the Headband Fruit leaves its owner's power bar. With its damage, that puts it level with the Mythics. */
 export const LOCKED_IN = 0.35;
 /**
@@ -59,9 +92,9 @@ export const LOCKED_IN = 0.35;
  * uncommon; the lines below say how often anything better gets one, and everything still open is common. The odds belong
  * to the rarity, not to the fruit: owning more fruits means more variety, never a luckier wheel.
  */
-export const UNCOMMON = 3, RARE_SECOND = 0.25, CHANCE: Partial<Record<Rank, number>> = { epic: 0.4, legendary: 0.2, mythic: 0.1 }, JACKPOT_CHANCE = 0.06;
+export const UNCOMMON = 3, RARE_SECOND = 0.25, CHANCE: Partial<Record<Rank, number>> = { epic: 0.4, legendary: 0.2, mythic: 0.1, celestial: 0.06 }, JACKPOT_CHANCE = 0.06;
 /** How often one spin puts each rarity among the three pockets a captain picks from. Checked by scripts/test-fruit-tree.ts. */
-export const OFFERED: readonly (readonly [Rank | "jackpot", string])[] = [["common", "Nearly every spin"], ["uncommon", "2 in 3 spins"], ["rare", "1 in 3 spins"], ["epic", "1 in 10 spins"], ["legendary", "1 in 20 spins"], ["mythic", "1 in 40 spins"], ["jackpot", "1 in 67 spins"]];
+export const OFFERED: readonly (readonly [Rank | "jackpot", string])[] = [["common", "Nearly every spin"], ["uncommon", "2 in 3 spins"], ["rare", "1 in 3 spins"], ["epic", "1 in 10 spins"], ["legendary", "1 in 20 spins"], ["mythic", "1 in 40 spins"], ["celestial", "1 in 67 spins"], ["jackpot", "1 in 67 spins"]];
 /** Celestial fruits have to be won. Once a captain has one, it takes a common pocket on their own wheel this often. */
 export const CELESTIAL_CHANCE = 0.07;
 export const CELESTIALS: readonly FruitId[] = ["joy", "akuma"];
@@ -74,7 +107,7 @@ export function dealWheel(bag: readonly FruitId[], won: readonly FruitId[] = [],
   const L: Pocket[] = ["stone"], of = (r: Rank) => mixed(bag.filter((i) => FRUITS[i].rank === r), R);
   /* Everybody that rare gets one pocket before anybody gets two; if there is nobody that rare, the next rarity down stands in. */
   const take = (r: Rank, n: number) => { const all = of(r); for (let i = 0; i < n && all.length; i++) L.push(all[i % all.length]); };
-  if (R() < JACKPOT_CHANCE) L.push("jackpot"); for (const r of ["mythic", "legendary", "epic"] as const) if (R() < CHANCE[r]!) take(r, 1); take("rare", R() < RARE_SECOND ? 2 : 1); take("uncommon", UNCOMMON);
+  if (R() < JACKPOT_CHANCE) L.push("jackpot"); for (const r of ["celestial", "mythic", "legendary", "epic"] as const) if (R() < CHANCE[r]!) take(r, 1); take("rare", R() < RARE_SECOND ? 2 : 1); take("uncommon", UNCOMMON);
   for (const id of won) if (WON.includes(id) && R() < (CREATORS.includes(id) ? CREATOR_CHANCE : CELESTIAL_CHANCE)) L.push(id); take(of("common").length ? "common" : "uncommon", 12 - L.length);
   // The three pockets a captain picks from should be three different fruits, so doubles are kept apart.
   let best = L, clash = 99; for (let i = 0; i < 40 && clash; i++) { const w = mixed(L, R), c = w.reduce((n, p, j) => n + (p === w[(j + 1) % 12] ? 2 : 0) + (p === w[(j + 2) % 12] ? 1 : 0), 0); if (c < clash) { clash = c; best = w; } } return best;

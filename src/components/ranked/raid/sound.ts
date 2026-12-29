@@ -22,10 +22,13 @@ export class RaidSound {
     await Promise.race([first, new Promise((ok) => window.setTimeout(ok, 1500))]);
   }
   mute(m: boolean) { this.muted = m; if (this.ctx) this.out.gain.setTargetAtTime(m ? 0 : 0.95, this.ctx.currentTime, 0.03); }
+  private asked = new Set<string>();
+  /** Some effects have a file of their own. It is fetched when it is about to be needed. */
+  async need(n: string) { const c = this.ctx; if (!c || this.info.sfx[n] || this.asked.has(n)) return; this.asked.add(n); try { this.buf[n] = await c.decodeAudioData(await this.get(n)); } catch { this.asked.delete(n); } }
   /** A sound that will not play never stops the fight. */
   play(n: string, vol = 1, rate = 1, delay = 0) { try { this.hit(n, vol, rate, delay); } catch { /* this phone would not play it */ } }
   private hit(n: string, vol: number, rate: number, delay: number) {
-    const at = this.info.sfx[n], c = this.ctx, b = this.buf.sfx; if (!at || !c || !b) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol * (this.level[n] ?? 1); s.connect(g).connect(this.fx); s.start(c.currentTime + delay, at[0] + 0.0, at[1] + 0.05); this.live.set(n, s); s.onended = () => { if (this.live.get(n) === s) this.live.delete(n); };
+    const own = this.buf[n], at = this.info.sfx[n] ?? (own ? [0, own.duration] : null), c = this.ctx, b = this.info.sfx[n] ? this.buf.sfx : own; if (!at || !c || !b) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol * (this.level[n] ?? 1); s.connect(g).connect(this.fx); s.start(c.currentTime + delay, at[0] + 0.0, at[1] + 0.05); this.live.set(n, s); s.onended = () => { if (this.live.get(n) === s) this.live.delete(n); };
   }
   cut(n: string) { try { this.live.get(n)?.stop(); } catch { /* already over */ } }
   music(n: string, fade = 0.5) { try { this.tune(n, fade); } catch { this.cur = null; } }
