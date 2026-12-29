@@ -119,8 +119,10 @@ export const CELESTIAL_CHANCE = 0.07;
 export const CELESTIALS: readonly FruitId[] = ["joy", "akuma"];
 /** A creator's own fruit is on their wheel a little more often than a Mythic is on anyone's: they only have the one. */
 export const CREATORS: readonly FruitId[] = ["band"], CREATOR_CHANCE = 0.2;
-/** Never dealt, copied or traded to a captain who does not own it. */
-export const WON: readonly FruitId[] = [...CELESTIALS, ...CREATORS];
+/** The Flame Fruit is a Colosseum prize: it never grows on the tree and nobody is ever dealt it. */
+export const PRIZES: readonly FruitId[] = ["flame"];
+/** Never grown, and never dealt to a captain who does not own it. */
+export const WON: readonly FruitId[] = [...CELESTIALS, ...CREATORS, ...PRIZES];
 const mixed = <T,>(L: readonly T[], R: () => number) => L.map((x) => [R(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 export function dealWheel(bag: readonly FruitId[], won: readonly FruitId[] = [], R: () => number = Math.random): Pocket[] {
   const L: Pocket[] = ["stone"], of = (r: Rank) => mixed(bag.filter((i) => FRUITS[i].rank === r), R);

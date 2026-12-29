@@ -3,7 +3,7 @@ interface Bit { x: number; y: number; vx: number; vy: number; g: number; life: n
 export class DeckFx {
   private c: CanvasRenderingContext2D; private raf = 0; private last = 0; private t = 0; private bits: Bit[] = []; private rings: { x: number; y: number; r: number; to: number; t: number; d: number; tone: string }[] = [];
   /** Rays behind everything: how strong they are now and where they are going. */
-  rays = 0; aim = 0; tone = "#ffffff"; at = { x: 0.5, y: 0.45 }; drift = 0; private flash = 0; private calm: boolean;
+  rays = 0; aim = 0; tone = "#ffffff"; at = { x: 0.5, y: 0.45 }; drift = 0; /** Anything more a screen wants painted, over the sparks and under the flash. */ extra?: (c: CanvasRenderingContext2D, W: number, H: number, dt: number, px: number) => void; private flash = 0; private calm: boolean;
   constructor(private el: HTMLCanvasElement, private px = 3) { this.c = el.getContext("2d")!; this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; this.size(); this.raf = requestAnimationFrame(this.frame); }
   size() { this.el.width = Math.ceil(this.el.clientWidth / this.px); this.el.height = Math.ceil(this.el.clientHeight / this.px); }
   stop() { cancelAnimationFrame(this.raf); }
@@ -24,6 +24,7 @@ export class DeckFx {
     if (this.drift > 0 && !this.calm && Math.random() < this.drift * dt * 60) this.bits.push({ x: Math.random() * W, y: H + 2, vx: (Math.random() - 0.5) * 6, vy: -14 - Math.random() * 26, g: 0, life: 3, max: 3, size: 1, tone: Math.random() < 0.5 ? this.tone : "#ffffff", spin: 0, foil: false });
     for (const r of this.rings) { r.t += dt / r.d; const k = 1 - (1 - Math.min(1, r.t)) ** 3, q = k * r.to; c.globalAlpha = 1 - Math.min(1, r.t); c.fillStyle = r.tone; const N = Math.ceil(q * 5) + 8; for (let i = 0; i < N; i++) { const a = (i / N) * 6.283; c.fillRect(Math.round(r.x + Math.cos(a) * q), Math.round(r.y + Math.sin(a) * q), 2, 2); } } this.rings = this.rings.filter((r) => r.t < 1);
     for (const b of this.bits) { b.life -= dt; b.vy += b.g * dt; b.vx *= 1 - dt * (b.foil ? 2.2 : 1); if (b.foil) b.vy *= 1 - dt * 2.4; b.x += b.vx * dt; b.y += b.vy * dt; const k = b.life / b.max; if (k <= 0) continue; c.globalAlpha = Math.min(1, k * 2.4); c.fillStyle = b.foil && Math.sin(this.t * 11 + b.spin) > 0.6 ? "#ffffff" : b.tone; const h = b.foil ? Math.max(1, Math.abs(Math.sin(this.t * 8 + b.spin)) * b.size) : b.size; c.fillRect(Math.round(b.x), Math.round(b.y), Math.ceil(b.size), Math.ceil(h)); } this.bits = this.bits.filter((b) => b.life > 0 && b.y < H + 30);
+    c.globalAlpha = 1; this.extra?.(c, W, H, this.calm ? 0 : dt, this.px);
     if (this.flash > 0.01) { c.globalAlpha = Math.min(1, this.flash); c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); this.flash = Math.max(0, this.flash - dt * 3.4); } c.globalAlpha = 1;
   };
 }

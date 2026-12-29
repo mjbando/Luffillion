@@ -74,32 +74,68 @@ def level():
     return D.save(a.out(), '../ranks/level', True)
 # ---- the sea a rank rises out of ----
 RW, RH, RC = 560, 640, 280
-def serpent(a, s, r, k=1.):
-    P = [(RC+s*x, y) for x, y in ((150, 660), (214, 560), (238, 440), (190, 350), (182, 262), (228, 196), (222, 128), (176, 104))]; d, u, v = tube(a.X, a.Y, P, 40*k, 17*k, 180); a.solid(d, r, .4, 26, .7, .3, .1, 2.2); a.scales(d < -2, u*560, v*34, 13, .2); a.fill((v*s < -.42) & (d < -1), K.BONE2, .42+.2*np.sin(u*230), .7); a.rim(d, r, .96, 2.4, -s*.9, -.3); C = curve(P, 180)
-    for j in range(8, 170, 8): p, q = C[j]; t = C[min(j+3, 179)]-C[j]; t = t/(np.hypot(*t)+1e-6); no = np.array([-t[1], t[0]]); no = no if no[0]*s > 0 else -no; w = (40-23*j/180)*k; b = np.array([p, q])+no*w*.86; a.solid(poly(a.X, a.Y, [tuple(b-t*7), tuple(b+no*15*k-t*7), tuple(b+t*8)]), r, .66, 4, .6, .4, .05, 1.5)
-    hx_, hy = RC+s*150, 106; hd = smin(10, np.hypot((a.X-hx_-s*20)*.82, a.Y-hy)-24, seg(a.X, a.Y, hx_+s*8, hy+4, hx_-s*36, hy+14, 15, 8)); jw = seg(a.X, a.Y, hx_+s*14, hy+20, hx_-s*26, hy+36, 9, 4); a.solid(jw, r, .36, 8, .6, .3, .1, 2); a.fill((seg(a.X, a.Y, hx_+s*8, hy+20, hx_-s*28, hy+27, 6, 2) < 0), RED, .3, .4); a.solid(hd, r, .5, 18, .7, .35, .12, 2.2)
-    for j in range(5): a.tooth(hx_-s*(34-j*9), hy+18-j*.6, 2.4, 9-j*.6); a.tooth(hx_-s*(24-j*8), hy+31-j*2.2, 1.8, -7)
-    a.eye(hx_+s*2, hy-4, 6, K.G, 1, s*.4); a.horn([(hx_+s*26, hy-14), (hx_+s*52, hy-34), (hx_+s*50, hy-62), (hx_+s*36, hy-76)], 8, K.BONE2, 7, .54); a.horn([(hx_+s*38, hy-4), (hx_+s*62, hy-12), (hx_+s*70, hy-32)], 6, K.BONE2, 5, .5)
-    for j in range(2): dd, u2, v2 = tube(a.X, a.Y, [(hx_-s*36, hy+10), (hx_-s*(54+j*8), hy+2+j*18), (hx_-s*(60-j*6), hy+30+j*22), (hx_-s*(74+j*6), hy+44+j*26)], 2.4, .6, 50); a.solid(dd, r, .8, 2, .4, .4, 0, 1.2)
+STONE = R('#07061a #14133a #26275c #3e4482 #6470ac #98a8d4 #d4e0f8 #ffffff'); SKY = R('#04041a #0a0c38 #161a5c #2c2c84 #50429c #8464b4 #c09ccc #f0d8e4')
 def rise(name, i):
-    r = K.M[name]; lv = 0 if i < 2 else 1 if i < 4 else 2 if i < 6 else 3 if i < 11 else 4; a = S(RW, RH, 30+i); X, Y, n = a.X, a.Y, a.n; dk = np.array([[2, 3, 12]]); sky = np.concatenate([dk, r[0:1]*.45+dk*.5, r[0:1]*.9, r[1:2]*.8, r[1:2]*.5+r[2:3]*.5, r[2:]]); wat = np.concatenate([dk, r[0:1]*.55+np.array([[2, 6, 20]]), r[1:2]*.55+np.array([[4, 12, 34]]), r[1:2]*.8+np.array([[8, 22, 46]]), r[2:3]*.75+np.array([[10, 28, 48]]), r[3:]]).clip(0, 255)
-    # an eye opening in the clouds, turning
-    ey = 148; dx, dy = X-RC, (Y-ey)*2.1; q = np.hypot(dx, dy); g = np.arctan2(dy, dx); sp_ = n.fbm(np.cos(g+q*.011)*3+5+q*.012, np.sin(g+q*.011)*3+5+q*.012, 5); sp2 = np.sin(g*3+q*.045+sp_*5); a.fill(True, sky, .12+.36*sm(.3, .75, sp_)*sm(420, 40, q)+.1*sp2*sm(360, 60, q)+.5*np.exp(-(q/82)**2)+.1*sm(200, 430, Y)); a.fill(q < 34, sky, 1, .3)
-    beam = 30+.1*np.abs(Y-ey); a.light(np.where(Y > ey-20, .46*np.exp(-((X-RC)/beam)**2)*(.84+.16*np.sin(X*.7)), 0)); a.light(np.where(Y > ey, .1*(np.sin(np.arctan2(X-RC, Y-ey+30)*40) > .2)*sm(.75, .2, np.abs(np.arctan2(X-RC, Y-ey+30)))*sm(460, 200, Y), 0))
-    if lv == 4: e = np.hypot(X-RC, Y-ey); a.light(.3*np.exp(-(np.abs(e-66)/22)**1.2)); a.fill(e < 60, dk*np.ones((3, 1)), 0, 0); a.fill(np.abs(e-61) < 2.6, r, 1, 0); [a.light(.22*np.exp(-((np.sin(g*k+k))/.13)**2)*sm(240, 60, e)*(e > 62)) for k in (5, 3)]
-    if lv >= 1:
-        for s in (-1, 1): pts = [(RC+s*x, y) for x, y in ((90, 120), (128, 168), (112, 202), (162, 256), (146, 290), (184, 350))]; d = U(*[seg(X, Y, *p, *t, 1.6, 1.1) for p, t in zip(pts, pts[1:])]); a.light(.26*np.exp(-(np.maximum(d, 0)/12)**1.1)); a.fill(d < 0, r, 1, 0)
-    # the horizon, then the sea turning around the light
-    hz = 372; rk = [(-262, 150, 46), (-206, 86, 34), (258, 168, 50), (204, 92, 30)]
-    for x, t, w in rk: rd = np.abs(X-RC-x-n.fbm(Y*.03+x, Y*0, 3)*18+9)-w*np.clip((Y-hz-26+t)/t, 0, 1)**.6; rd = np.where((Y < hz-t+26) | (Y > hz+30), 9, rd); a.solid(rd, wat, .15, 9, .5, .1, .3, 1.8); a.rim(rd, r, .7, 2, -np.sign(x), 0)
-    d = Y-hz; wx, wy = X-RC, (Y-476)*2.5; wq = np.hypot(wx, wy); wg = np.arctan2(wy, wx); tw = np.sin(wg*2+wq*.075-n.fbm(X*.02, Y*.05)*5); m = d > 0; a.fill(m, wat, .3+.17*tw+(n.fbm(np.cos(wg)*4+wq*.04+9, np.sin(wg)*4+9, 4)-.5)*.34+.5*np.exp(-(wq/92)**2)-.1*sm(100, 268, d), 1); a.light(np.where(m & (tw > .8), .2, 0)); fo = n.fbm(wq*.09-wg*2.2, wg*3+4, 3); a.fill(m & (fo > .66) & (wq > 70) & (wq < 330), wat, .9, .6)
-    hole = wq-64; a.fill(m & (hole < 0), wat, .96-.35*sm(0, -40, hole), .7)
-    if lv >= 3: serpent(a, -1, r, .92); serpent(a, 1, r, .92)
-    if lv <= 2: # two galleons thrown up by the swell
-        for s in (-1, 1): ship(a, RC+s*(150+lv*22), 424, 1.05+lv*.24, -s, dim=.06)
-    a.light(-.3*sm(180, 330, np.hypot(X-RC, (Y-330)*.7))); D.save(a.out(), f'../ranks/rise-{name}', True)
-    # the lip of the water in front of it, so the crest comes up from under
-    b = S(RW, 200, 60+i); X, Y, n = b.X, b.Y, b.n; bx, by = X-RC, (Y-22)*2.5; q = np.hypot(bx, by); c = 34+58*sm(40, 280, np.abs(bx))*0; lip = np.where(np.abs(bx) < 70, 22+np.sqrt(np.clip(70**2-bx**2, 0, None))/2.5, 22+6*np.sin(X*.05)); dd = Y-lip-(n.fbm(X*.08, X*0, 3)-.5)*5; g = np.arctan2(by, bx); tw = np.sin(g*2+q*.075-n.fbm(X*.02, Y*.05+7)*5); b.fill(dd > 0, wat, .34+.16*tw+.42*np.exp(-dd/6)-.0012*dd, 1); b.fill((dd > -1.6) & (dd < 3), wat, 1, 0); fo = n.fbm(q*.09-g*2.2, g*3+4, 3); b.fill((dd > 3) & (fo > .66), wat, .9, .6); al = (np.abs(bx) < 150+30*np.sin(Y*.1)) & (dd > -1.6); fade = sm(150, 70, np.abs(bx))*sm(196, 90, Y) > np.tile(BAYER+.47, (51, 141))[:200, :RW]; im = b.out(al & fade); im.crop((RC-150, 0, RC+150, 200)).save(OUT+f'lip-{name}.png', optimize=True)
+    """The gate at the top of the world. Twelve gems are set in it, and one lights for every rank a captain has reached."""
+    r = K.M[name]; lv = 0 if i < 3 else 1 if i < 6 else 2 if i < 11 else 3; a = S(RW, 840, 30+i); X, Y, n = a.X, a.Y, a.n; gy = 270; q = np.hypot(X-RC, Y-gy); g = np.arctan2(Y-gy, X-RC); R0, R1 = 162, 204
+    # night over everything, and a slow river of stars
+    a.fill(True, SKY, .1+.34*sm(0, 520, Y)+(n.fbm(X*.008, Y*.014, 5)-.5)*.2); riv = np.exp(-((X-RC+(Y-200)*.9+60*np.sin(Y*.012))/90)**2); a.light(.16*riv*(.4+n.fbm(X*.03, Y*.03, 4))); st = n.at(X*.93, Y*.93); a.fill((st > .988-.02*riv) & (Y < 470), SKY, 1, 0)
+    for j in range(16): x, y = rng.random()*RW, rng.random()*300; a.fill((np.abs(X-x)+np.abs(Y-y) < 2.4) | ((np.abs(X-x) < .6) & (np.abs(Y-y) < 5)) | ((np.abs(Y-y) < .6) & (np.abs(X-x) < 5)), SKY, 1, 0)
+    # far below: a sea of cloud, with broken towers standing out of it
+    for x, y, w, h in ((-236, 372, 20, 150), (-196, 400, 13, 84), (232, 366, 22, 170), (190, 402, 12, 74), (-268, 410, 14, 110), (270, 396, 14, 90)):
+        t = np.maximum(np.abs(X-RC-x)-w*(1+.12*(Y-y+h)/h), np.maximum(y-h-Y+7*n.at(X*.3, Y*0), Y-y-60)); a.solid(t, STONE, .2, 9, .5, .1, .2, 1.5); a.light(np.where((t < -2) & (((Y-y) % 13) < 1.2), -.08, 0)); [a.fill(box(X, Y, RC+x, y-h+24+k*30, 3, 6, 2) < 0, r, .5, .3) for k in range(int(h//34))]
+    CL = np.concatenate([SKY[2:5], SKY[5:6]*.6+r[3:4]*.4, SKY[6:7]*.5+r[4:5]*.5, SKY[7:8]])
+    cloudbank(a, 398, 70, CL, 40+i, .34, 2.2); cloudbank(a, 446, 60, CL, 41+i, .48, 2.)
+    # light falling from the gate
+    a.light(.3*np.exp(-(np.maximum(q-R1, 0)/70)**1.2)*(q > R1))
+    if lv == 3: [a.light(np.where(q > R1, .3*np.exp(-(np.sin(g*k+f)/.12)**2)*sm(330, R1, q), 0)) for k, f in ((8, .39), (4, 0))]
+    if i > 2: # crystal breaking out of the cloud on both sides, more and taller every rank
+        for s in (-1, 1):
+            for k, (dx_, h, w, ln) in enumerate(((232, 190, 21, .34), (176, 120, 17, .16), (262, 270, 24, .2), (206, 250, 22, .24), (152, 80, 13, .4))[:min(5, i-1)]):
+                h = h*(.72+.05*i); b = (RC+s*dx_, 480); t = (b[0]+s*ln*h, b[1]-h); no = (np.cos(np.arctan(ln)), s*np.sin(np.arctan(ln))); P = lambda u, v: (b[0]+(t[0]-b[0])*u+no[0]*v*w, b[1]+(t[1]-b[1])*u+no[1]*v*w); f = poly(X, Y, [P(0, -.8), P(.74, -1), P(1, -.1), P(.8, 1), P(0, .8)]); a.fill(f < 1.6, INK, 0, 0)
+                for pts, sh in (([P(0, -.8), P(.74, -1), P(.68, -.25), P(0, -.2)], .74), ([P(0, -.2), P(.68, -.25), P(.72, .45), P(0, .4)], .5), ([P(0, .4), P(.72, .45), P(.8, 1), P(0, .8)], .32), ([P(.74, -1), P(1, -.1), P(.68, -.25)], .95), ([P(.68, -.25), P(1, -.1), P(.72, .45)], .7), ([P(.72, .45), P(1, -.1), P(.8, 1)], .46)): a.fill(poly(X, Y, pts) < 0, r, sh+.1*sm(480, 480-h, Y)+(n.fbm(X*.05, Y*.12)-.5)*.14, .5)
+                a.fill(seg(X, Y, *P(.06, -.55), *P(.62, -.62), .9) < 0, r, 1, 0)
+        cloudbank(a, 474, 40, CL, 48+i, .5, 1.5, None, 120)
+    if i > 4: # blades of gold standing out from the gate like a sun: a few for a Champion, all the way round for an Immortal
+        nb = (12, 16, 16, 24, 24, 24, 32)[i-5]; L = 36+4*(i-5); gg = g+np.pi/2; ix = np.round(gg/(2*np.pi/nb)); loc = (gg-ix*2*np.pi/nb)*q; big = ix.astype(int) % 2 == 0; Lk = np.where(big, L, L*.58); wk = np.where(big, 11., 7.5)*(16/nb)**.35; d = np.abs(loc)-wk*(1-(q-R1+6)/(Lk+6)); a.solid(np.where((q > R1-8) & (q < R1+Lk+2), d, 9), GOLD, .5, 6, .66, .5, .08, 1.8); a.light(np.where((d < -.6) & (q > R1) & (q < R1+Lk) & (loc > 0), -.16, 0)); a.light(np.where((d < -.6) & (q > R1) & (np.abs(loc) < .8), .25, 0))
+    if lv > 1: # and pieces of the world floating off around it
+        for k, (x, y, z) in enumerate(((-232, 150, 24), (236, 118, 28), (-190, 60, 15), (196, 44, 13), (-262, 250, 17), (262, 226, 15))[:i-3]): x += RC; d = poly(X, Y, [(x-z, y), (x-z*.6, y-z*.3), (x+z*.7, y-z*.35), (x+z, y), (x+z*.4, y+z*.8), (x+z*.05, y+z*1.5), (x-z*.45, y+z*.7)])+(n.fbm(X*.12, Y*.12)-.5)*4; a.solid(d, STONE, .42, 7, .6, .3, .26, 2); K.cut(a, x-z*.2, y-z*.62, z*.5, r); K.cut(a, x+z*.4, y-z*.45, z*.32, r)
+    # what is on the other side of it
+    glow_ = np.concatenate([r[1:2]*.55, r[1:2], r[2:]]); m = q < R0+2; sw = n.fbm(np.cos(g)*2+7, q*.018+np.sin(g)*2, 5); a.fill(m, glow_, .2+.52*np.exp(-(q/118)**2)+(sw-.5)*.26, .9); a.light(np.where(m, .1*(np.sin(g*20) > .15)*sm(20, 70, q), 0)); a.light(np.where(m, -.24*sm(R0-30, R0, q), 0))
+    if lv == 3: a.light(np.where(m, .2*np.exp(-(np.abs(q-118)/7)**2), 0))
+    # the gate: cut stone, a gold band, and the twelve gems
+    ring = np.abs(q-(R0+R1)/2)-(R1-R0)/2; ring = ring+(n.fbm(X*.07, Y*.07)-.5)*(3 if i > 1 else 6); a.solid(ring, STONE, .46, 13, .66, .3, .26, 2.4); jn = np.abs(np.sin(g*12+.0)) < .035; a.light(np.where((ring < -1) & jn, -.26, 0)); a.light(np.where((ring < -1) & (np.abs(np.sin(g*12+.07)) < .035), .1, 0))
+    trim = GOLD if i > 1 else K.STL if i else K.M['bronze']; a.solid(np.abs(q-R0-4)-2.8, trim, .54, 2.8, .62, .55, .08, 1.4); a.solid(np.abs(q-R1+4)-2.2, trim, .5, 2.2, .62, .5, .08, 1.3); a.light(np.where((np.abs(q-R0-4) < 2.8) & (np.sin(g*84) > .6), -.2, 0))
+    wv = np.abs(q-(R0+R1)/2-5*np.sin(g*36))-1; a.fill((wv < 0) & (np.abs(np.sin(g*6)) > .3), trim, .5, .4)
+    if i < 2: mo = n.fbm(X*.06+3, Y*.06, 4); a.fill((ring < -2) & (mo > .6) & (np.abs(q-(R0+R1)/2) < 15), D.KELP, .3+(mo-.6)*2.4, .9)
+    for k in range(12):
+        t = -np.pi/2+(k+.5-6)*np.pi/6+np.pi; t = np.pi/2+(k+.5)*np.pi/6; x, y = RC+np.cos(t)*183, gy+np.sin(t)*183; lit = k <= i; a.solid(circ(X, Y, x, y, 13), trim, .5, 4, .64, .5, .06, 2)
+        if lit: K.cut(a, x, y, 9, r); a.light(np.where(q > 0, .15*np.exp(-(np.hypot(X-x, Y-y)/20)**1.6), 0))
+        else: K.cut(a, x, y, 8, K.BLK)
+    # the steps up to it
+    for k in range(19, -1, -1):
+        y = 462+k*19; w = 116+k*17; f = box(X, Y, RC, y+9.5, w, 9.5, 1); a.solid(f, STONE, .36-.009*k, 5, .5, .15, .2, 1.8); a.fill((np.abs(X-RC) < w) & (Y > y) & (Y < y+6), STONE, .66-.018*k+.2*np.exp(-((X-RC)/90)**2)+(n.fbm(X*.08, Y*.3+k)-.5)*.16, .8); a.fill((np.abs(X-RC) < w) & (np.abs(Y-y-6.6) < .9), trim, .56, .3)
+        cw = 46+k*6; a.fill((np.abs(X-RC) < cw) & (Y > y) & (Y < y+19), r, np.where(Y < y+6, .5, .3)+.1*np.exp(-((X-RC)/40)**2)+(n.at(X*.6, Y*.6)-.5)*.08, .6); a.fill((np.abs(np.abs(X-RC)-cw+4) < 1.5) & (Y > y) & (Y < y+19), trim, np.where(Y < y+6, .7, .46), 0)
+    for s in (-1, 1): # fires on both sides of the stairs, burning in the rank's own colour
+        x = RC+s*158; a.solid(box(X, Y, x, 520, 17, 40, 2), STONE, .46, 7, .62, .25, .24, 2.2); [a.solid(box(X, Y, x, y, 21, 4.6, 1), trim, .54, 3, .6, .5, .06, 1.6) for y in (480, 556)]; K.skull(a, x, 512, 10.5, STONE, r); a.solid(np.maximum(np.hypot((X-x)/1.35, Y-458)-21, 455-Y), trim, .48, 8, .66, .5, .1, 2)
+        for j, (dx_, h, w) in enumerate(((-15, 34, 7), (13, 38, 7), (-6, 54, 9), (6, 48, 8), (0, 66, 9))): d, u, v = tube(X, Y, [(x+dx_, 456), (x+dx_+5*np.sin(j*2), 456-h*.5), (x+dx_*.5-4*np.sin(j*2), 456-h)], w, .5, 40); a.fill(d < 1.4, INK, 0, 0) if j < 2 else None; a.fill(d < 0, r, (.84 if j > 2 else .6)-.34*u, .5)
+        a.light(.13*np.exp(-(np.hypot(X-x, (Y-436)*.9)/60)**1.6))
+    [cloudbank(a, y, 60, CL, sd+i, t, 1.8, None, c) for y, sd, t, c in ((560, 44, .5, 150), (650, 54, .44, 130), (750, 64, .38, 110))]
+    a.light(-.22*sm(230, 460, np.hypot(X-RC, (Y-gy)*.7))); D.save(a.out(), f'../ranks/rise-{name}', True)
+def gate():
+    """What moves on the gate: the sealed door, and the ring of old letters that turns around the bigger ranks."""
+    a = S(330, 330, 71); X, Y, n = a.X, a.Y, a.n; c = 165; q = np.hypot(X-c, Y-c); g = np.arctan2(Y-c, X-c); a.solid(q-163, STONE, .36, 12, .5, .25, .34, 2.4)
+    for R_ in (150, 104, 58): a.light(np.where(np.abs(q-R_) < 1.6, -.3, 0)); a.light(np.where(np.abs(q-R_-2.4) < .9, .16, 0))
+    a.light(np.where((q > 104) & (q < 150) & (np.abs(np.sin(g*8))*q < 5), -.24, 0)); a.light(np.where((q > 58) & (q < 104) & (np.abs(np.sin(g*4+.4))*q < 5), -.24, 0))
+    for k in range(16): t = (k+.5)*np.pi/8; x, y = c+np.cos(t)*127, c+np.sin(t)*127; a.solid(np.abs(np.hypot(X-x, Y-y)-9)-1.8 if k % 2 else np.maximum(np.abs(X-x)+np.abs(Y-y)-11, 5-np.abs(X-x)-np.abs(Y-y)), GOLD, .46, 1.8, .6, .5, .1, 1.3)
+    for s in (-1, 1): a.solid(seg(X, Y, c-s*66, c-62, c+s*66, c+66, 7, 5), GOLD, .44, 5, .66, .5, .12, 1.9); a.solid(seg(X, Y, c+s*48, c+66, c+s*70, c+44, 5), GOLD, .5, 4, .6, .5, .1, 1.7)
+    K.skull(a, c, c-8, 40, STONE*.6+GOLD[[0, 2, 3, 4, 5, 6, 7, 7]]*.4); a.fill(np.abs(X-c) < 1.6, INK, 0, 0); a.light(np.where((X-c > 1.6) & (X-c < 3.4), .2, 0)); D.save(a.out(), '../ranks/gate-door', True)
+    a = S(480, 480, 72); X, Y = a.X, a.Y; c = 240; q = np.hypot(X-c, Y-c); g = np.arctan2(Y-c, X-c); G2 = np.random.default_rng(5); d = np.minimum(np.abs(q-234)-1.5, np.abs(q-204)-1.2); d = np.minimum(d, np.where(np.abs(np.sin(g*4))*q < 1.4, np.abs(q-219)-15, 9))
+    for k in range(48):
+        t = (k+.5)*np.pi/24; u, v = np.cos(t), np.sin(t); P = lambda e, f: (c+u*(219+f)-v*e, c+v*(219+f)+u*e)
+        if k % 6 in (5, 0): continue
+        for _ in range(3): A, B = [(int(G2.integers(-1, 2))*5, int(G2.integers(-1, 2))*7) for _ in range(2)]; d = np.minimum(d, seg(X, Y, *P(*A), *P(*(B if B != A else (A[0], -A[1] or 7))), 1.2))
+    a.fill(d < 0, GOLD, .86, .1); D.save(a.out(), '../ranks/gate-ring', True)
 if __name__ == '__main__':
-    what = sys.argv[1:] or ['won', 'lost', 'level', *K.M]
-    for w in what: {'won': won, 'lost': lost, 'level': level}[w]() if w in ('won', 'lost', 'level') else rise(w, list(('bronze', 'silver', 'gold', 'platinum', 'diamond', 'champion', 'legend', 'legend2', 'legend3', 'legend4', 'legend5', 'immortal')).index(w))
+    what = sys.argv[1:] or ['won', 'lost', 'level', 'gate', *K.M]
+    for w in what: {'won': won, 'lost': lost, 'level': level, 'gate': gate}[w]() if w in ('won', 'lost', 'level', 'gate') else w == 'bronze' or rise(w, list(('bronze', 'silver', 'gold', 'platinum', 'diamond', 'champion', 'legend', 'legend2', 'legend3', 'legend4', 'legend5', 'immortal')).index(w))

@@ -37,18 +37,27 @@ for a, ns in ((.5, (50, 53, 57)), (2.15, (46, 53, 58)), (3.4, (45, 52, 57, 60)))
 m.put(3.4, iron(33, 2.6), .7, 0, .6); m.done('match-lost', -19, 1.4)
 # level: two swords, and nobody any the wiser
 m = Mix(4.2); m.put(0, anvil(78, 1.2), .5, -.5, .5); m.put(.14, anvil(80, 1.2), .5, .5, .5); [m.put(.5+i*.3, brass(q, .28 if i < 3 else 1.5), .3, 0, .5) for i, q in enumerate((62, 67, 69, 67))]; m.put(1.4, choir((55, 62, 67), 2.2), .4, 0, .6); drum(m, .5); drum(m, 1.4); m.done('match-level', -19, 1.)
-# a new rank: 3 seconds of the old one breaking and the sea opening, then it comes up. Four sizes of the same tune.
-def rank(name, lv):
-    up = (0, 2, 3, 5)[lv]; H = 3.25; m = Mix(H+6.6); n = 14+lv*4
-    for i in range(n): m.put(i*H/n, link(), .1+.02*i, (-1)**i*.6, .35); a = H*(1-(1-i/n)**1.7); m.put(a, kick(), .3+.7*i/n)
-    m.put(.55, iron(60, .8), .6); m.put(1.15, iron(57, .8), .7, .2); m.put(1.7, iron(50, 1.2), .9, -.2); m.put(1.7, filt(noise(.9), 2600, 'high')*np.exp(-T(.9)*6), .6, 0, .4); t = T(H); m.put(0, filt(noise(H), [50, 1100], 'band')*(t/H)**2*2.4, .7, 0, .2); m.put(0, groan(H, 33+up, 70+up), .6, 0, .4); m.put(1.5, whoosh(1.75, 180, 7000, .97), .8, 0, .4)
-    if lv > 1: m.put(1.9, horn((38+up, 45+up), 1.2), .5, 0, .6)
-    m.put(H, boom(2.8), 1.1); m.put(H, filt(noise(2.4), [300, 5000], 'band')*np.exp(-T(2.4)*1.8), .55, 0, .5)
+# a new rank: the old one breaks, a gem rings for every rank reached, then the door goes and it comes out. Longer and bigger every rank.
+RISE = (0, 3.1, 3.3, 3.5, 3.75, 4., 4.4, 4.5, 4.6, 4.7, 4.85, 6.)
+def rank(i):
+    lv = 0 if i < 3 else 1 if i < 6 else 2 if i < 11 else 3; up = (0, 0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5)[i]; H = RISE[i]; hush = 1. if lv == 3 else 0; E = H-hush; m = Mix(H+(6.6, 6.9, 7.6, 10.5)[lv])
+    m.put(.55, iron(60, .8), .6); m.put(1.15, iron(57, .8), .7, .2); m.put(1.7, iron(50, 1.2), .9, -.2); m.put(1.7, boom(1.6), .8); m.put(1.7, filt(noise(.9), 2600, 'high')*np.exp(-T(.9)*6), .6, 0, .4)
+    t = T(E); m.put(0, filt(noise(E), [50, 1100], 'band')*(t/E)**3*2., .6, 0, .2); m.put(0, groan(E, 33+up, 70+up), .5, 0, .4); w = E-1.95; m.put(1.95, whoosh(w, 180, 7000, .97), .7, 0, .4)
+    for k in range(i+1): a = 1.95+(E-.25-1.95)*k/(i+1); m.put(a, bell(62+up+[0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26][k], 1.3), .34, (-1)**k*.5, .6); m.put(a, anvil(74+up, .5), .1+.012*k, 0, .4); m.put(a, kick(), .5+.04*k)
+    if i > 3:
+        for k in range(i-2): a = 2.1+(E-2.3)*(k+.5)/(i-2); m.put(a, filt(noise(.7), 1500, 'high')*np.exp(-T(.7)*9)*(R.random(int(.7*SR)) > .5), .4, (-1)**k*.7, .4); m.put(a, boom(1.), .35, (-1)**k*.4, .3)
+    if lv > 1: m.put(2., horn((38+up, 45+up), E-2.1), .5, 0, .6)
+    if hush: m.put(E, bell(86, 1.2), .2, 0, .9); m.put(H-.42, whoosh(.42, 300, 9000, .98), .8, 0, .2)
+    m.put(H, boom(2.8), 1.1+.1*lv); m.put(H, filt(noise(2.4), [300, 5000], 'band')*np.exp(-T(2.4)*1.8), .55, 0, .5); m.put(H, filt(noise(1.2), [90, 700], 'band')*np.exp(-T(1.2)*4)*2, .6, 0, .3)
     mel = ((0, .28, 62), (.3, .14, 62), (.45, .14, 64), (.6, .28, 66), (.9, .28, 69), (1.2, .58, 74), (1.8, .28, 73), (2.1, .28, 76), (2.4, 2.4+.3*lv, 78 if lv < 2 else 81))
     for a, l, q in mel: m.put(H+a, brass(q+up, l+.04), .34, -.1, .5); m.put(H+a, brass(q+up-12, l+.04), .22, .3, .5); drum(m, H+a, .9)
-    for a, l, ns in ((0, .6, (50, 57, 62)), (.6, .6, (52, 59, 62, 67)), (1.2, .6, (55, 62, 67, 71)), (1.8, .6, (57, 61, 64, 69)), (2.4, 2.8, (50, 57, 62, 66, 69, 74))): [m.put(H+a, brass(q+up, l), .13+.02*lv, (j-2)*.35, .5) for j, q in enumerate(ns)]; m.put(H+a, choir(tuple(q+up for q in ns), l+.5), .22+.12*lv, 0, .7)
-    m.put(H+2.4, boom(2.4), .9); [m.put(H+2.45+i*.06, bell(74+up+[0, 4, 7, 12, 16, 19, 24][i % 7], 1.), .13, (-1)**i*.6, .6) for i in range(14+lv*5)]
+    for a, l, ns in ((0, .6, (50, 57, 62)), (.6, .6, (52, 59, 62, 67)), (1.2, .6, (55, 62, 67, 71)), (1.8, .6, (57, 61, 64, 69)), (2.4, 2.8, (50, 57, 62, 66, 69, 74))): [m.put(H+a, brass(q+up, l), .13+.02*lv, (j-2)*.35, .5) for j, q in enumerate(ns)]; m.put(H+a, choir(tuple(q+up for q in ns), l+.5), .22+.03*i, 0, .7)
+    m.put(H+2.4, boom(2.4), .9); [m.put(H+2.45+k*.06, bell(74+up+[0, 4, 7, 12, 16, 19, 24][k % 7], 1.), .13, (-1)**k*.6, .6) for k in range(12+i*2)]
+    if i > 1: coins(m, H+2.5, 6+i*2, 1.6)
     if lv > 1: [m.put(H+a, iron(38+up, 2.2), .5, 0, .6) for a in (0, 1.2, 2.4)]
-    if lv > 2: m.put(H+3.4, choir(tuple(q+up for q in (62, 66, 69, 74, 78, 81)), 3.), .6, 0, .8)
-    m.done(name, -16, 1.6)
-for lv in range(4): rank(f'rank-up-{lv}', lv)
+    if lv > 2: # it goes up a second time
+        m.put(H+3.5, whoosh(1.1, 300, 9000, .96), .7, 0, .4); m.put(H+4.6, boom(3.), 1.3); m.put(H+4.6, iron(40, 2.6), .6, 0, .6); m.put(H+4.6, choir((67, 71, 74, 79, 83, 86), 4.4), .7, 0, .8)
+        for a, l, q in ((3.6, .3, 78), (3.95, .3, 80), (4.3, .28, 81), (4.6, 3.4, 86)): m.put(H+a, brass(q, l), .34, -.1, .5); m.put(H+a, brass(q-12, l), .26, .3, .5); drum(m, H+a, 1.)
+        [m.put(H+4.6, brass(q, 3.4), .16, (j-2)*.35, .5) for j, q in enumerate((50, 55, 62, 67, 71, 74))]; [m.put(H+4.7+k*.055, bell(79+[0, 4, 7, 12, 16, 19, 24][k % 7], 1.1), .13, (-1)**k*.7, .6) for k in range(34)]
+    m.done(f'rank-up-{i}', -16, 1.6)
+if __name__ == '__main__': [rank(i) for i in range(1, 12)]

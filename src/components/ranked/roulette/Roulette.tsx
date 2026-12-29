@@ -88,7 +88,7 @@ export default function Roulette({ username, sound, soundInfo, onLeave, preview 
   );
 }
 
-const HOW: Partial<Record<FruitId, string>> = { ...Object.fromEntries(CELESTIAL_FRUITS.map((f) => [f.id, f.how])), band: "One of a kind" };
+const HOW: Partial<Record<FruitId, string>> = { ...Object.fromEntries(CELESTIAL_FRUITS.map((f) => [f.id, f.how])), band: "One of a kind", flame: "Colosseum prize" };
 const faces = new Map<string, string>(), arts = new Map<string, string>();
 function Face({ id }: { id: string }) {
   const [src, setSrc] = useState(faces.get(id) ?? ""); useEffect(() => { let live = true; void loadSprite(id).then(({ img, frames }) => { if (!faces.has(id)) { const w = img.width / frames, c = document.createElement("canvas"); c.width = w; c.height = img.height; c.getContext("2d")!.drawImage(img, 0, 0, w, img.height, 0, 0, w, img.height); faces.set(id, c.toDataURL()); } if (live) setSrc(faces.get(id)!); }); return () => { live = false; }; }, [id]);
