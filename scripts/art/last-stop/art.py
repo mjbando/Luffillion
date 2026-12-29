@@ -160,6 +160,24 @@ def hand(kind,light):
         for y,l in((13.6,3.),(15.6,3.1),(17.5,2.7)): m=fin([(4.4,y-.5),(3.4,y),(4.3-l,y+.2)],.92,.66); A.line([(2.9,y-.55),(2.75,y+.65)],'#b06a52',1.,over=m)
         m=fin([(-2.2,9.8),(-4.3,12.),(-4.1,14.8),(-2.3,16.6)],1.15,.66); A.line([(-4.8,13.4),(-3.1,13.7)],'#b06a52',1.,over=m)
     return A
+TH=math.radians(24) # how far his forearm climbs for the thumbs up
+def thumb():
+    """His thumbs up, drawn the way it is seen: forearm coming in from the body, four fingers curled shut and stacked, the thumb straight up."""
+    k=3; q=.86; A=Fine(76,74); ex,ey=9,54; I2='#5a2c28'; c,n=math.cos(TH),math.sin(TH); D=lambda p:[(x*c+y*n,-x*n+y*c)+tuple(r) for x,y,*r in p]; A.at(k,ex,ey)
+    m=A.shape(D(taper([(0,0),(3,.05),(6.4,0)],2.35,2.75,10)),NAVY,bev=6,base=.5,k=.75,ink=INK); A.line(D(cr([(1.4,-1.7),(2.3,0),(1.6,1.8)],6)),'#161e4c',1.2,over=m); A.line(D(cr([(3.7,-1.9),(4.6,.1),(4.1,1.8)],6)),'#161e4c',1.,over=m)
+    A.shape(D(rect(6.4,-1.55,3.6,3.1)),SKIN,bev=5,base=.52,k=.5,ink=I2); A.shape(D(rect(5.5,-3.,1.4,6)),GOLD,bev=2,base=.6,k=.7,gloss=.5,ink='#3a1a06'); A.shape(D(rect(6.7,-2.7,.95,5.4)),WHITE,bev=2,base=.8,k=.3,ink='#565080')
+    A.at(k*q,ex+12.1*k*c,ey-12.1*k*n+.6)
+    A.shape(cr([(-3.3,-1.9),(-1.2,-3.2),(2.2,-3.1),(3.5,-1.6),(3.5,3.),(2.2,4.1),(-1.,4.1),(-3.1,2.7),(-3.9,.6)],8,True),SKIN,bev=7,base=.46,k=.5,ink=I2)
+    # the thumb: thick at the root, straight, its tip leaning back a touch
+    t=A.shape(cr([(-3.6,.2),(-3.4,-2.),(-3.,-3.8),(-2.95,-5.6),(-3.3,-7.4),(-3.,-8.6),(-1.85,-9.1),(-.65,-8.6),(-.15,-7.3),(-.1,-5.6),(.1,-4.),(.7,-2.6),(.2,.4),(-1.6,1.4)],8,True),SKIN,bev=5,base=.64,k=.6,gloss=.12,ink=I2)
+    A.line(cr([(-2.8,-5.6),(-1.6,-5.3),(-.3,-5.7)],6),'#b06a52',1.1,over=t); A.line(cr([(-2.7,-3.3),(-1.4,-2.9),(0,-3.4)],6),'#c88468',1.,over=t); A.line(cr([(-2.25,-7.9),(-2.35,-7.),(-2.15,-6.3)],6),'#fff4e2',1.2,over=t)
+    # heel of the thumb running down into the palm
+    A.shape(cr([(-3.2,-1.6),(-1.4,-2.6),(.1,-1.6),(.2,.8),(-.7,2.7),(-2.2,2.7),(-3.4,1.2)],8,True),SKIN,bev=6,base=.64,k=.45,ink=None)
+    # four fingers, folded over, tips tucked against the palm
+    for y,x0,x1,w in((3.35,.1,2.9,.86),(1.75,-.45,3.45,.96),(.05,-.6,3.75,1.),(-1.7,-.35,3.65,1.02)):
+        m=A.shape(cr([(x0+.2,y-w),(x1-1.,y-w*1.02),(x1,y-w*.55),(x1+.15,y+.1),(x1-.15,y+w*.7),(x1-1.1,y+w),(x0+.3,y+w*.95),(x0-.45,y+w*.35),(x0-.45,y-w*.4)],8,True),SKIN,bev=3.4,base=.62,k=.62,gloss=.14,ink=I2); A.line(cr([(x1-1.35,y-w*.75),(x1-1.1,y),(x1-1.35,y+w*.75)],6),'#b06a52',1.,over=m)
+    A.line(cr([(-1.,3.4),(-1.15,1.8),(-1.3,.2),(-1.,-1.7)],8),'#b06a52',1.,over=None,alpha=.55)
+    return A
 def bigfist():
     """His left fist, near enough to touch, closed round the cloth."""
     A=Art(170,170); A.at(1,0,0); m=A.shape(cr([(126,0,1),(170,6,1),(170,120,1),(132,128,1),(118,64)],8,True),NAVY,bev=16,base=.46,k=.7,ink=INK); A.shape(cr([(112,8,1),(130,2,1),(140,64),(136,128,1),(116,126,1),(108,66)],8,True),GOLD,bev=8,base=.56,k=.8,gloss=.6,ink='#3a1a06'); A.shape(cr([(102,16,1),(116,12,1),(122,66),(118,122,1),(104,118,1),(96,66)],8,True),WHITE,bev=7,base=.78,k=.35,ink='#565080')
@@ -306,7 +324,7 @@ def space():
     return a
 def both(n,A): put(n,A.img()); put(n+'_g',A.glow())
 for e in('calm','shut','fire'): both(f'head_{e}',head(3*HF,e)); both(f'face_{e}',head(12.5,e,460,380,230,226,cu=True))
-put('torso',torso().img()); put('flap',flap().img()); put('legs0',legs(0).img()); put('legs1',legs(1).img()); put('uparm',uparm().img()); [put(f'fore_{k}',fore(k).img()) for k in('fist','open')]; put('mouse',mouseAlone().img()); put('fore_mouse',hand('mouse',(-.55,-.75)).img()); put('up_mouse',hand('mouse',(.55,.75)).img()); put('fore_palm',hand('palm',(-.55,-.75)).img()); put('up_palm',hand('palm',(-.55,.75)).img()); put('bigfist',bigfist().img())
+put('torso',torso().img()); put('flap',flap().img()); put('legs0',legs(0).img()); put('legs1',legs(1).img()); put('uparm',uparm().img()); [put(f'fore_{k}',fore(k).img()) for k in('fist','open')]; put('mouse',mouseAlone().img()); put('fore_mouse',hand('mouse',(-.55,-.75)).img()); put('up_mouse',hand('mouse',(.55,.75)).img()); put('fore_palm',hand('palm',(-.55,-.75)).img()); put('up_palm',hand('palm',(-.55,.75)).img()); put('thumb',thumb().img()); put('bigfist',bigfist().img())
 # the painted explosion, dust and fire: ten and more frames of grey, coloured here
 def tint(n,cols): a=np.array(Image.open(__file__.rsplit('/',1)[0]+f'/{n}.webp').convert('RGBA')).astype(int); v=a[...,:3].max(-1); R=np.array([hx(c) for c in cols]); q=np.clip(np.round(v/255*(len(R)-1)),0,len(R)-1).astype(int); a[...,:3]=R[q]; return Image.fromarray(a.astype('u1'))
 put('boom',tint('boom',['#1a0804','#3a1206','#7a340a','#c8700e','#ffa820','#ffc63c','#ffe08a','#fff4cc'])); put('boomb',tint('boom',['#04081c','#0c1a4c','#1c3c9c','#3c6cf0','#5a94ff','#8cbcff','#cfe2ff','#eaf4ff'])); put('dust',tint('dust',['#1a1434','#3a2c58','#6c5480','#a88498','#e0c0a8','#fff0d0']))
