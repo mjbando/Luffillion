@@ -1,13 +1,13 @@
-/** A rarer fruit is always the stronger one. Weighs every finisher in points of health, effects included, and checks no rarity overlaps the next. */
-import { EXTRA, FRUITS, IDS, POWER, type Extra, type FruitId, type Rank } from "../src/components/ranked/roulette/data";
-/* A steady player lands a 33-point hit every 2.5 seconds and fires about every 12, so half of all effects start with 14 seconds left in the round and half with 3. */
-const DPS = 13, HIT = 33, FULL = 200, sec = (t: number) => 0.5 * Math.min(t, 14) + 0.5 * Math.min(t, 3);
-const PER_SEC: Partial<Record<keyof Extra, number>> = { burn: 12, freeze: 29, strung: 21, dark: 14, crack: 12, goo: 12, flip: 10, mini: 6.5, charm: 22, soap: 8, slow: 16, gas: 16, leech: 26, pin: 8, thorn: 12, regen: 19, giant: DPS, shade: 12, crit: 6.4, ember: 10, tough: 15 };
-const EACH: Partial<Record<keyof Extra, number>> = { heal: 0.9, shield: 1, bounce: HIT * 1.7, dodge: HIT * 0.85, prick: 29, boost: HIT * 0.9, combo: 4.4, venom: 95, gauge: 0, drain: FULL * 0.9, steal: FULL * 1.4, pierce: 15 };
-/** What the moves with their own rules are worth on top of POWER, in an ordinary moment of an ordinary match. */
-const OWN: Partial<Record<FruitId, number>> = { fury: 26 * 3.2, kilo: 105 * 0.65, dice: POWER.dice * 2.5, light: 15 * 4, magnet: 20 * 3, paw: 135, trade: 85, munch: 12, tide: 20, gravity: 0, bomb: 110 + POWER.bomb * (0.6 - 0.2 - 1), blood: 330 * 0.5, nova: 42 * 3.2, room: 145, time: 200, soul: 260, age: 125, mirror: 0 };
-export const worth = (id: FruitId): number => { let n = POWER[id] + (OWN[id] ?? 0); for (const [k, v] of Object.entries(EXTRA[id] ?? {}) as [keyof Extra, number][]) { if (id === "dark" && k === "steal") { n += FULL * 0.45 * 1.6; continue; } if (k === "steal" || k === "drain") { n += (EACH[k]!) * (["akuma", "nidhogg"].includes(id) ? v * 0.45 : Math.min(v, 0.45) * 0.85); continue; } n += PER_SEC[k] ? PER_SEC[k]! * sec(v) : EACH[k]! * v; } return id === "band" ? n / (1 - EXTRA.band!.gauge!) : id === "mirror" ? 1.5 * 178 : n; };
-const RANK: Rank[] = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "celestial"]; let last = 0, bad = 0;
-for (const r of RANK) { const L = IDS.filter((i) => FRUITS[i].rank === r || (r === "mythic" && i === "band")).map((i) => [i, Math.round(worth(i))] as const).sort((a, b) => a[1] - b[1]), lo = L[0][1], hi = L[L.length - 1][1]; const ok = lo > last; if (!ok) bad++; console.log(ok ? "ok  " : "FAIL", r.padEnd(10), `${lo}-${hi}`, L.map(([i, n]) => `${i} ${n}`).join(", ")); last = hi; }
-for (const i of IDS) if (FRUITS[i].does.length > 80) { bad++; console.log("FAIL too long:", i); }
+/**
+ * A rarer fruit is always the stronger one. The strength of each comes from real matches played by scripts/measure-fruits.ts
+ * and kept in fruit-strength.json. A fruit whose damage changes has to be measured again.
+ */
+import { FRUITS, IDS, POWER, type FruitId, type Rank } from "../src/components/ranked/roulette/data";
+import measured from "./fruit-strength.json";
+type Row = { win: number; lead: number; matches: number; power: number; once?: { win: number; lead: number } }; const M = measured as Record<string, Row>;
+/* How often it wins plus how far ahead it leaves you. A second life outlasts its round, so eating it every round wastes most of it: that one also counts what a single round of it does, put on the same scale. */
+const strength = (id: FruitId) => { const m = M[id], all = m.win + m.lead; return Math.round(m.once ? (all + (m.once.win + m.once.lead - 50) * 2.4 + 58) / 2 : all); };
+const RANK: Rank[] = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "celestial"]; let last = -99, bad = 0;
+for (const id of IDS) if (M[id]?.power !== POWER[id]) { bad++; console.log(`FAIL ${id} changed since it was measured`); } else if (FRUITS[id].does.length > 80) { bad++; console.log("FAIL too long:", id); }
+for (const r of RANK) { const L = IDS.filter((i) => FRUITS[i].rank === r || (r === "mythic" && i === "band")).map((i) => [i, strength(i)] as const).sort((a, b) => a[1] - b[1]), lo = L[0][1], hi = L[L.length - 1][1], ok = lo > last; if (!ok) bad++; console.log(ok ? "ok  " : "FAIL", r.padEnd(10), `${lo} to ${hi}`, L.map(([i, n]) => `${i} ${n}`).join(", ")); last = hi; }
 if (bad) { console.log(`${bad} problems`); process.exit(1); } console.log("Every rarity beats the one below it.");

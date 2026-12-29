@@ -1,0 +1,420 @@
+{
+"flame": {
+"win": 30.5,
+"lead": -9.8,
+"matches": 200,
+"power": 80
+},
+"barrier": {
+"win": 55.7,
+"lead": 2.4,
+"matches": 500,
+"power": 40
+},
+"ice": {
+"win": 21.2,
+"lead": -16.1,
+"matches": 500,
+"power": 70
+},
+"string": {
+"win": 40.1,
+"lead": -6.2,
+"matches": 500,
+"power": 110
+},
+"magma": {
+"win": 86.5,
+"lead": 23.4,
+"matches": 200,
+"power": 245
+},
+"smoke": {
+"win": 18.8,
+"lead": -17.3,
+"matches": 200,
+"power": 62
+},
+"giant": {
+"win": 30.2,
+"lead": -11.5,
+"matches": 500,
+"power": 45
+},
+"fury": {
+"win": 14.5,
+"lead": -18.7,
+"matches": 200,
+"power": 45
+},
+"venom": {
+"win": 56.5,
+"lead": 5.1,
+"matches": 500,
+"power": 115
+},
+"love": {
+"win": 77.5,
+"lead": 20.8,
+"matches": 200,
+"power": 95
+},
+"dice": {
+"win": 40.8,
+"lead": -5.7,
+"matches": 500,
+"power": 48
+},
+"beast": {
+"win": 42.6,
+"lead": -5.3,
+"matches": 500,
+"power": 125
+},
+"mirror": {
+"win": 67.9,
+"lead": 11.3,
+"matches": 500,
+"power": 130
+},
+"nova": {
+"win": 66.2,
+"lead": 7.8,
+"matches": 500,
+"power": 130
+},
+"akuma": {
+"win": 98.0,
+"lead": 53.0,
+"matches": 200,
+"power": 370
+},
+"chop": {
+"win": 28.5,
+"lead": -15.2,
+"matches": 200,
+"power": 75
+},
+"kilo": {
+"win": 20.8,
+"lead": -12.9,
+"matches": 200,
+"power": 65
+},
+"wax": {
+"win": 30.5,
+"lead": -7.6,
+"matches": 200,
+"power": 60
+},
+"bubble": {
+"win": 43.6,
+"lead": -4.1,
+"matches": 500,
+"power": 115
+},
+"munch": {
+"win": 41.8,
+"lead": -5.7,
+"matches": 200,
+"power": 95
+},
+"biscuit": {
+"win": 56.2,
+"lead": 3.9,
+"matches": 500,
+"power": 60
+},
+"gas": {
+"win": 58.3,
+"lead": 4.3,
+"matches": 500,
+"power": 115
+},
+"diamond": {
+"win": 60.3,
+"lead": 5.5,
+"matches": 500,
+"power": 115
+},
+"paw": {
+"win": 49.9,
+"lead": -1.3,
+"matches": 500,
+"power": 75
+},
+"leopard": {
+"win": 68.3,
+"lead": 11.0,
+"matches": 500,
+"power": 215
+},
+"hobby": {
+"win": 77.5,
+"lead": 14.2,
+"matches": 200,
+"power": 170
+},
+"mammoth": {
+"win": 76.5,
+"lead": 15.2,
+"matches": 200,
+"power": 175
+},
+"qilin": {
+"win": 94.0,
+"lead": 41.1,
+"matches": 200,
+"power": 175
+},
+"sand": {
+"win": 20.0,
+"lead": -17.8,
+"matches": 200,
+"power": 72
+},
+"light": {
+"win": 58.9,
+"lead": 5.0,
+"matches": 500,
+"power": 145
+},
+"phoenix": {
+"win": 61.8,
+"lead": 11.1,
+"matches": 500,
+"power": 40
+},
+"thunder": {
+"win": 85.5,
+"lead": 23.0,
+"matches": 200,
+"power": 270
+},
+"gravity": {
+"win": 64.6,
+"lead": 9.0,
+"matches": 500,
+"power": 250
+},
+"dark": {
+"win": 93.0,
+"lead": 41.3,
+"matches": 200,
+"power": 180
+},
+"rubber": {
+"win": 46.1,
+"lead": -2.5,
+"matches": 500,
+"power": 15
+},
+"bloom": {
+"win": 31.5,
+"lead": -11.8,
+"matches": 200,
+"power": 25
+},
+"mini": {
+"win": 27.0,
+"lead": -13.3,
+"matches": 200,
+"power": 85
+},
+"slime": {
+"win": 24.3,
+"lead": -12.7,
+"matches": 200,
+"power": 65
+},
+"shadow": {
+"win": 42.5,
+"lead": -4.4,
+"matches": 200,
+"power": 85
+},
+"tide": {
+"win": 40.5,
+"lead": -5.9,
+"matches": 200,
+"power": 150
+},
+"flip": {
+"win": 52.1,
+"lead": 0.2,
+"matches": 500,
+"power": 110
+},
+"bomb": {
+"win": 41.3,
+"lead": -7.0,
+"matches": 500,
+"power": 330
+},
+"blood": {
+"win": 78.5,
+"lead": 12.3,
+"matches": 200,
+"power": 105
+},
+"trade": {
+"win": 42.0,
+"lead": -4.6,
+"matches": 500,
+"power": 125
+},
+"joy": {
+"win": 97.5,
+"lead": 51.4,
+"matches": 200,
+"power": 345
+},
+"spring": {
+"win": 18.5,
+"lead": -17.6,
+"matches": 200,
+"power": 105
+},
+"spike": {
+"win": 21.3,
+"lead": -16.0,
+"matches": 200,
+"power": 45
+},
+"snow": {
+"win": 26.5,
+"lead": -12.2,
+"matches": 200,
+"power": 100
+},
+"swamp": {
+"win": 46.5,
+"lead": -2.4,
+"matches": 500,
+"power": 105
+},
+"slow": {
+"win": 33.6,
+"lead": -8.1,
+"matches": 800,
+"power": 95
+},
+"door": {
+"win": 38.3,
+"lead": -5.4,
+"matches": 500,
+"power": 160
+},
+"mochi": {
+"win": 49.8,
+"lead": -0.7,
+"matches": 500,
+"power": 115
+},
+"forest": {
+"win": 69.2,
+"lead": 11.8,
+"matches": 500,
+"power": 45
+},
+"float": {
+"win": 73.3,
+"lead": 13.0,
+"matches": 200,
+"power": 205
+},
+"thorn": {
+"win": 79.0,
+"lead": 18.3,
+"matches": 200,
+"power": 190
+},
+"azure": {
+"win": 94.0,
+"lead": 31.4,
+"matches": 400,
+"power": 320
+},
+"dragon": {
+"win": 82.3,
+"lead": 22.1,
+"matches": 400,
+"power": 250
+},
+"nidhogg": {
+"win": 97.1,
+"lead": 40.1,
+"matches": 400,
+"power": 355
+},
+"wolf": {
+"win": 85.3,
+"lead": 23.5,
+"matches": 400,
+"power": 155
+},
+"soul": {
+"win": 79.5,
+"lead": 7.7,
+"matches": 400,
+"power": 145,
+"once": {
+"win": 72.9,
+"lead": 6.4
+}
+},
+"time": {
+"win": 89.8,
+"lead": 45.6,
+"matches": 400,
+"power": 75
+},
+"orochi": {
+"win": 80.5,
+"lead": 25.7,
+"matches": 400,
+"power": 190
+},
+"magnet": {
+"win": 39.9,
+"lead": -4.9,
+"matches": 400,
+"power": 155
+},
+"band": {
+"win": 90.1,
+"lead": 28.2,
+"matches": 400,
+"power": 275
+},
+"quake": {
+"win": 94.5,
+"lead": 32.9,
+"matches": 400,
+"power": 385
+},
+"age": {
+"win": 89.6,
+"lead": 31.1,
+"matches": 400,
+"power": 305
+},
+"buddha": {
+"win": 87.8,
+"lead": 25.2,
+"matches": 400,
+"power": 210
+},
+"room": {
+"win": 51.4,
+"lead": 3.2,
+"matches": 400,
+"power": 200
+},
+"homie": {
+"win": 83.3,
+"lead": 27.6,
+"matches": 400,
+"power": 180
+}
+}
