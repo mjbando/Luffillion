@@ -11,7 +11,7 @@ const mark = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; 
 // ---------- remembering what was asked ----------
 /** What this captain has been asked lately, oldest first. Kept on the device, so a new match starts on something new. */
 export type Seen = Record<string, string[]>;
-const SHELF = "lf-asked", KEEP: Record<string, number> = { name: 400, pick: 500, eat: 130, dark: 130, pair: 55, word: 95, event: 4 };
+const SHELF = "lf-asked", KEEP: Record<string, number> = { name: 400, pick: 500, eat: 130, dark: 130, pair: 100, word: 220, event: 4 };
 function load(): Seen { try { const d = JSON.parse(localStorage.getItem(SHELF) ?? "{}"); return d && typeof d === "object" && !Array.isArray(d) ? d : {}; } catch { return {}; } }
 /** The part of it another captain needs, short enough to send. */
 export function recent(kinds: readonly string[]): Seen { const d = load(); return Object.fromEntries(kinds.map((k) => [k, (Array.isArray(d[k]) ? d[k] : []).slice(-(KEEP[k] ?? 100))])); }

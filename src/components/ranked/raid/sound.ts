@@ -1,4 +1,4 @@
-/** The raid's score and effects: four looping themes that follow her form, and one sheet of effects. */
+/** The raid's score and effects: four looping themes that follow his form, and one sheet of effects. */
 export type SoundSource = (name: string) => Promise<ArrayBuffer>;
 export interface SoundInfo { music: Record<string, [number, number]>; sfx: Record<string, [number, number]> }
 /** Small sounds sit under the big ones. */

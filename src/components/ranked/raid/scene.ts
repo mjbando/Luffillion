@@ -87,7 +87,7 @@ export class Scene {
   t = 0; vw = 300; vh = 330; hz = 238; s = 1; Q = 2; inset = 0; /** Room kept free at the bottom while a cinematic plays. */ cineInset = 0;
   stage: ReturnType<typeof makeStage>; c: Ctx; motes = new Motes();
   fx: Fx[] = []; tw: Tw[] = []; actors: Actor[] = [];
-  /** Imu herself. `ink` 1 is the crowned shadow, 0 is her true colours. */
+  /** Imu himself. `ink` 1 is the crowned shadow, 0 is his true colours. */
   imu = { x: 0, y: -34, rot: 0, sp: 0.55, aR: 0, aL: 0, s: 1, a: 1, ink: 1, white: 0, eyes: 1, scythe: 1, demon: 0, w: 1, tri: 0, triA: 0, heart: 0, sink: 0, look: 0 };
   dev = { up: 0, jaw: 0, hl: 0, hr: 0, hlx: -112, hrx: 112, hly: 6, hry: 6, hla: 0, hra: 0, white: 0, black: 0, shake: 0, gold: 0 };
   st = { f: 0, beat: 0, eye: 0, sun: 0, crack: 0, dark: 0, rush: 0, seal: 0, fr: 0, fg: 0, fb: 0, fa: 0, hall: 0, dais: 0, hallA: 1, moths: 1 };
@@ -118,7 +118,7 @@ export class Scene {
   }
   place(a: Actor, slot: number, n: number) { const gap = n > 3 ? 70 : 82; a.hx = (slot - (n - 1) / 2) * gap; a.hy = 66 - abs(slot - (n - 1) / 2) * 7 + (n > 2 && slot % 2 ? 4 : 0); }
   regroup() { const L = this.actors.filter((a) => !a.thrall && !a.gone && !a.mark); L.forEach((a, i) => { this.place(a, i, L.length); this.tween(a, { x: a.hx, y: a.hy }, 0.6); }); }
-  /** Where blows land on her. */
+  /** Where blows land on him. */
   heart(): [number, number] { return this.form === 3 ? [0, -128] : [this.imu.x, this.imu.y - (this.form === 2 ? 56 : 48) * this.imu.s]; }
   mid(a: Actor): [number, number] { return [a.x, a.y - a.lift - a.h * 0.5]; }
 
@@ -199,7 +199,7 @@ export class Scene {
     for (const k of [1, -1]) { c.save(); c.scale(k, 1); c.translate(60, y - 118); c.rotate(-sin(t * 1.4) * 0.05); c.scale(1.7, 1.7); c.globalAlpha = 0.95; c.drawImage(dWing(clip(0.9 + sin(t * 1.4) * 0.1)), -QX, -QY - 40); c.restore(); }
     c.globalCompositeOperation = "lighter"; glow(c, 0, y - 130, 190, "#ff5a14", 0.34 + 0.2 * this.st.beat); c.globalCompositeOperation = "source-over";
     const drop = 6 + d.jaw * 26 + sin(t * 1.7) * 1.4, img = (i: Img, w: Img, b: Img, x: number, yy: number) => { c.drawImage(i, x, yy); if (d.black > 0) { const g = c.globalAlpha; c.globalAlpha = g * d.black; c.drawImage(b, x, yy); c.globalAlpha = g; } if (d.white > 0) { const g = c.globalAlpha; c.globalAlpha = g * d.white; c.globalCompositeOperation = "lighter"; c.drawImage(w, x, yy); c.globalCompositeOperation = "source-over"; c.globalAlpha = g; } };
-    // the furnace behind her teeth
+    // the furnace behind his teeth
     const my = y - 250 + 168; c.fillStyle = "#050106"; c.beginPath(); c.ellipse(jx, my + drop * 0.6, 40, 10 + drop, 0, 0, TAU); c.fill(); c.globalCompositeOperation = "lighter"; glow(c, jx, my + drop * 0.7, 44, "#ff5a14", 0.5 + d.jaw * 0.5, 14 + drop); glow(c, jx, my + drop * 0.7, 20, "#fff0b8", 0.3 + d.jaw * 0.7, 6 + drop * 0.6); c.globalCompositeOperation = "source-over";
     img(D.head, DW.head, DB.head, round(-165 + jx), round(y - 250)); img(D.jaw, DW.jaw, DB.jaw, round(-60 + jx), round(my - 12 + drop));
     c.globalCompositeOperation = "lighter"; for (const k of [-1, 1]) { glow(c, k * 29 + jx, y - 137, 20 + this.st.beat * 8, "#ff2030", 0.55); glow(c, k * 38 + jx, y - 104, 10, "#ff2030", 0.45); } if (d.gold > 0) glint(c, jx, y - 164, 26 * d.gold, t); else glow(c, jx, y - 164, 12, "#ffb020", 0.5); c.globalCompositeOperation = "source-over"; c.restore();
@@ -217,7 +217,7 @@ export class Scene {
     if (a.guard > 0) { c.save(); c.globalCompositeOperation = "lighter"; hexShield(c, a.x, a.y - a.lift - a.h / 2, a.h * 0.68, a.guard, HUES.blue, t, a.flash); c.restore(); }
   }
 
-  // ---------- her attacks: the tell, then the blow ----------
+  // ---------- his attacks: the tell, then the blow ----------
   private under(m: Move, L: Actor[], d: number) { // the shared language: low red, violet from above, white all round
     if (m === "jump") this.play(d, (c, k) => { const a = 0.35 + 0.65 * k; c.globalAlpha = a * (0.7 + 0.3 * sin(this.t * 22)); const x = mix(-150, 150, (this.t * 1.6) % 1); neon(c, () => { c.beginPath(); c.moveTo(-170, 62); c.lineTo(170, 62); }, HUES.red, 1 + k * 1.6); glow(c, x, 62, 40, "#ff2446", 0.8, 8); }, { z: 3 });
     if (m === "dodge") for (const a of L) this.play(d, (c, k) => { const w = 15 * (1.3 - 0.4 * k); c.globalAlpha = 0.4 + 0.6 * k; for (const s of [-1, 1]) path(c, [[a.hx + s * w, -260], [a.hx + s * w, a.hy]], "#b45cff", 0.8 + k); const g = c.createLinearGradient(0, -200, 0, a.hy); g.addColorStop(0, "#b45cff00"); g.addColorStop(1, "#b45cff66"); c.fillStyle = g; c.fillRect(a.hx - w, -200, w * 2, a.hy + 200); ring(c, a.hx, a.hy, w * 1.5, 5, "#f4dcff", 1.5); ring(c, a.hx, a.hy, w * 1.5 * (2 - k), 5 * (2 - k), "#b45cff", 1); }, { z: 3 });
@@ -242,7 +242,7 @@ export class Scene {
     if (id === "heart") { if (big) { this.tween(dv, { gold: 1, jaw: 0.7 }, 0.4); this.play(d, (c, k) => { if (k < 1) this.motes.add({ x: (random() - 0.5) * 160, y: -130 + (random() - 0.5) * 140, vx: 0, vy: 0, col: "#ffc02e", life: 0.3 }); }); } else { this.tween(o, { heart: 1, aR: 1.1, aL: 1.1, y: -52 }, 0.35, "back"); } }
   }
   strikeAt(id: string): [number, number] { if (id === "omen") return [min(92, this.vw / 2 - 54), -34]; if (id === "swarm") return [this.imu.x + 34, this.imu.y - 84]; return this.form === 3 ? [0, -100] : [this.imu.x, this.imu.y - 40]; }
-  /** Her tell drops away; used when a feint turns into the real thing. */
+  /** His tell drops away; used when a feint turns into the real thing. */
   dropTell() { this.fx = this.fx.filter((q) => q.d < 0.9 && q.t0 + q.d < this.t + 0.4); this.poseHome(0.12); this.play(0.3, (c, k) => { const [x, y] = this.heart(); ring(c, x, y, 90 * k, 90 * k, "#ffffff", 3 * (1 - k)); }); this.flash("#2a0030", 0.5, 0.2); }
   poseHome(d = 0.5) { const o = this.imu, two = this.form === 2; this.tween(o, { x: 0, y: this.form ? (two ? -14 : -30) : -34, rot: 0, aR: two ? 0.7 : 0.1, aL: two ? 0.7 : 0.1, sp: this.form ? 1 : 0.55, heart: 0 }, d); this.tween(this.dev, { hlx: -112, hrx: 112, hly: 6, hry: 6, hla: 0, hra: 0, jaw: 0, gold: 0 }, d); this.tween(this.st, { sun: 0 }, d); }
   /** The blow lands; each player's answer plays out. Returns how long it takes. */
@@ -283,14 +283,14 @@ export class Scene {
   }
   /** Words and numbers that jump out of a hit. */
   pop(x: number, y: number, text: string, col: string, size = 17, d = 1.1) { const dx = (random() - 0.5) * 10; this.play(d, (c, k) => { const e = EZ.back(clip(k * 6)), a = 1 - go(k, 0.7, 0.3); c.globalAlpha = a; c.font = `700 ${size * (0.5 + 0.5 * e)}px "Pixelify Sans", monospace`; c.textAlign = "center"; c.lineJoin = "round"; const X = x + dx, Y = y - 26 * EZ.out(k); c.strokeStyle = "#04020a"; c.lineWidth = 4.5; c.strokeText(text, X, Y); c.fillStyle = col; c.fillText(text, X, Y); }, { z: 5, add: false }); }
-  /** A missed answer: she only has to look at you. */
+  /** A missed answer: he only has to look at you. */
   punish(a: Actor) { const [hx, hy] = this.heart(); this.tween(this.imu, { aR: 1.5 }, 0.12); this.tween(this.imu, { aR: this.form === 2 ? 0.7 : 0.1 }, 0.4, "io", 0.3); this.play(0.4, (c, k) => { const [x, y] = this.mid(a); beam(c, hx, hy, x, y, 7 * (1 - k), this.t, this.form === 3 ? HUES.fire : HUES.red); }, { z: 4 }); this.later(0.08, () => this.hurt(a)); }
   /** A turned ally leaps at one of you. */
   lunge(a: Actor, to: Actor) { this.tween(a, { ghost: 1, x: to.hx, y: to.hy, lift: 60 }, 0.22, "in"); this.later(0.24, () => { this.shake(7); this.motes.rubble(to.hx, to.hy, 8, 130); this.play(0.32, (c, k) => slash(c, to.hx, to.hy - 26, 44, -2.6, 3.2, k, HUES.red, 14), { z: 4 }); }); this.tween(a, { x: a.hx, y: a.hy, lift: 0, ghost: 0 }, 0.5, "io", 0.5); }
   /** Healing light, a freed soul, or a ward over everyone. */
   blessing(kind: "sanctuary" | "liberate" | "ward", who: Actor[]) { const h = kind === "sanctuary" ? HUES.green : kind === "ward" ? HUES.blue : HUES.gold; this.flash(h.mid, 0.3, 0.6); for (const a of who) { this.play(1.1, (c, k) => { const [x, y] = this.mid(a), e = pulse(k, 0, 1, 0.25); c.globalAlpha = e; const g = c.createLinearGradient(0, a.y - 150, 0, a.y); g.addColorStop(0, h.mid + "00"); g.addColorStop(1, h.mid + "aa"); c.fillStyle = g; c.fillRect(x - 20, a.y - 150, 40, 150); seal(c, x, a.y, 30, 0.24, this.t * 2, clip(k * 3), h); glow(c, x, y, 50, h.mid, 0.6); }, { z: 4 }); for (let i = 0; i < 16; i++) this.motes.add({ x: a.x + (random() - 0.5) * 34, y: a.y - random() * 20, vy: -40 - random() * 70, col: h.hi, life: 1, drag: 0.2 }); if (kind === "ward") { this.tween(a, { guard: 1 }, 0.3, "back"); this.tween(a, { guard: 0 }, 0.4, "in", 1.3); } } }
 
-  /** Domi Reversi: the seal takes a fallen captain and turns them upside down, and they rise at her side. */
+  /** Domi Reversi: the seal takes a fallen captain and turns them upside down, and they rise at his side. */
   freed(a: Actor) { this.flash("#ffd24a", 0.6, 0.6); this.shake(10); this.motes.burst(...this.mid(a), 60, 220, HUES.gold); this.play(0.9, (c, k) => { const [x, y] = this.mid(a); for (let i = 0; i < 12; i++) { const q = (i / 12) * TAU; path(c, [[x + cos(q) * 20 * (1 + k * 4), y + sin(q) * 20 * (1 + k * 4)], [x + cos(q) * 30 * (1 + k * 5), y + sin(q) * 30 * (1 + k * 5)]], "#fff0b0", 4 * (1 - k)); } }, { z: 4 }); a.thrall = false; a.mark = 0; this.regroup(); }
 
   // ---------- great moments ----------
@@ -298,7 +298,7 @@ export class Scene {
     this.form = from; const o = this.imu; Object.assign(this.st, { f: [0, 1, 2, 3][from], hall: from > 1 ? 1 : 0, dais: from > 1 ? 1 : 0, crack: [0, 0.3, 0.6, 1][from], eye: from === 3 ? 1 : 0, moths: from > 1 ? 0 : 1, dark: 0, seal: 0, sun: 0 });
     Object.assign(o, { ink: from ? 0 : 1, demon: from === 2 ? 1 : 0, a: from === 3 ? 0 : 1, scythe: from < 2 ? 1 : 0, tri: from === 2 ? 1 : 0, triA: 0.12, s: 1, sink: 0, eyes: 1, white: 0 }); Object.assign(this.dev, { up: from === 3 ? 1 : 0, hl: from === 3 ? 1 : 0, hr: from === 3 ? 1 : 0, black: 0, white: 0 }); this.poseHome(0.01);
   }
-  intro() { // 7.5s: only her eyes, then the throne, then the moon
+  intro() { // 7.5s: only his eyes, then the throne, then the moon
     this.lights(0); this.st.dark = 1; this.imu.eyes = 0; this.imu.sp = 0.2; this.cam.z = 2.1; this.cam.y = 150; for (const a of this.actors) a.alpha = 0;
     this.play(3.2, (c, k, p) => { for (let j = 0; j < 11; j++) { const a = j * 0.44 - 3.8, q = EZ.back(clip((p - 0.9 - ((j * 7) % 11) * 0.07) * 6)), x = this.imu.x + cos(a) * 23, y = this.imu.y - 64 + sin(a) * 20; if (q <= 0) continue; const f = 1 - go(p, 2.8, 0.4); c.globalAlpha = f; c.beginPath(); c.moveTo(x - 3.4, y); c.quadraticCurveTo(x, y - 3.4 * q, x + 3.4, y); c.quadraticCurveTo(x, y + 3.4 * q, x - 3.4, y); c.fillStyle = "#ffe8d8"; c.fill(); c.globalCompositeOperation = "source-over"; c.fillStyle = "#e01030"; c.fillRect(x - 1, y - 1.2 * q, 2, 2.4 * q); c.globalCompositeOperation = "lighter"; glow(c, x, y, 9, "#ff1030", 0.6); } const b = go(p, 1.9, 0.15); if (b > 0) for (const s of [-1, 1]) { glow(c, s * 4 - 1, this.imu.y - 63, 16, "#ff1030", b * 0.9); ring(c, s * 4 - 1, this.imu.y - 63, 3, 2 * b, "#ffd0c0", 1); } }, { z: 5 });
     this.tween(this.st, { dark: 0 }, 1.4, "io", 2.7); this.tween(this.imu, { eyes: 1 }, 0.2, "lin", 2.6); this.tween(this.cam, { z: 1.55, y: 96 }, 2.4, "io", 1.2); this.tween(this.cam, { z: 1, y: 0 }, 1.6, "io", 4.4); this.tween(this.imu, { sp: 1.2 }, 0.5, "back", 4.2); this.tween(this.imu, { sp: 0.55 }, 0.9, "io", 5.2);
@@ -312,7 +312,7 @@ export class Scene {
     this.later(2.05, () => { {o.ink = 0; this.flash("#ffffff", 1.4, 0.8); this.shake(15); this.motes.burst(o.x, o.y - 48, 120, 300, HUES.white); for (let i = 0; i < 40; i++) this.motes.add({ x: o.x + (random() - 0.5) * 60, y: o.y - random() * 90, vx: (random() - 0.5) * 260, vy: (random() - 0.7) * 260, g: 200, col: "#05040e", add: false, s: 3 + random() * 5, life: 1.1 }); this.tween(o, { sp: 1.35, aR: 1.5, aL: 1.5 }, 0.3, "back"); this.st.crack = 0.3; this.play(1, (c, q) => { for (let i = 0; i < 4; i++) ring(c, o.x, o.y - 48, 300 * EZ.out(clip(q * 1.2 - i * 0.08)), 260 * EZ.out(clip(q * 1.2 - i * 0.08)), i % 2 ? "#ff5a6e" : "#ffffff", 7 * (1 - q)); }); } });
     this.tween(this.cam, { z: 1, y: 0 }, 0.9, "io", 2.7); this.later(3.7, () => this.poseHome(0.4)); return 4;
   }
-  toDemon() { // II to III: she turns the seal on herself and the hall comes down
+  toDemon() { // II to III: he turns the seal on himself and the hall comes down
     const o = this.imu; this.form = 2; this.tween(this.cam, { z: 1.5, y: 82 }, 0.6); this.tween(o, { y: -56, aR: 1.95, aL: 0.2 }, 0.4, "back"); this.tween(o, { aR: -0.3, aL: -0.3, sp: 0.3 }, 0.3, "in", 1.5);
     this.play(1.9, (c, k, p) => { const R = mix(74, 14, EZ.in(go(p, 1.4, 0.45))), y = o.y - 46; seal(c, 0, y, R, 1, -p * (1 + 5 * go(p, 1.2, 0.6)), EZ.io(clip(p / 0.8)), HUES.red, 1, go(p, 0.8, 0.3)); for (let i = 0; i < 4; i++) bolt(c, cos(i * 1.7 + p * 9) * R * 1.4, y + sin(i * 1.7 + p * 9) * R * 1.4, 0, y, floor(this.t * 12) * 3 + i, HUES.red, 0.9, 1); }, { z: 3 });
     this.tween(this.st, { dark: 1 }, 0.12, "in", 1.88); this.tween(this.st, { dark: 0 }, 0.05, "lin", 2.86);
@@ -320,7 +320,7 @@ export class Scene {
     this.later(2.88, () => { {Object.assign(o, { demon: 1, scythe: 0, sp: 1, y: -30, w: 0.05, s: 0.8, aR: -0.2, aL: -0.2 }); this.st.moths = 0; this.st.crack = 0.6; this.flash("#ff4a3c", 1.5, 0.9); this.shake(16); this.motes.burst(0, -80, 150, 380, HUES.red); this.tween(o, { w: 1, s: 1.12, y: -34, aR: 1.3, aL: 1.3 }, 0.3, "back"); this.tween(o, { s: 1 }, 0.8, "io", 0.5); this.tween(this.st, { hall: 1, dais: 1 }, 3.4, "out"); this.tween(this.st, { f: 2 }, 1.8, "out"); for (let x = -140; x < 150; x += 18) this.motes.rubble(x, 20, 5, 260); this.play(1.2, (c, q) => { for (let i = 0; i < 5; i++) ring(c, 0, -80, 340 * EZ.out(clip(q * 1.2 - i * 0.07)), 300 * EZ.out(clip(q * 1.2 - i * 0.07)), i % 2 ? "#ff2446" : "#ffd6cc", 10 * (1 - q)); for (let i = 0; i < 5; i++) bolt(c, (i - 2) * 60, -260, (rand(i + floor(this.t * 9)) - 0.5) * 240, 40, floor(this.t * 12) + i * 7, HUES.red, 1.6, 2); }, { z: 4 }); this.tween(o, { tri: 1 }, 0.3, "back", 1.1); o.triA = 0.12; } });
     this.tween(this.cam, { z: 1, y: 0 }, 0.4, "out", 2.9); this.later(4.8, () => this.poseHome(0.4)); return 5.2;
   }
-  toDevourer() { // III to IV: she sinks, silence, the sky opens its eye
+  toDevourer() { // III to IV: he sinks, silence, the sky opens its eye
     const o = this.imu; this.tween(o, { aR: 2.2, aL: 2.2, y: -24 }, 0.5, "back"); this.tween(o, { sink: 1, tri: 0 }, 1.1, "in", 0.7); this.play(2, (c, k, p) => seal(c, 0, 8, 120 * EZ.out(clip(p * 1.6)) * (1 - go(p, 1.75, 0.2)), 0.24, p * 2, clip(p * 1.5), HUES.red, 1, 1), { z: 0 }); this.tween(this.st, { seal: 1.5 }, 1.4); this.tween(this.st, { seal: 0 }, 0.3, "in", 1.7);
     this.tween(this.st, { dark: 0.85 }, 0.4, "io", 1.8); this.tween(this.st, { dark: 0 }, 0.5, "io", 2.9); this.tween(this.st, { f: 3 }, 1.2, "io", 1.9); this.tween(this.st, { eye: 1 }, 0.5, "back", 2.85); this.dev.up = 0; this.dev.black = 0;
     const once = (at: number, f: () => void) => this.later(at, f);
@@ -329,12 +329,12 @@ export class Scene {
     once(4.5, () => { this.tween(this.dev, { up: 1 }, 1.0, "out"); this.shake(8); }); once(5.5, () => { this.tween(this.dev, { jaw: 1 }, 0.15, "out"); this.tween(this.dev, { jaw: 0 }, 0.6, "io", 1); this.shake(16); this.dev.shake = 5; this.tween(this.dev, { shake: 0 }, 1.1); this.flash("#ff6a14", 0.8, 0.8); this.play(1.1, (c, k) => { for (let i = 0; i < 6; i++) ring(c, 0, -80, 360 * EZ.out(clip(k * 1.3 - i * 0.09)), 320 * EZ.out(clip(k * 1.3 - i * 0.09)), i % 2 ? "#ff8a24" : "#fff0b8", 9 * (1 - k)); }, { z: 4 }); });
     this.tween(this.cam, { z: 1.12, y: 20 }, 1.6, "io", 0.1); this.tween(this.cam, { z: 1, y: 0 }, 0.8, "io", 4.3); return 7;
   }
-  /** Two wills meeting: `p` runs from 0 (hers) to 1 (yours). */
+  /** Two wills meeting: `p` runs from 0 (his) to 1 (yours). */
   clash(getP: () => number, L: Actor[], d: number) {
     this.tween(this.cam, { z: 1.1, y: 8 }, 0.4); this.tween(this.cam, { z: 1, y: 0 }, 0.5, "io", d); this.tween(this.st, { dark: 0.25 }, 0.3); this.tween(this.st, { dark: 0 }, 0.3, "io", d); for (const a of L) { this.tween(a, { charge: 1 }, 0.3); this.tween(a, { charge: 0 }, 0.4, "io", d); }
     this.play(d, (c) => { const [hx, hy] = this.heart(), q = getP(), mx = 0, my = mix(48, hy + 26, q), hue = this.form === 3 ? HUES.fire : HUES.red; beam(c, hx, hy, mx, my, 13, this.t, hue); for (const a of L) { const [x, y] = this.mid(a); beam(c, x, y - 8, mx, my, 6.5, this.t + a.phase, { lo: "#1a2cff", mid: a.color, hi: "#ffffff" }); } glow(c, mx, my, 70 + 14 * sin(this.t * 30), "#ffffff", 0.9); for (let i = 0; i < 4; i++) { const an = rand(floor(this.t * 14) + i) * TAU; bolt(c, mx, my, mx + cos(an) * 90, my + sin(an) * 60, floor(this.t * 14) * 3 + i, i % 2 ? hue : HUES.blue, 1.2, 1); } if (random() < 0.7) this.motes.burst(mx, my, 3, 240, random() < 0.5 ? hue : HUES.blue); this.shake(4); }, { z: 5 });
   }
-  victory() { // she comes apart into light and butterflies, and morning reaches the hall
+  victory() { // he comes apart into light and butterflies, and morning reaches the hall
     const once = (at: number, f: () => void) => this.later(at, f); this.tween(this.dev, { jaw: 1, shake: 7 }, 0.2); this.dev.white = 0.4; this.tween(this.cam, { z: 1.25, y: 34 }, 1.8);
     this.play(2.6, (c, k, p) => { for (let i = 0; i < 14; i++) { const q = go(p, i * 0.15, 0.3), a = rand(i * 5) * TAU; if (q <= 0) continue; const w = (0.05 + 0.05 * rand(i)) * q; c.globalAlpha = 0.8; c.fillStyle = i % 2 ? "#ffe9a0" : "#ffffff"; c.beginPath(); c.moveTo(0, -110); c.lineTo(cos(a - w) * 420, -110 + sin(a - w) * 420); c.lineTo(cos(a + w) * 420, -110 + sin(a + w) * 420); c.fill(); } glow(c, 0, -110, 170 * k, "#fff6d8", k); }, { z: 4 }); this.tween(this.dev, { white: 1 }, 2.4, "in"); this.play(2.5, () => this.shake(6), { z: 0 });
     once(2.6, () => { this.flash("#ffffff", 3, 1.8); this.shake(16); Object.assign(this.dev, { up: 0, hl: 0, hr: 0 }); this.st.eye = 0; this.st.f = 0; this.st.crack = 0.15; this.st.hall = 1; this.tween(this.st, { hall: 0, dais: 0 }, 3.6, "io"); this.st.moths = 1; this.form = 0; this.imu.a = 0; this.tween(this.cam, { z: 1, y: 0 }, 1.6); for (let i = 0; i < 70; i++) { const a = random() * TAU, v = 80 + random() * 260; this.play(3.4, (c, k) => moth(c, cos(a) * v * EZ.out(k), -110 + sin(a) * v * 0.8 * EZ.out(k) - 60 * k, 1 + rand(i), this.t + i, i % 3 ? HUES.blue : HUES.gold, 1 - k * k), { z: 4, add: false }); } }); for (const a of this.actors) if (!a.thrall) this.tween(a, { charge: 0 }, 0.3); once(3.2, () => { for (const a of this.actors) { a.thrall = false; a.mark = 0; } this.regroup(); }); return 4.6;

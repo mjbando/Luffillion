@@ -1,3 +1,4 @@
+import { MORE_WORDS, STORY_LINES } from "./more-events";
 /** Everything the newer Davy Back events ask: who sails with whom, what happened first, and names to unscramble. */
 
 /** "Crew|member;member". Nobody is listed under two crews, and crews that share a past are never dealt together. */
@@ -43,67 +44,11 @@ export const HAULS: readonly Haul[] = [
   { ask: "Whose ship is it?", bins: bins("Straw Hats|Going Merry;Thousand Sunny;Mini Merry\nEmperors|Moby Dick;Red Force;Queen Mama Chanter;Saber of Xebec\nOther captains|Polar Tang;Victoria Punk;Big Top;Thriller Bark;Oro Jackson;Sexy Foxy") },
 ];
 
-/** The story in order. Two of these are only ever put side by side when they are well apart. */
-export const STORY: readonly string[] = `Luffy meets Koby
-Zoro joins the crew
-Luffy fights Buggy in Orange Town
-Usopp joins the crew
-The crew gets the Going Merry
-Zoro loses to Mihawk
-Sanji joins the crew
-Luffy beats Arlong
-Lightning saves Luffy in Loguetown
-The crew meets Laboon
-The Whisky Peak party
-Dorry and Brogy duel
-Chopper joins the crew
-Zoro beats Mr. 1
-Luffy beats Crocodile
-Robin joins the crew
-Bellamy laughs at Luffy
-The Merry flies to the sky
-Luffy beats Enel
-The Davy Back Fight with Foxy
-Aokiji freezes Robin
-Usopp fights Luffy
-Luffy first shows Gear 2
-The Straw Hats burn the World Government flag
-Luffy beats Lucci
-The Going Merry's funeral
-Moria steals Luffy's shadow
-Brook joins the crew
-Luffy punches a Celestial Dragon
-Kuma sends the crew flying
-Luffy lands on Amazon Lily
-Luffy breaks into Impel Down
-Ace dies
-Luffy rings the Ox Bell
-The crew reunites after two years
-Luffy beats Hody Jones
-Luffy teams up with Law
-Caesar is captured
-Sabo gets the Flame-Flame Fruit
-Luffy first shows Gear 4
-Luffy beats Doflamingo
-The crew reaches Zou
-Luffy and Sanji fight
-Big Mom's tea party
-Luffy beats Katakuri
-The Reverie begins
-Luffy arrives in Wano
-Luffy is locked up in Udon
-The raid on Onigashima
-Zoro beats King
-Luffy first shows Gear 5
-Luffy beats Kaido
-Buggy becomes an Emperor
-The crew reaches Egghead
-Shanks crushes Kid
-Garp fights at Hachinosu
-Saturn arrives at Egghead
-Vegapunk's message to the world
-The crew reaches Elbaph
-Robin meets Saul again`.split("\n");
+/** The story in order, and the chapter each moment is in. */
+const TOLD = STORY_LINES.split("\n").map((l) => { const [at, what] = l.split("|"); return [Number(at), what] as const; });
+export const STORY: readonly string[] = TOLD.map((x) => x[1]), STORY_AT: readonly number[] = TOLD.map((x) => x[0]);
+/** Two moments are only ever put side by side when at least this many chapters lie between them. */
+export const STORY_APART = 12;
 
 /** "WORD|clue". Only the word itself counts. */
-export const WORDS: readonly (readonly [string, string])[] = `ZORO|Pirate;NAMI|Pirate;USOPP|Pirate;SANJI|Pirate;CHOPPER|Pirate;ROBIN|Pirate;FRANKY|Pirate;BROOK|Pirate;JINBE|Pirate;LUFFY|Pirate;SHANKS|Pirate;BUGGY|Pirate;ALVIDA|Pirate;ARLONG|Pirate;CROCODILE|Pirate;MIHAWK|Pirate;HANCOCK|Pirate;MORIA|Pirate;PERONA|Pirate;MARCO|Pirate;KATAKURI|Pirate;YAMATO|Samurai at heart;KAIDO|Pirate;QUEEN|Pirate;KILLER|Pirate;HAWKINS|Pirate;BONNEY|Pirate;UROUGE|Pirate;BELLAMY|Pirate;CAVENDISH|Pirate;BARTOLOMEO|Pirate;REBECCA|Fighter;KYROS|Fighter;DOFLAMINGO|Pirate;TREBOL|Pirate;DIAMANTE|Pirate;SUGAR|Pirate;RAYLEIGH|Pirate;CROCUS|Doctor;WHITEBEARD|Pirate;BLACKBEARD|Pirate;SMOKER|Marine;TASHIGI|Marine;KOBY|Marine;HELMEPPO|Marine;SENGOKU|Marine;AKAINU|Marine;AOKIJI|Ice man;KIZARU|Marine;FUJITORA|Marine;SENTOMARU|Marine side;MAGELLAN|Warden;HANNYABAL|Jailer;IVANKOV|Revolutionary;INAZUMA|Revolutionary;DRAGON|Revolutionary;SABO|Revolutionary;KOALA|Revolutionary;VIVI|Princess;KAROO|Animal;SHIRAHOSHI|Princess;NEPTUNE|King;COBRA|King;CARROT|Mink;WANDA|Mink;PEDRO|Mink;BEPO|Mink;LABOON|Whale;ZUNESHA|Giant animal;HATTORI|Animal;ENEL|God of Skypiea;WYPER|Warrior;VEGAPUNK|Scientist;CAESAR|Scientist;HOGBACK|Doctor;KUREHA|Doctor;HIRILUK|Doctor;KALIFA|Secret agent;LUCCI|Secret agent;SPANDAM|Secret agent;MOMONOSUKE|Samurai;DENJIRO|Samurai;KAWAMATSU|Samurai;OROCHI|Shogun;HIYORI|From Wano;ALABASTA|Place;DRESSROSA|Place;SKYPIEA|Place;LOGUETOWN|Place;BARATIE|Restaurant;OHARA|Place;ELBAPH|Place;EGGHEAD|Place;WANO|Place;ONIGASHIMA|Place;MARINEFORD|Place;SABAODY|Place;RAINBASE|Town;ALUBARNA|Town;FOOSHA|Village;COCOYASI|Village;JAYA|Place;HACHINOSU|Place;BALTIGO|Place;WEATHERIA|Place;RUSUKAINA|Place;PLUTON|Ancient Weapon;POSEIDON|Ancient Weapon;URANUS|Ancient Weapon;PONEGLYPH|Thing;SHUSUI|Sword;ENMA|Sword;GRYPHON|Sword;DURANDAL|Sword;ROKUSHIKI|Fighting style;SANTORYU|Fighting style;SERAPHIM|Clone;PACIFISTA|Robot;SEASTONE|Material;LUNARIAN|Race;BUCCANEER|Race`.split(";").map((s) => s.split("|") as [string, string]);
+export const WORDS: readonly (readonly [string, string])[] = `${MORE_WORDS};ZORO|Pirate;NAMI|Pirate;USOPP|Pirate;SANJI|Pirate;CHOPPER|Pirate;ROBIN|Pirate;FRANKY|Pirate;BROOK|Pirate;JINBE|Pirate;LUFFY|Pirate;SHANKS|Pirate;BUGGY|Pirate;ALVIDA|Pirate;ARLONG|Pirate;CROCODILE|Pirate;MIHAWK|Pirate;HANCOCK|Pirate;MORIA|Pirate;PERONA|Pirate;MARCO|Pirate;KATAKURI|Pirate;YAMATO|Samurai at heart;KAIDO|Pirate;QUEEN|Pirate;KILLER|Pirate;HAWKINS|Pirate;BONNEY|Pirate;UROUGE|Pirate;BELLAMY|Pirate;CAVENDISH|Pirate;BARTOLOMEO|Pirate;REBECCA|Fighter;KYROS|Fighter;DOFLAMINGO|Pirate;TREBOL|Pirate;DIAMANTE|Pirate;SUGAR|Pirate;RAYLEIGH|Pirate;CROCUS|Doctor;WHITEBEARD|Pirate;BLACKBEARD|Pirate;SMOKER|Marine;TASHIGI|Marine;KOBY|Marine;HELMEPPO|Marine;SENGOKU|Marine;AKAINU|Marine;AOKIJI|Ice man;KIZARU|Marine;FUJITORA|Marine;SENTOMARU|Marine side;MAGELLAN|Warden;HANNYABAL|Jailer;IVANKOV|Revolutionary;INAZUMA|Revolutionary;DRAGON|Revolutionary;SABO|Revolutionary;KOALA|Revolutionary;VIVI|Princess;KAROO|Animal;SHIRAHOSHI|Princess;NEPTUNE|King;COBRA|King;CARROT|Mink;WANDA|Mink;PEDRO|Mink;BEPO|Mink;LABOON|Whale;ZUNESHA|Giant animal;HATTORI|Animal;ENEL|God of Skypiea;WYPER|Warrior;VEGAPUNK|Scientist;CAESAR|Scientist;HOGBACK|Doctor;KUREHA|Doctor;HIRILUK|Doctor;KALIFA|Secret agent;LUCCI|Secret agent;SPANDAM|Secret agent;MOMONOSUKE|Samurai;DENJIRO|Samurai;KAWAMATSU|Samurai;OROCHI|Shogun;HIYORI|From Wano;ALABASTA|Place;DRESSROSA|Place;SKYPIEA|Place;LOGUETOWN|Place;BARATIE|Restaurant;OHARA|Place;ELBAPH|Place;EGGHEAD|Place;WANO|Place;ONIGASHIMA|Place;MARINEFORD|Place;SABAODY|Place;RAINBASE|Town;ALUBARNA|Town;FOOSHA|Village;COCOYASI|Village;JAYA|Place;HACHINOSU|Place;BALTIGO|Place;WEATHERIA|Place;RUSUKAINA|Place;PLUTON|Ancient Weapon;POSEIDON|Ancient Weapon;URANUS|Ancient Weapon;PONEGLYPH|Thing;SHUSUI|Sword;ENMA|Sword;GRYPHON|Sword;DURANDAL|Sword;ROKUSHIKI|Fighting style;SANTORYU|Fighting style;SERAPHIM|Clone;PACIFISTA|Robot;SEASTONE|Material;LUNARIAN|Race;BUCCANEER|Race`.split(";").map((s) => s.split("|") as [string, string]);

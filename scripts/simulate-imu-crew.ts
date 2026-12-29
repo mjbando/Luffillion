@@ -1,4 +1,4 @@
-/** Plays the Imu raid thousands of times with made-up crews of one to four, to set her health. `npx tsx scripts/simulate-imu-crew.ts [games]`. */
+/** Plays the Imu raid thousands of times with made-up crews of one to four, to set his health. `npx tsx scripts/simulate-imu-crew.ts [games]`. */
 import * as R from "../src/components/ranked/raid/rules";
 interface P { p: number[]; speed: number; read: number; fooled: number; same: number; tap: number }
 const KIND: Record<string, P> = {

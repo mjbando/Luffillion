@@ -6,9 +6,9 @@ import { invalidateCosmeticCache } from "./battle-pass-server";
 import { RAID_BOSS_BADGE } from "./raid-boss";
 
 /**
- * On the first evening Imu had about half the health she should have. Everyone who fought her then is put back to
- * where they were: her skin (and the finisher that comes with it) and the raid badge are taken back, the day's
- * attempt and any Hint Token spent on her are returned, and a note tells them why. Each such raid is handled
+ * On the first evening Imu had about half the health he should have. Everyone who fought him then is put back to
+ * where they were: his skin (and the finisher that comes with it) and the raid badge are taken back, the day's
+ * attempt and any Hint Token spent on him are returned, and a note tells them why. Each such raid is handled
  * once: it is renamed "imu-undone" in the same step, so running this again finds nothing to do.
  */
 let last = 0, tables: Promise<unknown> | null = null, job: Promise<void> | null = null;

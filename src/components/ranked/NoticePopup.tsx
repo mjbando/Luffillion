@@ -42,7 +42,7 @@ export default function NoticePopup() {
     <p className="cp-kick">WEEKLY RAID</p><h2 id="note-title">Sorry, captain!</h2>
     <div id="note-text"><p className="cp-text">This week&apos;s boss fight was accidentally set to <strong>Medium</strong> instead of <strong>Very Hard</strong>. That was our mistake, and it&apos;s fixed now.</p>
       {won ? <p className="cp-text">Unfortunately, we had to take back the Imu skin and victory animation you won. You have your raid attempt back, so you can win them for real.</p> : <p className="cp-text">You have your raid attempt back, so you can take on the real Imu.</p>}
-      <p className="cp-text">She&apos;s here until December 31, 6:00 PM ET. Good luck!</p></div>
+      <p className="cp-text">He&apos;s here until December 31, 6:00 PM ET. Good luck!</p></div>
     <button ref={button} type="button" className="cp-go" onClick={close}>GOT IT</button>
   </div></div>, document.body);
 }

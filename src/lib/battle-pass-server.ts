@@ -588,7 +588,7 @@ export function invalidateCosmeticCache(accountId: string) {
   cosmeticCache.delete(accountId);
 }
 
-/** The devil fruits that are a captain's own: Nika from the pass, Imu's by beating her in the raid, and a creator's one-of-one. */
+/** The devil fruits that are a captain's own: Nika from the pass, Imu's by beating him in the raid, and a creator's one-of-one. */
 export async function wonFruits(accountId: string): Promise<WonFruit[]> {
   if (accountId.startsWith("~")) return [];
   const { rows: [r] } = await db.execute<{ joy: boolean; akuma: boolean; name: string | null }>(sql`

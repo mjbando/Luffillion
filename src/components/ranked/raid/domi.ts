@@ -1,4 +1,4 @@
-/** Domi Reversi, her own finisher, performed live in the throne hall on whoever just fell. Times follow the finisher's score, second for second. */
+/** Domi Reversi, his own finisher, performed live in the throne hall on whoever just fell. Times follow the finisher's score, second for second. */
 import { solid } from "./imu-art";
 import { EZ, HUES, PI, TAU, beam, bolt, clip, cos, floor, glow, go, max, min, mix, path, pulse, rand, random, ring, round, seal, sin, type Ctx, type Hue } from "./fx";
 import type { Actor, Scene } from "./scene";
@@ -18,12 +18,12 @@ const eyeAt = (c: Ctx, x: number, y: number, w: number, q: number) => { if (q <=
 const all = (s: Scene, c: Ctx, col: string, a = 1) => { c.globalCompositeOperation = "source-over"; c.globalAlpha = a; c.fillStyle = col; c.fillRect(-s.vw * 2, -s.vh * 3, s.vw * 4, s.vh * 6); c.globalAlpha = 1; };
 
 /**
- * She takes one captain. `whole` plays it from the first gesture (8.4 s); otherwise it opens on the trident (2.7 s).
- * With `side` they rise again as hers, next to her; with 0 they are simply gone and the picture stays black.
+ * He takes one captain. `whole` plays it from the first gesture (8.4 s); otherwise it opens on the trident (2.7 s).
+ * With `side` they rise again as his, next to him; with 0 they are simply gone and the picture stays black.
  */
 export function takeCaptain(s: Scene, a: Actor, side: number, whole: boolean) {
   const T0 = whole ? 0.7 : 6.4, big = s.form === 3, o = s.imu, st = s.st, keep = { ink: o.ink, scythe: o.scythe, tri: o.tri, triA: o.triA, f: st.f }, at = (T: number, f: () => void) => { if (T >= T0) s.later(T - T0, f); }, shut = solid(a.img, "#02030c"), D = 8.97 - T0;
-  const from = (): [number, number] => (big ? [0, -128] : [o.x, o.y - 52 * o.s]), hand = (): [number, number] => (big ? [70, -150] : [o.x + 26 * o.s, o.y - 46 * o.s]), her = (c: Ctx) => (big ? s.drawDevourer(c) : s.drawImu(c)), y0 = a.hy, foot = [a.hx - (a.hx > 30 ? -26 : 26), a.hy + 2] as const, home = a.hx;
+  const from = (): [number, number] => (big ? [0, -128] : [o.x, o.y - 52 * o.s]), hand = (): [number, number] => (big ? [70, -150] : [o.x + 26 * o.s, o.y - 46 * o.s]), him = (c: Ctx) => (big ? s.drawDevourer(c) : s.drawImu(c)), y0 = a.hy, foot = [a.hx - (a.hx > 30 ? -26 : 26), a.hy + 2] as const, home = a.hx;
   a.guard = a.charge = a.ghost = 0; a.x = a.hx; a.y = a.hy; a.sx = a.sy = 1; s.motes.p = []; st.dark = whole ? 0 : 0.35; s.tween(st, { dark: 0.74 }, 0.35, "out"); s.tween(st, { moths: 0 }, 0.4);
   // the camera's own story
   if (whole) { s.flash("#ffffff", 0.9, 0.25); look(s, a.hx, a.hy - 30, 1.7, 0.01); s.shake(9); s.motes.burst(a.x, a.y - a.h / 2, 40, 170, HUES.red); }
@@ -32,23 +32,23 @@ export function takeCaptain(s: Scene, a: Actor, side: number, whole: boolean) {
   if (whole) { s.tween(a, { rot: 0.16 }, 0.3, "back"); s.tween(a, { rot: 0.05 }, 0.8, "io", 0.6); }
   at(5.5, () => { s.tween(a, { lift: 46, rot: a.hx > 0 ? 1.5 : -1.5, x: a.hx + (a.hx > 0 ? 16 : -16) }, 0.42, "out"); s.shake(16); s.motes.burst(a.x, a.y - 30, 90, 330, ICE); s.motes.rubble(a.x, a.y, 34, 240); try { navigator.vibrate?.(220); } catch { /* not allowed here */ } }); at(6.0, () => s.tween(a, { lift: 0, rot: a.hx > 0 ? 0.42 : -0.42 }, 0.27, "in")); at(6.27, () => { s.shake(9); s.motes.rubble(a.x, a.y, 20, 150); s.tween(a, { x: home }, 0.3, "out"); });
   at(7.02, () => { s.shake(15); s.flash("#7fe4ff", 0.7, 0.35); s.motes.rubble(foot[0], foot[1], 30, 230); s.tween(a, { rot: 0, lift: 9 }, 0.35, "back"); }); const pull = (T: number, k: number) => at(T, () => { s.tween(a, { sink: k, lift: 0, mark: min(1, k * 1.2), rot: (random() - 0.5) * 0.24 }, 0.16, "in"); s.shake(8); s.motes.burst(a.x, a.y, 16, 150, ICE); }); pull(7.78, 0.22); pull(8.17, 0.46); pull(8.52, 0.68); at(8.74, () => s.tween(a, { sink: 1 }, 0.2, "in"));
-  // hers
+  // his
   at(1.0, () => { s.tween(o, { sp: 1.4, y: o.y - 8, eyes: 1 }, 0.26, "back"); s.shake(7); s.tween(o, { aR: 2.5, aL: 0.3 }, 0.4, "back"); s.tween(st, { f: 0 }, 0.8); st.seal = 0.9; s.tween(st, { seal: 0 }, 1.4); });
   at(2.5, () => { if (!big) { o.scythe = 0; o.tri = 1; o.triA = 0.1; } s.shake(7); s.flash("#bff4ff", 0.4, 0.25); s.motes.burst(...hand(), 36, 190, ICE); }); at(2.58, () => { if (!big) s.tween(o, { triA: 0.1 + TAU * 2 }, 0.38); }); at(2.97, () => { o.triA = 0.1; s.shake(5); s.tween(o, { aR: 1.2 }, 0.2, "back"); }); at(3.36, () => s.tween(o, { aR: 2.8, aL: 2.2 }, 0.5)); at(4.72, () => { s.shake(13); s.flash("#dffaff", 1, 0.35); s.tween(o, { aR: 0.5, aL: 1.4, rot: 0.06 }, 0.2, "back"); st.seal = 1.2; s.tween(st, { seal: 0 }, 1); });
   if (!whole && !big) { o.scythe = 0; o.tri = 1; o.triA = 0.1; s.tween(o, { aR: 2.6, sp: 1.3 }, 0.14, "back"); } at(6.5, () => s.tween(o, { aR: 2.9, rot: -0.12 }, 0.35, "in")); at(6.9, () => { o.tri = 0; s.tween(o, { aR: 0.2, rot: 0.14 }, 0.1, "out"); s.tween(o, { rot: 0 }, 0.5, "io", 0.4); });
 
   s.play(D, (c, _, p) => {
     const T = p + T0, t = s.t, [hx, hy] = from(), [ax] = [a.x], ay = y0, floorK = EZ.back(clip((T - 7.02) * 3.2)) * (1 - go(T, 8.8, 0.15)), mid = a.y - a.lift - a.h * 0.5;
-    // behind her: the fire she stands in, and the ring on the moon
+    // behind him: the fire he stands in, and the ring on the moon
     if (T < 6.6) { const f = go(T, 1.02, 0.3) * (1 - go(T, 5.9, 0.6)); if (!big) flames(c, hx, hy + (o.demon ? 34 : 46), o.demon ? 176 : 132, o.demon ? 150 : 136, 70, t, ICE, f); glow(c, hx, hy, 120, "#2a8cff", 0.5 * f); for (let i = 0; i < 3; i++) if (rand(floor(t * 13) + i) < 0.4 * f) { const q = rand(floor(t * 13) + i + 5) * TAU; bolt(c, hx + cos(q) * 34, hy + sin(q) * 46, hx + cos(q) * 96, hy + sin(q) * 96, floor(t * 13) * 3 + i, ICE, 0.7, 1); } }
     if (T > 1.0 && T < 1.8) for (let i = 0; i < 3; i++) { const q = clip((T - 1.06 - i * 0.07) * 1.7); ring(c, hx, hy, 220 * EZ.out(q), 190 * EZ.out(q), i % 2 ? "#ffffff" : "#58c8ff", 6 * (1 - q)); }
     if (T > 1.6 && T < 3) { const k = pulse(T, 1.62, 2.9, 0.25), [X, Y] = [0, -s.hz + 60]; ring(c, X, Y, 54 * k, 11 * k, "#ffffff", 2); ring(c, X, Y, 72 * k, 15 * k, "#38c8ff", 3); glow(c, X, Y, 90 * k, "#4090ff", 0.8 * k); }
     const floor_ = () => { if (floorK > 0) { seal(c, ax, ay, 66 * floorK, 0.26, t * 1.6, 1, ICE, 1, go(T, 7.3, 0.3)); shafts(c, ax, ay, 62 * floorK, go(T, 7.05, 0.5) * (1 - go(T, 8.75, 0.2)), t, ICE, false); } }; if (!big) floor_();
-    c.globalCompositeOperation = "source-over"; her(c); if (big) { const g = c.createLinearGradient(0, -70, 0, 17); g.addColorStop(0, "#05020a00"); g.addColorStop(1, "#05020a"); c.fillStyle = g; c.fillRect(-s.vw, -70, s.vw * 2, 88); } c.globalCompositeOperation = "lighter"; if (big) floor_();
-    // the trident falls out of the moon into her hand
+    c.globalCompositeOperation = "source-over"; him(c); if (big) { const g = c.createLinearGradient(0, -70, 0, 17); g.addColorStop(0, "#05020a00"); g.addColorStop(1, "#05020a"); c.fillStyle = g; c.fillRect(-s.vw, -70, s.vw * 2, 88); } c.globalCompositeOperation = "lighter"; if (big) floor_();
+    // the trident falls out of the moon into his hand
     if (T > 2.12 && T < 2.5 && !keep.tri) { const k = EZ.in(go(T, 2.12, 0.38)), [x, y] = hand(); c.globalCompositeOperation = "source-over"; c.save(); c.translate(mix(0, x, k), mix(-s.hz - 40, y, k)); c.scale(0.9, 0.9); c.drawImage(s.A.TRI, -20, -64); c.restore(); c.globalCompositeOperation = "lighter"; const g = c.createLinearGradient(0, -s.hz - 40, 0, y); g.addColorStop(0, "#38c8ff00"); g.addColorStop(1, "#38c8ffcc"); c.fillStyle = g; for (const w of [11, 6, 2.5]) { c.globalAlpha = 0.34 * (1 - k * 0.4); c.fillRect(mix(0, x, k) - w, -s.hz - 40, w * 2, mix(-s.hz - 40, y, k) + s.hz); } c.globalAlpha = 1; }
     if (T > 2.58 && T < 2.97) for (let i = 0; i < 3; i++) { const [x, y] = hand(); ring(c, x, y, 34 - i * 6, 34 - i * 6, i ? "#38c8ff" : "#ffffff", 3 - i * 0.6); }
-    // she writes the seal in the air
+    // he writes the seal in the air
     const R = 78, close = go(T, 3.36, 0.94), star = go(T, 4.05, 0.42);
     if (close > 0 && T < 4.72) { const h = -PI / 2 + TAU * EZ.io(close); c.beginPath(); c.arc(hx, hy, R, -PI / 2, h); for (const [w, col, al] of [[17, "#1430e0", 0.5], [9, "#38c8ff", 0.9], [3.4, "#ffffff", 1]] as const) { c.globalAlpha = al; c.strokeStyle = col; c.lineWidth = w; c.stroke(); } c.globalAlpha = 1; const X = hx + cos(h) * R, Y = hy + sin(h) * R; if (close < 1) { glow(c, X, Y, 34, "#ffffff", 1); s.motes.add({ x: X, y: Y, vx: (random() - 0.5) * 90, vy: (random() - 0.5) * 90, col: "#8ff0ff", life: 0.5, s: 3 }); } for (let i = 0; i < 26 * close; i++) { const q = -PI / 2 + (i / 26) * TAU, w = 5 + 4 * sin(t * 15 + i * 2); path(c, [[hx + cos(q) * (R + 4), hy + sin(q) * (R + 4)], [hx + cos(q + 0.05) * (R + 6 + w), hy + sin(q + 0.05) * (R + 6 + w)]], "#58d8ff", 3); } if (star > 0) seal(c, hx, hy, R, 1, 0, star, ICE, 1, star); }
     if (T >= 4.72 && T < 6.5) { const f = 1 - go(T, 6.2, 0.3), burn = go(T, 4.82, 0.66), fire = pulse(T, 5.5, 6.32, 0.06); for (let i = 2; i >= 0; i--) { const q = i * 0.34, X = mix(hx, ax, q), Y = mix(hy, mid, q), e = EZ.back(clip((T - 4.72 - i * 0.17) * 6)); seal(c, X, Y, (R - i * 19) * e, 1 - i * 0.28, t * (i % 2 ? -3 : 3) * (1 + burn), 1, ICE, f, 1); if (burn < 1 && i < 2 && rand(floor(t * 18) + i) < burn) bolt(c, X, Y, mix(hx, ax, q + 0.34), mix(hy, mid, q + 0.34), floor(t * 18) + i, ICE, 1.1, 1); }
@@ -71,14 +71,14 @@ export function takeCaptain(s: Scene, a: Actor, side: number, whole: boolean) {
   }, { z: 5 });
   at(8.97, () => { a.sink = 1; a.rot = 0; s.shakeA = 0; s.motes.p = []; Object.assign(s.cam, { x: 0, y: 0, z: 1 }); st.dark = 1; o.rot = 0; });
   if (!side) { a.thrall = true; a.gone = true; s.play(0.8, (c) => all(s, c, "#000"), { z: 5, delay: D - 0.02 }); return D + 0.55; }
-  // and rises as hers
+  // and rises as his
   const X = side * (big ? 100 : 104), Y = 4, B = D + 0.32;
   s.later(B, () => { a.thrall = true; a.mark = 1; a.hx = a.x = X; a.hy = a.y = Y; a.lift = 0; Object.assign(o, keep); s.poseHome(0.3); s.tween(st, { dark: 0, f: keep.f, moths: keep.f > 1.5 ? 0 : 1 }, 0.5, "out"); s.flash("#ff2446", 0.9, 0.5); s.regroup(); s.shake(12); s.motes.burst(X, Y - 14, 70, 240, HUES.red); s.tween(a, { sink: 0 }, 0.4, "back"); });
   s.play(1.3, (c, k, p) => { seal(c, X, Y, 46 * EZ.back(clip(p * 4)) * (1 - go(p, 1, 0.3)), 0.26, -p * 3, 1, HUES.red, 1, 1); shafts(c, X, Y, 40, pulse(p, 0, 1, 0.2), s.t, HUES.red, true, 9); for (let i = 0; i < 3; i++) ring(c, X, Y, 170 * EZ.out(clip(k * 1.3 - i * 0.12)), 44 * EZ.out(clip(k * 1.3 - i * 0.12)), "#ff5a6e", 5 * (1 - k)); }, { z: 1, delay: B });
   return B + 1.35;
 }
 
-/** The end of a raid: nobody is left to stop her. She turns the seal on herself, and the hall is hers. 6.6 s, and the picture stays. */
+/** The end of a raid: nobody is left to stop him. He turns the seal on himself, and the hall is his. 6.6 s, and the picture stays. */
 export function reign(s: Scene) {
   const T0 = 9.1, o = s.imu, st = s.st, at = (T: number, f: () => void) => s.later(T - T0, f), rows = s.actors; s.fx = s.fx.filter((q) => q.z !== 5); s.motes.p = []; Object.assign(s.cam, { x: 0, y: 0, z: 1 }); Object.assign(s.dev, { up: 0, hl: 0, hr: 0 });
   const was = s.form; if (was === 3) { o.a = 1; o.demon = 1; o.sink = 0; o.ink = 0; st.eye = 0; } Object.assign(o, { x: 0, rot: 0, y: -34, scythe: 0, tri: 0, s: 1 }); st.dark = 1; s.tween(st, { dark: 0.45 }, 0.35, "out"); s.tween(st, { f: was === 0 ? 1 : 2, moths: 0 }, 0.7); look(s, 0, -80, 1.5, 0.01); look(s, 0, -84, 1.32, 1.5);
@@ -86,7 +86,7 @@ export function reign(s: Scene) {
   at(11.54, () => { st.dark = 0; Object.assign(o, { demon: 1, ink: 0, a: 1, sp: 1, y: -20, w: 0.05, s: 0.7, aR: -0.2, aL: -0.2 }); s.form = 2; Object.assign(st, { crack: 1, eye: 0 }); s.flash("#ff4a3c", 1.8, 0.9); s.shake(16); s.motes.burst(0, -80, 170, 400, HUES.red); s.tween(o, { w: 1, s: 1.34, y: -20, aR: 1.4, aL: 1.4 }, 0.3, "back"); s.tween(st, { f: 2, hall: 1, dais: 1 }, 3.6, "out"); for (let x = -150; x < 160; x += 18) s.motes.rubble(x, 20, 5, 270); });
   at(12.33, () => { look(s, 0, -96, 1.62, 0.12, "out"); s.shake(14); s.tween(o, { rot: 0.05 }, 0.1); }); at(12.5, () => s.shake(12)); at(12.7, () => s.shake(10)); at(12.95, () => { look(s, 0, -50, 1.12, 0.35); s.tween(o, { tri: 1, aR: 2.7, rot: 0 }, 0.25, "back"); o.triA = 0.12; s.flash("#ff8a3c", 0.5, 0.3); });
   at(13.6, () => s.tween(o, { aR: 0.6, y: -10 }, 0.12, "in")); at(13.72, () => { s.shake(16); s.flash("#ff2446", 1, 0.7); s.motes.rubble(0, 50, 60, 330); s.motes.burst(0, 30, 120, 380, HUES.red); s.tween(o, { y: -22 }, 0.6, "back", 0.1); try { navigator.vibrate?.(260); } catch { /* not allowed here */ } });
-  // everyone she took stands before her
+  // everyone he took stands before him
   rows.forEach((a, i) => { const n = rows.length; Object.assign(a, { gone: false, thrall: false, alpha: 0, sink: 1, rot: 0, lift: 0, mark: 1 }); at(14.0 + i * 0.13, () => { s.place(a, i, n); Object.assign(a, { x: a.hx, y: a.hy, thrall: true, alpha: 1 }); s.tween(a, { sink: 0 }, 0.4, "back"); s.motes.burst(a.x, a.y, 24, 150, HUES.red); s.shake(4); }); });
   s.play(1.6, (c, _, p) => { const T = p + T0, [x, y] = [o.x, o.y - 48], q = go(T, 9.42, 0.62), R = mix(86, 10, EZ.in(go(T, 10.32, 0.36))); if (was < 2 || was === 3) flames(c, x, y + 44, 134, 138, 60, s.t, HUES.red, go(T, 9.3, 0.3)); c.globalCompositeOperation = "source-over"; s.drawImu(c); c.globalCompositeOperation = "lighter"; if (q > 0) { seal(c, x, y, R, 1, -p * (1 + 6 * go(T, 10.1, 0.5)), EZ.io(q), HUES.red, 1, q); const h = -PI / 2 + TAU * EZ.io(q); if (q < 1) glow(c, x + cos(h) * R, y + sin(h) * R, 40, "#ffffff", 1); } if (T > 9.95) for (let i = 0; i < 6; i++) { const a = rand(floor(s.t * 14) + i) * TAU; bolt(c, x + cos(a) * 190, y + sin(a) * 190, x + cos(a) * R, y + sin(a) * R, floor(s.t * 14) * 3 + i, HUES.red, 1.2, 1); } glow(c, x, y, 150, "#ff1030", go(T, 10.3, 0.35)); }, { z: 5 });
   s.play(0.86, (c, _, p) => { const T = p + 10.7; all(s, c, "#000"); const cy = -s.hz + s.vh * 0.4, w = min(s.vw * 0.36, 112); for (let j = 0; j < 11; j++) { const a = j * 0.44 - 3.8; eyeAt(c, cos(a) * w, cy + sin(a) * w, 11, EZ.back(clip((T - 10.82 - 0.032 * ((j * 7) % 11)) * 9))); } const b = go(T, 11.28, 0.12); c.globalCompositeOperation = "lighter"; for (const k of [-1, 1]) { ring(c, k * 26, cy + 6, 15 * b, 5 * b, "#ffd0c0", 3); glow(c, k * 26, cy + 6, 46 * b, "#ff1030", b); if (b > 0) for (let i = 0; i < 10; i++) { const q = (s.t * 2 + rand(i + k * 5)) % 1; c.globalAlpha = (1 - q) * b; c.fillStyle = q < 0.4 ? "#ffb0a0" : "#ff1c3c"; c.fillRect(k * (26 + q * 12) + (rand(i) - 0.5) * 16, cy + 2 - q * 34, 4 * (1 - q) + 1, 5 * (1 - q) + 1); c.globalAlpha = 1; } } }, { z: 5, delay: 10.7 - T0 });
@@ -94,7 +94,7 @@ export function reign(s: Scene) {
   s.play(0.7, (c, k, p) => { for (let i = 0; i < 7; i++) { const q = (p * 2.4 + i / 7) % 1; ring(c, 0, o.y - 74, 30 + 300 * q, 24 + 250 * q, "#ffe0d8", 5 * (1 - q) * (1 - k)); } for (let i = 0; i < 30; i++) { const a = rand(i + floor(p * 24) * 7) * TAU, r = 130 + 60 * rand(i); path(c, [[cos(a) * r, o.y - 74 + sin(a) * r], [cos(a) * 420, o.y - 74 + sin(a) * 420]], "#ff8a90", 2.2 * (1 - k)); } }, { z: 5, delay: 12.33 - T0 });
   s.play(0.62, (c, k, p) => { const x = 40 * o.s, y = o.y - 56 * o.s; flames(c, x, y - 40, 30, 60, 26, s.t, HUES.red, 1); glow(c, x, y - 60, 70, "#ff5030", pulse(p, 0.1, 0.6, 0.12)); void k; }, { z: 5, delay: 13.0 - T0 });
   s.play(0.17, (c, _, p) => { const w = p < 0.085; all(s, c, w ? "#fff4ee" : "#0a0004"); c.fillStyle = w ? "#0a0004" : "#ff2446"; for (let i = 0; i < 34; i++) { const a = rand(i + (w ? 2 : 50)) * TAU, q = 0.012 + 0.05 * rand(i + 9); c.beginPath(); c.moveTo(cos(a) * 60, 20 + sin(a) * 46); c.lineTo(cos(a - q) * 800, 20 + sin(a - q) * 800); c.lineTo(cos(a + q) * 800, 20 + sin(a + q) * 800); c.fill(); } const k = o.white; if (w) { c.save(); c.filter = "brightness(0)"; s.drawImu(c); c.restore(); } else s.drawImu(c); void k; }, { z: 5, delay: 13.72 - T0 });
-  // her seal under the whole crew, burning on until you leave
+  // his seal under the whole crew, burning on until you leave
   s.play(600, (c, _, p) => { const k = EZ.back(clip(p * 2)); c.globalAlpha = 0.9; seal(c, 0, 62, 158 * k, 0.24, s.t * 0.5, 1, HUES.red, 1, 1); for (let i = 0; i < 4; i++) { const q = go(p, i * 0.085, 0.5); if (q < 1) shafts(c, 0, 62, 40 + i * 40, 1 - q, s.t + i, HUES.red, i % 2 === 0, 12); } }, { z: 1, delay: 13.8 - T0 });
   look(s, 0, -80, 1.32, 0.01); s.tween(s.cam, { x: 0, y: 0, z: 1.05 }, 1.6, "io", 14.0 - T0); return 15.7 - T0;
 }
