@@ -3,9 +3,9 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Captain } from "@/lib/voyage";
 import { RARITIES } from "@/data/davy-roster";
-import { GROWN, STARTERS, SUN, TRACK, type TreeState } from "@/lib/fruit-tree";
+import { GROWN, STARTERS, SUN, type TreeState } from "@/lib/fruit-tree";
 import { playClick } from "@/lib/sound";
-import { FRUITS, OFFERED, RANKS, type FruitId } from "../roulette/data";
+import { FRUITS, RANKS, type FruitId } from "../roulette/data";
 import FruitIcon from "../roulette/FruitIcon";
 import VoidWindow, { Notice, Section, SubTabs } from "../void/VoidWindow";
 import { SignIn } from "../void/VoidMenu";
@@ -19,9 +19,9 @@ const Rebirth = dynamic(() => import("./Rebirth"), { ssr: false });
 /** Where fruits hang in the painting, from its middle and top. The same places as in scripts/art/fruit-tree.py. */
 const HANG = [[-72, 104], [-46, 128], [-22, 98], [0, 136], [24, 104], [48, 130], [74, 102], [0, 76]] as const, GROWS_AT = 3;
 
-/** Devil Fruit Roulette's own corner of the menu: the tree every fruit comes from, the book they go in, and the odds. */
+/** Devil Fruit Roulette's own corner of the menu: the tree every fruit comes from and the book they go in. */
 export default function Grove({ captain, onSignIn, onClose }: { captain: Captain | null; onSignIn: () => void; onClose: () => void }) {
-  const { state, error, reload, act } = useTree(captain?.id ?? null), [wake, setWake] = useState<{ slot: number | null; n: number } | null>(null), [tab, setTab] = useState<"tree" | "book" | "odds">("tree");
+  const { state, error, reload, act } = useTree(captain?.id ?? null), [wake, setWake] = useState<{ slot: number | null; n: number } | null>(null), [tab, setTab] = useState<"tree" | "book">("tree");
   // One that was woken but not chosen from always comes first.
   const open = (slot: number | null) => { if (!state) return; playClick(); setWake((w) => ({ slot: state.offer ? state.offer.slot : slot, n: (w?.n ?? 0) + 1 })); }, next = () => { if (!state) return; if (state.waiting.length) open(state.waiting[0]); else if (state.ripe) open(null); else setWake(null); };
   return <VoidWindow label="Devil Fruit Tree" room="grove" onClose={onClose}>
@@ -31,8 +31,8 @@ export default function Grove({ captain, onSignIn, onClose }: { captain: Captain
         <Notice error={error} onRetry={() => void reload()} />
         {!state ? !error && <p className="vr-fine" role="status">Walking up to the tree…</p> : <>
           {state.waiting.length > 0 ? <section className="ft-first"><h3>{state.waiting.length === 8 ? "Eight fruits are waiting for you" : `${state.waiting.length} more to wake`}</h3><p>They look ordinary, but a devil&apos;s power is asleep in each one. Wake it, and keep one of three.</p><button type="button" className="vr-btn is-gold is-big" onClick={next}>{state.waiting.length === 8 ? "WAKE THE FIRST ONE" : "WAKE THE NEXT ONE"}</button></section> : <Grow state={state} open={() => open(null)} />}
-          <SubTabs className="dk-tabs" label="Tree sections" value={tab} onChange={setTab} items={[["tree", "HOW IT WORKS"], ["book", `FRUIT BOOK · ${state.book.length}/${GROWN.length}`], ["odds", "ODDS"]]} />
-          {tab === "tree" ? <ol className="dk-rules"><li><b>Your fruits, your wheel.</b> In Devil Fruit Roulette you can only spin fruits that are in your book.</li><li><b>Win sunlight.</b> A ranked Roulette win gives {SUN.win}, a loss gives {SUN.loss} and beating a bot gives {SUN.bot}. Leaving early gives none.</li><li><b>Wake what grows.</b> When a fruit is ripe you see three, and keep one. Rarer fruits need more sunlight.</li><li><b>Nobody can take them.</b> Every fruit in your book is yours for good.</li></ol> : tab === "book" ? <Book state={state} /> : <Odds />}
+          <SubTabs className="dk-tabs" label="Tree sections" value={tab} onChange={setTab} items={[["tree", "HOW IT WORKS"], ["book", `FRUIT BOOK · ${state.book.length}/${GROWN.length}`]]} />
+          {tab === "tree" ? <ol className="dk-rules"><li><b>Your fruits, your wheel.</b> In Devil Fruit Roulette you can only spin fruits that are in your book.</li><li><b>Win sunlight.</b> A ranked Roulette win gives {SUN.win}, a loss gives {SUN.loss} and beating a bot gives {SUN.bot}. Leaving early gives none.</li><li><b>Wake what grows.</b> When a fruit is ripe you see three, and keep one. Rarer fruits need more sunlight.</li><li><b>Nobody can take them.</b> Every fruit in your book is yours for good.</li></ol> : <Book state={state} />}
         </>}
       </>}
     </div>
@@ -62,8 +62,4 @@ function Book({ state }: { state: TreeState }) {
   const have = new Set(state.book.map((b) => b.id)), [on, setOn] = useState<FruitId | null>(null), f = on ? FRUITS[on] : null;
   return <>{RARITIES.map((r) => { const L = GROWN.filter((i) => FRUITS[i].rank === r); return <Section key={r} title={RANKS[r as "common"].name} right={<b className="vr-count">{L.filter((i) => have.has(i)).length}/{L.length}</b>}><div className="ft-book">{L.map((i) => <button key={i} type="button" aria-pressed={on === i} disabled={!have.has(i)} aria-label={have.has(i) ? pageLabel(i) : `A ${r} fruit you don't have yet`} onClick={() => { playClick(); setOn(on === i ? null : i); }}><FruitPage id={i} hidden={!have.has(i)} /></button>)}</div>{f && f.rank === r && have.has(on!) && <p className="ft-read" role="status" style={{ "--tone": f.hue.mid } as CSSProperties}><b>{f.move}</b>{f.does}.</p>}</Section>; })}
     <p className="vr-fine">The Nika Fruit and Akuma no Mi don&apos;t grow here. They are won on the Season II pass and in the weekly raid.</p></>;
-}
-
-function Odds() {
-  return <><p className="vr-sec-note ft-note">Each spin lets you pick one of three. This is how often each kind is one of them. Owning more fruits gives you more variety, not better luck, so everybody plays by the same odds.</p><ul className="ft-odds">{OFFERED.map(([r, t], i) => <li key={r} style={{ "--tone": r === "jackpot" ? "#ffc83c" : tone(r), "--w": [96, 66, 31, 10, 5, 2.5, 1.5, 1.5][i] } as CSSProperties}><b>{r === "jackpot" ? "Jackpot" : RANKS[r].name}</b><i><u /></i><span>{t}</span></li>)}</ul><p className="vr-fine">The jackpot lets you take one of the three best fruits you own. A tree grows {TRACK.length} fruits after your first {STARTERS.length}.</p></>;
 }
