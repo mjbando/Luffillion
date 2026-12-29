@@ -21,6 +21,6 @@ void (async () => {
   r = await use("trade", "quake"); assert.equal(r.v.you.fruit, "quake");
   r = await use("ice", "flame", "foe", { k: "ult", id: "band", roll: 1 }); assert.deepEqual(r.seen, ["light"], "nor can a captain claim it from the other end");
   // Damage over a full bar's worth of power, next to the Mythics' own (whose extra effects come on top).
-  const worth = D.POWER.band / (1 - D.LOCKED_IN); assert.ok(worth > 200 && worth < 278, String(worth)); console.log(`Headband Fruit: about ${Math.round(worth)} a bar, Quake ${D.POWER.quake} and a cracked screen, Nika ${D.POWER.joy} and a heal.`);
+  const worth = D.POWER.band / (1 - D.LOCKED_IN); assert.ok(D.POWER.band < D.POWER.quake && worth > D.POWER.quake && worth < D.POWER.joy * 1.25, String(worth)); console.log(`Headband Fruit: about ${Math.round(worth)} a bar. test-fruit-balance.ts weighs it among the Mythics.`);
   console.log("One owner, no copies, no trades.");
 })();

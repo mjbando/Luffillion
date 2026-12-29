@@ -7,6 +7,7 @@ import { creatorMove } from "./creator";
 import { flameMove, prepareFlame } from "./flame";
 import { drawBomb, moreMoves } from "./moves";
 import { lasting, THIRD, thirdMove } from "./moves3";
+import { loadSheet } from "./sheets";
 import { FRUITS, IDS, type FruitId, type Pocket } from "./data";
 import { makeVoid, rgb } from "./void";
 
@@ -106,6 +107,8 @@ export class Hall {
   supernova(s: Side) { const [mx, my] = this.heart(s), o = foe(s), [tx, ty] = this.heart(o), r = 22 + this.sun.n * 5, y0 = my - 78 - r; this.sun.on = 0; this.play(0.3, (c, k) => { const x = mix(mx, tx, EZ.in(k)), y = mix(y0, ty, EZ.in(k)); glow(c, x, y, r * 3, "#ff8a1c", 1); glow(c, x, y, r * 1.5, "#fffde0", 1); }, { z: 4 }); this.later(0.3, () => this.blast(o, FRUITS.nova.hue, 0.8 + this.sun.n * 0.1)); return 0.3; }
   /** Back from the dead, once. */
   revive(s: Side) { const p = this.P(s), [x, y] = this.heart(s); this.shake(12); this.flash("#c8fff4", 0.9, 0.9); Object.assign(p, { lift: 0 }); this.tween(p, { lift: 60 }, 0.4, "out"); this.tween(p, { lift: 0 }, 0.4, "in", 0.6); this.boom(x, y, 2, FRUITS.soul.hue); this.play(1.4, (c, k) => { const w = 70 * sin(k * PI); c.fillStyle = "#8af0e0"; c.globalAlpha = 0.6; c.fillRect(x - w / 2, -this.hz - 40, w, this.hz + 98); c.fillStyle = "#ffffff"; c.fillRect(x - w / 5, -this.hz - 40, w / 2.5, this.hz + 98); }, { z: 2 }); }
+  /** Fetches what a fruit's special is painted with. */
+  prep(id: FruitId) { return loadSheet(id, FRUITS[id].hue.mid); }
   whiff(s: Side) { const [x, y] = this.heart(s), p = this.P(s); this.tween(p, { x: sg(s) * 26 }, 0.08, "out"); this.tween(p, { x: 0 }, 0.25, "io", 0.14); this.motes.smoke(x, y, 9, 90, "#b8c4d8"); this.pop(x, y - 26, "MISS", "#d4dce8", 17); }
 
   // ---------- small hits ----------

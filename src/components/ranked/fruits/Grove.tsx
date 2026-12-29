@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Captain } from "@/lib/voyage";
 import { RARITIES } from "@/data/davy-roster";
-import { COST, GROWN, STARTERS, SUN, TRACK, type TreeState } from "@/lib/fruit-tree";
+import { GROWN, STARTERS, SUN, TRACK, type TreeState } from "@/lib/fruit-tree";
 import { playClick } from "@/lib/sound";
 import { FRUITS, OFFERED, RANKS, type FruitId } from "../roulette/data";
 import FruitIcon from "../roulette/FruitIcon";
@@ -55,7 +55,7 @@ function Grow({ state, open }: { state: TreeState; open: () => void }) {
   if (!state.next.length) return <section className="ft-first"><h3>Your book is full</h3><p>The tree has nothing left to teach you. Every fruit it can grow is yours.</p></section>;
   const left = state.need - state.sun, wins = Math.ceil(left / SUN.win), [now, ...soon] = state.next;
   return <section className="ft-grow" style={{ "--tone": tone(now) } as CSSProperties}><div className="ft-now"><i className="ft-bud" data-ripe={state.ripe || undefined} style={{ backgroundImage: `url(${FART}bud-${now}.png)` }} aria-hidden="true" /><div><h3>{state.ripe ? "A fruit is ripe!" : <>Growing: <b>{RANKS[now as "common"].name}</b></>}</h3><span className="ft-sun" role="progressbar" aria-label="Sunlight" aria-valuemax={state.need} aria-valuenow={Math.min(state.sun, state.need)}><i style={{ width: `${Math.min(100, (state.sun / state.need) * 100)}%` }} /><em>{Math.min(state.sun, state.need)} / {state.need} sunlight</em></span><p>{state.ripe ? now === "celestial" ? "Something very old is awake in there." : "Wake it to see which three it holds." : `${wins} more ranked Roulette ${wins === 1 ? "win" : "wins"}, and losses count for half.`}</p></div>{state.ripe && <button type="button" className="vr-btn is-gold is-big" onClick={open}>WAKE IT</button>}</div>
-    {soon.length > 0 && <div className="ft-soon"><small>After that, and the sunlight each one needs</small><ul>{soon.map((r, i) => <li key={i} style={{ "--tone": tone(r) } as CSSProperties}><i className="ft-bud" style={{ backgroundImage: `url(${FART}bud-${r}.png)` }} aria-hidden="true" />{RANKS[r as "common"].name}<em>{COST[r]}</em></li>)}</ul></div>}</section>;
+    {soon.length > 0 && <div className="ft-soon"><small>After that</small><ul>{soon.map((r, i) => <li key={i} style={{ "--tone": tone(r) } as CSSProperties}><i className="ft-bud" style={{ backgroundImage: `url(${FART}bud-${r}.png)` }} aria-hidden="true" />{RANKS[r as "common"].name}</li>)}</ul></div>}</section>;
 }
 
 function Book({ state }: { state: TreeState }) {

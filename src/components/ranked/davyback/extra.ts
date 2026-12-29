@@ -1,3 +1,4 @@
+import { drawRaftDown } from "./wreck";
 import { clip, cos, EZ, floor, glow, HUES, max, min, mix, path, PI, pulse, rand, random, ring, round, sin, TAU, abs, bolt, type Ctx } from "../raid/fx";
 import * as P from "./extra-art";
 import { SIDES } from "./art";
@@ -80,7 +81,7 @@ export function wakeKraken(f: Fest) { const d = f.x.cards; f.shake(12); f.flash(
 // ---------- serpent spell ----------
 export function drawSerpent(f: Fest, c: Ctx) {
   const d = f.x.serpent, t = f.t, W = f.vw, H = P.makeHump(), h = P.makeSerpentHead()[d.open > 0.4 ? 1 : 0], T = P.makeTile(), n = max(1, d.word.length), lim = min(W / 2 - 14, 178), gap = min(34, (lim * 2 - 60) / n), rise = EZ.back(clip(d.rise)), dir = d.to; f.behind(c);
-  const raft = (s: Side) => { const m = f.champ[s]; if (!m) return; const q = s === "you" ? -1 : 1, x = q * min(W / 2 - 44, 196), hurt = s === "you" ? d.ha : d.hb, y = 86 + sin(t * 2.4 + q) * 3 - hurt * 14, R = f.A.raft[s]; c.save(); c.translate(x, y); c.rotate(sin(t * 1.8 + q) * 0.05 + hurt * q * 0.5); c.scale(0.92, 0.92); f.body(c, m, 0, -11, { face: -q, s: 0.92, shadow: false, white: hurt * 0.8 }); c.save(); c.scale(-q, 1); c.drawImage(R, -48, -22); c.restore(); c.restore(); if (random() < 0.24) f.motes.add({ x: x + (random() - 0.5) * 70, y: y + 2, vx: (random() - 0.5) * 30, vy: -14, g: 120, life: 0.5, s: 2, col: "#e8fbff", add: false }); };
+  const raft = (s: Side) => { const m = f.champ[s]; if (!m) return; const q = s === "you" ? -1 : 1, x = q * min(W / 2 - 44, 196), hurt = s === "you" ? d.ha : d.hb, y = 86 + sin(t * 2.4 + q) * 3 - hurt * 14, R = f.A.raft[s], D0 = f.downed[s]; if (D0 !== null) { drawRaftDown(f, c, s, x, t - D0, R, m, (X, Y, rot) => f.body(c, m, X, Y, { face: -q, s: 0.92, rot, shadow: false })); return; } c.save(); c.translate(x, y); c.rotate(sin(t * 1.8 + q) * 0.05 + hurt * q * 0.5); c.scale(0.92, 0.92); f.body(c, m, 0, -11, { face: -q, s: 0.92, shadow: false, white: hurt * 0.8 }); c.save(); c.scale(-q, 1); c.drawImage(R, -48, -22); c.restore(); c.restore(); if (random() < 0.24) f.motes.add({ x: x + (random() - 0.5) * 70, y: y + 2, vx: (random() - 0.5) * 30, vy: -14, g: 120, life: 0.5, s: 2, col: "#e8fbff", add: false }); };
   const front = d.bite < 0.15; if (!front) { raft("foe"); raft("you"); }
   // its back, hump by hump, with a letter riding on each
   const y0 = 26, sink = (1 - rise) * 96, bx = d.bite * dir * min(W / 2 - 60, 120); c.save(); c.beginPath(); c.rect(-W, -f.vh, W * 2, f.vh + 52); c.clip(); const total = (n - 1) * gap, X = (i: number) => (i - (n - 1) / 2) * gap; for (let i = 0; i < n; i += 1) { if (i % 2 && gap < 26 && i !== n - 1) continue; const x = X(i) + bx * 0.4, y = y0 + sin(t * 2.3 - i * 0.7) * 5 + sink; c.drawImage(H, round(x - 37 * 0.8), round(y - 20), 59, 48); }
