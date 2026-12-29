@@ -9,7 +9,7 @@ void (async () => {
   if (!/127\.0\.0\.1|localhost/.test(process.env.DATABASE_URL ?? "")) throw new Error("local databases only");
   const me = randomUUID(), J = "JackTheBus", skin = "headband-captain", has = () => earnedParts(me, J);
   // Everything happens on an account that is removed again; its name is kept out of the way of the real one.
-  await db.execute(sql`INSERT INTO captain_accounts (id, username, username_key, password_hash, password_salt) VALUES (${me}::uuid, ${"q" + me.slice(0, 8)}, ${"q" + me.slice(0, 8)}, 'x', 'x')`);
+  await db.execute(sql`INSERT INTO captain_accounts (id, username, username_key, password_hash) VALUES (${me}::uuid, ${"q" + me.slice(0, 8)}, ${"q" + me.slice(0, 8)}, 'x')`);
   try {
     await startQuest(me); assert.deepEqual(await has(), []); assert.equal(await wearsCreator(skin, me, J), false);
     await creatorWin(db, me, J, "roulette"); assert.deepEqual((await startQuest(me)).won, [], "wins before the fruit don't count");
