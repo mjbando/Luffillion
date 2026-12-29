@@ -29,8 +29,8 @@ export interface ChestReward {
 
 export type OpenedReward = Omit<ChestReward, "chestRarity" | "rewardRarity"> & { chestRarity: OpenedChest; rewardRarity: OpenedChest };
 
-/** Something else in the chest, turned over after the first card, and what can be done with it all. */
-export interface Encore { ask: string; card: ReactNode; act: string; onAct: () => void }
+/** Something else in the chest: what the button to it says, its card, and what can be done with it. */
+export interface Encore { ask: string; card: ReactNode; act?: string; onAct?: () => void }
 
 type Phase = "show" | "reveal";
 const BANNERS: Partial<Record<OpenedChest, string>> = { rare: "RARE!", epic: "EPIC!", legendary: "LEGENDARY!", mythic: "MYTHIC!!", celestial: "CELESTIAL!!", creator: "CREATOR!!" };
@@ -65,7 +65,7 @@ function prefersReducedMotion() {
  * Every chest opens in a scene of its own (chest-show/scenes.ts), made from what that chest looks like. The light
  * then turns the colour of what is inside, the recruit rises out of it and the card turns over. Tap to skip.
  */
-export default function ChestOpening({ chest, reward, coins, onAgain, onClose, free = false, price, encore }: {
+export default function ChestOpening({ chest, reward, coins, onAgain, onClose, free = false, price, encores = [] }: {
   chest: OpenedChest;
   /** Null while the server is still rolling the chest. */
   reward: OpenedReward | null;
@@ -76,12 +76,13 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
   /** Reward chest: no price; the second button reads OPEN NEXT. */
   free?: boolean;
   price?: number;
-  encore?: Encore;
+  /** Whatever else is in the chest, one card after the other. */
+  encores?: readonly Encore[];
 }) {
   const [phase, setPhase] = useState<Phase>("show");
   const [rising, setRising] = useState<{ y: number } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null), closeRef = useRef<HTMLButtonElement>(null), rewardRef = useRef(reward), skipRef = useRef(false);
-  const [second, setSecond] = useState(false);
+  const [turned, setTurned] = useState(0), extra = encores[turned - 1], next = encores[turned];
   const celestial = reward?.rewardRarity === "celestial", creator = reward?.rewardRarity === "creator";
   const rank = reward ? rankOf(reward.rewardRarity) : 0;
   const character = reward ? characterById(reward.characterId) : null;
@@ -123,7 +124,7 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
     return () => { gone = true; stops.forEach((f) => f()); cancelAnimationFrame(raf); window.removeEventListener("resize", fit); };
   }, [chest]);
 
-  useEffect(() => { if (phase === "reveal") closeRef.current?.focus(); }, [phase, second]);
+  useEffect(() => { if (phase === "reveal") closeRef.current?.focus(); }, [phase, turned]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -213,8 +214,8 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
 
       {opened && <div className="tc-stage">
         <div className="tc-chest-zone">
-          {second && encore && <div className="tc-card tc-encore" role="status" aria-live="polite">{encore.card}</div>}
-          {phase === "reveal" && !second && reward && character && (
+          {extra && <div key={turned} className="tc-card tc-encore" role="status" aria-live="polite">{extra.card}</div>}
+          {phase === "reveal" && !turned && reward && character && (
             <div className="tc-card" role="status" aria-live="polite">
               {fx.twinkles.length > 0 && (
                 <div className="tc-twinkles" aria-hidden="true">
@@ -237,14 +238,14 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
 
         {phase === "reveal" && (
           <div className="tc-actions" onClick={(e) => e.stopPropagation()}>
-            {encore && !second ? (
-              <button type="button" className="ts-btn ts-btn-gold" ref={closeRef} onClick={() => { playScore(`reveal-${reward?.rewardRarity}`); setSecond(true); }}>{encore.ask}</button>
+            {next ? (
+              <button type="button" className="ts-btn ts-btn-gold" ref={closeRef} onClick={() => { playScore(`reveal-${reward?.rewardRarity}`); setTurned((n) => n + 1); }}>{next.ask}</button>
             ) : (
               <button type="button" className="ts-btn ts-btn-muted" ref={closeRef} onClick={() => { playClick(); onClose(); }}>
                 COLLECT
               </button>
             )}
-            {encore && second && <button type="button" className="ts-btn ts-btn-gold" onClick={encore.onAct}>{encore.act}</button>}
+            {extra?.act && <button type="button" className="ts-btn ts-btn-gold" onClick={extra.onAct}>{extra.act}</button>}
             {onAgain && (free ? (
               <button type="button" className="ts-btn ts-btn-gold" onClick={onAgain}>OPEN NEXT CHEST ▸</button>
             ) : (

@@ -5,7 +5,7 @@ const { sin, cos, abs, PI, floor, max, min } = Math;
 const GOLD = "#ffc832", PALE = "#fff2b0", WHITE = "#f6f6ff", NIGHT = "#070914";
 /** Five by seven dots a letter, as on the front of a bus. */
 const DOTS: Record<string, string> = { A: "01110100011000111111100011000110001", B: "11110100011000111110100011000111110", C: "01110100011000010000100001000101110", E: "11111100001000011110100001000011111", G: "01110100011000010111100011000101110", H: "10001100011000111111100011000110001", I: "01110001000010000100001000010001110", J: "00111000100001000010000101001001100", K: "10001100101010011000101001001010001", L: "10000100001000010000100001000011111", N: "10001110011010110011100011000110001", O: "01110100011000110001100011000101110", P: "11110100011000111110100001000010000", R: "11110100011000111110101001001010001", S: "01111100001000001110000010000111110", T: "11111001000010000100001000010000100", U: "10001100011000110001100011000101110", V: "10001100011000110001100010101000100", W: "10001100011000110101101011101110001", X: "10001100010101000100010101000110001", D: "11110100011000110001100011000111110", "1": "00100011000010000100001000010001110", "2": "01110100010000100010001000100011111", "3": "11110000010000101110000010000111110", "/": "00001000100001000100010000100010000", "!": "00100001000010000100001000000000100", "*": "00000011101111111111111110111000000", " ": "0".repeat(35) };
-const letter = (ch: string, f: (x: number, y: number) => void) => { const m = DOTS[ch] ?? DOTS[" "]; for (let i = 0; i < 35; i++) if (m[i] === "1") f(i % 5, floor(i / 5)); };
+export const letter = (ch: string, f: (x: number, y: number) => void) => { const m = DOTS[ch] ?? DOTS[" "]; for (let i = 0; i < 35; i++) if (m[i] === "1") f(i % 5, floor(i / 5)); };
 
 const BRAKE = 2.3, LAND = 3.05, BEATS = [4.7, 5.4, 6.1], DARK = 6.8, TIE = 7.8, PLAY = 8.1, OPEN = 8.4;
 const pulse = (t: number, at: number, d = 0.45) => (t < at || t > at + d ? 0 : (1 - (t - at) / d) ** 1.6);
@@ -19,7 +19,7 @@ function sign(s: Stage, t: number) {
   if (t < 3.6) { const all = "SPECIAL DELIVERY   "; const k = floor(now * 7) % all.length; text = (all + all).slice(k, k + 11).replace("Y", "Y"); } else if (t < BEATS[0]) text = sin(now * 9) > -0.3 ? "GOING LIVE" : ""; else if (!live) text = `LIVE IN ${t < BEATS[1] ? 3 : t < BEATS[2] ? 2 : 1}`; else if (t < OPEN) { text = sin(now * 12) > -0.2 ? "* LIVE *" : ""; c = "#ff4a4a"; } else { text = "JACKTHEBUS"; c = floor(now * 7) % 2 ? "#ffffff" : "#ffd84a"; }
   const w = text.length * 12 - 2, x0 = -floor(w / 2); [...text].forEach((ch, i) => letter(ch, (x, y) => { g.fillStyle = c; g.fillRect(x0 + i * 12 + x * 2, -160 + y * 2, 2, 2); }));
 }
-DOTS.Y = "10001100010101000100001000010000100";
+DOTS.Y = "10001100010101000100001000010000100"; DOTS.Q = "01110100011000110001101011001001101"; DOTS[":"] = "00000001000010000000001000010000000";
 
 /** The bus, seen from the front, standing on (x, y). */
 function bus(s: Stage, t: number, x: number, y: number, z: number, r: number, lit: boolean, hop = 0) {

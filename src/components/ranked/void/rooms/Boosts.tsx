@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Volume2 } from "lucide-react";
 import Badges from "./Badges";
 import FruitIcon from "../../roulette/FruitIcon";
-import { CELESTIAL_FRUITS, CREATOR_FRUITS } from "@/lib/celestial-fruits";
+import dynamic from "next/dynamic";
+import { CELESTIAL_FRUITS, CREATOR_FILMS, CREATOR_FRUITS } from "@/lib/celestial-fruits";
 import { VOID_LEVELS } from "../void-pass-data";
 import { clock, Notice, Pill, RARITY, RoomHead, Section, SubTabs, useNow } from "../VoidWindow";
 import { SignIn } from "../VoidMenu";
@@ -13,6 +14,7 @@ import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playBoxingFinish, playCannonFinish, playClick, playDrownFinish, playKrakenFinish, playPlankFinish, playSuggest } from "@/lib/sound";
 
+const CreatorFilm = dynamic(() => import("../../CreatorFilm"), { ssr: false });
 const SOUND: Record<string, () => void> = { drown: playDrownFinish, plank: playPlankFinish, cannon: playCannonFinish, "colosseum-boxing": playBoxingFinish, "summon-kraken": playKrakenFinish };
 const DEATH_LEVEL: Record<string, number> = { drown: 4, plank: 18, cannon: 24 };
 const FX_ART: Record<string, string> = { drown: "fx_drown", plank: "fx_plank", cannon: "fx_cannon", "colosseum-boxing": "fx_ko", "summon-kraken": "fx_kraken", "haki-knot": "s-gift", "thunder-hunt": "s-judgment" };
@@ -22,7 +24,7 @@ const S2_INKS = VOID_LEVELS.flatMap((l) => [l.free, l.paid].filter((r) => r?.typ
 
 export default function Boosts({ captain, onSignIn, onChanged }: { captain: Captain | null; onSignIn: () => void; onChanged?: () => void }) {
   const [part, setPart] = useState<"boosts" | "round" | "win" | "names" | "badges">("boosts");
-  const [state, setState] = useState<BattlePassStateResponse | null>(null), [busy, setBusy] = useState(""), [error, setError] = useState(""), [ok, setOk] = useState(""), now = useNow();
+  const [state, setState] = useState<BattlePassStateResponse | null>(null), [busy, setBusy] = useState(""), [error, setError] = useState(""), [ok, setOk] = useState(""), [watch, setWatch] = useState<(typeof CREATOR_FILMS)[number] | null>(null), now = useNow();
   const load = useCallback(async () => { try { setState(await voyageRequest<BattlePassStateResponse>("/api/battle-pass")); setError(""); } catch (e) { setError(e instanceof Error ? e.message : "Could not load Boosts & FX."); } }, []);
   useEffect(() => { if (!captain) return; const id = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(id); }, [captain, load]);
   async function send(key: string, body: Record<string, unknown>, done: () => void, say: string) {
@@ -56,6 +58,8 @@ export default function Boosts({ captain, onSignIn, onChanged }: { captain: Capt
         {part === "boosts" && CREATOR_FRUITS.filter((f) => s.fruits?.includes(f.id)).map((f) => <Section key={f.id} title="Your creator devil fruit" note="Made for you, and the only one there is. It equips itself and can turn up on your wheel in Devil Fruit Roulette."><div className="vb-fruits"><article data-on data-creator><FruitIcon id={f.id} size={92} /><div><Pill rarity="creator" /><b className="vc-one">1 / 1</b><h4>{f.name}</h4><p>{f.does}</p><b>✓ EQUIPPED</b></div></article></div></Section>)}
         {part === "boosts" && <Section title="Celestial devil fruits" note="Only for Devil Fruit Roulette. Once you win one, it equips itself and can turn up on your wheel."><div className="vb-fruits">{CELESTIAL_FRUITS.map((f) => { const own = !!s.fruits?.includes(f.id); return <article key={f.id} data-on={own || undefined}><FruitIcon id={f.id} size={92} dim={!own} /><div><Pill rarity="celestial" /><h4>{f.name}</h4><p>{f.does}</p><b>{own ? "✓ EQUIPPED" : f.tag}</b></div></article>; })}</div></Section>}
         {part === "round" && <Section title="Round death animations" note="Plays when you take a life."><div className="vb-grid">{DEATH_ANIMATIONS.map((it) => { const own = it.id === "default" || s.ownedCosmetics.death_anim.includes(it.id); return card("death_anim", it, own, s.equipped.death === it.id, own ? "" : `PASS LV. ${DEATH_LEVEL[it.id]}`); })}</div></Section>}
+        {part === "win" && CREATOR_FILMS.filter((f) => CREATOR_FRUITS.some((c) => c.skin === f.skin && s.fruits?.includes(c.id))).map((f) => <Section key={f.film} title="Your creator victory animation" note="Made for you, and the only one there is. It comes with your skin, and plays when you win a Classic or Execution Grounds match."><div className="vb-fruits"><article data-on data-creator className="vb-film"><button type="button" className="cc-still" style={{ backgroundImage: `url(/ranked/finishers/${f.film}.webp)` }} aria-label={`Watch ${f.name}`} onClick={() => { playClick(); setWatch(f); }}><i aria-hidden="true" /></button><div><Pill rarity="creator" /><b className="vc-one">1 / 1</b><h4>{f.name}</h4><p>{f.does}</p><b>{(s.equipped.character as string) === f.skin ? "✓ EQUIPPED" : "EQUIP YOUR SKIN TO USE IT"}</b></div></article></div></Section>)}
+        {watch && <CreatorFilm film={watch} onClose={() => setWatch(null)} />}
         {part === "win" && <Section title="Match victory animations" note="Plays when you win the match."><div className="vb-grid is-five">
           {VICTORY_ANIMATIONS.map((it) => { const own = it.id === "default" || s.ownedCosmetics.victory.includes(it.id), wear = canEquipColosseumBoxing(it.id, s.equipped.character); return card("victory", it, own, s.equipped.victory === it.id, !own ? (it.id === "colosseum-boxing" ? "COLOSSEUM TOP 3" : "PASS LV. 30") : wear ? "" : "NEEDS AFRO LUFFY"); })}
           {S2_WINS.map((it) => { const own = (s.ownedCosmetics.victory as string[]).includes(it.id); return card("victory", it, own, s.equipped.victory === it.id, !own ? `PASS TIER ${tierOf(it.id)}` : (s.equipped.character as string) === it.wearer ? "" : `NEEDS ${it.who.toUpperCase()}`); })}

@@ -17,5 +17,9 @@ export type CreatorFruit = "band";
 export const CREATOR_FRUITS: readonly { id: CreatorFruit; skin: string; name: string; full: string; does: string }[] = [
   { id: "band", skin: "headband-captain", name: "Headband Fruit", full: "JackTheBus’s devil fruit", does: "Ties them up and spins them out. Then you lock in: your power bar starts again a third full." },
 ];
+/** A creator's own victory animation, filmed (see scripts/art). It plays by itself when they win wearing their skin. */
+export const CREATOR_FILMS: readonly { skin: string; name: string; film: string; at: number; does: string }[] = [
+  { skin: "headband-captain", name: "Last Stop", film: "last-stop", at: 15.75, does: "Your headband ties them up, becomes a road across the sky, and your bus comes down it." },
+];
 /** Every fruit a captain has to own before it can turn up on their wheel. */
 export type WonFruit = CelestialFruit | CreatorFruit;
