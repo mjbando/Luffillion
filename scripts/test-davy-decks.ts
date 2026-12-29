@@ -1,6 +1,9 @@
 /** npx tsx scripts/test-davy-decks.ts — the packs always give a full crew, and every pirate in them can be drawn. */
 import { JOBS, PIRATES, RARITIES, ROSTER, type Rarity } from "../src/data/davy-roster";
-import { bestDeck, dealPack, isDeck, loanDeck, repairDeck, STARTER_PACKS } from "../src/lib/davy-deck";
+import { bestDeck, dealLocker, dealPack, isCrew, isDeck, loanDeck, repairDeck, STARTER_PACKS } from "../src/lib/davy-deck";
+import { bossCrew, BOSSES, bossLeaves, bossOf, bossWeek } from "../src/lib/davy-boss";
+import { lockerAnswers, lockerJudge, lockerPool, lockerQuestion } from "../src/lib/davy-locker";
+import { parseEntries } from "../src/lib/daily";
 import { characterById } from "../src/data/playable-characters";
 let bad = 0; const ok = (x: boolean, m: string) => { if (!x) { bad++; console.log("FAIL", m); } };
 ok(PIRATES.size === ROSTER.length, `a pirate is listed twice: ${ROSTER.map((r) => r[0]).filter((x, i, l) => l.indexOf(x) !== i)}`);
@@ -17,4 +20,11 @@ for (const mode of ["random", "stubborn"] as const) for (let n = 0; n < 40000; n
 }
 const packs = [...PIRATES.values()].filter((p) => RARITIES.indexOf(p.rarity) <= 4); ok(packs.every((p) => seen.has(p.id)), "somebody never comes out of a pack"); ok([...seen].every((x) => !["mythic", "celestial"].includes(PIRATES.get(x)!.rarity as Rarity)), "a mythic came out of a pack");
 for (let n = 0; n < 2000; n++) ok(isDeck(loanDeck()), "a borrowed crew was short");
+// One Mythic and one Celestial to a deck, however many a captain owns.
+const ALL = [...PIRATES.values()]; for (let n = 0; n < 4000; n++) { const own = new Set(ALL.filter(() => Math.random() < 0.3).map((p) => p.id)), d = bestDeck(own), full = JOBS.every((j) => ALL.some((p) => own.has(p.id) && p.job === j && !["mythic", "celestial"].includes(p.rarity))); ok(!full || isDeck(d), "a full crew had no deck"); if (d) { ok(isDeck(d) && d.every((x) => own.has(x)), "a best deck broke the rules"); const lost = new Set(own); d.slice(0, 2).forEach((x) => lost.delete(x)); const r = repairDeck(d, lost); ok(!r || (isDeck(r) && r.every((x) => lost.has(x))), "a mended deck broke the rules"); } }
+ok(!isDeck(["loki", "rocks-d-xebec", "imu", "saint-mars", "saint-nusjuro"]) && isCrew(["loki", "rocks-d-xebec", "imu", "saint-mars", "saint-nusjuro"]), "five Mythics are a crew, not a deck");
+for (const b of BOSSES) { const c = bossCrew(b.id)!; ok(isCrew(c) && c.includes(b.id) && c.filter((x) => PIRATES.get(x)!.rarity === "mythic").length === 4, `${b.id}'s crew is wrong: ${c}`); console.log(PIRATES.get(b.id)!.name.padEnd(16), c.map((x) => PIRATES.get(x)!.name).join(", ")); }
+ok(BOSSES.length === ALL.filter((p) => p.rarity === "celestial").length, "a Celestial can't be won"); const w0 = bossWeek(); ok(bossLeaves(w0) > Date.now() && bossLeaves(w0) - Date.now() <= 6048e5 && new Set([0, 1, 2, 3].map((i) => bossOf(w0 + i).id)).size === 4, "the weeks don't turn");
+let cel = 0; for (let n = 0; n < 30000; n++) { const own = new Set(ALL.filter(() => Math.random() < 0.3).map((p) => p.id)), c = dealLocker(own), k = c.map((x) => PIRATES.get(x)!.rarity); ok(c.length === 3 && new Set(c).size === 3 && k.every((r) => r === "mythic" || r === "celestial"), `a bad Locker ${c}`); if (k.includes("celestial")) cel++; } console.log(`The Locker asks ${lockerPool()} questions and holds a Celestial ${(cel / 300).toFixed(1)}% of the time.`); ok(lockerPool() > 300, "too few Locker questions");
+for (let n = 0; n < 300; n++) { const q = lockerQuestion()!, E = parseEntries(q), hard = E.find((e) => e.tier === "epic")!, easy = E.find((e) => e.tier === "common")!; ok(lockerJudge(q.id, hard.name) === "opens", `${q.prompt}: ${hard.name} should open it`); ok(lockerJudge(q.id, easy.name) === "easy", `${q.prompt}: ${easy.name} is too easy`); ok(lockerJudge(q.id, "zzzz qqq") === "wrong", "nonsense got in"); ok(lockerAnswers(q.id).length >= 2, "nothing to show"); }
 console.log(bad ? `${bad} problems` : `All good: ${seen.size} pirates come out of packs`); process.exit(bad ? 1 : 0);

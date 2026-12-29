@@ -1,5 +1,5 @@
 import { bagsForMatch, ensureFruitTables, shine } from "@/lib/fruit-tree-server";
-import { decksForMatch, ensureDeckTables, openPlunder } from "@/lib/davy-deck-server";
+import { decksForMatch, ensureDeckTables, openLocker, openPlunder } from "@/lib/davy-deck-server";
 import { VOTE_COUNT_MS, advanceVote, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
 import { luffillionFinds, IMPOSSIBLE_FINDS, momentsEarned } from "./ranked-moments";
 import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, isColosseumTournamentDay } from "./colosseum";
@@ -517,6 +517,11 @@ async function finalizeMatch(
   const crews = fresh.state.arena?.decks;
   if (!friendly && !vsBot && outcome !== "draw" && fresh.state.gameMode === "davyback" && crews && !crews.p1.borrowed && !crews.p2.borrowed)
     await openPlunder(tx, fresh.id, outcome === "p1" ? fresh.player1Id : fresh.player2Id, outcome === "p1" ? fresh.player2Id : fresh.player1Id, crews[outcome === "p1" ? "p2" : "p1"].pirates);
+  // All three events and the final, on both captains' word: Davy Jones owes them a look inside his Locker.
+  if (!friendly && !vsBot && outcome !== "draw" && reason === "knockout" && fresh.state.gameMode === "davyback" && crews && !crews[outcome].borrowed) {
+    const a = fresh.state.arena!, up = a[outcome], down = a[outcome === "p1" ? "p2" : "p1"];
+    if (up?.won && up.stolen === 3 && !up.lost && (!down || down.lost === 3)) await openLocker(tx, fresh.id, outcome === "p1" ? fresh.player1Id : fresh.player2Id, outcome === "p1" ? fresh.player2Id : fresh.player1Id);
+  }
 
   const p1Outcome = outcome === "draw" ? "draw" : outcome === "p1" ? "win" : "loss";
   const p2Outcome = outcome === "draw" ? "draw" : outcome === "p2" ? "win" : "loss";

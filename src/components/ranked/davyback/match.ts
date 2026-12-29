@@ -9,7 +9,7 @@ import * as X from "./extra";
 import type { RaidSound } from "../raid/sound";
 import type { Link, Move } from "../link";
 import * as D from "./data";
-import { isDeck, loanDeck } from "@/lib/davy-deck";
+import { isCrew, loanDeck } from "@/lib/davy-deck";
 import type { EventId, Rival, Role, Trick } from "./data";
 import type { Fest, Mate, Side } from "./fest";
 
@@ -96,14 +96,16 @@ export class Match {
     const { s, v, a } = this; s.go("harbor"); a.music("m1", 0.8); this.set({ stage: "crews", total: 5 }); for (const d of [1.5, 5, 9]) this.soon(d, () => a.play("gull", 0.8, 0.9 + Math.random() * 0.3)); this.say(this.o.rival.hello, 3.6);
     // Whoever knows the crews says so: a page left open from before decks doesn't.
     let mine = this.o.crews; const N = this.net, host = N?.host ?? true; if (N) { this.put("crews", { known: !!mine, you: mine?.you ?? [], foe: mine?.foe ?? [] }); const g = await this.got1("crews"); if (!mine && g.known) mine = { you: g.foe as string[], foe: g.you as string[] }; }
-    if (!mine || !isDeck(mine.you) || !isDeck(mine.foe)) { const R = this.roll("crews"), one = loanDeck(R), two = loanDeck(R); mine = host ? { you: one, foe: two } : { you: two, foe: one }; }
+    if (!mine || !isCrew(mine.you) || !isCrew(mine.foe)) { const R = this.roll("crews"), one = loanDeck(R), two = loanDeck(R); mine = host ? { you: one, foe: two } : { you: two, foe: one }; }
     const by = (L: string[]) => D.JOBS.map((j) => D.PIRATES.get(L.find((id) => D.PIRATES.get(id)!.job === j)!)!), crews = { you: by(mine.you), foe: by(mine.foe) }, ready = await Promise.all((["you", "foe"] as Side[]).map((t) => Promise.all(crews[t].map((p) => s.mate(p.id, p.name, t))))); if (this.dead) throw new Over();
     await this.meet("crews"); await this.wait(0.5);
+    // The boss crew brings its own weather.
+    const B = this.o.rival.boss ? this.o.rival : null; if (B) { a.duck(0.15, 3.4); a.play("grow", 1); s.tween(s.st, { storm: 0.9, d: 3 }, 1.4); s.shake(9); s.flash("#ffffff", 0.7); this.banner(B.tag.toUpperCase(), `${B.name}'s crew`, B.color, 2.6); for (const [d, x] of [[0.5, 90], [1.1, 130], [1.7, 60]]) s.later(d, () => { s.flash("#cfe8ff", 0.5); s.boom(x, 30, 0.9); a.play("cannon", 0.8, 0.7); s.shake(7); }); await this.wait(2.7); }
     for (let i = 0; i < D.JOBS.length; i++) for (const t of host ? (["you", "foe"] as Side[]) : (["foe", "you"] as Side[])) {
-      const p = crews[t][i], m = ready[t === "you" ? 0 : 1][i], c: Card = { id: `${(t === "you") === host ? "a" : "b"}-${p.id}`, face: p.id, name: p.name, role: p.job, rarity: p.rarity, side: t, tired: false, stolen: false }; m.id = c.id; v.cards = [...v.cards, c];
+      const p = crews[t][i], m = ready[t === "you" ? 0 : 1][i], c: Card = { id: `${(t === "you") === host ? "a" : "b"}-${p.id}`, face: p.id, name: p.name, role: p.job, rarity: p.rarity, side: t, tired: false, stolen: false }; m.id = c.id; if (B && p.id === B.id) { m.h *= 1.24; m.w *= 1.24; } v.cards = [...v.cards, c];
       m.hop = 190; m.x = 0; s.crew.push(m); s.muster(0.35); s.tween(m, { hop: 0 }, 0.36, "in"); a.play("join", 0.8, (t === "you" ? 1 : 0.85) + i * 0.05); const big = D.RARITIES.indexOf(c.rarity) >= 4; s.later(0.36, () => { const [x, y] = s.spot(m); s.shake(big ? 6 : 3); s.motes.smoke(x, y + 18, big ? 12 : 6, 70, big ? D.RARITY_COLOR[c.rarity] : "#e8dcc8"); s.pop(x, y - 16, c.name, D.RARITY_COLOR[c.rarity], big ? 16 : 13, 1); }); this.change(); await this.wait(0.42);
     }
-    await this.wait(2.6);
+    await this.wait(2.6); if (B) s.tween(s.st, { storm: 0 }, 2);
   }
   private async open() {
     const { s, a } = this; this.set({ stage: "watch" }); a.duck(0.12, 4.4); a.play("open", 1); s.roar(0.8, 4); this.banner("THE OPENING VOW", "Three coins to the sea", "#ffd84a", 2);
