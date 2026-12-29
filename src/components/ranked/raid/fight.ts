@@ -51,7 +51,7 @@ export class Fight {
       if (this.o.watch) await this.watch(this.o.watch);
       await this.lobby(); await this.gather(); await this.o.count?.(); await this.intro();
       for (this.v.round = 1; this.v.round <= R.ROUND_LIMIT; this.v.round++) { await this.round(); }
-      await this.lose("Dawn never came. Thirty rounds, and she still stands.");
+      await this.lose(`Dawn never came. ${R.ROUND_LIMIT} rounds, and she still stands.`);
     } catch (e) { if (!(e instanceof Over)) throw e; }
   }
 

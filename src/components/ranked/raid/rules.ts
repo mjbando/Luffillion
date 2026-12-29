@@ -4,9 +4,9 @@ export type Move = "dodge" | "jump" | "guard" | "strike";
 export type Special = "overwhelm" | "sanctuary" | "liberate" | "ward";
 export type Form = 0 | 1 | 2 | 3;
 
-export const ROUND_LIMIT = 30;
+export const ROUND_LIMIT = 35;
 export const HEARTS = 4;
-/** Her health for a crew of one to four. The owner's numbers: simulated experts win about 5% as two, 7.5% as three and 6% as four, and almost never alone. */
+/** Her health for a crew of one to four. The owner's numbers. Over 35 rounds, simulated experts win about 3% alone and 37 to 46% as a crew of two to four; weaker crews run out of hearts long before they run out of rounds. */
 export const CREW_HP = [0, 15000, 28000, 39200, 50000] as const;
 export const BOSS_HP = CREW_HP[1];
 /** She changes when her health drops to these shares, and no blow can skip a form. */
