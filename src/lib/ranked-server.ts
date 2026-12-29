@@ -1,3 +1,4 @@
+import { bagsForMatch, ensureFruitTables, shine } from "@/lib/fruit-tree-server";
 import { decksForMatch, ensureDeckTables, openPlunder } from "@/lib/davy-deck-server";
 import { VOTE_COUNT_MS, advanceVote, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
 import { luffillionFinds, IMPOSSIBLE_FINDS, momentsEarned } from "./ranked-moments";
@@ -509,6 +510,9 @@ async function finalizeMatch(
   const canEarnColosseumWin = eligibleWinner(match.state.mode, outcome, seasonEnded);
   await lockAccounts(tx, [match.player1Id, match.player2Id]);
   const fresh = match;
+  // Ranked Roulette shines on both captains' trees, brighter on the winner's. Walking out earns nothing.
+  if (!friendly && fresh.state.gameMode === "roulette" && fresh.state.arena?.bags) await shine(tx, fresh.id, (["p1", "p2"] as const).flatMap((r) => {
+    const id = r === "p1" ? fresh.player1Id : fresh.player2Id, won = outcome === r; if (id.startsWith("~") || (vsBot && !won) || (reason === "forfeit" && !won)) return []; return [{ id, how: vsBot ? "bot" as const : won ? "win" as const : "loss" as const }]; }));
   // Both captains brought crews of their own, so the winner takes one pirate from the other. Quitting doesn't save them.
   const crews = fresh.state.arena?.decks;
   if (!friendly && !vsBot && outcome !== "draw" && fresh.state.gameMode === "davyback" && crews && !crews.p1.borrowed && !crews.p2.borrowed)
@@ -1068,6 +1072,7 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
       } else {
         state.arena = { startedAt: opens };
         if (state.gameMode === "davyback") { const [a, b] = await decksForMatch(tx, [current.player1Id, state.mode === "bot" ? null : current.player2Id]); state.arena.decks = { p1: a, p2: b }; }
+        if (state.gameMode === "roulette") { const [a, b] = await bagsForMatch(tx, [current.player1Id, state.mode === "bot" ? null : current.player2Id]); state.arena.bags = { p1: a, p2: b }; }
         Object.assign(state, { rounds: {}, roundStartAt: opens, roundEndAt: opens + ARENA_MAX_MS });
       }
     }
@@ -1308,6 +1313,7 @@ function serializeMatch(match: MatchRow, viewerId: string, now: number): RankedM
     vote: voting && state.vote ? voteView(state.vote, youRole) : null,
     gameMode: state.gameMode ?? "classic",
     decks: state.arena?.decks ? { you: state.arena.decks[youRole], foe: state.arena.decks[youRole === "p1" ? "p2" : "p1"] } : null,
+    bags: state.arena?.bags ? { you: state.arena.bags[youRole], foe: state.arena.bags[youRole === "p1" ? "p2" : "p1"] } : null,
     botSkill: state.mode === "bot" ? Math.max(0, Math.min(1, ((state.botLevel ?? 0) + 0.9) / 1.85)) : null,
     showdownMeter: Math.min(RANKED_SHOWDOWN_STREAK, state.bothAnsweredStreak ?? 0),
     result: resultView,
@@ -2082,7 +2088,7 @@ export async function readRankedLobby(
   matchId?: string | null,
   queuePoll = false,
 ): Promise<Omit<RankedLobbyResponse, "captain" | "feedback">> {
-  await Promise.all([ensureBattlePassTables(), ensureScheduledCharacterGrants(), ensureDeckTables()]);
+  await Promise.all([ensureBattlePassTables(), ensureScheduledCharacterGrants(), ensureDeckTables(), ensureFruitTables()]);
   if (accountId) await endEmptyArena(accountId);
   // Fast lock-free path while polling an active battle every 800ms: only open a FOR UPDATE
   // transaction when a round deadline or bot pick actually needs advancing.
@@ -2340,7 +2346,7 @@ export async function rankedAction(
   options?: RankedActionOptions,
 ): Promise<Omit<RankedLobbyResponse, "captain">> {
   const setupStart = performance.now();
-  await Promise.all([ensureBattlePassTables(), ensureDeckTables()]);
+  await Promise.all([ensureBattlePassTables(), ensureDeckTables(), ensureFruitTables()]);
   const action = typeof body.action === "string" ? body.action : "";
   if (["guess", "queue", "playBot", "friendlyInvite", "acceptInvite"].includes(action)) {
     await assertNotRankedBanned(accountId);
@@ -2482,7 +2488,7 @@ export async function rankedAction(
   if (action === "vote" || action === "arenaResult") {
     const matchId = body.matchId;
     if (!isUuid(matchId)) throw new RequestProblem(400, "Invalid match.");
-    await ensureDeckTables();
+    await Promise.all([ensureDeckTables(), ensureFruitTables()]);
     const match = await inTransaction(async (tx) => {
       const [raw] = await tx.select().from(rankedMatches)
         .where(and(eq(rankedMatches.id, matchId), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId))))

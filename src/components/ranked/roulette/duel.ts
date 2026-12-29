@@ -6,6 +6,7 @@ import { Deck, nameDeck, pickDeck, recent, type Pick, type Seen } from "../quest
 import type { RaidSound } from "../raid/sound";
 import type { Link, Move } from "../link";
 import * as D from "./data";
+import { isBag, loanBag } from "@/lib/fruit-tree";
 import { FRUITS, IDS, type FruitId, type Pocket, type Rival, type Style } from "./data";
 import type { Hall, Side } from "./hall";
 
@@ -21,11 +22,11 @@ export interface View {
   near: Pocket[]; prizes: FruitId[]; hold: number; /** Goes up with every new question. */ asked: number; question: string; face: string; options: Option[]; picked: number; right: number; feed: { t: string; tier: string; who: Side; n: number }[]; star: Side | null; bomb: Side | null; sun: Side | null; mash: { n: number; left: number } | null; foeSpins: boolean;
   stats: { answers: number; best: ParsedEntry | null; streak: number; finishers: number; eaten: FruitId[]; dealt: number }; won: boolean; /** Nobody won. */ draw?: boolean;
 }
-export interface Options { rival: Rival; player: readonly [string, string, string]; fruit: FruitId | null; /** Celestial and creator fruits that are this captain's own. */ owned?: readonly FruitId[]; /** And the ones the other captain has. */ foeOwned?: readonly FruitId[]; /** Another captain on the other end. */ link?: Link }
+export interface Options { rival: Rival; player: readonly [string, string, string]; fruit: FruitId | null; /** Celestial and creator fruits that are this captain's own. */ owned?: readonly FruitId[]; /** And the ones the other captain has. */ foeOwned?: readonly FruitId[]; /** Another captain on the other end. */ link?: Link; /** The fruits each side can spin. */ bags?: Record<Side, readonly string[]> }
 class Over extends Error {}
 const any = <T,>(L: readonly T[]) => L[Math.floor(Math.random() * L.length)], mixUp = <T,>(L: readonly T[], R: () => number = Math.random) => L.map((x) => [R(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]), other = (s: Side): Side => (s === "you" ? "foe" : "you"), TAU = Math.PI * 2;
 const TIERS = ["common", "uncommon", "rare", "epic", "luffillion"], SOUND: Partial<Record<FruitId, string>> = { flame: "h_fire", magma: "h_fire", ice: "h_ice", thunder: "h_zap", light: "h_beam", dark: "h_dark", gravity: "h_dark", joy: "h_boing", akuma: "h_dark", band: "h_beam", rubber: "h_boing", dragon: "h_fire", nova: "h_fire", bomb: "h_fire", shadow: "h_dark", blood: "h_dark", venom: "h_dark", mirror: "h_beam", time: "h_beam", tide: "h_ice" };
-const worth = (p: Pocket) => (p === "stone" ? 0 : p === "jackpot" ? 4 : D.RANKS[FRUITS[p].rank].n);
+const worth = (p: Pocket) => (p === "stone" ? -1 : p === "jackpot" ? 5 : D.RANKS[FRUITS[p].rank].n);
 const fresh = (): Body => ({ hp: D.HEALTH, late: D.HEALTH, fruit: null, awake: false, gauge: 0, combo: 0, lock: 0, ...CLEAN, soul: false });
 
 /** Runs one match: spin, eat, fight, and decide whether to push your luck. The screen reads `v` and calls the input methods. */
@@ -79,7 +80,7 @@ export class Duel {
   private banner(big: string, small = "", tone = "#ffd84a", d = 1.6) { const b = { big, small, tone }; this.set({ banner: b }); this.soon(d, () => { if (this.v.banner === b) this.set({ banner: null }); }); }
   private say(text: string, d = 2.6) { if (this.net) return; this.set({ say: text }); this.soon(d, () => { if (this.v.say === text) this.set({ say: null }); }); }
 
-  async run() { try { await this.intro(); for (this.v.round = 1; this.v.round <= D.ROUNDS; this.v.round++) { await this.round(); if (this.over || this.v.round === D.ROUNDS) break; } await this.finish(this.over ?? (this.v.you.hp === this.v.foe.hp ? "both" : this.v.you.hp > this.v.foe.hp ? "foe" : "you")); } catch (e) { if (!(e instanceof Over)) throw e; } }
+  async run() { try { await this.pack(); await this.intro(); for (this.v.round = 1; this.v.round <= D.ROUNDS; this.v.round++) { await this.round(); if (this.over || this.v.round === D.ROUNDS) break; } await this.finish(this.over ?? (this.v.you.hp === this.v.foe.hp ? "both" : this.v.you.hp > this.v.foe.hp ? "foe" : "you")); } catch (e) { if (!(e instanceof Over)) throw e; } }
   private async intro() {
     // Whatever either captain was asked lately goes to the back of the pile, the same way on both screens.
     if (this.net) { const kinds = ["name", "pick", "eat"], mine = recent(kinds); this.put("asked", { seen: mine }); const all = [mine, (await this.got1("asked")).seen as Seen]; for (const d of [this.names, this.quick, this.who]) d.sort(all); }
@@ -92,19 +93,18 @@ export class Duel {
   private async round() {
     const { s, a, v } = this, n = v.round; if (n > 1) { a.play("stakes", 0.9); s.tween(s.st, { eye: 1, jaw: 0.8 }, 0.3); this.banner(n >= 5 ? "THE HOUSE IS HUNGRY" : "STAKES RAISED", `Everything hits ${this.stake}x harder`, "#ff7a3c", 1.6); await this.wait(1.5); s.tween(s.st, { eye: 0.5, jaw: 0 }, 0.6); }
     s.deal(this.deal()); if (n === 1) s.ready([...(this.o.owned ?? []), ...(this.o.foeOwned ?? [])]); s.wheel.hot = -1; if (!this.bag.length) { this.bag = mixUp(["name", "who", "quick"] as Style[], this.roll(`bag${n}`)); if (this.bag[0] === v.style && n > 1) this.bag.push(this.bag.shift()!); } const style = this.bag.shift()!;
-    let mine = true, theirs = true; if (n > 1) { a.music("m1", 0.6); if (v.you.fruit) { this.chosen = null; this.set({ stage: "choose" }); await this.until(() => this.chosen !== null, 11); mine = this.chosen !== "stay"; } if (this.net) { this.put(`keep${n}`, { spin: mine }); theirs = (await this.got1(`keep${n}`)).spin !== false || !v.foe.fruit; } else if (v.foe.fruit) theirs = Math.random() > [0.12, 0.35, 0.62, 0.72, 0.8, 0.85][worth(v.foe.fruit)] * (v.foe.awake ? 0.8 : 1); }
+    let mine = true, theirs = true; if (n > 1) { a.music("m1", 0.6); if (v.you.fruit) { this.chosen = null; this.set({ stage: "choose" }); await this.until(() => this.chosen !== null, 11); mine = this.chosen !== "stay"; } if (this.net) { this.put(`keep${n}`, { spin: mine }); theirs = (await this.got1(`keep${n}`)).spin !== false || !v.foe.fruit; } else if (v.foe.fruit) theirs = Math.random() > [0.12, 0.24, 0.4, 0.62, 0.7, 0.76, 0.85][worth(v.foe.fruit)] * (v.foe.awake ? 0.8 : 1); }
     v.foeSpins = theirs; if (!mine) this.wakeUp("you"); if (!theirs) { this.soon(mine ? 0 : 0.5, () => { this.wakeUp("foe"); this.say("I'll stay with this one.", 2); }); } if (!mine || !theirs) await this.wait(1.5);
     if (mine || theirs) await this.spin(mine, theirs, style); else { await this.inner(style); }
     v.style = style; await this.clash();
   }
-  private lastWheel = new Set<Pocket>();
-  /** A fresh wheel: a fixed number of each rank, and nothing that was on the last one. */
-  private deal(): Pocket[] {
-    const R = this.roll(`deal${this.v.round}`), L: Pocket[] = ["stone"], take = (r: D.Rank, n: number) => { const all = mixUp(IDS.filter((i) => FRUITS[i].rank === r), R); L.push(...[...all.filter((i) => !this.lastWheel.has(i)), ...all.filter((i) => this.lastWheel.has(i))].slice(0, n)); };
-    if (R() < D.JACKPOT_CHANCE) L.push("jackpot"); if (R() < D.MYTHIC_CHANCE) take("mythic", 1); take("epic", R() < D.EPIC_SECOND ? 2 : 1); take("rare", D.RARE); take("wild", 12 - L.length); this.lastWheel = new Set(L); const wheel = mixUp<Pocket>(L, R);
-    // What a captain has won is theirs alone, so it never shows up on the other screen's wheel.
-    for (const id of this.o.owned ?? []) if (D.WON.includes(id) && Math.random() < (D.CREATORS.includes(id) ? D.CREATOR_CHANCE : D.CELESTIAL_CHANCE)) { const free = wheel.flatMap((p, i) => (p !== "stone" && p !== "jackpot" && FRUITS[p].rank === "wild" ? [i] : [])); wheel[any(free)] = id; }
-    return wheel;
+  /** Each captain spins their own wheel, filled from the fruits they own. */
+  private deal(): Pocket[] { this.foeWheel = D.dealWheel(this.bags.foe, this.o.foeOwned); return D.dealWheel(this.bags.you, this.o.owned); }
+  private foeWheel: Pocket[] = []; private bags: Record<Side, FruitId[]> = { you: [], foe: [] };
+  /** The fruits both captains brought. A page left open from before the tree doesn't know them, so the other one says. */
+  private async pack() {
+    const N = this.net, o = this.o; let b = o.bags; if (N) { this.put("bags", { known: !!b, you: b?.you ?? [], foe: b?.foe ?? [] }); const g = await this.got1("bags"); if (!b && g.known) b = { you: g.foe as string[], foe: g.you as string[] }; }
+    if (!b || !isBag(b.you) || !isBag(b.foe)) { const R = this.roll("bags"), one = loanBag(R), two = loanBag(R), host = N?.host ?? true; b = host ? { you: one, foe: two } : { you: two, foe: one }; } this.bags = { you: b.you as FruitId[], foe: b.foe as FruitId[] };
   }
   private wakeUp(s: Side) { const b = this.v[s]; b.awake = true; this.s.wake(s); this.a.play("wake", s === "you" ? 1 : 0.6); if (s === "you") this.banner("AWAKENED!", `${FRUITS[b.fruit!].name} is ${D.AWAKE}x stronger`, FRUITS[b.fruit!].hue.mid, 1.5); }
   private async inner(style: Style) { const { s, a } = this, i = ["name", "who", "quick"].indexOf(style) + (Math.random() < 0.5 ? 3 : 0), end = -Math.PI / 2 - (i + 0.5) * (TAU / 6), w = s.wheel; s.tween(w, { inner: end + TAU * (Math.ceil((w.inner - end) / TAU) + 2) }, 1.2, "out"); a.play("throw", 0.5); await this.wait(1.2); }
@@ -118,14 +118,14 @@ export class Duel {
       if (k > 0.72 && s.look === "wheel") s.aim("zoom", 0.9);
     }
     w.a = a1 % TAU; w.inner = i1 % TAU; let at = py, ft = pf;
-    if (theirs && !this.net) { const opts = [-1, 0, 1].map((d) => (ft + d + 12) % 12), best = opts.reduce((x, y) => (worth(s.pockets[y]) > worth(s.pockets[x]) ? y : x)); if (best !== ft && worth(s.pockets[best]) > worth(s.pockets[ft]) && Math.random() < 0.3 + this.skill * 0.6) { ft = best; this.soon(0.9, () => { B.foe.p = ft; a.play("nudge", 0.4); }); } }
+    if (theirs && !this.net) { const opts = [-1, 0, 1].map((d) => (ft + d + 12) % 12), F = this.foeWheel, best = opts.reduce((x, y) => (worth(F[y]) > worth(F[x]) ? y : x)); if (best !== ft && worth(F[best]) > worth(F[ft]) && Math.random() < 0.3 + this.skill * 0.6) { ft = best; this.soon(0.9, () => { B.foe.p = ft; a.play("nudge", 0.4); }); } }
     if (mine) {
       // The three pockets around the ball are the whole choice: one pick, and that is the fruit.
       { w.hot = at; this.chosen = null; const got = s.pockets[at]; if (got === "stone") a.play("stone", 0.8); else a.play("good", 0.7); this.set({ stage: "nudge", near: [-1, 0, 1].map((d) => s.pockets[(at + d + 12) % 12]) }); await this.until(() => this.chosen !== null, 9); const d = typeof this.chosen === "number" ? this.chosen : 0; if (d) { at = (at + d + 12) % 12; w.hot = at; a.play("nudge", 1); s.shake(4); B.you.p = at; s.tween(B.you, { r: 90 }, 0.09, "out"); s.tween(B.you, { r: 77 }, 0.14, "in", 0.09); s.tween(w, { a: w.a - d * (TAU / 12) }, 0.3, "back"); this.set({ stage: "watch" }); await this.wait(0.45); } }
     } else await this.wait(0.8);
-    this.set({ stage: "watch" }); let pf0: Pocket = s.pockets[ft], py0: Pocket = s.pockets[at];
-    if (mine && py0 === "jackpot") { a.play("jackpot", 1); a.duck(0.2, 3); s.aim("full", 0.6); s.flash("#ffd84a", 0.7, 0.8); s.st.mirth = 1; s.coins(0, -140, 44, 260); s.shake(10); this.banner("JACKPOT!", "Take any one of these", "#ffd84a", 2); await this.wait(1.6); this.chosen = null; this.set({ stage: "jackpot", prizes: D.jackpotPrizes(s.pockets, this.o.owned ?? []) }); await this.until(() => this.chosen !== null, 10); py0 = (this.chosen as unknown as FruitId | null) ?? v.prizes[0]; s.tween(s.st, { mirth: 0.3 }, 1.5); this.set({ stage: "watch" }); } else s.aim("full", 0.6);
-    if (this.net) { if (mine) this.put(`eat${v.round}`, { slot: at, id: py0 }); if (theirs) { const m = await this.got1(`eat${v.round}`), id = String(m.id); ft = Math.max(0, Math.min(11, Number(m.slot) || 0)); B.foe.p = ft; pf0 = id in FRUITS && (!D.WON.includes(id as FruitId) || this.o.foeOwned?.includes(id as FruitId)) ? (id as FruitId) : "stone"; if (pf0 !== "stone" && s.pockets[ft] !== "jackpot" && (!D.WON.includes(pf0) || this.o.owned?.includes(pf0))) s.pockets[ft] = pf0; } } else if (theirs && pf0 === "jackpot") pf0 = any(["quake", "dark", "soul", "dragon", "nova"] as FruitId[]); await this.wait(0.25); B.you.on = B.foe.on = 0; s.tween(w, { glow: 0 }, 0.5); w.hot = -1;
+    this.set({ stage: "watch" }); let pf0: Pocket = this.net ? s.pockets[ft] : this.foeWheel[ft], py0: Pocket = s.pockets[at];
+    if (mine && py0 === "jackpot") { a.play("jackpot", 1); a.duck(0.2, 3); s.aim("full", 0.6); s.flash("#ffd84a", 0.7, 0.8); s.st.mirth = 1; s.coins(0, -140, 44, 260); s.shake(10); this.banner("JACKPOT!", "Take any one of these", "#ffd84a", 2); await this.wait(1.6); this.chosen = null; this.set({ stage: "jackpot", prizes: D.jackpotPrizes(s.pockets, this.bags.you, this.o.owned) }); await this.until(() => this.chosen !== null, 10); py0 = (this.chosen as unknown as FruitId | null) ?? v.prizes[0]; s.tween(s.st, { mirth: 0.3 }, 1.5); this.set({ stage: "watch" }); } else s.aim("full", 0.6);
+    if (this.net) { if (mine) this.put(`eat${v.round}`, { slot: at, id: py0 }); if (theirs) { const m = await this.got1(`eat${v.round}`), id = String(m.id); ft = Math.max(0, Math.min(11, Number(m.slot) || 0)); B.foe.p = ft; pf0 = id in FRUITS && (this.bags.foe.includes(id as FruitId) || this.o.foeOwned?.includes(id as FruitId)) ? (id as FruitId) : "stone"; if (pf0 !== "stone" && s.pockets[ft] !== "jackpot" && (!D.WON.includes(pf0) || this.o.owned?.includes(pf0))) s.pockets[ft] = pf0; } } else if (theirs) { if (pf0 === "jackpot") pf0 = D.jackpotPrizes(this.foeWheel, this.bags.foe, this.o.foeOwned)[0]; if (ft !== at || !mine) s.pockets[ft] = pf0; } await this.wait(0.25); B.you.on = B.foe.on = 0; s.tween(w, { glow: 0 }, 0.5); w.hot = -1;
     const feed = (sd: Side, p: Pocket) => { const b = v[sd], id = p === "stone" || p === "jackpot" ? null : p; s.P(sd).awake = false; s.P(sd).fruit = null; b.awake = false; b.fruit = null; s.eat(sd, id, p); a.play(id ? "eat" : "stone", sd === "you" ? 1 : 0.55); this.soon(0.9, () => { b.fruit = id; if (sd === "you") { if (id) { v.stats.eaten.push(id); this.banner(`${FRUITS[id].name.toUpperCase()} FRUIT`, FRUITS[id].does, FRUITS[id].hue.mid, 1.7); } else this.banner("SEA STONE", "No power, but their first special will fail", "#84a8b4", 1.9); } if (!id) { b.ward = 1; this.mirror(); } this.change(); }); };
     if (mine) { feed("you", py0); await this.wait(theirs ? 0.7 : 1.9); } if (theirs) { feed("foe", pf0); await this.wait(1.9); }
   }

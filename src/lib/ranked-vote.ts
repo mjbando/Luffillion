@@ -3,7 +3,7 @@ export const RANKED_MODES = [
   { id: "classic", name: "Classic", line: "Answer in 10 seconds. Three lives. Rare answers buy time.", tone: "#ffbd58" },
   { id: "showdown", name: "Execution Grounds", line: "Answer in time to cool the bomb and pass it on.", tone: "#7dc4ff" },
   { id: "davyback", name: "Davy Back Fight", line: "Bring your deck, win events and steal their crew.", tone: "#ff7a5a" },
-  { id: "roulette", name: "Devil Fruit Roulette", line: "Spin for a fruit, fight with its power.", tone: "#d98cff" },
+  { id: "roulette", name: "Devil Fruit Roulette", line: "Spin the fruits you own, fight with their power.", tone: "#d98cff" },
 ] as const;
 export type VoteMode = (typeof RANKED_MODES)[number]["id"];
 export const modeInfo = (id: VoteMode) => RANKED_MODES.find((m) => m.id === id)!;

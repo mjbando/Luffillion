@@ -9,6 +9,7 @@ import { loadScore, playScore } from "@/lib/score";
 import { playClick, playTick } from "@/lib/sound";
 import { VoteFx } from "./fx";
 import { COIN, Table, type TableState } from "./table";
+import { FruitAsk } from "../fruits/FruitAsk";
 import { DeckAsk } from "../deck/DeckAsk";
 import "./vote.css";
 
@@ -84,7 +85,7 @@ export default function ModeVote({ match, serverOffset, onVote, onForfeit, accou
       {yours === m.id && <Flag p={match.you} />}{theirs === m.id && <Flag p={match.opponent} foe />}
     </button>)}</div>
     {phase === "won" && info && <div className="mv-crown" role="status"><small>YOUR BATTLE</small><strong>{info.name}</strong><p>{info.line}</p></div>}
-    {picking && yours === "davyback" && <DeckAsk accountId={accountId} />}
+    {picking && yours === "davyback" && <DeckAsk accountId={accountId} />}{picking && yours === "roulette" && <FruitAsk accountId={accountId} />}
     {table && <p className="mv-line">{picking ? (yours ? "You can still change it." : "If you two pick differently, a coin decides.") : ""}</p>}
     {picking && <button type="button" className="mv-quit" onClick={onForfeit}>Forfeit</button>}
     <canvas ref={canvas} className="mv-fx" aria-hidden="true" />

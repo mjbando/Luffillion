@@ -12,6 +12,7 @@ import ArenaPage from "../ArenaPage";
 import ModeVote from "./vote/ModeVote";
 import ArenaFrame from "./vote/ArenaFrame";
 import AfterFight from "./deck/AfterFight";
+import AfterSpin from "./fruits/AfterSpin";
 import { useLoading } from "../loading/LoadingGate";
 import { fetchArena } from "./vote/fetch-arena";
 import { botDifficulty } from "@/lib/ranked";
@@ -487,6 +488,8 @@ export default function Ranked() {
 
       {/* A ranked Davy Back Fight changes who sails with whom. */}
       {currentMatch && data.captain && inspectingMatchId === currentMatch.id && currentMatch.status === "finished" && !fightEnding && currentMatch.gameMode === "davyback" && <AfterFight key={`after:${currentMatch.id}`} match={currentMatch} accountId={data.captain.id} />}
+      {/* A ranked Roulette match shines on the fruit tree. */}
+      {currentMatch && data.captain && inspectingMatchId === currentMatch.id && currentMatch.status === "finished" && !fightEnding && currentMatch.gameMode === "roulette" && <AfterSpin key={`sun:${currentMatch.id}`} match={currentMatch} accountId={data.captain.id} />}
 
       {/* A bigger battle is loaded behind the end of the vote, so it can start on the count. */}
       {currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" && (!currentMatch.vote || currentMatch.vote.result) && (

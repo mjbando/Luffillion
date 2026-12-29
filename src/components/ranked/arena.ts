@@ -14,6 +14,8 @@ export interface Arena { /** The captain had the sound off before the match. */ 
   link?: Link;
   /** Davy Back Fight: the five pirates each captain brought. */
   crews?: { you: string[]; foe: string[] };
+  /** Devil Fruit Roulette: the fruits each captain can spin. */
+  bags?: { you: string[]; foe: string[] };
   finisher?: string;
   /** The captain's hint tokens. One can be spent in a battle. */
   hint?: HintPurse;

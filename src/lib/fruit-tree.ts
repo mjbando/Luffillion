@@ -1,0 +1,35 @@
+import { FRUITS, IDS, WON, type FruitId } from "@/components/ranked/roulette/data";
+import type { Rarity } from "@/data/davy-roster";
+
+/** The fruits waiting on everybody's tree from the start, in the order they hang. The same spread as the Davy Back packs. */
+export const STARTERS: readonly Rarity[] = ["common", "uncommon", "common", "rare", "epic", "uncommon", "common", "legendary"];
+/** What the tree grows after that, one at a time, until the book is full. Anybody can look ahead. */
+const T: Record<string, Rarity> = { C: "common", U: "uncommon", R: "rare", E: "epic", L: "legendary", M: "mythic" };
+export const TRACK: readonly Rarity[] = [..."CUCRUECURLURCEMRUCLEMRULEMM"].map((c) => T[c]);
+/** Sunlight each one needs, and where sunlight comes from. Only ranked Roulette counts, and leaving early earns none. */
+export const COST: Record<string, number> = { common: 2, uncommon: 3, rare: 4, epic: 6, legendary: 8, mythic: 10 };
+export const SUN = { win: 2, loss: 1, bot: 1 } as const;
+export const PICK = 3;
+export const rarityOfFruit = (id: string): Rarity => { const r = FRUITS[id as FruitId]?.rank; return !r || r === "creator" ? "celestial" : r; };
+/** Everything the tree can grow. Celestial and creator fruits are won somewhere else. */
+export const GROWN: readonly FruitId[] = IDS.filter((i) => !WON.includes(i));
+
+const mix = <T,>(L: readonly T[], R: () => number) => L.map((x) => [R(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+/** The fruits one can turn into: up to three this captain doesn't have yet. */
+export const dealFruits = (rarity: Rarity, owned: ReadonlySet<string>, R: () => number = Math.random): FruitId[] => mix(GROWN.filter((i) => rarityOfFruit(i) === rarity && !owned.has(i)), R).slice(0, PICK);
+/** Eight fruits for a captain who hasn't picked their own yet, and for bots: the same spread everybody starts with. */
+export function loanBag(R: () => number = Math.random): FruitId[] { const have = new Set<string>(); for (const r of STARTERS) have.add(dealFruits(r, have, R)[0]); return [...have] as FruitId[]; }
+export const isBag = (v: unknown): v is FruitId[] => Array.isArray(v) && v.length >= STARTERS.length && v.every((i) => GROWN.includes(i)) && new Set(v).size === v.length;
+
+export interface TreeState {
+  /** The fruits this captain owns. `slot` is where one hung if it was a starting fruit. */
+  book: { id: FruitId; slot: number | null; at: number }[];
+  /** Which of the eight are still waiting. */
+  waiting: number[];
+  /** Woken up but not chosen from yet. `slot` is null for one the tree grew. */
+  offer: { rarity: Rarity; slot: number | null; fruits: FruitId[] } | null;
+  /** The next one growing, and the few after it. Empty once the book is full. */
+  next: Rarity[]; /** How many the tree has grown so far. */ grown: number; sun: number; need: number; ripe: boolean;
+}
+/** What one match did for the tree. */
+export interface SunView { gained: number; sun: number; need: number; ripe: boolean; next: Rarity | null; starting: boolean }
