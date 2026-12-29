@@ -62,7 +62,8 @@ import {
   type PassReward,
   type XpSource,
 } from "@/data/battle-pass";
-import { characterById, ownsCreatorCharacter } from "@/data/playable-characters";
+import { characterById } from "@/data/playable-characters";
+import { earnedParts, questSkin } from "./creator-quest-server";
 import { wornBadges, type BadgeId } from "./badges";
 import { rollMysteryBoxReward } from "./mystery-box-server";
 import { creditCoins } from "./currency-server";
@@ -595,7 +596,15 @@ export async function wonFruits(accountId: string): Promise<WonFruit[]> {
     SELECT EXISTS (SELECT 1 FROM battle_pass_claims WHERE account_id = ${accountId}::uuid AND season = 2 AND level = ${NIKA_TIER} AND track = 'paid') AS joy,
            EXISTS (SELECT 1 FROM character_unlocks WHERE account_id = ${accountId}::uuid AND character_id = ${RAID_CELESTIAL} AND source = 'raid') AS akuma,
            (SELECT username_key FROM captain_accounts WHERE id = ${accountId}::uuid) AS name`);
-  return [...(r?.joy ? ["joy" as const] : []), ...(r?.akuma ? ["akuma" as const] : []), ...CREATOR_FRUITS.filter((f) => ownsCreatorCharacter(f.skin, r?.name)).map((f) => f.id)];
+  const skin = questSkin(r?.name), parts = skin ? await earnedParts(accountId, r?.name) : [];
+  return [...(r?.joy ? ["joy" as const] : []), ...(r?.akuma ? ["akuma" as const] : []), ...CREATOR_FRUITS.filter((f) => f.skin === skin && parts.includes("fruit")).map((f) => f.id)];
+}
+
+/** Whether a creator has earned the victory animation made for them. */
+export async function hasCreatorFilm(accountId: string): Promise<boolean> {
+  if (accountId.startsWith("~")) return false;
+  const { rows: [r] } = await db.execute<{ name: string }>(sql`SELECT username_key AS name FROM captain_accounts WHERE id = ${accountId}::uuid`);
+  return (await earnedParts(accountId, r?.name)).includes("film");
 }
 
 /** Call when a captain wins a Weekly Raid. Winning again changes nothing. */
@@ -1133,6 +1142,7 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
     claimableCount,
     ownedCosmetics,
     fruits: await wonFruits(accountId),
+    creatorFilm: await hasCreatorFilm(accountId),
     equipped: {
       nameColor: prog?.equippedNameColor ?? "default",
       frame: "default",

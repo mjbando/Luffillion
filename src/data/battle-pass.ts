@@ -414,6 +414,8 @@ export interface EquippedCosmetics {
   banner: string;
   victory: string;
   death: string;
+  /** A creator who has earned the victory animation that comes with their skin. */
+  creatorFilm?: boolean;
   /** True when this captain finished Top 3 in a Dressrosa Colosseum tournament. */
   colosseumWinner?: boolean;
   /** Exact Top-3 podium finish (1 = Champion, 2 = Runner-Up, 3 = Finalist) when `colosseumWinner` is true. */
@@ -470,6 +472,8 @@ export interface BattlePassStateResponse {
   ownedCosmetics: Record<CosmeticKind, string[]>;
   /** Celestial devil fruits won for Devil Fruit Roulette. */
   fruits?: import("@/lib/celestial-fruits").WonFruit[];
+  /** A creator has earned the victory animation made for them. */
+  creatorFilm?: boolean;
   equipped: {
     nameColor: string;
     frame: string;

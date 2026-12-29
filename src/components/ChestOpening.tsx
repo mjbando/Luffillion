@@ -65,7 +65,7 @@ function prefersReducedMotion() {
  * Every chest opens in a scene of its own (chest-show/scenes.ts), made from what that chest looks like. The light
  * then turns the colour of what is inside, the recruit rises out of it and the card turns over. Tap to skip.
  */
-export default function ChestOpening({ chest, reward, coins, onAgain, onClose, free = false, price, encores = [] }: {
+export default function ChestOpening({ chest, reward, coins, onAgain, onClose, free = false, price, encores = [], face, act, onAct }: {
   chest: OpenedChest;
   /** Null while the server is still rolling the chest. */
   reward: OpenedReward | null;
@@ -78,6 +78,11 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
   price?: number;
   /** Whatever else is in the chest, one card after the other. */
   encores?: readonly Encore[];
+  /** When what is inside is not a captain: its shape in the light, and its card. */
+  face?: { shape: ReactNode; card: ReactNode };
+  /** A second button under the first card. */
+  act?: string;
+  onAct?: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>("show");
   const [rising, setRising] = useState<{ y: number } | null>(null);
@@ -200,7 +205,7 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
       {!opened && reward && <p className="tc-hint">Tap to skip</p>}
       {!opened && rising && reward && (
         <div className="tc-silhouette" aria-hidden="true" style={{ top: rising.y }}>
-          <CharacterPortrait characterId={reward.characterId} size={140} className="brightness-0" />
+          {face ? <span className="tc-shape">{face.shape}</span> : <CharacterPortrait characterId={reward.characterId} size={140} className="brightness-0" />}
           <span className="tc-question">?</span>
         </div>
       )}
@@ -215,7 +220,8 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
       {opened && <div className="tc-stage">
         <div className="tc-chest-zone">
           {extra && <div key={turned} className="tc-card tc-encore" role="status" aria-live="polite">{extra.card}</div>}
-          {phase === "reveal" && !turned && reward && character && (
+          {phase === "reveal" && !turned && face && <div className="tc-card tc-encore" role="status" aria-live="polite">{face.card}</div>}
+          {phase === "reveal" && !turned && !face && reward && character && (
             <div className="tc-card" role="status" aria-live="polite">
               {fx.twinkles.length > 0 && (
                 <div className="tc-twinkles" aria-hidden="true">
@@ -245,6 +251,7 @@ export default function ChestOpening({ chest, reward, coins, onAgain, onClose, f
                 COLLECT
               </button>
             )}
+            {!turned && !next && act && <button type="button" className="ts-btn ts-btn-gold" onClick={onAct}>{act}</button>}
             {extra?.act && <button type="button" className="ts-btn ts-btn-gold" onClick={extra.onAct}>{extra.act}</button>}
             {onAgain && (free ? (
               <button type="button" className="ts-btn ts-btn-gold" onClick={onAgain}>OPEN NEXT CHEST ▸</button>

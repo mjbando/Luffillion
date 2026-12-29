@@ -8,9 +8,9 @@ import type { Question } from "@/data/questions";
 export function hintFor(q: Question | null, used: ReadonlySet<string> = new Set()): string | null { const L = q ? parseEntries(q).filter((e) => e.tier !== "luffillion" && !used.has(e.name)) : [], short = L.filter((e) => e.name.length < 24); return (short.length ? short : L)[Math.floor(Math.random() * (short.length || L.length))]?.name ?? null; }
 /** A battle that already knows who is fighting. It skips its own title screen and opens on the fight. */
 export interface Arena { /** The captain had the sound off before the match. */ muted?: boolean;
-  you: { name: string; character: string; fruits?: import("@/lib/celestial-fruits").WonFruit[] };
+  you: { name: string; character: string; /** Has earned their own filmed finish. */ film?: boolean; fruits?: import("@/lib/celestial-fruits").WonFruit[] };
   /** skill runs from 0 (a Bronze bot) to 1 (the top of the ladder). */
-  foe: { name: string; character: string; skill: number; finisher?: string; fruits?: import("@/lib/celestial-fruits").WonFruit[]; /** The weekly boss crew in Davy Back Fight. */ boss?: boolean };
+  foe: { name: string; character: string; skill: number; film?: boolean; finisher?: string; fruits?: import("@/lib/celestial-fruits").WonFruit[]; /** The weekly boss crew in Davy Back Fight. */ boss?: boolean };
   /** Another captain is on the other end. Without it the rival is played by the computer. */
   link?: Link;
   /** Davy Back Fight: the five pirates each captain brought. */

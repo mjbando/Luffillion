@@ -2,13 +2,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { FilmFinish, warmFilm } from "./finish/Finale";
 import * as D from "./showdown/data";
+import { CREATOR_FILMS } from "@/lib/celestial-fruits";
 import { SEASON2_WEARER } from "@/data/battle-pass";
 import type { RankedMatchView } from "@/lib/ranked-types";
 
 const FILMS = Object.values(D).flat().filter((f): f is D.Finish => !!f && typeof f === "object" && "film" in f);
 const url = (f: string) => `/ranked/finishers/${f}`;
 /** Pass captains need their finisher equipped; a celestial's comes with the captain. */
-const filmFor = (who: string, victory?: string) => { const need = Object.keys(SEASON2_WEARER).find((v) => SEASON2_WEARER[v] === who); return !need || victory === need ? FILMS.find((f) => f.who === who) : undefined; };
+const filmFor = (who: string, victory?: string, earned?: boolean) => { if (!earned && CREATOR_FILMS.some((f) => f.skin === who)) return undefined; const need = Object.keys(SEASON2_WEARER).find((v) => SEASON2_WEARER[v] === who); return !need || victory === need ? FILMS.find((f) => f.who === who) : undefined; };
 
 /**
  * A captain's film is the knockout. The battle holds on its last moment while the film runs, with the rival still
@@ -16,7 +17,7 @@ const filmFor = (who: string, victory?: string) => { const need = Object.keys(SE
  */
 export function useKnockoutFilm(m: RankedMatchView | null, muted: boolean): { match: RankedMatchView | null; holding: boolean; filmed: boolean; film: ReactNode } {
   const [before, keep] = useState<RankedMatchView | null>(null), [over, setOver] = useState<{ id: string; seen: boolean } | null>(null), [ctx, setCtx] = useState<AudioContext | null>(null), [on, setOn] = useState("");
-  const f = m && m.gameMode === "classic" ? filmFor(String(m.you.characterId), m.you.cosmetics?.victory) : undefined;
+  const f = m && m.gameMode === "classic" ? filmFor(String(m.you.characterId), m.you.cosmetics?.victory, m.you.cosmetics?.creatorFilm) : undefined;
   if (f && m!.status === "active" && m !== before) keep(m);
   const holding = !!f && m!.status === "finished" && before?.id === m!.id && !!before.round && m!.result?.outcome === "win" && over?.id !== m!.id;
   const film = f?.film, fighting = !!f && m!.status === "active", id = m?.id ?? "";
