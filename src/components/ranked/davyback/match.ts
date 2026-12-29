@@ -1,3 +1,4 @@
+import { tally, typed } from "../tally";
 import { SUNK, UNDER, sinkRaft, sinkShip } from "./wreck";
 import { hintFor } from "../arena";
 import { CHARACTERS_QUESTION } from "@/data/bank/characters";
