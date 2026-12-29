@@ -53,7 +53,7 @@ export default function Crew({ captain, onSignIn, report, onReport, loadError, r
       <span className="vc-beam" aria-hidden="true" /><span className="vc-hero" key={cur.id}><VoidPortrait characterId={cur.id} size={210} className={cur.owned ? "" : "brightness-0"} /></span>
       <div className="vc-plate" aria-live="polite"><Pill rarity={cur.rarity} />{cur.rarity === "creator" && <b className="vc-one">1 / 1</b>}<h3>{cur.owned ? cur.name : "???"}</h3><em>{cur.owned ? cur.epithet : "Unknown recruit"}</em>{cur.owned && <p>{cur.detail}</p>}
         <button type="button" className={`vr-btn ${on || !cur.owned ? "" : "is-gold"}`} disabled={on || busy || !cur.owned} onClick={() => void equip()}>{on ? "✓ EQUIPPED" : !cur.owned ? cur.how.toUpperCase() : busy ? "EQUIPPING…" : "SET SAIL AS THIS CAPTAIN"}</button>
-        {cur.owned && CREATOR_FRUITS.some((f) => f.skin === cur.id) && <button type="button" className="vr-btn vc-replay" onClick={() => { playClick(); window.dispatchEvent(new CustomEvent(CREATOR_CHEST, { detail: { skin: cur.id, accountId: captain.id, again: true } })); }}>WATCH YOUR CHEST AGAIN</button>}</div>
+        {cur.owned && CREATOR_FRUITS.some((f) => f.skin === cur.id) && <button type="button" className="vr-btn vc-replay" onClick={() => { playClick(); window.dispatchEvent(new Event(CREATOR_CHEST)); }}>WATCH YOUR CHEST AGAIN</button>}</div>
       <p className="vc-count"><b>{have}</b>/{crew.length}<small>RECRUITED</small></p>
     </div>
     <div className="vr-pad">

@@ -30,7 +30,9 @@ import { acceptGuess, getQuestionById, parseEntries, suggestGuess, todayKey, war
 const rankedQuestion = (id: string): Question | undefined => getRankedQuestion(id) ?? getQuestionById(id);
 import { RequestProblem } from "./account-server";
 import { COINS_PER_RANKED_WIN } from "./coins";
-import { wonFruits, cosmeticsForAccount, cosmeticsForAccounts, ensureBattlePassTables, hintTokensForAccounts, invalidateCosmeticCache, type XpAward } from "./battle-pass-server";
+import { creatorFind, creatorWin, battleOf } from "./creator-quest-server";
+import { CREATOR_FILMS } from "./celestial-fruits";
+import { hasCreatorFilm, wonFruits, cosmeticsForAccount, cosmeticsForAccounts, ensureBattlePassTables, hintTokensForAccounts, invalidateCosmeticCache, type XpAward } from "./battle-pass-server";
 import { DEFAULT_EQUIPPED_COSMETICS, rankedXpFactor, XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
 import { ensureScheduledCharacterGrants, equippedCharacterFor } from "./crew-server";
 import { activeRankedAchievements, OUTSIDE_BATTLE_GOALS, RANKED_ACHIEVEMENTS, rankedAchievementFor, rankOfChestRef, RANK_CHEST_SOURCE } from "./ranked-achievements";
@@ -381,7 +383,8 @@ async function buildPlayerCard(tx: Tx, accountId: string, gear: Gear, lives = RA
   if (!row) throw new RequestProblem(404, "Captain account not found.");
   const tier = rankTierFor(row.points);
   const { cosmetics, hintTokens, fruits } = gear.get(row.accountId)!;
-  const matchCosmetics = { ...cosmetics, death: effectiveDeathAnimation(cosmetics.death, row.equippedCharacter), victory: effectiveVictoryAnimation(cosmetics.victory, row.equippedCharacter) };
+  const film = CREATOR_FILMS.some((f) => f.skin === row.equippedCharacter) && await hasCreatorFilm(row.accountId);
+  const matchCosmetics = { ...cosmetics, ...(film ? { creatorFilm: true } : {}), death: effectiveDeathAnimation(cosmetics.death, row.equippedCharacter), victory: effectiveVictoryAnimation(cosmetics.victory, row.equippedCharacter) };
   return {
     accountId: row.accountId,
     username: row.username,
@@ -913,6 +916,8 @@ async function finalizeMatch(
 
   const moments: { p1: string[]; p2: string[] } = { p1: [], p2: [] };
   if (!friendly) {
+    if (outcome === "p1") await creatorWin(tx, fresh.player1Id, fresh.state.p1.username, battleOf(fresh.state));
+    else if (outcome === "p2" && !vsBot) await creatorWin(tx, fresh.player2Id, fresh.state.p2.username, battleOf(fresh.state));
     for (const [side, id, result] of [["p1", fresh.player1Id, p1Outcome], ["p2", fresh.player2Id, p2Outcome]] as const) {
       if (vsBot && side === "p2") continue;
       let finds = luffillionFinds(fresh.state, side);
@@ -1154,6 +1159,7 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
         ...(!bot && r.p2?.tier === "luffillion" ? [{ accountId: current.player2Id, achievementId: rankedAchievementFor("luffillion")! }] : []),
       ];
       await unlockRankedBerryAchievements(tx, luffillionUnlocks);
+      for (const u of luffillionUnlocks) await creatorFind(tx, u.accountId, u.accountId === current.player1Id ? state.p1.username : state.p2.username);
       if (r.showdown && loser === "both") await recordShowdownResult(tx, null, [current.player1Id, current.player2Id].filter(human));
       else if (r.showdown && loser) {
         const winnerId = loser === "p1" ? current.player2Id : current.player1Id, loserId = loser === "p1" ? current.player1Id : current.player2Id;

@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, achievementUnlocks, characterUnlocks } from "@/db/schema";
+import { wearsCreator } from "./creator-quest-server";
 import { characterById, CREATOR_CHARACTERS, ownsCreatorCharacter, DEFAULT_CHARACTER, PLAYABLE_CHARACTERS, isCharacterId, isChestCharacter, type CharacterId } from "@/data/playable-characters";
 import { isChestCharacterId } from "@/data/chest-characters";
 import { isSeason2CharacterId, season2Character } from "@/data/season2-characters";
@@ -320,7 +321,7 @@ export async function equippedCharacterFor(accountId: string): Promise<Character
   const [account] = await db.select({ equipped: accounts.equippedCharacter, usernameKey: accounts.usernameKey }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
   let chosen = characterById(account?.equipped);
   if (UPDATE_LIVE) chosen = characterById(currentCharacterId(chosen.id));
-  if (CREATOR_CHARACTERS.has(chosen.id)) return cacheEquipped(accountId, ownsCreatorCharacter(chosen.id, account?.usernameKey) ? chosen.id : DEFAULT_CHARACTER);
+  if (CREATOR_CHARACTERS.has(chosen.id)) return cacheEquipped(accountId, await wearsCreator(chosen.id, accountId, account?.usernameKey) ? chosen.id : DEFAULT_CHARACTER);
   if (chosen.id === "davy-jones" || chosen.id === "maccus" || chosen.id === "koleniko") {
     const [passUnlock] = await db.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
       .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, chosen.id))).limit(1);
@@ -359,8 +360,9 @@ export async function ownedCharacterIdsFor(accountId: string): Promise<Character
   ]);
   const earnedIds = new Set(earned.map((row) => row.id));
   const foundIds = new Set(found.map((row) => row.id));
+  const mine = new Set<string>(); for (const id of CREATOR_CHARACTERS) if (await wearsCreator(id, accountId, account?.usernameKey)) mine.add(id);
   const owned: CharacterId[] = [
-    ...PLAYABLE_CHARACTERS.filter((c) => CREATOR_CHARACTERS.has(c.id) ? ownsCreatorCharacter(c.id, account?.usernameKey)
+    ...PLAYABLE_CHARACTERS.filter((c) => CREATOR_CHARACTERS.has(c.id) ? mine.has(c.id)
       : (c.id === "davy-jones" || c.id === "maccus" || c.id === "koleniko") ? foundIds.has(c.id)
       : !c.achievementId || earnedIds.has(c.achievementId) || (UPDATE_LIVE && foundIds.has(c.id))).map((c) => c.id),
     ...(UPDATE_LIVE ? [...foundIds].filter((id): id is CharacterId => isChestCharacterId(id) || isSeason2CharacterId(id)) : []),
@@ -379,6 +381,7 @@ export async function equipCharacter(accountId: string, id: unknown) {
     if (CREATOR_CHARACTERS.has(id) && !ownsCreatorCharacter(id, account.usernameKey)) {
       throw new RequestProblem(403, `${characterById(id).shortName} is one of a kind and belongs to another captain.`);
     }
+    if (CREATOR_CHARACTERS.has(id) && !(await wearsCreator(id, accountId, account.usernameKey))) throw new RequestProblem(403, "Finish your Creator challenges to unlock this skin.");
     if (id === "davy-jones" || id === "maccus" || id === "koleniko") {
       const [passUnlock] = await tx.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
         .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, id))).limit(1);

@@ -36,3 +36,5 @@ export const FINISHES: readonly Finish[] = [
   { id: "film-luffy", name: "Heaven’s Judgment", who: "beast-luffy", film: "beast-luffy", at: 11.6 }, { id: "film-emet", name: "Joy Boy’s Final Gift", who: "emet", film: "emet", at: 13.95 }, { id: "film-imu", name: "Domi Reversi", who: "celestial-imu", film: "imu", at: 15.1 }, { id: "film-harald", name: "Verdict of the World Tree", who: "celestial-king-harald", film: "king-harald", at: 12.6 }, { id: "film-kong", name: "Heaven’s Iron Gavel", who: "celestial-kong", film: "kong", at: 12.6 }, { id: "film-ryuma", name: "Requiem of the Last Dragon", who: "celestial-ryuma", film: "ryuma", at: 13.2 },
   ...CREATOR_FILMS.map((f) => ({ id: `film-${f.film}`, name: f.name, who: f.skin, film: f.film, at: f.at })),
 ];
+/** The filmed finish that comes with a captain. A creator has to have earned theirs. */
+export const filmOf = (p: { character: string; film?: boolean }) => FINISHES.find((f) => f.who === p.character && (p.film || !CREATOR_FILMS.some((c) => c.skin === f.who)));
