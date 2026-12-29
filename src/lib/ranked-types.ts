@@ -72,6 +72,8 @@ export interface RankedMatchResult {
   moments?: { p1: string[]; p2: string[] };
 }
 
+export interface MatchDeck { pirates: string[]; borrowed: boolean }
+
 export interface RankedMatchState {
   mode?: "ranked" | "friendly" | "bot";
   /** Which battle the two captains voted for; matches from before the vote are Classic. */
@@ -79,7 +81,7 @@ export interface RankedMatchState {
   /** Held before the first round. Matches from before the vote have none. */
   vote?: import("./ranked-vote").RankedVote;
   /** Battles outside Classic: when it opened, and what each captain reported. */
-  arena?: { startedAt: number; /** When the first captain reported. */ toldAt?: number; p1?: import("./ranked-vote").ArenaReport; p2?: import("./ranked-vote").ArenaReport };
+  arena?: { startedAt: number; /** Davy Back Fight: the five pirates each captain brought, and whether they were only borrowed. */ decks?: { p1: MatchDeck; p2: MatchDeck }; /** When the first captain reported. */ toldAt?: number; p1?: import("./ranked-vote").ArenaReport; p2?: import("./ranked-vote").ArenaReport };
   /** Bot battles: difficulty -1 to 0.95, fixed at the start from the captain's rank and win streak. */
   botLevel?: number;
   /** Bot battles: hand-set showdown answer chance (Bronze win streaks), overriding botLevel's. */
@@ -137,6 +139,8 @@ export interface RankedMatchView {
   /** The vote, while it is open or being revealed. */
   vote: import("./ranked-vote").RankedVoteView | null;
   gameMode: import("./ranked").RankedGameMode;
+  /** Davy Back Fight only: the crews on both sides. */
+  decks?: { you: MatchDeck; foe: MatchDeck } | null;
   /** How hard a bot plays, 0 to 1. Null against another captain. */
   botSkill: number | null;
   /** Progress toward the next Showdown (0 to RANKED_SHOWDOWN_STREAK). */

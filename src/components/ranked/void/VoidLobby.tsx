@@ -18,7 +18,9 @@ import VoidMenu from "./VoidMenu";
 import { SubTabs } from "./VoidWindow";
 import Log from "./rooms/Log";
 import Raid from "./rooms/Raid";
+import DeckBanner from "../deck/DeckBanner";
 import Treasury from "./rooms/Treasury";
+import dynamic from "next/dynamic";
 import VoidPass from "./VoidPass";
 import SeasonCountdown, { useSeasonClock } from "./VoidCountdown";
 import MatchAnalyticsButton from "../../MatchAnalytics";
@@ -37,6 +39,8 @@ import { voyageRequest } from "@/lib/voyage-client";
 import { formatBerries } from "@/lib/achievements";
 import { playClick, playMapUnroll, playQueueHorn, playSonar } from "@/lib/sound";
 import { isRankedMusicEnabled, setRankedMusicEnabled, startDavyJonesMusic } from "@/lib/davy-jones-music";
+
+const Decks = dynamic(() => import("../deck/Decks"), { ssr: false });
 
 function RankBadge({ points }: { points: number }) {
   const tier = rankTierFor(points);
@@ -201,7 +205,7 @@ export default function RankedLobby({
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [viewedProfile, setViewedProfile] = useState<RankedPublicProfile | null>(null);
   const [wantedOpen, setWantedOpen] = useState(false);
-  const [room, setRoom] = useState<"log" | "raid" | "treasury" | null>(null);
+  const [room, setRoom] = useState<"log" | "raid" | "treasury" | "decks" | null>(null);
   const [hub, setHub] = useState<"pass" | "you" | "crew" | "top">("pass"); // phone: one part of the page at a time
   const [mine, setMine] = useState<"captain" | "ranks" | "rules">("captain");
   const [social, setSocial] = useState<"friends" | "duels">("friends");
@@ -497,11 +501,12 @@ export default function RankedLobby({
           </section>
         )}
 
-        <nav className="vc-modes" aria-label="Weekly raid">
+        <nav className="vc-modes" aria-label="Weekly raid and Davy Back decks">
           <button type="button" aria-haspopup="dialog" data-room="raid" onClick={() => { playClick(); setRoom("raid"); }}>
             <span className="vc-mode-art" style={{ backgroundImage: "var(--a-m_raid)" }} aria-hidden="true"><CharacterPortrait characterId={"celestial-imu" as CharacterId} size={104} /></span>
             <span className="vc-mode-copy"><strong>WEEKLY RAID</strong><small>Defeat Imu before Dec 31, 6 PM ET</small></span>
           </button>
+          <DeckBanner accountId={captain?.id ?? null} open={() => setRoom("decks")} />
         </nav>
 
         <VoidMenu captain={captain} onSignIn={onAccount} onTreasury={() => setRoom("treasury")} />
@@ -944,6 +949,7 @@ export default function RankedLobby({
       )}
       {room === "log" && <Log onClose={() => setRoom(null)} />}
       {room === "raid" && <Raid onClose={() => setRoom(null)} onEnter={onRaid} />}
+      {room === "decks" && <Decks captain={captain} onSignIn={onAccount} onClose={() => setRoom(null)} />}
       {room === "treasury" && <Treasury captain={captain} onSignIn={onAccount} onClose={() => setRoom(null)} />}
       {wantedOpen && <WantedPoster viewerId={captain?.id ?? null} onClose={() => { setWantedOpen(false); wantedTrigger.current?.focus(); }} />}
       {selectedProfileId && (

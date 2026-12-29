@@ -1,9 +1,9 @@
-import { TREASURE_POOLS } from "@/data/roster";
+import { EDGE, JOBS, PEEK, PIRATES, RARITIES, rarityOf, RARITY_COLOR, ROSTER, type Rarity, type Role } from "@/data/davy-roster";
 import { BOUNTIES_MORE, SHADOWS_MORE } from "@/data/arena/who";
 import { PAST_BOUNTIES, SIGNATURES } from "@/data/arena/more-events";
 import { EATERS } from "../roulette/data";
+export { EDGE, JOBS, PEEK, PIRATES, RARITIES, rarityOf, RARITY_COLOR, ROSTER, type Rarity, type Role };
 /** The festival's people, events and question banks. Every balance number lives here. */
-export type Role = "racer" | "shooter" | "brawler" | "gunner" | "trickster";
 export type EventId = "race" | "ball" | "box" | "cannon" | "dive" | "climb" | "cards" | "serpent";
 /** The order they sit on the wheel. */
 export const ALL_EVENTS: readonly EventId[] = ["race", "ball", "dive", "box", "climb", "cannon", "cards", "serpent"];
@@ -32,22 +32,6 @@ export const RIVALS: readonly Rival[] = [
   { id: "buggy", name: "Buggy", tag: "Veteran", color: "#5ad8ff", skill: 0.58, hello: "Step right up and lose everything!", win: ["Flashy! Absolutely flashy!", "Bow, you fool!"], lose: ["Who gave you those answers?!", "I let you have that one!"], steal: ["Join the show!", "You'll look great in face paint!"], end: ["The show belongs to me!", "Not my crew! Anything but my crew!"] },
   { id: "davy-jones", name: "Davy Jones", tag: "Warlord", color: "#2dd4bf", skill: 0.82, hello: "This game carries my name. Mind it.", win: ["The sea already knew.", "Another one sinks."], lose: ["Hm. The tide turns.", "Enjoy it. It won't last."], steal: ["You sail with me now.", "Come below."], end: ["Your crew, your flag, your name. Mine.", "The locker... opens for you."] },
 ];
-export const ROSTER: readonly (readonly [string, string, Role])[] = [
-  ["law", "Law", "trickster"], ["carrot", "Carrot", "racer"], ["yasopp", "Yasopp", "shooter"], ["jozu", "Jozu", "brawler"], ["franky", "Franky", "gunner"], ["katakuri", "Katakuri", "brawler"], ["yamato", "Yamato", "brawler"], ["enel", "Enel", "trickster"], ["queen", "Queen", "gunner"], ["king", "King", "racer"], ["boa-hancock", "Hancock", "shooter"], ["doflamingo", "Doflamingo", "trickster"], ["marco", "Marco", "racer"], ["vista", "Vista", "brawler"], ["brook", "Brook", "racer"], ["crocodile", "Crocodile", "trickster"], ["smoker", "Smoker", "racer"], ["bartolomeo", "Bartolomeo", "gunner"], ["cavendish", "Cavendish", "racer"], ["sabo", "Sabo", "brawler"], ["kaku", "Kaku", "shooter"], ["magellan", "Magellan", "gunner"], ["ivankov", "Ivankov", "trickster"], ["x-drake", "X Drake", "brawler"], ["basil-hawkins", "Hawkins", "trickster"], ["scratchmen-apoo", "Apoo", "gunner"], ["capone-bege", "Bege", "gunner"], ["jewelry-bonney", "Bonney", "trickster"], ["urouge", "Urouge", "brawler"], ["kinemon", "Kin'emon", "shooter"], ["benn-beckman", "Beckman", "shooter"], ["lucky-roux", "Lucky Roux", "racer"], ["charlotte-smoothie", "Smoothie", "shooter"], ["pedro", "Pedro", "racer"], ["wanda", "Wanda", "shooter"], ["kizaru", "Kizaru", "shooter"], ["akainu", "Akainu", "gunner"], ["jack", "Jack", "gunner"],
-  // Every rarity needs someone for every job. Nobody celestial sails here.
-  ["chopper", "Chopper", "trickster"], ["nami", "Nami", "trickster"], ["alvida", "Alvida", "brawler"], ["koby", "Koby", "racer"], ["helmeppo", "Helmeppo", "gunner"], ["jango", "Jango", "trickster"], ["johnny", "Johnny", "shooter"], ["gin", "Gin", "brawler"], ["kuro", "Kuro", "racer"], ["wapol", "Wapol", "gunner"], ["chew", "Chew", "shooter"], ["pearl", "Pearl", "gunner"], ["usopp", "Usopp", "shooter"], ["vivi", "Vivi", "racer"], ["karoo", "Karoo", "racer"], ["arlong", "Arlong", "brawler"], ["don-krieg", "Krieg", "gunner"], ["bellamy", "Bellamy", "brawler"], ["mr-3", "Mr. 3", "trickster"], ["mr-5", "Mr. 5", "gunner"], ["perona", "Perona", "trickster"], ["porche", "Porche", "shooter"], ["vander-decken", "Vander Decken", "shooter"], ["duval", "Duval", "racer"], ["caesar-clown", "Caesar", "gunner"], ["zoro", "Zoro", "brawler"], ["sanji", "Sanji", "racer"], ["jinbe-warlord", "Jinbe", "brawler"], ["tashigi", "Tashigi", "shooter"], ["bon-clay", "Bon Clay", "trickster"], ["rebecca", "Rebecca", "shooter"], ["kyros", "Kyros", "brawler"], ["senor-pink", "Senor Pink", "shooter"], ["ace", "Ace", "gunner"], ["fujitora", "Fujitora", "trickster"], ["aokiji", "Aokiji", "shooter"], ["ryokugyu", "Ryokugyu", "trickster"], ["shanks-divine", "Shanks", "brawler"], ["mihawk-strongest", "Mihawk", "shooter"], ["whitebeard-quake", "Whitebeard", "gunner"], ["prime-rayleigh", "Rayleigh", "racer"], ["blackbeard-full", "Blackbeard", "trickster"], ["big-mom-full", "Big Mom", "trickster"], ["kaido-hybrid", "Kaido", "gunner"], ["prime-garp", "Garp", "brawler"], ["dragon-full", "Dragon", "racer"], ["roger-prime", "Roger", "shooter"], ["sengoku", "Sengoku", "gunner"], ["zoro-conqueror", "Hell King Zoro", "brawler"],
-];
-/** Rarer pirates are a little better at everything they are sent to do. Never enough to win a match alone. */
-export const RARITIES = ["common", "uncommon", "rare", "epic", "legendary", "mythic"] as const;
-export type Rarity = (typeof RARITIES)[number];
-export const EDGE: Record<Rarity, number> = { common: 0, uncommon: 0.02, rare: 0.04, epic: 0.06, legendary: 0.09, mythic: 0.12 };
-export const RARITY_COLOR: Record<Rarity, string> = { common: "#cbd5e1", uncommon: "#4ade80", rare: "#60a5fa", epic: "#c084fc", legendary: "#fbbf24", mythic: "#fb7185" };
-/** Cards a rare pirate sees before Memory Deck starts, on top of a Trickster's four. */
-export const PEEK: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 0, epic: 1, legendary: 1, mythic: 2 };
-/** The same rarity the pirate has in the shop. */
-export const rarityOf = (id: string): Rarity => RARITIES.find((r) => (TREASURE_POOLS[r] as readonly string[]).includes(id)) ?? "epic";
-/** Dealt into every draft, so both captains choose between a few stars and plenty of deckhands. */
-export const DEAL: readonly Rarity[] = ["common", "common", "uncommon", "uncommon", "uncommon", "rare", "rare", "rare", "epic", "epic", "legendary", "mythic"];
 const FAMILIAR = ROSTER.slice(0, 38);
 /** Pirates who can hide on the board. All of them are answers the game already accepts by name. */
 export const SHADOWS: readonly (readonly [string, string])[] = [...FAMILIAR.map((r) => [r[0], r[1]] as const), ["luffy", "Luffy"], ["zoro", "Zoro"], ["sanji", "Sanji"], ["nami", "Nami"], ["usopp", "Usopp"], ["chopper", "Chopper"], ["robin", "Robin"], ["jinbe", "Jinbe"], ["ace", "Ace"], ["shanks", "Shanks"], ["whitebeard", "Whitebeard"], ["rayleigh", "Rayleigh"], ["kozuki-oden", "Oden"], ["aokiji", "Aokiji"], ["fujitora", "Fujitora"], ["charlotte-cracker", "Cracker"], ["charlotte-perospero", "Perospero"], ["charlotte-oven", "Oven"], ["denjiro", "Denjiro"], ["sengoku", "Sengoku"], ["loki", "Loki"], ...SHADOWS_MORE];

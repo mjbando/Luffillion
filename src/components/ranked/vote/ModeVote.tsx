@@ -9,6 +9,7 @@ import { loadScore, playScore } from "@/lib/score";
 import { playClick, playTick } from "@/lib/sound";
 import { VoteFx } from "./fx";
 import { COIN, Table, type TableState } from "./table";
+import { DeckAsk } from "../deck/DeckAsk";
 import "./vote.css";
 
 /** The covers from the first Season II preview. */
@@ -27,7 +28,7 @@ function Side({ p, foe, state }: { p: RankedPlayerCard; foe?: boolean; state: st
 function Flag({ p, foe }: { p: RankedPlayerCard; foe?: boolean }) { return <span className={`mv-flag ${foe ? "is-foe" : ""}`}><i><CharacterPortrait characterId={p.characterId} size={48} /></i><b>{foe ? "RIVAL" : "YOU"}</b></span>; }
 
 /** Shown as soon as a match is found: who you are facing, ten seconds to choose the battle, and a coin to settle it if you two disagree. */
-export default function ModeVote({ match, serverOffset, onVote, onForfeit }: { match: RankedMatchView; serverOffset: number; onVote: (m: VoteMode) => void; onForfeit: () => void }) {
+export default function ModeVote({ match, serverOffset, onVote, onForfeit, accountId }: { accountId: string | null; match: RankedMatchView; serverOffset: number; onVote: (m: VoteMode) => void; onForfeit: () => void }) {
   const v = match.vote!, off = useRef(serverOffset), live = useRef(v), root = useRef<HTMLElement>(null), scene = useRef<HTMLCanvasElement>(null), canvas = useRef<HTMLCanvasElement>(null), fx = useRef<VoteFx | null>(null), cards = useRef(new Map<VoteMode, HTMLButtonElement>()), from = useRef<TableState["from"]>([]), box = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now() + serverOffset), [mine, setMine] = useState<VoteMode | null>(null), [struck, setStruck] = useState(false);
   const { phase } = phaseAt(v, now), left = Math.max(0, v.endsAt - Math.max(now, v.startsAt)), sec = Math.ceil(left / 1000), yours = v.yours ?? mine, split = v.drawn.length > 1, picking = phase === "vote", table = phase === "meet" || phase === "vote" || phase === "reveal";
@@ -83,6 +84,7 @@ export default function ModeVote({ match, serverOffset, onVote, onForfeit }: { m
       {yours === m.id && <Flag p={match.you} />}{theirs === m.id && <Flag p={match.opponent} foe />}
     </button>)}</div>
     {phase === "won" && info && <div className="mv-crown" role="status"><small>YOUR BATTLE</small><strong>{info.name}</strong><p>{info.line}</p></div>}
+    {picking && yours === "davyback" && <DeckAsk accountId={accountId} />}
     {table && <p className="mv-line">{picking ? (yours ? "You can still change it." : "If you two pick differently, a coin decides.") : ""}</p>}
     {picking && <button type="button" className="mv-quit" onClick={onForfeit}>Forfeit</button>}
     <canvas ref={canvas} className="mv-fx" aria-hidden="true" />

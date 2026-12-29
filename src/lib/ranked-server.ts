@@ -1,3 +1,4 @@
+import { decksForMatch, ensureDeckTables, openPlunder } from "@/lib/davy-deck-server";
 import { VOTE_COUNT_MS, advanceVote, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
 import { luffillionFinds, IMPOSSIBLE_FINDS, momentsEarned } from "./ranked-moments";
 import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, isColosseumTournamentDay } from "./colosseum";
@@ -508,6 +509,10 @@ async function finalizeMatch(
   const canEarnColosseumWin = eligibleWinner(match.state.mode, outcome, seasonEnded);
   await lockAccounts(tx, [match.player1Id, match.player2Id]);
   const fresh = match;
+  // Both captains brought crews of their own, so the winner takes one pirate from the other. Quitting doesn't save them.
+  const crews = fresh.state.arena?.decks;
+  if (!friendly && !vsBot && outcome !== "draw" && fresh.state.gameMode === "davyback" && crews && !crews.p1.borrowed && !crews.p2.borrowed)
+    await openPlunder(tx, fresh.id, outcome === "p1" ? fresh.player1Id : fresh.player2Id, outcome === "p1" ? fresh.player2Id : fresh.player1Id, crews[outcome === "p1" ? "p2" : "p1"].pirates);
 
   const p1Outcome = outcome === "draw" ? "draw" : outcome === "p1" ? "win" : "loss";
   const p2Outcome = outcome === "draw" ? "draw" : outcome === "p2" ? "win" : "loss";
@@ -1062,6 +1067,7 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
         Object.assign(r, { startedAt: start, endsAt: end, p1EndsAt: end, p2EndsAt: end, ...(state.mode === "bot" ? { botPick: planBotPick(r.questionId, start, end, false, state.botLevel, state.botShowdownChance, state.p1.winStreak) } : {}) });
       } else {
         state.arena = { startedAt: opens };
+        if (state.gameMode === "davyback") { const [a, b] = await decksForMatch(tx, [current.player1Id, state.mode === "bot" ? null : current.player2Id]); state.arena.decks = { p1: a, p2: b }; }
         Object.assign(state, { rounds: {}, roundStartAt: opens, roundEndAt: opens + ARENA_MAX_MS });
       }
     }
@@ -1301,6 +1307,7 @@ function serializeMatch(match: MatchRow, viewerId: string, now: number): RankedM
     history,
     vote: voting && state.vote ? voteView(state.vote, youRole) : null,
     gameMode: state.gameMode ?? "classic",
+    decks: state.arena?.decks ? { you: state.arena.decks[youRole], foe: state.arena.decks[youRole === "p1" ? "p2" : "p1"] } : null,
     botSkill: state.mode === "bot" ? Math.max(0, Math.min(1, ((state.botLevel ?? 0) + 0.9) / 1.85)) : null,
     showdownMeter: Math.min(RANKED_SHOWDOWN_STREAK, state.bothAnsweredStreak ?? 0),
     result: resultView,
@@ -2075,7 +2082,7 @@ export async function readRankedLobby(
   matchId?: string | null,
   queuePoll = false,
 ): Promise<Omit<RankedLobbyResponse, "captain" | "feedback">> {
-  await Promise.all([ensureBattlePassTables(), ensureScheduledCharacterGrants()]);
+  await Promise.all([ensureBattlePassTables(), ensureScheduledCharacterGrants(), ensureDeckTables()]);
   if (accountId) await endEmptyArena(accountId);
   // Fast lock-free path while polling an active battle every 800ms: only open a FOR UPDATE
   // transaction when a round deadline or bot pick actually needs advancing.
@@ -2333,7 +2340,7 @@ export async function rankedAction(
   options?: RankedActionOptions,
 ): Promise<Omit<RankedLobbyResponse, "captain">> {
   const setupStart = performance.now();
-  await ensureBattlePassTables();
+  await Promise.all([ensureBattlePassTables(), ensureDeckTables()]);
   const action = typeof body.action === "string" ? body.action : "";
   if (["guess", "queue", "playBot", "friendlyInvite", "acceptInvite"].includes(action)) {
     await assertNotRankedBanned(accountId);
@@ -2475,6 +2482,7 @@ export async function rankedAction(
   if (action === "vote" || action === "arenaResult") {
     const matchId = body.matchId;
     if (!isUuid(matchId)) throw new RequestProblem(400, "Invalid match.");
+    await ensureDeckTables();
     const match = await inTransaction(async (tx) => {
       const [raw] = await tx.select().from(rankedMatches)
         .where(and(eq(rankedMatches.id, matchId), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId))))

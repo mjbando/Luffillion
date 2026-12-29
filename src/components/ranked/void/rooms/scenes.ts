@@ -5,7 +5,7 @@ import { glyph } from "../KingdomScene";
  * Painted rooms behind every ranked window. Each painter draws its still room once and then only touches the
  * few pixels that move (flames, lanterns, dust), so a room costs one small canvas. Original scenery only.
  */
-export type RoomId = "milestones" | "shop" | "achievements" | "characters" | "locker" | "bans" | "log" | "raid" | "treasury";
+export type RoomId = "milestones" | "shop" | "achievements" | "characters" | "locker" | "bans" | "log" | "raid" | "treasury" | "decks";
 type Painter = (W: number, H: number, opt: { step?: number }) => { fb: Fb; draw: (t: number) => void };
 
 const K = px("#02030c");
@@ -253,4 +253,27 @@ const milestones: Painter = (W, H, { step = 0 }) => {
   return { fb, draw(t) { still(); for (let i = 0; i < step; i++) for (const s of [0.08, 0.92]) flame(fb, (i + s) * pw, PILLARS[i] * H - 1, 9, t, FIRE, i * 3 + s * 9); for (let i = step; i < 9; i++) if (Math.sin(t * 1.4 + i) > 0.2) flame(fb, (i + 0.5) * pw, PILLARS[i] * H - 1, 5, t, BLUE, i); dust(fb, ms, t, [px("#ffe98c"), px("#ff9d52"), px("#c8a8ff")], 7); for (const [a, b, c, d] of cs) { const y = ((b + t * (0.12 + c * 0.1)) % 1) * H, w = Math.abs(Math.sin(t * 5 + d * 9)) * 2.4 + 0.6, x = a * step * pw; if (y < PILLARS[Math.min(8, Math.floor(a * step))] * H - 6) fb.disc(x, y, w, 2.6, (nx) => GOLD[nx < 0 ? 7 : 4]); } } };
 };
 
-export const ROOMS: Record<RoomId, Painter> = { milestones, shop, achievements, characters, locker, bans, log, raid, treasury };
+/* ---------- Davy Back decks: the captain's cabin, with a hand of cards on the table and the sea behind it ---------- */
+const decks: Painter = (W, H) => {
+  const { fb, bg, still } = start(W, H), cx = focal(W), fy = H - (H < 100 ? 18 : 34), hy = Math.round(H * 0.46), view = new Uint8Array(W * H), half = Math.min(112, W * 0.44);
+  clouds(bg, NIGHT, hy, cx + 34, hy - 6, 8, 0.02); stars(bg, 80, 21, hy * 0.7); bg.disc(cx + 34, hy - 20, 15, 15, (nx, ny, x, y) => tone(PAPER, clamp(0.96 - noise(x * 0.3, y * 0.3) * 0.3), x, y, 0.6)); sea(bg, hy, ramp("#04082a", "#0a1a52", "#16387e", "#2c64ac", "#6aa4dc", "#ffe9b0"), cx + 34); bg.glow(cx + 34, hy - 20, 52, 60, 44, 30);
+  // The stern window: five tall panes under an arch, everything around them is timber.
+  for (let y = 0; y < fy; y++) for (let x = 0; x < W; x++) {
+    const u = x - cx, top = 12 + (u / half) ** 2 * 16, pane = ((u + half) / (half * 2 / 5)), e = (pane - Math.floor(pane)) * (half * 2 / 5), glass = Math.abs(u) < half && y > top && y < fy - 20 && e > 4 && Math.abs(y - (hy + 18)) > 1.5;
+    if (glass) { view[y * W + x] = 1; if (e < 6 || y < top + 2) bg.set(x, y, K); continue; }
+    const rim = Math.abs(u) < half + 5 && y > top - 6 && y < fy - 15; const b = Math.floor((x + 400) / 17), g = (x + 400) % 17;
+    bg.set(x, y, rim ? (Math.abs(u) < half && y > top && y < fy - 20 ? tone(GOLD, clamp(0.34 + (e < 2 ? 0.3 : 0)), x, y, 0.5) : tone(GOLD, clamp(0.4 + (y < top - 3 ? 0.3 : -0.08) - u / 700), x, y, 0.6)) : tone(WOOD, clamp(0.3 - (g < 1 ? 0.3 : g < 2 ? -0.12 : 0) + (noise(b * 9, y * 0.12) - 0.5) * 0.3 + clamp(0.6 - Math.hypot(u / 190, (y - 60) / 90)) * 0.3), x, y, 0.8));
+  }
+  for (let y = 0; y < 9; y++) for (let x = 0; x < W; x++) bg.set(x, y, y === 8 ? K : tone(WOOD, clamp(0.6 - y * 0.05 + (noise(x * 0.05, y) - 0.5) * 0.3), x, y, 0.8));
+  planks(bg, fy, WOOD, cx, (x) => 0.36 + clamp(1 - Math.abs(x - cx) / 170) * 0.22);
+  // The table, a map across it, coins and the hand that was dealt
+  const ty = fy - 16, tw = Math.min(104, W * 0.42); for (let y = ty; y < H; y++) for (let x = -tw - (y - ty) * 0.35; x <= tw + (y - ty) * 0.35; x++) { const d = y - ty; if (d > 26) continue; bg.set(cx + x, y, d === 0 ? WOOD[8] : d > 20 ? (d === 21 ? K : tone(WOOD, clamp(0.34 - (d - 21) * 0.04), cx + x, y, 0.6)) : tone(WOOD, clamp(0.62 - d / 90 - (d % 7 === 0 ? 0.24 : 0) + (noise(x * 0.06, d) - 0.5) * 0.3), cx + x, y, 0.8)); }
+  for (let y = 2; y < 18; y++) for (let x = -62 - y * 0.6; x < 30 + y * 0.2; x++) bg.set(cx + x, ty + y, tone(PAPER, clamp(0.72 - y / 60 + (fbm(x * 0.07, y * 0.12, 3) - 0.5) * 0.5 - (Math.abs(fbm(x * 0.05 + 9, y * 0.14, 3) - 0.5) < 0.02 ? 0.5 : 0)), cx + x, y, 0.7));
+  const card = (x0: number, y0: number, tilt: number, m: Ramp) => { for (let y = 0; y < 26; y++) for (let x = 0; x < 18; x++) { const X = x0 + x + Math.round((y - 13) * tilt), Y = y0 + y - Math.round((x - 9) * tilt), e = x === 0 || y === 0 || x === 17 || y === 25, q = Math.abs(x - 8.5) / 7 + Math.abs(y - 12.5) / 11; for (const o of [0, 1]) bg.set(X, Y + o, e ? K : x < 2 || y < 2 || x > 15 || y > 23 ? m[5] : Math.abs(q - 0.9) < 0.13 ? m[5] : q < 0.34 ? GOLD[6] : m[q < 0.9 ? 3 : 2]); } };
+  [[-34, 0.34, IRON], [-17, 0.17, LIQ[3]], [0, 0, LIQ[0]], [17, -0.17, LIQ[4]], [34, -0.34, GOLD]].forEach(([o, t, m]) => card(cx - 9 + (o as number), ty - 15 + Math.abs(o as number) * 0.16, t as number, m as Ramp));
+  heap(bg, cx + tw * 0.74, ty + 9, 17, 11, 6); heap(bg, cx - tw * 0.8, ty + 9, 13, 8, 9); bg.glow(cx, ty - 2, 84, 70, 42, 10); bg.glow(cx - half - 12, 40, 50, 80, 40, 6); bg.glow(cx + half + 12, 40, 50, 80, 40, 6); vignette(bg, 0.62);
+  const ms = motes(26, 3), glints = Array.from({ length: 70 }, (_, i) => { const y = hy + 1 + Math.floor((i / 70) ** 1.4 * (fy - 22 - hy)); return [cx + 34 + (noise(i * 3.1, 4) - 0.5) * (26 + (y - hy) * 2.4), y, i] as const; });
+  return { fb, draw(t) { still(); for (const [x, y, i] of glints) { const X = Math.round(x + Math.sin(t * 0.9 + i) * 3); if (Math.sin(t * 2.6 + i * 1.7) > 0.1) for (let k = 0; k < 3; k++) if (view[y * W + X + k]) fb.set(X + k, y, px(i % 3 ? "#ffe9b0" : "#fffbe6")); } for (const [x, s] of [[cx - half - 12, 1], [cx + half + 12, 4]]) { lantern(fb, x, 30, t, s); fb.glow(x, 38, 26 + Math.sin(t * 7 + s) * 1.6, 70, 34, 4); } dust(fb, ms, t, [px("#ffc648"), px("#ffe98c")], 4); } };
+};
+
+export const ROOMS: Record<RoomId, Painter> = { milestones, shop, achievements, characters, locker, bans, log, raid, treasury, decks };

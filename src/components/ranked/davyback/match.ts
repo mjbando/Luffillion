@@ -9,12 +9,14 @@ import * as X from "./extra";
 import type { RaidSound } from "../raid/sound";
 import type { Link, Move } from "../link";
 import * as D from "./data";
+import { isDeck, loanDeck } from "@/lib/davy-deck";
 import type { EventId, Rival, Role, Trick } from "./data";
 import type { Fest, Mate, Side } from "./fest";
 
-export type Stage = "draft" | "watch" | "wheel" | "champ" | "how" | "race" | "ball" | "shot" | "box" | "cannon" | "dive" | "climb" | "cards" | "serpent" | "hide" | "steal" | "final" | "end";
+export type Stage = "crews" | "watch" | "wheel" | "champ" | "how" | "race" | "ball" | "shot" | "box" | "cannon" | "dive" | "climb" | "cards" | "serpent" | "hide" | "steal" | "final" | "end";
 const edge = (c: Card) => D.EDGE[c.rarity];
-export interface Card { id: string; name: string; role: Role; rarity: D.Rarity; side: Side | null; tired: boolean; stolen: boolean }
+/** `id` is this card alone, the same on both screens. Both captains can bring the same pirate, so their picture is `face`. */
+export interface Card { id: string; face: string; name: string; role: Role; rarity: D.Rarity; side: Side | null; tired: boolean; stolen: boolean }
 export interface View {
   /** The "did you mean" answer that Enter will send. */
   near?: string;
@@ -27,7 +29,7 @@ export interface View {
   board: Slot[]; mine: boolean; stats: { answers: number; best: ParsedEntry | null; streak: number; stolen: number; lost: number }; won: boolean; /** Nobody won. */ draw?: boolean;
 }
 export interface Slot { pair: number; kind: "face" | "fruit" | "sign" | "kraken"; label: string; face: string; up: boolean; by: Side | null; bad?: boolean }
-export interface Options { rival: Rival; events: EventId[] | null; from: "start" | "final"; /** Another captain on the other end. */ link?: Link }
+export interface Options { rival: Rival; events: EventId[] | null; from: "start" | "final"; /** Another captain on the other end. */ link?: Link; /** The five pirates each side brings, one for every job. */ crews?: Record<Side, string[]> }
 /** Who took an event. A tie is a tie: nobody steals. */
 export type Won = Side | "tie";
 class Over extends Error {}
@@ -35,11 +37,11 @@ const any = <T,>(L: readonly T[], R: () => number = Math.random) => L[Math.floor
 const plain = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
 const TIERS = ["common", "uncommon", "rare", "epic", "luffillion"];
 
-/** Runs one Davy Back Fight from the draft to the last flag. The screen reads `v` and calls the input methods. */
+/** Runs one Davy Back Fight from the crews coming aboard to the last flag. The screen reads `v` and calls the input methods. */
 export class Match {
   v: View; clock = 0; dead = false; auto = false; private waits: { t: number; go: () => void; no: (e: Error) => void }[] = []; private skipNow = false; private chosen = ""; q: Question | null = null; private names: Deck<Question>; private used = new Set<string>(); private quick: Deck<Pick>; private meals: Deck<(typeof D.PAIRS)[number]>; private words: Deck<(typeof WORDS)[number]>; private days: Deck<EventId>; private pull: ((e: ParsedEntry) => void) | null = null; private foeMeter = 0; private foeDouble = 0; private foeTrickAt = 0; private combo = 0; target = ""; private shadows: Deck<(typeof D.SHADOWS)[number]>; private playing = false;
   constructor(public s: Fest, public a: RaidSound, public o: Options, private change: () => void) {
-    this.v = { stage: "draft", cards: [], turn: "you", left: 0, total: 1, banner: null, say: null, results: [], event: null, wheel: 0, spin: 0, count: 0, question: "", hint: "", feed: [], options: [], picked: -1, right: -1, foePick: -1, a: 0, b: 0, meter: 0, doubles: 0, frozen: 0, ink: 0, foeStall: 0, shot: null, pair: null, call: 0, streak: 0, asked: 0, shown: false, hidden: "", shadow: "", grow: 1, haul: null, story: null, gust: null, lock: 0, board: [], mine: false, stats: { answers: 0, best: null, streak: 0, stolen: 0, lost: 0 }, won: false };
+    this.v = { stage: "crews", cards: [], turn: "you", left: 0, total: 1, banner: null, say: null, results: [], event: null, wheel: 0, spin: 0, count: 0, question: "", hint: "", feed: [], options: [], picked: -1, right: -1, foePick: -1, a: 0, b: 0, meter: 0, doubles: 0, frozen: 0, ink: 0, foeStall: 0, shot: null, pair: null, call: 0, streak: 0, asked: 0, shown: false, hidden: "", shadow: "", grow: 1, haul: null, story: null, gust: null, lock: 0, board: [], mine: false, stats: { answers: 0, best: null, streak: 0, stolen: 0, lost: 0 }, won: false };
     this.net = o.link ?? null; const R = this.net?.rng("setup") ?? Math.random; this.shadows = new Deck("dark", D.SHADOWS, (x) => x[1], R);
     this.names = nameDeck(R, 12, 72); this.quick = pickDeck(R); this.meals = new Deck("pair", D.PAIRS, (x) => x[0], R); this.words = new Deck("word", WORDS, (x) => x[0], R); this.days = new Deck<EventId>("event", D.ALL_EVENTS, (x) => x, R);
   }
@@ -82,24 +84,26 @@ export class Match {
   async run() {
     try {
       /* whatever either captain was asked lately goes to the back of the pile, the same way on both screens */ if (this.net) { const mine = recent(["name", "pick", "dark", "pair", "word", "event"]); this.put("asked", { seen: mine }); const all = [mine, (await this.got1("asked")).seen as Seen]; for (const d of [this.names, this.quick, this.shadows, this.meals, this.words, this.days]) d.sort(all); }
-      await this.draft(); await this.open(); const order = this.o.events ?? [this.days.next(), this.days.next(), this.days.next()]; order.forEach((e, i) => this.soon(0.4 + i * 0.7, () => X.warm(e)));
+      await this.board(); await this.open(); const order = this.o.events ?? [this.days.next(), this.days.next(), this.days.next()]; order.forEach((e, i) => this.soon(0.4 + i * 0.7, () => X.warm(e)));
       if (this.o.from === "start") for (const e of order) await this.event(e);
       await this.final();
     } catch (e) { if (!(e instanceof Over)) throw e; }
   }
 
-  // ---------- the draft ----------
-  private async draft() {
-    const { s, v, a } = this; s.go("harbor"); a.music("m1", 0.8); const R = this.roll("draft"), roles = Object.keys(D.ROLES) as Role[], jobs = [...roles, ...roles, ...mixUp(roles, R).slice(0, 2)], deal = mixUp(D.DEAL, R), taken = new Set<string>(this.net ? [] : [this.o.rival.name]);
-    // Two of every job and a fixed spread of rarities; when a job has nobody that rare left, the nearest rarity stands in.
-    v.cards = mixUp(jobs.map((role, i): Card => { const want = D.RARITIES.indexOf(deal[i]), far = (id: string) => Math.abs(D.RARITIES.indexOf(D.rarityOf(id)) - want), c = mixUp(D.ROSTER.filter((x) => x[2] === role && !taken.has(x[1])), R).sort((a, b) => far(a[0]) - far(b[0]))[0]; taken.add(c[1]); return { id: c[0], name: c[1], role, rarity: D.rarityOf(c[0]), side: null, tired: false, stolen: false }; }), R); this.set({ stage: "draft" }); for (const d of [2.5, 9, 15]) this.soon(d, () => a.play("gull", 0.8, 0.9 + Math.random() * 0.3)); this.say(this.o.rival.hello, 3.6);
-    await this.meet("draft"); const order: Side[] = (this.roll("coin")() < 0.5) === (this.net?.host ?? true) ? ["you", "foe", "foe", "you", "you", "foe", "foe", "you", "you", "foe"] : ["foe", "you", "you", "foe", "foe", "you", "you", "foe", "foe", "you"];
-    for (const t of order) {
-      this.chosen = ""; this.set({ turn: t }); const free = v.cards.filter((c) => !c.side); let c: Card;
-      if (t === "you") { await this.until(() => !!this.chosen, 14); c = free.find((x) => x.id === this.chosen) ?? any(free); this.put(`pick${free.length}`, { id: c.id }); } else if (this.net) { const m = await this.got1(`pick${free.length}`); c = free.find((x) => x.id === m.id) ?? free[0]; } else { await this.wait(0.55 + Math.random() * 0.5); const have = new Set(this.crew("foe").map((x) => x.role)), fresh = free.filter((x) => !have.has(x.role)); const L = fresh.length ? fresh : free; c = Math.random() < 0.25 + this.skill * 0.5 ? [...L].sort((x, y) => edge(y) - edge(x))[0] : any(L); }
-      c.side = t; const m = await s.mate(c.id, c.name, t); if (this.dead) throw new Over(); m.hop = 190; m.x = 0; s.crew.push(m); s.muster(0.4); s.tween(m, { hop: 0 }, 0.4, "in"); a.play("join", 0.9, t === "you" ? 1 : 0.85); s.later(0.4, () => { const [x, y] = s.spot(m); s.shake(3); s.motes.smoke(x, y + 18, 6, 70, "#e8dcc8"); s.pop(x, y - 16, c.name, D.ROLES[c.role].color, 14, 1); }); this.change();
+  // ---------- the crews ----------
+  /** Both captains' own five come aboard, job by job, so everybody sees who can be stolen. */
+  private async board() {
+    const { s, v, a } = this; s.go("harbor"); a.music("m1", 0.8); this.set({ stage: "crews", total: 5 }); for (const d of [1.5, 5, 9]) this.soon(d, () => a.play("gull", 0.8, 0.9 + Math.random() * 0.3)); this.say(this.o.rival.hello, 3.6);
+    // Whoever knows the crews says so: a page left open from before decks doesn't.
+    let mine = this.o.crews; const N = this.net, host = N?.host ?? true; if (N) { this.put("crews", { known: !!mine, you: mine?.you ?? [], foe: mine?.foe ?? [] }); const g = await this.got1("crews"); if (!mine && g.known) mine = { you: g.foe as string[], foe: g.you as string[] }; }
+    if (!mine || !isDeck(mine.you) || !isDeck(mine.foe)) { const R = this.roll("crews"), one = loanDeck(R), two = loanDeck(R); mine = host ? { you: one, foe: two } : { you: two, foe: one }; }
+    const by = (L: string[]) => D.JOBS.map((j) => D.PIRATES.get(L.find((id) => D.PIRATES.get(id)!.job === j)!)!), crews = { you: by(mine.you), foe: by(mine.foe) }, ready = await Promise.all((["you", "foe"] as Side[]).map((t) => Promise.all(crews[t].map((p) => s.mate(p.id, p.name, t))))); if (this.dead) throw new Over();
+    await this.meet("crews"); await this.wait(0.5);
+    for (let i = 0; i < D.JOBS.length; i++) for (const t of host ? (["you", "foe"] as Side[]) : (["foe", "you"] as Side[])) {
+      const p = crews[t][i], m = ready[t === "you" ? 0 : 1][i], c: Card = { id: `${(t === "you") === host ? "a" : "b"}-${p.id}`, face: p.id, name: p.name, role: p.job, rarity: p.rarity, side: t, tired: false, stolen: false }; m.id = c.id; v.cards = [...v.cards, c];
+      m.hop = 190; m.x = 0; s.crew.push(m); s.muster(0.35); s.tween(m, { hop: 0 }, 0.36, "in"); a.play("join", 0.8, (t === "you" ? 1 : 0.85) + i * 0.05); const big = D.RARITIES.indexOf(c.rarity) >= 4; s.later(0.36, () => { const [x, y] = s.spot(m); s.shake(big ? 6 : 3); s.motes.smoke(x, y + 18, big ? 12 : 6, 70, big ? D.RARITY_COLOR[c.rarity] : "#e8dcc8"); s.pop(x, y - 16, c.name, D.RARITY_COLOR[c.rarity], big ? 16 : 13, 1); }); this.change(); await this.wait(0.42);
     }
-    await this.wait(0.7);
+    await this.wait(2.6);
   }
   private async open() {
     const { s, a } = this; this.set({ stage: "watch" }); a.duck(0.12, 4.4); a.play("open", 1); s.roar(0.8, 4); this.banner("THE OPENING VOW", "Three coins to the sea", "#ffd84a", 2);
@@ -325,7 +329,7 @@ export class Match {
 
   // ---------- plain taps ----------
   aim(id: string) { this.target = id; this.a.play("pick", 0.5); this.change(); }
-  choose(id: string) { const v = this.v, c = v.cards.find((x) => x.id === id); if (!c || this.chosen) return; if (v.stage === "draft") { if (v.turn !== "you" || c.side) return; } else if (v.stage === "champ") { if (c.side !== "you" || (c.tired && this.crew("you").some((x) => !x.tired))) return; } else if (v.stage === "hide") { if (c.side !== "you") return; } else if (v.stage === "steal") { if (c.side !== "foe" || id === v.hidden) return; } else return; this.chosen = id; this.a.play("pick", 1); this.change(); }
+  choose(id: string) { const v = this.v, c = v.cards.find((x) => x.id === id); if (!c || this.chosen) return; if (v.stage === "champ") { if (c.side !== "you" || (c.tired && this.crew("you").some((x) => !x.tired))) return; } else if (v.stage === "hide") { if (c.side !== "you") return; } else if (v.stage === "steal") { if (c.side !== "foe" || id === v.hidden) return; } else return; this.chosen = id; this.a.play("pick", 1); this.change(); }
   skip() { this.skipNow = true; }
 }
 export type { Mate };

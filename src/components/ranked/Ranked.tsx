@@ -11,6 +11,7 @@ import { useKnockoutFilm } from "./FilmedFinish";
 import ArenaPage from "../ArenaPage";
 import ModeVote from "./vote/ModeVote";
 import ArenaFrame from "./vote/ArenaFrame";
+import AfterFight from "./deck/AfterFight";
 import { useLoading } from "../loading/LoadingGate";
 import { fetchArena } from "./vote/fetch-arena";
 import { botDifficulty } from "@/lib/ranked";
@@ -484,13 +485,16 @@ export default function Ranked() {
       {/* Victory animations belong to Classic. The other battles end by themselves. */}
       {knockout.film}
 
+      {/* A ranked Davy Back Fight changes who sails with whom. */}
+      {currentMatch && data.captain && inspectingMatchId === currentMatch.id && currentMatch.status === "finished" && !fightEnding && currentMatch.gameMode === "davyback" && <AfterFight key={`after:${currentMatch.id}`} match={currentMatch} accountId={data.captain.id} />}
+
       {/* A bigger battle is loaded behind the end of the vote, so it can start on the count. */}
       {currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" && (!currentMatch.vote || currentMatch.vote.result) && (
         <ArenaFrame key={`arena:${currentMatch.id}`} match={currentMatch} open={!currentMatch.vote} loadAt={currentMatch.vote?.opensAt ? currentMatch.vote.opensAt - 2300 - serverOffset : 0} skill={currentMatch.botSkill ?? Math.max(0, Math.min(1, (botDifficulty(currentMatch.opponent.rankPoints) + 0.9) / 1.85))} muted={muted} error={error}
           onOpen={setFight} onResult={(r) => { setFight(null); if (currentMatch.status === "active") void act({ action: "arenaResult", matchId: currentMatch.id, ...r }); }} onForfeit={() => { setFight(null); return act({ action: "forfeit", matchId: currentMatch.id }); }} />
       )}
       {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.status === "active" && currentMatch.vote ? (
-        <ModeVote key={`vote:${currentMatch.id}`} match={currentMatch} serverOffset={serverOffset} onVote={(mode) => void act({ action: "vote", matchId: currentMatch.id, mode })}
+        <ModeVote key={`vote:${currentMatch.id}`} match={currentMatch} serverOffset={serverOffset} accountId={data.captain?.id ?? null} onVote={(mode) => void act({ action: "vote", matchId: currentMatch.id, mode })}
           onForfeit={() => { if (window.confirm("Forfeit this match?")) void act({ action: "forfeit", matchId: currentMatch.id }); }} />
       ) : currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" ? null : currentMatch && inspectingMatchId === currentMatch.id ? (
         <RankedBattle

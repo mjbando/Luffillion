@@ -12,6 +12,8 @@ export interface Arena { /** The captain had the sound off before the match. */ 
   foe: { name: string; character: string; skill: number; finisher?: string; fruits?: import("@/lib/celestial-fruits").WonFruit[] };
   /** Another captain is on the other end. Without it the rival is played by the computer. */
   link?: Link;
+  /** Davy Back Fight: the five pirates each captain brought. */
+  crews?: { you: string[]; foe: string[] };
   finisher?: string;
   /** The captain's hint tokens. One can be spent in a battle. */
   hint?: HintPurse;
