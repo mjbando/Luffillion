@@ -10,7 +10,7 @@ import Boosts from "./rooms/Boosts";
 import Banned from "./rooms/Banned";
 import type { AchievementCollection } from "../../AchievementsPanel";
 import type { Captain } from "@/lib/voyage";
-import { CreatorQuestBanner, EQUIPPED } from "../CreatorChest";
+import { EQUIPPED } from "../CreatorChest";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playClick } from "@/lib/sound";
 
@@ -54,7 +54,6 @@ export default function VoidMenu({ captain, onSignIn, onChanged, onEquipped, onT
   const shared = { captain, onSignIn: signIn, report, reload, loadError: error, onReport: setReport };
 
   return <>
-    <CreatorQuestBanner />
     <nav className="rk-menu" aria-label="Ranked menu">
       {TABS.map((t) => <button key={t.id} type="button" data-ranked-menu={t.id} onClick={() => { playClick(); setOpen(t.id); void reload(); }} aria-haspopup="dialog" className="rk-menu-btn px-btn">
         <span className="ab-tile" style={{ backgroundImage: `var(--a-m_${t.id})` }} aria-hidden="true">{t.id === "characters" && <VoidPortrait characterId={equipped} size={104} />}</span>

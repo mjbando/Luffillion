@@ -30,7 +30,8 @@ import { acceptGuess, getQuestionById, parseEntries, suggestGuess, todayKey, war
 const rankedQuestion = (id: string): Question | undefined => getRankedQuestion(id) ?? getQuestionById(id);
 import { RequestProblem } from "./account-server";
 import { COINS_PER_RANKED_WIN } from "./coins";
-import { creatorFind, creatorWin, battleOf } from "./creator-quest-server";
+import { battleOf, questEvent, questSkin } from "./creator-quest-server";
+import { questAnswers } from "./creator-quest";
 import { CREATOR_FILMS } from "./celestial-fruits";
 import { hasCreatorFilm, wonFruits, cosmeticsForAccount, cosmeticsForAccounts, ensureBattlePassTables, hintTokensForAccounts, invalidateCosmeticCache, type XpAward } from "./battle-pass-server";
 import { DEFAULT_EQUIPPED_COSMETICS, rankedXpFactor, XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
@@ -916,8 +917,13 @@ async function finalizeMatch(
 
   const moments: { p1: string[]; p2: string[] } = { p1: [], p2: [] };
   if (!friendly) {
-    if (outcome === "p1") await creatorWin(tx, fresh.player1Id, fresh.state.p1.username, battleOf(fresh.state));
-    else if (outcome === "p2" && !vsBot) await creatorWin(tx, fresh.player2Id, fresh.state.p2.username, battleOf(fresh.state));
+    // A creator's road moves on with what they did here: first the answers they typed, then the match itself.
+    const height = (points: number) => RANK_TIERS.findIndex((t) => t.id === rankTierFor(points).id);
+    for (const [side, foe, id, result, delta] of [["p1", "p2", fresh.player1Id, p1Outcome, p1Delta], ["p2", "p1", fresh.player2Id, p2Outcome, p2Delta]] as const) {
+      if ((vsBot && side === "p2") || !questSkin(fresh.state[side].username)) continue; const told = fresh.state.arena?.[side];
+      if (told) await questEvent(tx, id, fresh.state[side].username, { is: "answers", epic: told.epic ?? 0, jack: told.jack === true });
+      await questEvent(tx, id, fresh.state[side].username, { is: "match", result, left: reason === "forfeit" && result === "loss", mode: battleOf(fresh.state), higher: height(fresh.state[foe].rankPoints) > height(fresh.state[side].rankPoints), rankUp: height(delta.newPoints) > height(delta.oldPoints) });
+    }
     for (const [side, id, result] of [["p1", fresh.player1Id, p1Outcome], ["p2", fresh.player2Id, p2Outcome]] as const) {
       if (vsBot && side === "p2") continue;
       let finds = luffillionFinds(fresh.state, side);
@@ -1002,7 +1008,7 @@ async function recordArena(tx: Tx, match: MatchRow, role: "p1" | "p2", body: Rec
   if (!state.arena) throw new RequestProblem(409, "This battle isn't played there.");
   if (state.arena[role]) return match;
   if ((won || draw) && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
-  state.arena[role] = { won, ...(draw ? { draw } : {}), lives: won ? Math.max(1, n(body.lives, 3)) : 0, stolen: n(body.stolen, 5), lost: n(body.lost, 5) }; state.arena.toldAt ??= now;
+  state.arena[role] = { won, ...(draw ? { draw } : {}), lives: won ? Math.max(1, n(body.lives, 3)) : 0, stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...(n(body.epic, 60) ? { epic: n(body.epic, 60) } : {}), ...(body.jack === true ? { jack: true } : {}) }; state.arena.toldAt ??= now;
   return advanceMatch(tx, { ...match, state }, now, true);
 }
 const lockArena = (tx: Tx, accountId: string, matchId: string) => tx.select().from(rankedMatches)
@@ -1159,7 +1165,7 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
         ...(!bot && r.p2?.tier === "luffillion" ? [{ accountId: current.player2Id, achievementId: rankedAchievementFor("luffillion")! }] : []),
       ];
       await unlockRankedBerryAchievements(tx, luffillionUnlocks);
-      for (const u of luffillionUnlocks) await creatorFind(tx, u.accountId, u.accountId === current.player1Id ? state.p1.username : state.p2.username);
+      for (const [pick, id, who] of [[r.p1, current.player1Id, state.p1.username], [bot ? null : r.p2, current.player2Id, state.p2.username]] as const) if (pick) await questEvent(tx, id, who, { is: "answers", ...questAnswers([{ name: pick.answer, tier: pick.tier }]) });
       if (r.showdown && loser === "both") await recordShowdownResult(tx, null, [current.player1Id, current.player2Id].filter(human));
       else if (r.showdown && loser) {
         const winnerId = loser === "p1" ? current.player2Id : current.player1Id, loserId = loser === "p1" ? current.player1Id : current.player2Id;
@@ -2500,7 +2506,7 @@ export async function rankedAction(
       if (state.mode !== "bot") return recordArena(tx, current, role, body, now);
       const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), draw = body.draw === true, won = !draw && body.won === true;
       if ((won || draw) && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
-      state.arena[role] = { won, ...(draw ? { draw } : {}), lives: n(body.lives, 3), stolen: n(body.stolen, 5), lost: n(body.lost, 5) };
+      state.arena[role] = { won, ...(draw ? { draw } : {}), lives: n(body.lives, 3), stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...(n(body.epic, 60) ? { epic: n(body.epic, 60) } : {}), ...(body.jack === true ? { jack: true } : {}) };
       const foe = role === "p1" ? "p2" : "p1"; state[role].lives = won ? Math.max(1, n(body.lives, 3)) : 0; state[foe].lives = won || draw ? 0 : 1;
       return finalizeMatch(tx, { ...current, state }, draw ? "draw" : won ? role : foe, "knockout");
     });

@@ -2,7 +2,8 @@ import { and, eq, isNull, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { accounts, archiveRuns, checkpoints, runs } from "@/db/schema";
-import { creatorFind } from "./creator-quest-server";
+import { questAnswers } from "./creator-quest";
+import { questEvent } from "./creator-quest-server";
 import { DAILY_QUESTION_COUNT } from "@/data/tiers";
 import { checkGuess, getDailyRun, todayKey } from "./daily";
 import { RequestProblem } from "./account-server";
@@ -76,9 +77,12 @@ export function readCheckpoint(raw: unknown): Progress {
   return fromQuestions(day, ids, q);
 }
 
-const golden = (p: Progress | null | undefined) => Object.values(p?.q ?? {}).filter((q) => q.tier === "luffillion").length;
-/** A new One in a Luffillion in a Daily Voyage. */
-async function foundOne(tx: Pick<typeof db, "execute">, accountId: string) { const { rows: [r] } = await tx.execute<{ name: string }>(sql`SELECT username_key AS name FROM captain_accounts WHERE id = ${accountId}::uuid`); await creatorFind(tx, accountId, r?.name); }
+const given = (p: Progress | null | undefined) => Object.values(p?.q ?? {}).filter((q) => q.status === "solved").map((q) => ({ name: q.answer, tier: q.tier }));
+/** Tells a creator's road about answers in a Daily Voyage that weren't there before. */
+async function tellQuest(tx: Pick<typeof db, "execute">, accountId: string, now: { name?: string | null; tier?: string | null }[], before: { name?: string | null; tier?: string | null }[]) {
+  const a = questAnswers(now), b = questAnswers(before), epic = Math.max(0, a.epic - b.epic), jack = a.jack && !b.jack; if (!epic && !jack) return;
+  const { rows: [r] } = await tx.execute<{ name: string }>(sql`SELECT username_key AS name FROM captain_accounts WHERE id = ${accountId}::uuid`); await questEvent(tx, accountId, r?.name, { is: "answers", epic, jack });
+}
 
 export async function saveCheckpoint(accountId: string, incoming: Progress, importing = false) {
   return db.transaction(async tx => {
@@ -93,7 +97,7 @@ export async function saveCheckpoint(accountId: string, incoming: Progress, impo
     await tx.insert(checkpoints).values({ accountId, dayKey: progress.day, progress }).onConflictDoUpdate({
       target: [checkpoints.accountId, checkpoints.dayKey], set: { progress },
     });
-    if (golden(progress) > golden(old?.p)) await foundOne(tx, accountId);
+    await tellQuest(tx, accountId, given(progress), given(old?.p));
     return { complete: false, progress, newlyUnlocked: [] as string[] };
   });
 }
@@ -151,7 +155,7 @@ export async function finishVoyage(owner: Owner, day: string, answers: string[],
     await tx.update(runs).set({ beat: Math.floor(beat), rank }).where(and(eq(runs.id, saved.id), isNull(runs.rank)));
     const [final] = await tx.select(runFields).from(runs).where(eq(runs.id, saved.id)).limit(1);
     if (owner.accountId) await tx.delete(checkpoints).where(and(eq(checkpoints.accountId, owner.accountId), eq(checkpoints.dayKey, day)));
-    if (owner.accountId && inserted && legs.filter((l) => l.tier === "luffillion").length > golden(checkpoint)) await foundOne(tx, owner.accountId);
+    if (owner.accountId && inserted) await tellQuest(tx, owner.accountId, legs.map((l) => ({ name: l.answer, tier: l.tier })), given(checkpoint));
     // Credit the captain exactly once per voyage — the insert above only runs on a
     // newly completed record, never on a backfill or resubmission.
     if (owner.accountId && inserted) {

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { captainProgression, characterUnlocks, hintUsages } from "@/db/schema";
 import { RAID_CELESTIAL } from "@/data/season2-characters";
 import { RequestProblem } from "./account-server";
+import { questEvent } from "./creator-quest-server";
 import { awardRaidBoss, ensureBattlePassTables } from "./battle-pass-server";
 import { IMU_FIGHT, IMU_FIGHT_VERSION, imuRaidOpen, RAID_FREE_ATTEMPTS } from "./raid-boss";
 import { undoEasyRaids } from "./raid-undo-server";
@@ -64,6 +65,7 @@ export async function finishRaid(accountId: string, run: unknown, won: boolean) 
     if (!won) return;
     await tx.insert(characterUnlocks).values({ accountId, characterId: RAID_CELESTIAL, source: "raid" }).onConflictDoNothing();
     await awardRaidBoss(tx, accountId);
+    const { rows: [who] } = await tx.execute<{ name: string }>(sql`SELECT username_key AS name FROM captain_accounts WHERE id = ${accountId}::uuid`); await questEvent(tx, accountId, who?.name, { is: "raid" });
   });
   return { state: await raidState(accountId) };
 }
