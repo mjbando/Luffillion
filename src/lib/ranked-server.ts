@@ -2544,7 +2544,7 @@ export async function rankedAction(
       if (action === "vote") {
         if (!isVoteMode(body.mode)) throw new RequestProblem(400, "Pick one of the battles.");
         if (!state.vote || state.gameMode) return current;
-        if (!canVote(state.vote, body.mode)) throw new RequestProblem(409, !state.vote.locked![role].includes(body.mode) ? "Your rival can't play that one yet. Pick another." : body.mode === "roulette" ? "Open your first eight fruits on the Devil Fruit Tree to play this." : "Open your eight starting packs and build a deck to play this.");
+        if (!canVote(state.vote, body.mode)) throw new RequestProblem(409, !state.vote.locked![role].includes(body.mode) ? "Your rival can't play that one yet. Pick another." : body.mode === "roulette" ? "Open your first eight fruits on the Devil Fruit Tree to play this." : "Open your packs and fill your deck to play this.");
         state.vote[role] = body.mode;
         return advanceMatch(tx, { ...current, state }, now, true);
       }

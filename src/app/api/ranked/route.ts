@@ -1,4 +1,4 @@
-import { ART_HEADER, forOldPages } from "@/lib/art-version";
+import { ART_HEADER, forOldPages, OLDEST_PAGE } from "@/lib/art-version";
 import { pool } from "@/db";
 import { reportSlowRanked } from "@/lib/route-diagnostics";
 import { after, NextRequest } from "next/server";
@@ -70,6 +70,7 @@ export async function POST(req: NextRequest) {
     if (body.accountId && body.accountId !== captain.id) {
       throw new RequestProblem(409, "Your account changed. Reload before continuing.");
     }
+    if (["queue", "playBot", "acceptInvite"].includes(String(body.action)) && !(Number(req.headers.get(ART_HEADER)) >= OLDEST_PAGE)) throw new RequestProblem(409, "Luffillion was just updated. Refresh the page to keep playing.");
     const result = await rankedAction(captain.id, body, timings, { enforceHumanReactionFloor: true });
     const response = privateJson(forOldPages({ captain, ...result }, Number(req.headers.get(ART_HEADER))));
     // Allows the player to distinguish network time from server-side work in

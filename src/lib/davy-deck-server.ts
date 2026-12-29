@@ -236,6 +236,11 @@ export async function decksForMatch(tx: Run, ids: readonly (string | null)[]): P
 const SAFE_MATCHES = 5;
 export const openPlunder = (tx: Run, match: string, winner: string, loser: string, cards: readonly string[]) => tx.execute(sql`INSERT INTO davy_plunder (match_id, winner, loser, cards) SELECT ${match}::uuid, ${winner}::uuid, ${loser}::uuid, ${JSON.stringify(cards)}::jsonb WHERE NOT EXISTS (SELECT 1 FROM davy_plunder WHERE winner = ${winner}::uuid AND loser = ${loser}::uuid AND created_at > now() - interval '1 day')
   AND (SELECT count(*) FROM (SELECT 1 FROM ranked_matches WHERE (player1_id = ${loser}::uuid OR player2_id = ${loser}::uuid) AND status = 'finished' AND id <> ${match}::uuid AND coalesce(state->>'mode', 'ranked') <> 'friendly' AND coalesce(state->'result'->>'reason', '') <> 'forfeit' LIMIT ${SAFE_MATCHES}) x) >= ${SAFE_MATCHES} ON CONFLICT DO NOTHING`);
+/** Why a finished match left nobody to take: these two already settled one today, or the beaten captain is still new. */
+export async function whyNoPlunder(id: string, match: string): Promise<"today" | "new"> {
+  if (!UUID.test(match)) return "today";
+  const { rows: [r] } = await db.execute<{ today: boolean }>(sql`SELECT EXISTS (SELECT 1 FROM davy_plunder p, ranked_matches m WHERE m.id = ${match}::uuid AND ${id}::uuid IN (m.player1_id, m.player2_id) AND p.match_id <> m.id AND p.created_at > m.updated_at - interval '1 day' AND p.winner = m.winner_id AND p.loser = CASE WHEN m.winner_id = m.player1_id THEN m.player2_id ELSE m.player1_id END) AS today`); return r?.today ? "today" : "new";
+}
 /** How one match's plunder stands, for either captain. */
 export async function readPlunder(id: string, match: string): Promise<PlunderView | null> {
   await ensureDeckTables(); if (!UUID.test(match)) return null;
