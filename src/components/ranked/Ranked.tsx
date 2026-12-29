@@ -6,7 +6,7 @@ import Link from "next/link";
 import RankedLobby from "./void/VoidLobby";
 import type { ColosseumView } from "@/lib/colosseum";
 import { LadderProvider } from "./RankedUsername";
-import RankedBattle from "./RankedBattle";
+import RankedBattle, { sawLive } from "./RankedBattle";
 import { useKnockoutFilm } from "./FilmedFinish";
 import ArenaPage from "../ArenaPage";
 import ModeVote from "./vote/ModeVote";
@@ -467,6 +467,8 @@ export default function Ranked() {
   const currentMatch: RankedMatchView | null = data.activeMatch;
   const fightEnding = !!currentMatch && fight === currentMatch.id && currentMatch.status === "finished" && currentMatch.mode !== "bot" && currentMatch.result?.reason !== "forfeit";
 
+  if (currentMatch?.status === "active") sawLive(currentMatch.id);
+
   return (
     <LadderProvider leaderboard={data.leaderboard}>
       {accountOpen && (
@@ -486,11 +488,6 @@ export default function Ranked() {
       {/* Victory animations belong to Classic. The other battles end by themselves. */}
       {knockout.film}
 
-      {/* A ranked Davy Back Fight changes who sails with whom. */}
-      {currentMatch && data.captain && inspectingMatchId === currentMatch.id && currentMatch.status === "finished" && !fightEnding && currentMatch.gameMode === "davyback" && <AfterFight key={`after:${currentMatch.id}`} match={currentMatch} accountId={data.captain.id} />}
-      {/* A ranked Roulette match shines on the fruit tree. */}
-      {currentMatch && data.captain && inspectingMatchId === currentMatch.id && currentMatch.status === "finished" && !fightEnding && currentMatch.gameMode === "roulette" && <AfterSpin key={`sun:${currentMatch.id}`} match={currentMatch} accountId={data.captain.id} />}
-
       {/* A bigger battle is loaded behind the end of the vote, so it can start on the count. */}
       {currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" && (!currentMatch.vote || currentMatch.vote.result) && (
         <ArenaFrame key={`arena:${currentMatch.id}`} match={currentMatch} open={!currentMatch.vote} loadAt={currentMatch.vote?.opensAt ? currentMatch.vote.opensAt - 2300 - serverOffset : 0} skill={currentMatch.botSkill ?? Math.max(0, Math.min(1, (botDifficulty(currentMatch.opponent.rankPoints) + 0.9) / 1.85))} muted={muted} error={error}
@@ -503,6 +500,7 @@ export default function Ranked() {
         <RankedBattle
           key={currentMatch.id}
           match={knockout.match ?? currentMatch}
+          after={data.captain && !fightEnding ? currentMatch.gameMode === "davyback" ? <AfterFight key={`after:${currentMatch.id}`} match={currentMatch} accountId={data.captain.id} /> : currentMatch.gameMode === "roulette" ? <AfterSpin key={`sun:${currentMatch.id}`} match={currentMatch} accountId={data.captain.id} /> : null : null}
           holding={knockout.holding}
           filmed={knockout.filmed}
           colosseum={eventActive && currentMatch.mode !== "friendly"}

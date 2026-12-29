@@ -1,11 +1,10 @@
 import { EDGE, JOBS, PIRATES, RARITIES, type Pirate, type Rarity, type Role } from "@/data/davy-roster";
-import type { BossView } from "@/lib/davy-boss";
 
 /** A deck is five pirates, one for every job. */
 export const DECK_SIZE = JOBS.length, DECK_SLOTS = 3;
 /** The packs every captain opens once, in this order. Eight pirates, so losing one never empties a deck. */
 export const STARTER_PACKS: readonly Rarity[] = ["common", "common", "common", "uncommon", "uncommon", "rare", "epic", "legendary"];
-/** Mythics and celestials never come out of a pack: Davy Jones' Locker and the weekly boss crew give them. */
+/** Mythics and celestials never come out of a pack or the Locker: they can only be forged. */
 export const isPackRarity = (r: Rarity) => RARITIES.indexOf(r) <= RARITIES.indexOf("legendary");
 export const PACK_CARDS = 3;
 
@@ -59,28 +58,44 @@ export interface Plunder { match: string; from: string; cards: string[]; hidden:
 export interface DeckState {
   crew: CrewCard[]; decks: SavedDeck[]; equipped: number | null;
   /** The packs still waiting, next one first, and what is inside the one that was torn open but not chosen from. */
-  packs: Rarity[]; offer: { rarity: Rarity; cards: string[]; /** Sent because a job had nobody left. */ rescue: Role | null } | null;
+  packs: Rarity[]; offer: { rarity: Rarity; cards: string[]; /** Sent because a job had nobody left. */ rescue: Role | null; /** Bought in the pack shop. */ shop?: boolean } | null;
   /** True until the starting packs are done. */
   starting: boolean;
   plunder: Plunder[];
-  locker: LockerView | null; boss: BossView;
-  /** Only in the answer that starts a boss fight. */
-  run?: { id: string; crews: { you: string[]; foe: string[] }; borrowed: boolean };
+  locker: LockerView | null; shop: ShopView;
+  /** Only in the answer to a forging: who came out of the fire. */
+  made?: string;
   /** What happened lately: who was taken, by whom. */
   news: { pirate: string; by: string; gained: boolean; at: number }[];
 }
 /**
- * Davy Jones' Locker. It rises for a captain who wins all three events and the final against another captain in Ranked,
- * asks one question, and only opens for a rare answer or better.
+ * Davy Jones' Locker rises once a day for every captain. It asks one question and only opens for a rare answer or
+ * better. What is inside changes every day at midnight in New York, starting with Rare.
  */
-export const LOCKER_MS = 15_000, LOCKER_CARDS = 3, LOCKER_CELESTIAL = 0.08;
-export interface LockerView { match: string; from: string; stage: "sealed" | "asked" | "open" | "sunk"; question: string | null; /** Milliseconds left to answer. */ left: number; cards: string[]; /** What the last answer was. */ said: "easy" | "wrong" | null; /** A few answers that would have worked, once it has sunk. */ could: string[] }
-/** Three different jobs, somebody new whenever there is anybody new. Now and then one of them is a Celestial. */
-export function dealLocker(owned: ReadonlySet<string>, R: () => number = Math.random): string[] {
-  const from = (r: Rarity, not: readonly string[] = []) => { const L = [...PIRATES.values()].filter((p) => p.rarity === r && !not.includes(p.id)), fresh = L.filter((p) => !owned.has(p.id)); return shuffled(fresh.length ? fresh : L, R); };
-  const out: string[] = [], jobs = new Set<Role>(); for (const strict of [true, false]) for (const p of from("mythic", out)) if (out.length < LOCKER_CARDS && !(strict && jobs.has(p.job))) { out.push(p.id); jobs.add(p.job); }
-  for (const p of from("mythic", out)) if (out.length < LOCKER_CARDS) out.push(p.id);
-  if (R() < LOCKER_CELESTIAL) out[Math.floor(R() * out.length)] = from("celestial")[0].id; return out;
+export const LOCKER_MS = 15_000, LOCKER_DAYS: readonly Rarity[] = ["rare", "epic", "legendary"], LOCKER_FIRST = "2026-12-29";
+export const lockerRarity = (day: string): Rarity => { const n = Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${LOCKER_FIRST}T12:00:00Z`)) / 86_400_000); return LOCKER_DAYS[((n % 3) + 3) % 3]; };
+export interface LockerView { rarity: Rarity; /** What tomorrow's holds. */ next: Rarity; stage: "sealed" | "asked" | "open" | "sunk" | "done"; question: string | null; /** Milliseconds left to answer. */ left: number; cards: string[]; /** What the last answer was. */ said: "easy" | "wrong" | null; /** A few answers that would have worked, once it has sunk. */ could: string[]; /** Who was freed. */ freed: string | null }
+/** Three different jobs, somebody new whenever there is anybody new. */
+export const dealLocker = (rarity: Rarity, owned: ReadonlySet<string>, R: () => number = Math.random): string[] => dealPack(rarity, owned, JOBS.length, R);
+
+/** The pack shop: one of each a day. */
+export const PACK_PRICES = { common: 50, uncommon: 150, rare: 350, epic: 800, legendary: 1500 } as const;
+export type ShopPack = keyof typeof PACK_PRICES;
+export const SHOP_PACKS = Object.keys(PACK_PRICES) as ShopPack[];
+export const isShopPack = (v: unknown): v is ShopPack => typeof v === "string" && v in PACK_PRICES;
+export interface ShopView { berries: number; /** Bought already today. */ bought: ShopPack[]; /** When every shelf fills up again. */ resets: number }
+
+/** The Forge: this many of one rarity melt into one pirate of the next. The only way to a Mythic or a Celestial. */
+export const FORGE: Partial<Record<Rarity, { n: number; to: Rarity }>> = { common: { n: 3, to: "uncommon" }, uncommon: { n: 3, to: "rare" }, rare: { n: 3, to: "epic" }, epic: { n: 3, to: "legendary" }, legendary: { n: 4, to: "mythic" }, mythic: { n: 5, to: "celestial" } };
+/** Who comes out of the fire: somebody new if there is anybody new. */
+export function forged(to: Rarity, owned: ReadonlySet<string>, R: () => number = Math.random): string { const L = [...PIRATES.values()].filter((p) => p.rarity === to), fresh = L.filter((p) => !owned.has(p.id)); return shuffled(fresh.length ? fresh : L, R)[0].id; }
+/** Why these can't be melted down, or null if they can. `crew` is how many of each the captain has. */
+export function forgeProblem(ids: unknown, crew: ReadonlyMap<string, number>): string | null {
+  if (!Array.isArray(ids) || !ids.length || !ids.every((id) => typeof id === "string" && PIRATES.has(id))) return "Pick the pirates to melt down.";
+  const r = PIRATES.get(ids[0])!.rarity, way = FORGE[r]; if (!way) return "Nothing is above a Celestial."; if (ids.length !== way.n || ids.some((id) => PIRATES.get(id)!.rarity !== r)) return `This takes ${way.n} ${r} pirates.`;
+  const left = new Map(crew); for (const id of ids) { const n = (left.get(id) ?? 0) - 1; if (n < 0) return "You don't have all of those pirates any more."; if (n) left.set(id, n); else left.delete(id); }
+  // Whoever comes out could be any job, so the deck has to stand without them.
+  if (bestDeck(crew.keys()) && !bestDeck(left.keys())) { const j = JOBS.find((x) => ![...left.keys()].some((id) => PIRATES.get(id)!.job === x)); return j ? `That would leave you with no ${j} at all.` : "That would leave you without a deck to fight with."; } return null;
 }
 /** How long the beaten captain has to hide one of their five. After that their rarest is hidden for them. */
 export const HIDE_MS = 20_000;

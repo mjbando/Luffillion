@@ -392,7 +392,7 @@
 .arena-shell:has(> .ad-compact:not(:empty)) { overflow-y: auto; }
 .ad-slot.ad-compact:has(ins[data-ad-status="unfilled"]),
 .ad-slot:has(ins[data-ad-status="unfilled"]),
-body:has(.ld, .rk-film, .rk-rankup-backdrop, [aria-modal=true]) .ad-slot { display: none; }
+body:has(.ld, .rk-film, .ru, [aria-modal=true]) .ad-slot { display: none; }
 
 /* Daily Voyage: a guess that's on its way to the server. */
 .guess-pending { animation: guess-pending-pulse 0.9s ease-in-out infinite; }

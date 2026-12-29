@@ -1,7 +1,6 @@
 import type { ArenaReport } from "@/lib/ranked-vote";
 import type { HintPurse } from "./ArenaHint";
 import { parseEntries } from "@/lib/daily";
-import { BOSSES } from "@/lib/davy-boss";
 import type { Link } from "./link";
 import type { Question } from "@/data/questions";
 /** An answer that would be accepted right now, for a hint. Never the rarest kind, the same as in every other mode. */
@@ -36,7 +35,5 @@ const LINES = {
 const one = (l: readonly string[]) => l[Math.floor(Math.random() * l.length)];
 /** Any captain as a rival, playing at the level of their rank. */
 export function arenaRival(f: Arena["foe"]) {
-  // The weekly boss plays better than any captain on the ladder, and has things to say about it.
-  const b = f.boss && BOSSES.find((x) => x.id === f.character); if (b) return { id: b.id, name: f.name, tag: b.ship, color: b.tone, skill: 0.94, think: 1.7, blank: 0.02, hello: b.hello, pass: [...b.win], hit: [...b.lose], win: [...b.win], lose: [...b.lose], hurt: [...b.lose], steal: [...b.steal], end: [b.end[0], b.end[1]] as [string, string], boss: true };
   const k = f.skill; return { id: f.character, name: f.name, tag: "", color: "#ff8a6a", skill: mix(0.12, 0.9, k), think: mix(4.7, 1.75, k), blank: mix(0.3, 0.035, k), hello: one(LINES.hello), pass: LINES.pass, hit: LINES.lose, win: LINES.win, lose: LINES.lose, hurt: LINES.lose, steal: LINES.steal, end: [one(LINES.end[0]), one(LINES.end[1])] as [string, string] };
 }

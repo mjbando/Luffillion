@@ -1,5 +1,5 @@
 import { bagsForMatch, ensureFruitTables, shine } from "@/lib/fruit-tree-server";
-import { decksForMatch, ensureDeckTables, openLocker, openPlunder } from "@/lib/davy-deck-server";
+import { decksForMatch, ensureDeckTables, openPlunder } from "@/lib/davy-deck-server";
 import { VOTE_COUNT_MS, advanceVote, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
 import { luffillionFinds, IMPOSSIBLE_FINDS, momentsEarned } from "./ranked-moments";
 import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, isColosseumTournamentDay } from "./colosseum";
@@ -39,7 +39,7 @@ import { hasCreatorFilm, wonFruits, cosmeticsForAccount, cosmeticsForAccounts, e
 import { DEFAULT_EQUIPPED_COSMETICS, rankedXpFactor, XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
 import { ensureScheduledCharacterGrants, equippedCharacterFor } from "./crew-server";
 import { activeRankedAchievements, OUTSIDE_BATTLE_GOALS, RANKED_ACHIEVEMENTS, rankedAchievementFor, rankOfChestRef, RANK_CHEST_SOURCE } from "./ranked-achievements";
-import { recordRankedAnswer, recordShowdownResult, resetRankedAnswerStreaks, seasonRecordFor, unlockRankedBerryAchievement, unlockRankedBerryAchievements } from "./berries-server";
+import { recordRankedAnswer, recordShowdownResult, resetRankedAnswerStreaks, seasonRecordFor, foundLuffillion, raidFinds, unlockRankedBerryAchievement } from "./berries-server";
 import {
   RANKED_INTRO_MS,
   RANKED_MAX_ROUNDS,
@@ -521,12 +521,6 @@ async function finalizeMatch(
   const crews = fresh.state.arena?.decks;
   if (!friendly && !vsBot && outcome !== "draw" && fresh.state.gameMode === "davyback" && crews && !crews.p1.borrowed && !crews.p2.borrowed)
     await openPlunder(tx, fresh.id, outcome === "p1" ? fresh.player1Id : fresh.player2Id, outcome === "p1" ? fresh.player2Id : fresh.player1Id, crews[outcome === "p1" ? "p2" : "p1"].pirates);
-  // All three events and the final, on both captains' word: Davy Jones owes them a look inside his Locker.
-  if (!friendly && !vsBot && outcome !== "draw" && reason === "knockout" && fresh.state.gameMode === "davyback" && crews && !crews[outcome].borrowed) {
-    const a = fresh.state.arena!, up = a[outcome], down = a[outcome === "p1" ? "p2" : "p1"];
-    if (up?.won && up.stolen === 3 && !up.lost && (!down || down.lost === 3)) await openLocker(tx, fresh.id, outcome === "p1" ? fresh.player1Id : fresh.player2Id, outcome === "p1" ? fresh.player2Id : fresh.player1Id);
-  }
-
   const p1Outcome = outcome === "draw" ? "draw" : outcome === "p1" ? "win" : "loss";
   const p2Outcome = outcome === "draw" ? "draw" : outcome === "p2" ? "win" : "loss";
   const noRankChange = (points: number, streak: number): PlayerDeltaBreakdown => {
@@ -931,6 +925,8 @@ async function finalizeMatch(
 
   const moments: { p1: string[]; p2: string[] } = { p1: [], p2: [] };
   if (!friendly) {
+    // Classic counts these as each round ends; the other battles say how many there were when they are over.
+    await foundLuffillion(tx, [...(fresh.state.arena?.p1?.gold ? [fresh.player1Id] : []), ...(!vsBot && fresh.state.arena?.p2?.gold ? [fresh.player2Id] : [])]);
     // A creator's road moves on with what they did here: first the answers they typed, then the match itself.
     const height = (points: number) => RANK_TIERS.findIndex((t) => t.id === rankTierFor(points).id);
     for (const [side, foe, id, result, delta] of [["p1", "p2", fresh.player1Id, p1Outcome, p1Delta], ["p2", "p1", fresh.player2Id, p2Outcome, p2Delta]] as const) {
@@ -943,14 +939,14 @@ async function finalizeMatch(
       let finds = luffillionFinds(fresh.state, side);
       if (finds && finds < IMPOSSIBLE_FINDS) {
         const before = await tx.execute<{ n: number }>(sql`
-          SELECT count(*)::int AS n FROM (
+          SELECT coalesce(sum(CASE WHEN jsonb_typeof(m.state->'rounds') = 'object' THEN (SELECT count(*) FROM jsonb_each(m.state->'rounds') r WHERE r.value->(CASE WHEN m.first THEN 'p1' ELSE 'p2' END)->>'tier' = 'luffillion') ELSE 0 END
+            + coalesce((m.state->'arena'->(CASE WHEN m.first THEN 'p1' ELSE 'p2' END)->>'gold')::int, 0)), 0)::int AS n FROM (
             -- Only this captain's own matches are opened; without this every match in the game was read, and the last answer hung.
             SELECT state, player1_id = ${id}::uuid AS first FROM ranked_matches
             WHERE (player1_id = ${id}::uuid OR player2_id = ${id}::uuid) AND status = 'finished' AND id <> ${fresh.id}
               AND NOT EXISTS (SELECT 1 FROM achievement_unlocks WHERE account_id = ${id}::uuid AND achievement_id = 'moment-impossible') OFFSET 0
-          ) m, jsonb_each(m.state->'rounds') r
-          WHERE coalesce(m.state->>'mode', 'ranked') <> 'friendly' AND r.value->(CASE WHEN m.first THEN 'p1' ELSE 'p2' END)->>'tier' = 'luffillion'`);
-        finds += Number(before.rows[0]?.n ?? 0);
+          ) m WHERE coalesce(m.state->>'mode', 'ranked') <> 'friendly'`);
+        finds += Number(before.rows[0]?.n ?? 0) + await raidFinds(tx, id);
       }
       const earned = momentsEarned(fresh.state, side, result === "win", reason === "forfeit", finds);
       if (!earned.length) continue;
@@ -1022,7 +1018,7 @@ async function recordArena(tx: Tx, match: MatchRow, role: "p1" | "p2", body: Rec
   if (!state.arena) throw new RequestProblem(409, "This battle isn't played there.");
   if (state.arena[role]) return match;
   if ((won || draw) && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
-  state.arena[role] = { won, ...(draw ? { draw } : {}), lives: won ? Math.max(1, n(body.lives, 3)) : 0, stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...(n(body.epic, 60) ? { epic: n(body.epic, 60) } : {}), ...(body.jack === true ? { jack: true } : {}) }; state.arena.toldAt ??= now;
+  state.arena[role] = { won, ...(draw ? { draw } : {}), lives: won ? Math.max(1, n(body.lives, 3)) : 0, stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...(n(body.epic, 60) ? { epic: n(body.epic, 60) } : {}), ...(n(body.gold, 20) ? { gold: n(body.gold, 20) } : {}), ...(body.jack === true ? { jack: true } : {}) }; state.arena.toldAt ??= now;
   return advanceMatch(tx, { ...match, state }, now, true);
 }
 const lockArena = (tx: Tx, accountId: string, matchId: string) => tx.select().from(rankedMatches)
@@ -1176,11 +1172,7 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
       if (r.showdown) await lockAccounts(tx, [current.player1Id, current.player2Id]);
       const missed = [!p1Answered ? current.player1Id : null, !bot && !p2Answered ? current.player2Id : null].filter((id): id is string => Boolean(id));
       await resetRankedAnswerStreaks(tx, missed);
-      const luffillionUnlocks = [
-        ...(r.p1?.tier === "luffillion" ? [{ accountId: current.player1Id, achievementId: rankedAchievementFor("luffillion")! }] : []),
-        ...(!bot && r.p2?.tier === "luffillion" ? [{ accountId: current.player2Id, achievementId: rankedAchievementFor("luffillion")! }] : []),
-      ];
-      await unlockRankedBerryAchievements(tx, luffillionUnlocks);
+      await foundLuffillion(tx, [...(r.p1?.tier === "luffillion" ? [current.player1Id] : []), ...(!bot && r.p2?.tier === "luffillion" ? [current.player2Id] : [])]);
       for (const [pick, id, who] of [[r.p1, current.player1Id, state.p1.username], [bot ? null : r.p2, current.player2Id, state.p2.username]] as const) if (pick) await questEvent(tx, id, who, { is: "answers", ...questAnswers([{ name: pick.answer, tier: pick.tier }]) });
       if (r.showdown && loser === "both") await recordShowdownResult(tx, null, [current.player1Id, current.player2Id].filter(human));
       else if (r.showdown && loser) {
@@ -2525,7 +2517,7 @@ export async function rankedAction(
       if (state.mode !== "bot") return recordArena(tx, current, role, body, now);
       const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), draw = body.draw === true, won = !draw && body.won === true;
       if ((won || draw) && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
-      state.arena[role] = { won, ...(draw ? { draw } : {}), lives: n(body.lives, 3), stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...(n(body.epic, 60) ? { epic: n(body.epic, 60) } : {}), ...(body.jack === true ? { jack: true } : {}) };
+      state.arena[role] = { won, ...(draw ? { draw } : {}), lives: n(body.lives, 3), stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...(n(body.epic, 60) ? { epic: n(body.epic, 60) } : {}), ...(n(body.gold, 20) ? { gold: n(body.gold, 20) } : {}), ...(body.jack === true ? { jack: true } : {}) };
       const foe = role === "p1" ? "p2" : "p1"; state[role].lives = won ? Math.max(1, n(body.lives, 3)) : 0; state[foe].lives = won || draw ? 0 : 1;
       return finalizeMatch(tx, { ...current, state }, draw ? "draw" : won ? role : foe, "knockout");
     });

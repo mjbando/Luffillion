@@ -955,7 +955,7 @@ export default function RankedLobby({
       {room === "log" && <Log onClose={() => setRoom(null)} />}
       {room === "raid" && <Raid onClose={() => setRoom(null)} onEnter={onRaid} />}
       {room === "grove" && <Grove captain={captain} onSignIn={onAccount} onClose={() => setRoom(null)} />}
-      {room === "decks" && <Decks captain={captain} characterId={profile?.characterId ?? "luffy"} onSignIn={onAccount} onClose={() => setRoom(null)} />}
+      {room === "decks" && <Decks captain={captain} onSignIn={onAccount} onClose={() => setRoom(null)} />}
       {room === "treasury" && <Treasury captain={captain} onSignIn={onAccount} onClose={() => setRoom(null)} />}
       {wantedOpen && <WantedPoster viewerId={captain?.id ?? null} onClose={() => { setWantedOpen(false); wantedTrigger.current?.focus(); }} />}
       {selectedProfileId && (

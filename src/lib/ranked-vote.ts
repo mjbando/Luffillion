@@ -33,7 +33,7 @@ export interface RankedVote {
 }
 export interface RankedVoteView { startsAt: number; endsAt: number; yours: VoteMode | null; /** Kept secret until the vote is over. */ theirs: VoteMode | null; theyVoted: boolean; result: VoteMode | null; drawn: VoteMode[]; settledAt: number | null; opensAt: number | null }
 /** What a finished battle outside Classic reports back. */
-export interface ArenaReport { won: boolean; /** Nobody won. */ draw?: boolean; lives: number; stolen: number; lost: number; /** Answers they typed that were Epic or better, and whether one was Jack. Only a creator's road looks at these. */ epic?: number; jack?: boolean }
+export interface ArenaReport { won: boolean; /** Nobody won. */ draw?: boolean; lives: number; stolen: number; lost: number; /** One in a Luffillion answers they gave. */ gold?: number; /** Answers they typed that were Epic or better, and whether one was Jack. Only a creator's road looks at these. */ epic?: number; jack?: boolean }
 
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 export function openVote(now: number, bot: boolean): RankedVote {

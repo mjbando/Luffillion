@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { accounts, achievementUnlocks, characterUnlocks, coinLedger, rankedMatches, rankedProfiles, treasureChestOpenings } from "@/db/schema";
 import { ownedCharacterIdsFor } from "./crew-server";
 import { creditCoins } from "./currency-server";
+import { achievementXpAmount, creditXp } from "./battle-pass-server";
 import { RequestProblem } from "./account-server";
 import { UPDATE_LIVE } from "./release";
 import { RANKED_SEASON } from "./ranked";
@@ -13,7 +14,7 @@ import {
   activeRankedAchievements,
   BOUNTY_MILESTONES,
   OUTSIDE_BATTLE_GOALS,
-  rankedAchievementById,
+  rankedAchievementFor, rankedAchievementById,
   RANKED_BERRY_ACHIEVEMENTS,
   STRAW_HAT_CREW,
   type MilestoneReport,
@@ -105,6 +106,19 @@ export async function unlockRankedBerryAchievements(
   const valid = unlocks.filter((u) => rankedAchievementById(u.achievementId));
   if (!valid.length) return;
   await tx.insert(achievementUnlocks).values(valid).onConflictDoNothing();
+}
+
+/** A One in a Luffillion answer, in any ranked battle or in a raid: the ranked achievement and the captain's own badge. */
+export async function foundLuffillion(tx: Executor, accountIds: readonly string[]): Promise<void> {
+  const ids = [...new Set(accountIds)].filter((id) => id && !id.startsWith("~")); if (!UPDATE_LIVE || !ids.length) return;
+  await unlockRankedBerryAchievements(tx, ids.map((accountId) => ({ accountId, achievementId: rankedAchievementFor("luffillion")! })));
+  const fresh = await tx.insert(achievementUnlocks).values(ids.map((accountId) => ({ accountId, achievementId: "one-in-a-luffillion" }))).onConflictDoNothing().returning({ id: achievementUnlocks.accountId });
+  for (const { id } of fresh) await creditXp(tx, id, { source: "achievement", ref: "one-in-a-luffillion", amount: achievementXpAmount("one-in-a-luffillion") });
+}
+/** How many of them this captain has given in raids. Nothing until the first raid with them counted. */
+export async function raidFinds(tx: Executor, accountId: string): Promise<number> {
+  const { rows: [has] } = await tx.execute<{ ok: boolean }>(sql`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'raid_runs' AND column_name = 'gold') AS ok`); if (!has?.ok) return 0;
+  const { rows: [r] } = await tx.execute<{ n: number }>(sql`SELECT coalesce(sum(gold), 0)::int AS n FROM raid_runs WHERE account_id = ${accountId}::uuid`); return Number(r?.n ?? 0);
 }
 
 /** Reset missed-question answer streaks for one or more captains in a single query. */

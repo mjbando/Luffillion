@@ -2,8 +2,8 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { RequestProblem } from "@/lib/account-server";
 import { JOBS, PIRATES, type Rarity } from "@/data/davy-roster";
-import { bestDeck, dealLocker, dealPack, DECK_SLOTS, HIDE_MS, isCrew, isDeck, loanDeck, LOCKER_MS, rarest, repairDeck, STARTER_PACKS, TOP, topHeavy, type DeckState, type LockerView, type PlunderView } from "@/lib/davy-deck";
-import { BOSS_TRIES, bossCrew, bossLeaves, bossOf, bossWeek, type BossView } from "@/lib/davy-boss";
+import { bestDeck, dealLocker, dealPack, DECK_SLOTS, FORGE, forged, forgeProblem, HIDE_MS, isCrew, isDeck, isShopPack, loanDeck, LOCKER_MS, lockerRarity, PACK_PRICES, rarest, repairDeck, STARTER_PACKS, TOP, topHeavy, type DeckState, type LockerView, type PlunderView, type ShopPack } from "@/lib/davy-deck";
+import { msUntilNextDay, todayKey } from "@/lib/daily";
 import { lockerAnswers, lockerJudge, lockerQuestion } from "@/lib/davy-locker";
 
 /** Where Davy Back crews, decks and stolen pirates are kept. */
@@ -43,29 +43,26 @@ export const ensureDeckTables = () => (ready ??= db.execute(sql`
   );
   CREATE INDEX IF NOT EXISTS davy_plunder_winner_idx ON davy_plunder(winner, created_at DESC);
   CREATE INDEX IF NOT EXISTS davy_plunder_loser_idx ON davy_plunder(loser, created_at DESC);
-  CREATE TABLE IF NOT EXISTS davy_locker (
-    match_id uuid PRIMARY KEY REFERENCES ranked_matches(id) ON DELETE CASCADE,
+  ALTER TABLE davy_captains ADD COLUMN IF NOT EXISTS bought jsonb NOT NULL DEFAULT '[]'::jsonb;
+  CREATE TABLE IF NOT EXISTS davy_locker_days (
     account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
-    beaten uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
-    question varchar(80),
-    asked_at timestamptz,
+    day date NOT NULL,
+    question varchar(80) NOT NULL,
+    asked_at timestamptz NOT NULL DEFAULT now(),
     cards jsonb,
     taken varchar(48),
-    created_at timestamptz NOT NULL DEFAULT now()
+    PRIMARY KEY (account_id, day)
   );
-  CREATE INDEX IF NOT EXISTS davy_locker_account_idx ON davy_locker(account_id, created_at DESC);
-  CREATE TABLE IF NOT EXISTS davy_boss_runs (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  CREATE TABLE IF NOT EXISTS davy_shop (
     account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
-    boss varchar(48) NOT NULL,
-    week integer NOT NULL,
-    started_at timestamptz NOT NULL DEFAULT now(),
-    finished_at timestamptz,
-    won boolean NOT NULL DEFAULT false
+    day date NOT NULL,
+    rarity varchar(16) NOT NULL,
+    price integer NOT NULL,
+    bought_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (account_id, day, rarity)
   );
-  CREATE INDEX IF NOT EXISTS davy_boss_runs_account_idx ON davy_boss_runs(account_id, started_at DESC);
-  ALTER TABLE davy_locker ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE davy_boss_runs ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE davy_locker_days ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE davy_shop ENABLE ROW LEVEL SECURITY;
   ALTER TABLE davy_captains ENABLE ROW LEVEL SECURITY;
   ALTER TABLE davy_crew ENABLE ROW LEVEL SECURITY;
   ALTER TABLE davy_decks ENABLE ROW LEVEL SECURITY;
@@ -74,40 +71,39 @@ export const ensureDeckTables = () => (ready ??= db.execute(sql`
 
 type Run = Pick<typeof db, "execute">;
 type Offer = NonNullable<DeckState["offer"]>;
-interface Row extends Record<string, unknown> { opened: number; equipped: number | null; offer: Offer | null }
-/** The shortest fight with a boss crew that can be a win, and the longest one may stay open. */
-const BOSS_MIN_MS = 150_000, BOSS_MAX_MS = 60 * 60_000;
+interface Row extends Record<string, unknown> { opened: number; equipped: number | null; offer: Offer | null; bought: ShopPack[] }
 const DAY = 86_400_000, UUID = /^[0-9a-f-]{36}$/i;
 
 /** Takes the captain's own line, so two taps at once can't open the same pack twice. */
 async function hold(tx: Run, id: string): Promise<Row> {
   await tx.execute(sql`INSERT INTO davy_captains (account_id) VALUES (${id}::uuid) ON CONFLICT DO NOTHING`);
-  return (await tx.execute<Row>(sql`SELECT opened, equipped, offer FROM davy_captains WHERE account_id = ${id}::uuid FOR UPDATE`)).rows[0];
+  return (await tx.execute<Row>(sql`SELECT opened, equipped, offer, bought FROM davy_captains WHERE account_id = ${id}::uuid FOR UPDATE`)).rows[0];
 }
 const crewOf = async (tx: Run, id: string) => new Set((await tx.execute<{ pirate: string }>(sql`SELECT pirate FROM davy_crew WHERE account_id = ${id}::uuid`)).rows.map((r) => r.pirate).filter((p) => PIRATES.has(p)));
 const add = (tx: Run, id: string, pirate: string, from: string | null) => tx.execute(sql`INSERT INTO davy_crew (account_id, pirate, from_name) VALUES (${id}::uuid, ${pirate}, ${from}) ON CONFLICT (account_id, pirate) DO UPDATE SET n = davy_crew.n + 1, from_name = coalesce(excluded.from_name, davy_crew.from_name), got_at = now()`);
 /** A job a deck can't fill, once the starting packs are done. Two jobs with only a Mythic between them count, since a deck brings one. */
 const gap = (crew: ReadonlySet<string>) => (bestDeck(crew) ? null : JOBS.find((j) => ![...crew].some((id) => PIRATES.get(id)!.job === j)) ?? JOBS.find((j) => ![...crew].some((id) => PIRATES.get(id)!.job === j && !TOP.includes(PIRATES.get(id)!.rarity))) ?? null);
 
+/** What a card says about where it came from. */
+const LOCKER_NAME = "Davy Jones' Locker", FORGE_NAME = "the Forge";
 /** An answer still counts this long after the clock, for a slow connection. */
 const LATE = 2500;
-interface Lock extends Record<string, unknown> { match: string; name: string; question: string | null; age: number | null; cards: string[] | null; taken: string | null }
-const lockOf = async (tx: Run, id: string, hold = false): Promise<Lock | null> => (await tx.execute<Lock>(sql`SELECT l.match_id AS match, a.username AS name, l.question, (extract(epoch FROM now() - l.asked_at) * 1000)::float8 AS age, l.cards, l.taken FROM davy_locker l JOIN captain_accounts a ON a.id = l.beaten WHERE l.account_id = ${id}::uuid AND l.taken IS NULL AND l.created_at > now() - interval '2 days' AND (l.cards IS NOT NULL OR l.asked_at IS NULL OR l.asked_at > now() - interval '10 minutes') ORDER BY l.created_at DESC LIMIT 1 ${hold ? sql`FOR UPDATE OF l` : sql``}`)).rows[0] ?? null;
-function lockView(l: Lock | null, said: LockerView["said"] = null): LockerView | null {
-  if (!l) return null; const age = Number(l.age ?? 0), stage = l.cards ? "open" as const : l.question === null ? "sealed" as const : age > LOCKER_MS + LATE ? "sunk" as const : "asked" as const;
-  return { match: l.match, from: l.name, stage, question: l.question && (lockerQuestion(l.question)?.prompt ?? null), left: stage === "asked" ? Math.max(0, LOCKER_MS - age) : 0, cards: l.cards ?? [], said, could: stage === "sunk" ? lockerAnswers(l.question!) : [] };
-}
-async function bossOfDay(tx: Run, id: string): Promise<BossView> {
-  const week = bossWeek(), { rows: [r] } = await tx.execute<{ today: number; won: boolean }>(sql`SELECT count(*) FILTER (WHERE (started_at AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date)::int AS today, coalesce(bool_or(won AND week = ${week}), false) AS won FROM davy_boss_runs WHERE account_id = ${id}::uuid`);
-  return { id: bossOf(week).id, week, ends: bossLeaves(week), left: Math.max(0, BOSS_TRIES - r.today), won: r.won };
+interface Lock extends Record<string, unknown> { day: string; question: string; age: number; cards: string[] | null; taken: string | null }
+/** Today's Locker, or an older one that was opened and still has somebody waiting to be chosen. Null while it is still shut. */
+const lockOf = async (tx: Run, id: string, hold = false): Promise<Lock | null> => (await tx.execute<Lock>(sql`SELECT day::text AS day, question, (extract(epoch FROM now() - asked_at) * 1000)::float8 AS age, cards, taken FROM davy_locker_days WHERE account_id = ${id}::uuid AND (day = ${todayKey()}::date OR (cards IS NOT NULL AND taken IS NULL)) ORDER BY (cards IS NOT NULL AND taken IS NULL) DESC, day DESC LIMIT 1 ${hold ? sql`FOR UPDATE` : sql``}`)).rows[0] ?? null;
+const dayAfter = (day: string) => new Date(Date.parse(`${day}T12:00:00Z`) + DAY).toISOString().slice(0, 10);
+function lockView(l: Lock | null, said: LockerView["said"] = null): LockerView {
+  const today = todayKey(), rarity = lockerRarity(l?.day ?? today), next = lockerRarity(dayAfter(today)); if (!l) return { rarity, next, stage: "sealed", question: null, left: 0, cards: [], said: null, could: [], freed: null };
+  const age = Number(l.age), stage = l.taken ? "done" as const : l.cards ? "open" as const : age > LOCKER_MS + LATE ? "sunk" as const : "asked" as const;
+  return { rarity, next, stage, question: lockerQuestion(l.question)?.prompt ?? null, left: stage === "asked" ? Math.max(0, LOCKER_MS - age) : 0, cards: l.cards ?? [], said, could: stage === "sunk" ? lockerAnswers(l.question) : [], freed: l.taken };
 }
 
 /** Who can't be taken: whoever they chose, or their rarest once the time is up. Null while they can still choose. */
 const safe = (cards: readonly string[], hidden: string | null, age: number) => hidden ?? (age >= HIDE_MS ? rarest(cards) : null);
 
 async function read(tx: Run, id: string, said: LockerView["said"] = null): Promise<DeckState> {
-  const [cap, crew, decks, loot, news, lock, boss] = [
-    await tx.execute<Row>(sql`SELECT opened, equipped, offer FROM davy_captains WHERE account_id = ${id}::uuid`),
+  const [cap, crew, decks, loot, news, lock, shop] = [
+    await tx.execute<Row>(sql`SELECT opened, equipped, offer, bought FROM davy_captains WHERE account_id = ${id}::uuid`),
     await tx.execute<{ pirate: string; n: number; from_name: string | null; at: number }>(sql`SELECT pirate, n, from_name, (extract(epoch FROM got_at) * 1000)::float8 AS at FROM davy_crew WHERE account_id = ${id}::uuid`),
     await tx.execute<{ slot: number; name: string; pirates: string[] }>(sql`SELECT slot, name, pirates FROM davy_decks WHERE account_id = ${id}::uuid ORDER BY slot`),
     await tx.execute<{ match: string; name: string; cards: string[]; hidden: string | null; still: string[]; at: number }>(sql`SELECT p.match_id AS match, a.username AS name, p.cards, p.hidden, (extract(epoch FROM p.created_at) * 1000)::float8 AS at,
@@ -116,12 +112,13 @@ async function read(tx: Run, id: string, said: LockerView["said"] = null): Promi
     await tx.execute<{ pirate: string; name: string; gained: boolean; at: number }>(sql`SELECT p.taken AS pirate, a.username AS name, (p.winner = ${id}::uuid) AS gained, (extract(epoch FROM p.done_at) * 1000)::float8 AS at
       FROM davy_plunder p JOIN captain_accounts a ON a.id = CASE WHEN p.winner = ${id}::uuid THEN p.loser ELSE p.winner END
       WHERE (p.winner = ${id}::uuid OR p.loser = ${id}::uuid) AND p.taken IS NOT NULL ORDER BY p.done_at DESC LIMIT 8`),
-    await lockOf(tx, id), await bossOfDay(tx, id),
+    await lockOf(tx, id), await tx.execute<{ coins: number; bought: ShopPack[] }>(sql`SELECT coins, ARRAY(SELECT rarity::text FROM davy_shop WHERE account_id = ${id}::uuid AND day = ${todayKey()}::date) AS bought FROM captain_accounts WHERE id = ${id}::uuid`),
   ];
-  const c = cap.rows[0] ?? { opened: 0, equipped: null, offer: null }, mine = crew.rows.filter((r) => PIRATES.has(r.pirate)), owned = new Set(mine.map((r) => r.pirate)), starting = c.opened < STARTER_PACKS.length, hole = starting ? null : gap(owned);
+  const c = cap.rows[0] ?? { opened: 0, equipped: null, offer: null, bought: [] as ShopPack[] }, mine = crew.rows.filter((r) => PIRATES.has(r.pirate)), owned = new Set(mine.map((r) => r.pirate)), starting = c.opened < STARTER_PACKS.length, hole = starting ? null : gap(owned);
   return {
     crew: mine.map((r) => ({ id: r.pirate, n: r.n, from: r.from_name, at: Number(r.at) })), decks: decks.rows, equipped: c.equipped,
-    packs: starting ? STARTER_PACKS.slice(c.opened) : hole || c.offer ? ["common"] : [], offer: c.offer, starting, locker: lockView(lock, said), boss,
+    packs: starting ? STARTER_PACKS.slice(c.opened) : c.offer?.shop ? [...c.bought, ...(hole ? ["common" as const] : [])] : [...(hole || c.offer ? ["common" as const] : []), ...c.bought], offer: c.offer, starting,
+    locker: starting ? null : lockView(lock, said), shop: { berries: Number(shop.rows[0]?.coins ?? 0), bought: shop.rows[0]?.bought ?? [], resets: Date.now() + msUntilNextDay() },
     plunder: loot.rows.map((r) => { const cards = r.cards.filter((x) => r.still.includes(x)); return { match: r.match, from: r.name, cards, hidden: safe(cards, r.hidden, HIDE_MS), at: Number(r.at) }; }).filter((p) => p.cards.some((c) => c !== p.hidden)),
     news: news.rows.map((r) => ({ pirate: r.pirate, by: r.name, gained: r.gained, at: Number(r.at) })).filter((r) => PIRATES.has(r.pirate)),
   };
@@ -143,18 +140,18 @@ async function firstDeck(tx: Run, id: string, crew: ReadonlySet<string>) {
 export async function deckAction(id: string, body: Record<string, unknown>): Promise<DeckState> {
   await ensureDeckTables();
   return db.transaction(async (tx) => {
-    let said: LockerView["said"] = null, run: DeckState["run"]; const c = await hold(tx, id), starting = c.opened < STARTER_PACKS.length;
+    let said: LockerView["said"] = null, made: string | undefined; const c = await hold(tx, id), starting = c.opened < STARTER_PACKS.length;
     if (body.action === "open") {
       if (!c.offer) {
-        const crew = await crewOf(tx, id), hole = starting ? null : gap(crew); if (!starting && !hole) throw new RequestProblem(409, "You have no packs to open.");
-        const rarity: Rarity = starting ? STARTER_PACKS[c.opened] : "common", offer: Offer = { rarity, cards: dealPack(rarity, crew, starting ? STARTER_PACKS.length - c.opened - 1 : 0), rescue: hole };
+        const crew = await crewOf(tx, id), hole = starting ? null : gap(crew), shop = !starting && !hole ? c.bought[0] : undefined; if (!starting && !hole && !shop) throw new RequestProblem(409, "You have no packs to open.");
+        const rarity: Rarity = starting ? STARTER_PACKS[c.opened] : shop ?? "common", offer: Offer = { rarity, cards: dealPack(rarity, crew, starting ? STARTER_PACKS.length - c.opened - 1 : shop ? JOBS.length : 0), rescue: hole, ...(shop ? { shop: true } : {}) };
         // Saved before it is shown: closing the page and coming back deals the same three.
         await tx.execute(sql`UPDATE davy_captains SET offer = ${JSON.stringify(offer)}::jsonb, updated_at = now() WHERE account_id = ${id}::uuid`);
       }
     } else if (body.action === "choose") {
       if (!c.offer || typeof body.pirate !== "string" || !c.offer.cards.includes(body.pirate)) throw new RequestProblem(409, "That card isn't in this pack.");
       await add(tx, id, body.pirate, null);
-      await tx.execute(sql`UPDATE davy_captains SET offer = NULL, opened = opened + ${starting ? 1 : 0}, updated_at = now() WHERE account_id = ${id}::uuid`);
+      await tx.execute(sql`UPDATE davy_captains SET offer = NULL, opened = opened + ${starting ? 1 : 0}, bought = ${JSON.stringify(c.offer.shop ? c.bought.slice(1) : c.bought)}::jsonb, updated_at = now() WHERE account_id = ${id}::uuid`);
       const crew = await crewOf(tx, id); await mend(tx, id, crew); if (!starting || c.opened + 1 >= STARTER_PACKS.length) await firstDeck(tx, id, crew);
     } else if (body.action === "save") {
       const slot = Number(body.slot), crew = await crewOf(tx, id), name = typeof body.name === "string" ? body.name.replace(/[^\p{L}\p{N} '&!.-]/gu, "").trim().slice(0, 18) : "";
@@ -174,26 +171,31 @@ export async function deckAction(id: string, body: Record<string, unknown>): Pro
       if (!rows.length) throw new RequestProblem(409, "Time is up. Your rarest pirate was hidden for you.");
     }
     else if (body.action === "locker-ask") {
-      const l = await lockOf(tx, id, true); if (!l) throw new RequestProblem(404, "The Locker isn't here."); if (l.question === null) await tx.execute(sql`UPDATE davy_locker SET question = ${lockerQuestion()!.id}, asked_at = now() WHERE match_id = ${l.match}::uuid`);
+      if (starting) throw new RequestProblem(409, "Open your starting packs first."); const l = await lockOf(tx, id, true);
+      // The question is picked and the clock starts here, once a day, whatever the page does after it.
+      if (!l) await tx.execute(sql`INSERT INTO davy_locker_days (account_id, day, question) VALUES (${id}::uuid, ${todayKey()}::date, ${lockerQuestion()!.id}) ON CONFLICT DO NOTHING`);
     } else if (body.action === "locker-answer") {
-      const l = await lockOf(tx, id, true); if (!l || lockView(l)!.stage !== "asked") throw new RequestProblem(409, "The Locker has already sunk."); if (typeof body.text !== "string" || !body.text.trim() || body.text.length > 80) throw new RequestProblem(400, "Type an answer.");
-      const how = lockerJudge(l.question!, body.text); if (how === "opens") await tx.execute(sql`UPDATE davy_locker SET cards = ${JSON.stringify(dealLocker(await crewOf(tx, id)))}::jsonb WHERE match_id = ${l.match}::uuid`); else said = how;
+      const l = await lockOf(tx, id, true); if (!l || lockView(l).stage !== "asked") throw new RequestProblem(409, "The Locker has already sunk."); if (typeof body.text !== "string" || !body.text.trim() || body.text.length > 80) throw new RequestProblem(400, "Type an answer.");
+      const how = lockerJudge(l.question, body.text); if (how === "opens") await tx.execute(sql`UPDATE davy_locker_days SET cards = ${JSON.stringify(dealLocker(lockerRarity(l.day), await crewOf(tx, id)))}::jsonb WHERE account_id = ${id}::uuid AND day = ${l.day}::date`); else said = how;
     } else if (body.action === "locker-choose") {
-      const l = await lockOf(tx, id, true); if (!l?.cards || typeof body.pirate !== "string" || !l.cards.includes(body.pirate)) throw new RequestProblem(409, "They aren't in the Locker.");
-      await tx.execute(sql`UPDATE davy_locker SET taken = ${body.pirate} WHERE match_id = ${l.match}::uuid`); await add(tx, id, body.pirate, "Davy Jones' Locker");
-    } else if (body.action === "boss-start") {
-      if (starting) throw new RequestProblem(409, "Open your starting packs first."); const b = await bossOfDay(tx, id); if (b.won) throw new RequestProblem(409, "You already beat this crew. A new one sails in on Monday."); if (!b.left) throw new RequestProblem(403, "You have used today's tries. Come back tomorrow.");
-      const [mine] = await decksForMatch(tx, [id]); if (mine.borrowed) throw new RequestProblem(409, "Equip a deck of your own first.");
-      const { rows: [r] } = await tx.execute<{ id: string }>(sql`INSERT INTO davy_boss_runs (account_id, boss, week) VALUES (${id}::uuid, ${b.id}, ${b.week}) RETURNING id`); run = { id: r.id, crews: { you: mine.pirates, foe: bossCrew(b.id)! }, borrowed: false };
-    } else if (body.action === "boss-end") {
-      if (typeof body.run !== "string" || !UUID.test(body.run)) throw new RequestProblem(400, "Start the fight first.");
-      const { rows: [r] } = await tx.execute<{ boss: string; week: number; done: boolean; age: number }>(sql`SELECT boss, week, finished_at IS NOT NULL AS done, (extract(epoch FROM now() - started_at) * 1000)::float8 AS age FROM davy_boss_runs WHERE id = ${body.run}::uuid AND account_id = ${id}::uuid FOR UPDATE`); if (!r) throw new RequestProblem(404, "That fight wasn't found.");
-      if (!r.done) {
-        const won = body.won === true; if (won && (Number(r.age) < BOSS_MIN_MS || Number(r.age) > BOSS_MAX_MS)) throw new RequestProblem(409, "That fight can't be counted.");
-        const { rows: [had] } = await tx.execute(sql`SELECT 1 FROM davy_boss_runs WHERE account_id = ${id}::uuid AND week = ${r.week} AND won LIMIT 1`); await tx.execute(sql`UPDATE davy_boss_runs SET finished_at = now(), won = ${won} WHERE id = ${body.run}::uuid`); if (won && !had) await add(tx, id, r.boss, "the weekly boss crew");
-      }
+      const l = await lockOf(tx, id, true); if (!l?.cards || l.taken || typeof body.pirate !== "string" || !l.cards.includes(body.pirate)) throw new RequestProblem(409, "They aren't in the Locker.");
+      await tx.execute(sql`UPDATE davy_locker_days SET taken = ${body.pirate} WHERE account_id = ${id}::uuid AND day = ${l.day}::date`); await add(tx, id, body.pirate, LOCKER_NAME); await mend(tx, id, await crewOf(tx, id));
+    } else if (body.action === "buy") {
+      if (starting) throw new RequestProblem(409, "Open your starting packs first."); if (!isShopPack(body.rarity)) throw new RequestProblem(400, "Pick a pack to buy."); const price = PACK_PRICES[body.rarity];
+      const { rows: [sold] } = await tx.execute(sql`INSERT INTO davy_shop (account_id, day, rarity, price) VALUES (${id}::uuid, ${todayKey()}::date, ${body.rarity}, ${price}) ON CONFLICT DO NOTHING RETURNING 1`); if (!sold) throw new RequestProblem(409, "You already bought that pack today. The shelves fill up again at midnight.");
+      const { rows: [paid] } = await tx.execute(sql`UPDATE captain_accounts SET coins = coins - ${price} WHERE id = ${id}::uuid AND coins >= ${price} RETURNING coins`); if (!paid) throw new RequestProblem(402, "You don't have enough berries for that pack.");
+      // A pack that was torn open and not chosen from stays first in line; this one goes to the front of the rest.
+      const L = c.offer?.shop ? [c.bought[0], body.rarity, ...c.bought.slice(1)] : [body.rarity, ...c.bought]; await tx.execute(sql`UPDATE davy_captains SET bought = ${JSON.stringify(L)}::jsonb, updated_at = now() WHERE account_id = ${id}::uuid`);
+    } else if (body.action === "forge") {
+      if (starting) throw new RequestProblem(409, "Open your starting packs first.");
+      const { rows } = await tx.execute<{ pirate: string; n: number }>(sql`SELECT pirate, n FROM davy_crew WHERE account_id = ${id}::uuid FOR UPDATE`), have = new Map(rows.filter((r) => PIRATES.has(r.pirate)).map((r) => [r.pirate, Number(r.n)])), why = forgeProblem(body.pirates, have); if (why) throw new RequestProblem(409, why);
+      const ids = body.pirates as string[], uses = new Map<string, number>(); for (const p of ids) uses.set(p, (uses.get(p) ?? 0) + 1);
+      // Nobody gets melted down while a captain who just won is still choosing who to take.
+      const { rows: [hunted] } = await tx.execute<{ name: string }>(sql`SELECT a.username AS name FROM davy_plunder p JOIN captain_accounts a ON a.id = p.winner WHERE p.loser = ${id}::uuid AND p.taken IS NULL AND p.created_at > now() - interval '10 minutes' AND p.cards ?| ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify([...uses.keys()])}::jsonb)) LIMIT 1`); if (hunted) throw new RequestProblem(409, `${hunted.name} is still choosing who to take from you. Try again in a few minutes.`);
+      for (const [p, n] of uses) await tx.execute(have.get(p)! > n ? sql`UPDATE davy_crew SET n = n - ${n} WHERE account_id = ${id}::uuid AND pirate = ${p}` : sql`DELETE FROM davy_crew WHERE account_id = ${id}::uuid AND pirate = ${p}`);
+      made = forged(FORGE[PIRATES.get(ids[0])!.rarity]!.to, new Set(have.keys())); await add(tx, id, made, FORGE_NAME); await mend(tx, id, await crewOf(tx, id));
     } else throw new RequestProblem(400, "Unknown action.");
-    return { ...(await read(tx, id, said)), ...(run ? { run } : {}) };
+    return { ...(await read(tx, id, said)), ...(made ? { made } : {}) };
   });
 }
 
@@ -225,8 +227,6 @@ export async function decksForMatch(tx: Run, ids: readonly (string | null)[]): P
 }
 /** Leaves the beaten crew waiting for the winner to choose from. Once a day between the same two captains, so nobody can empty a friend's or a second account's crew. */
 export const openPlunder = (tx: Run, match: string, winner: string, loser: string, cards: readonly string[]) => tx.execute(sql`INSERT INTO davy_plunder (match_id, winner, loser, cards) SELECT ${match}::uuid, ${winner}::uuid, ${loser}::uuid, ${JSON.stringify(cards)}::jsonb WHERE NOT EXISTS (SELECT 1 FROM davy_plunder WHERE winner = ${winner}::uuid AND loser = ${loser}::uuid AND created_at > now() - interval '1 day') ON CONFLICT DO NOTHING`);
-/** Raises Davy Jones' Locker for a captain who won all three events and the final. Once a day at most, however many they sweep. */
-export const openLocker = (tx: Run, match: string, winner: string, loser: string) => tx.execute(sql`INSERT INTO davy_locker (match_id, account_id, beaten) SELECT ${match}::uuid, ${winner}::uuid, ${loser}::uuid WHERE NOT EXISTS (SELECT 1 FROM davy_locker WHERE account_id = ${winner}::uuid AND created_at > now() - interval '20 hours') ON CONFLICT DO NOTHING`);
 /** How one match's plunder stands, for either captain. */
 export async function readPlunder(id: string, match: string): Promise<PlunderView | null> {
   await ensureDeckTables(); if (!UUID.test(match)) return null;

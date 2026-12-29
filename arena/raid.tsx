@@ -8,7 +8,7 @@ ask<{ state: RaidState; username: string; character: string }>("/api/raid").then
   const server: RaidServer = {
     crew: async () => { const c = new CrewLink(IMU_FIGHT_VERSION, build); await c.join(); return c; },
     start: async () => { const r = await ask<{ run: string; state: RaidState }>("/api/raid", { action: "start", fight: IMU_FIGHT_VERSION }); run = r.run; now = r.state; },
-    finish: async (won) => { const r = await ask<{ state: RaidState }>("/api/raid", { action: "finish", run, won }); now = r.state; if (won) tell({ arena: "raid-won" }); },
+    finish: async (won, told) => { const r = await ask<{ state: RaidState }>("/api/raid", { action: "finish", run, won, ...told }); now = r.state; if (won) tell({ arena: "raid-won" }); },
     note: () => (now.unlimited ? "Unlimited attempts with your pass." : `${now.left} free ${now.left === 1 ? "attempt" : "attempts"} left today.`),
   };
   root.render(<ImuRaid username={username} captain={character} hint={{ left: s.hints, spend: async () => (await ask<{ hintTokens: number }>("/api/raid", { action: "hint", run })).hintTokens }} direct={false} sound={get} soundInfo={info} server={server} onBusy={busy} onLeave={quit} />);

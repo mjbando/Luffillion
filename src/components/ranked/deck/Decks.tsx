@@ -5,18 +5,19 @@ import type { Captain } from "@/lib/voyage";
 import { EDGE, JOBS, PIRATES, RARITIES, type Rarity, type Role } from "@/data/davy-roster";
 import { bestDeck, DECK_SLOTS, STARTER_PACKS, TOP, type DeckState, type LockerView, type Plunder } from "@/lib/davy-deck";
 import { playClick, playChestReveal } from "@/lib/sound";
-import VoidWindow, { Notice, RARITY, RoomHead, Section, SubTabs } from "../void/VoidWindow";
+import VoidWindow, { Notice, useNow, RARITY, RoomHead, Section, SubTabs } from "../void/VoidWindow";
 import { SignIn } from "../void/VoidMenu";
 import PirateCard, { ART, Badge, bonus, capital, cardLabel, JOB_COLOR, JOB_DOES, JOB_NAME } from "./PirateCard";
 import { useDecks } from "./useDecks";
 
-const PackOpening = dynamic(() => import("./PackOpening"), { ssr: false }), Steal = dynamic(() => import("./Steal"), { ssr: false }), Locker = dynamic(() => import("./Locker"), { ssr: false }), Boss = dynamic(() => import("./Boss"), { ssr: false });
+const PackOpening = dynamic(() => import("./PackOpening"), { ssr: false }), Steal = dynamic(() => import("./Steal"), { ssr: false }), Locker = dynamic(() => import("./Locker"), { ssr: false });
+const PackShop = dynamic(() => import("./PackShop"), { ssr: false }), Forge = dynamic(() => import("./Forge"), { ssr: false });
 const worth = (id: string) => RARITIES.indexOf(PIRATES.get(id)!.rarity);
 const ago = (at: number) => { const h = Math.floor((Date.now() - at) / 36e5); return h < 1 ? "just now" : h < 24 ? `${h}h ago` : `${Math.floor(h / 24)}d ago`; };
 
 /** Davy Back Fight's own corner of the menu: open the packs, build decks, see who was won and lost. */
-export default function Decks({ captain, characterId, onSignIn, onClose }: { captain: Captain | null; /** Who stands for this captain in a fight. */ characterId: string; onSignIn: () => void; onClose: () => void }) {
-  const { state, error, reload, act } = useDecks(captain?.id ?? null), [opening, setOpening] = useState(false), [take, setTake] = useState<Plunder | null>(null), [tab, setTab] = useState<"deck" | "crew" | "boss" | "news">("deck"), [deep, setDeep] = useState<LockerView | null>(null), down = state?.locker && state.locker.stage !== "sunk" ? state.locker : null;
+export default function Decks({ captain, onSignIn, onClose }: { captain: Captain | null; onSignIn: () => void; onClose: () => void }) {
+  const { state, error, reload, act } = useDecks(captain?.id ?? null), [opening, setOpening] = useState(false), [take, setTake] = useState<Plunder | null>(null), [tab, setTab] = useState<"deck" | "crew" | "shop" | "forge" | "news">("deck"), [deep, setDeep] = useState<LockerView | null>(null), day = state?.locker ?? null, now = useNow();
   return <VoidWindow label="Davy Back decks" room="decks" onClose={onClose}>
     <RoomHead room="decks" title="Davy Back Decks" sub="Five pirates. One for every role." />
     <div className="vr-pad dk-room">
@@ -24,11 +25,11 @@ export default function Decks({ captain, characterId, onSignIn, onClose }: { cap
         <Notice error={error} onRetry={() => void reload()} />
         {!state ? !error && <p className="vr-fine" role="status">Loading your crew…</p> : <>
           {state.plunder.map((p) => <button key={p.match} type="button" className="dk-loot" onClick={() => { playClick(); setTake(p); }}><span aria-hidden="true">{p.cards.slice(0, 3).map((id) => <PirateCard key={id} id={id} size={52} />)}</span><span><b>You beat {p.from}!</b><small>Take one of their pirates</small></span><i className="vr-btn is-gold">CHOOSE</i></button>)}
-          {down && <button type="button" className="dk-loot is-locker" onClick={() => { playClick(); setDeep(down); }}><span aria-hidden="true"><i className="dk-mini" style={{ backgroundImage: `url(${ART}locker-lock.png)` }} /></span><span><b>Davy Jones&apos; Locker has risen</b><small>{down.stage === "open" ? "It is open. Choose who to free." : "One question between you and a Mythic."}</small></span><i className="vr-btn is-gold">{down.stage === "open" ? "CHOOSE" : "FACE IT"}</i></button>}
           {state.starting ? <Start state={state} open={() => { playClick(); setOpening(true); }} /> : <>
-            {state.packs.length > 0 && <button type="button" className="dk-loot" onClick={() => { playClick(); setOpening(true); }}><span aria-hidden="true"><i className="dk-mini" style={{ backgroundImage: `url(${ART}pack-common.png)` }} /></span><span><b>A free pack is waiting</b><small>One of your roles has nobody left. This fills it.</small></span><i className="vr-btn is-gold">OPEN</i></button>}
-            <SubTabs className="dk-tabs" label="Deck sections" value={tab} onChange={setTab} items={[["deck", "DECKS"], ["crew", `CREW · ${state.crew.reduce((n, c) => n + c.n, 0)}`], ["boss", "BOSS"], ["news", "STOLEN"]]} />
-            {tab === "deck" ? <Builder state={state} act={act} /> : tab === "crew" ? <Crew state={state} /> : tab === "boss" ? <Boss state={state} captain={{ username: captain.username, characterId }} act={act} /> : <News state={state} />}
+            {day && <Daily day={day} now={now} resets={state.shop.resets} open={() => { playClick(); setDeep(day); }} />}
+            {state.packs.length > 0 && <button type="button" className="dk-loot" onClick={() => { playClick(); setOpening(true); }}><span aria-hidden="true"><i className="dk-mini" style={{ backgroundImage: `url(${ART}pack-${state.packs[0]}.png)` }} /></span><span><b>{state.shop.bought.includes(state.packs[0] as never) ? `Your ${capital(state.packs[0])} pack is waiting` : "A free pack is waiting"}</b><small>{state.packs.length > 1 ? `${state.packs.length} packs to open` : "Three pirates inside. You keep one."}</small></span><i className="vr-btn is-gold">OPEN</i></button>}
+            <SubTabs className="dk-tabs" label="Deck sections" value={tab} onChange={setTab} items={[["deck", "DECKS"], ["crew", `CREW · ${state.crew.reduce((n, c) => n + c.n, 0)}`], ["shop", "PACKS"], ["forge", "FORGE"], ["news", "STOLEN"]]} />
+            {tab === "deck" ? <Builder state={state} act={act} /> : tab === "crew" ? <Crew state={state} /> : tab === "shop" ? <PackShop state={state} act={act} now={now} onBought={() => setOpening(true)} /> : tab === "forge" ? <Forge state={state} act={act} /> : <News state={state} />}
           </>}
         </>}
       </>}
@@ -39,6 +40,17 @@ export default function Decks({ captain, characterId, onSignIn, onClose }: { cap
   </VoidWindow>;
 }
 
+const left = (ms: number) => { const m = Math.max(0, Math.floor(ms / 6e4)), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : `${m}m`; };
+/** Davy Jones' Locker for today: what it holds, and how it went. */
+function Daily({ day, now, resets, open }: { day: LockerView; now: number; resets: number; open: () => void }) {
+  const over = day.stage === "done" || day.stage === "sunk";
+  return <button type="button" className="dk-daily" data-rarity={day.rarity} data-over={over || undefined} disabled={over} onClick={open} style={{ "--tone": RARITY[day.rarity] } as CSSProperties}>
+    <i className="dk-daily-art" aria-hidden="true" style={{ backgroundImage: `url(${ART}locker-sea.png)` }}><i style={{ backgroundImage: `url(${ART}locker-stone-${day.rarity}.png), url(${ART}locker-wheel.png), url(${ART}locker-frame.png), url(${ART}locker-door.png)` }} /></i>
+    <span><small>DAILY · {capital(day.rarity).toUpperCase()}</small><b>Davy Jones&apos; Locker</b><em>{day.stage === "done" ? `You freed ${PIRATES.get(day.freed!)?.name ?? "somebody"} today.` : day.stage === "sunk" ? "It sank with today's prize." : day.stage === "open" ? "It is open. Choose who to free." : `Answer one question to free a ${capital(day.rarity)} pirate.`.replace("a Epic", "an Epic")}</em>{over && <em>{capital(day.next)} in {left(resets - now)}</em>}</span>
+    {!over && <i className="vr-btn is-gold">{day.stage === "open" ? "CHOOSE" : "FACE IT"}</i>}
+  </button>;
+}
+
 function Start({ state, open }: { state: DeckState; open: () => void }) {
   const done = STARTER_PACKS.length - state.packs.length;
   return <section className="dk-start"><button type="button" className="dk-fan" onClick={open} aria-label="Open your packs">{state.packs.slice(0, 5).concat().reverse().map((r, i, L) => <i key={i} style={{ backgroundImage: `url(${ART}pack-${r}.png)`, "--i": i - (L.length - 1) / 2 } as CSSProperties} />)}</button>
@@ -46,7 +58,7 @@ function Start({ state, open }: { state: DeckState; open: () => void }) {
     <p>Every pack holds three pirates and you keep one. By the last pack you&apos;ll have somebody for every role, so you can build your deck.</p>
     <ul className="dk-count">{(["common", "uncommon", "rare", "epic", "legendary"] as Rarity[]).map((r) => { const n = state.packs.filter((x) => x === r).length; return <li key={r} data-none={!n || undefined} style={{ "--tone": RARITY[r] } as CSSProperties}><b>{n}</b>{capital(r)}</li>; })}</ul>
     <button type="button" className="vr-btn is-gold is-big" onClick={open}>{done ? "KEEP OPENING" : "OPEN YOUR PACKS"}</button>
-    <ol className="dk-rules"><li><b>Build a deck.</b> Five pirates, one for every role.</li><li><b>Bring it to Davy Back Fight.</b> The game mode uses the deck you have equipped.</li><li><b>Win and steal.</b> Beat another captain in Ranked and take one of their pirates for good. Lose, and you hide one of your five before they choose.</li><li><b>Go deeper.</b> Win everything in one fight to raise Davy Jones&apos; Locker, or take on the weekly boss crew.</li></ol></section>;
+    <ol className="dk-rules"><li><b>Build a deck.</b> Five pirates, one for every role.</li><li><b>Bring it to Davy Back Fight.</b> The game mode uses the deck you have equipped.</li><li><b>Win and steal.</b> Beat another captain in Ranked and take one of their pirates for good. Lose, and you hide one of your five before they choose.</li><li><b>Get stronger.</b> Answer Davy Jones&apos; Locker every day, buy packs, and melt spare pirates together in the Forge.</li></ol></section>;
 }
 
 function Builder({ state, act }: { state: DeckState; act: (b: Record<string, unknown>) => Promise<DeckState> }) {
@@ -75,8 +87,8 @@ function Crew({ state }: { state: DeckState }) {
   const [job, setJob] = useState<Role | "all">("all"), L = state.crew.filter((c) => job === "all" || PIRATES.get(c.id)!.job === job).sort((a, b) => worth(b.id) - worth(a.id) || a.id.localeCompare(b.id)), top = [...PIRATES.values()].filter((p) => ["mythic", "celestial"].includes(p.rarity) && (job === "all" || p.job === job) && !state.crew.some((c) => c.id === p.id)).sort((a, b) => worth(b.id) - worth(a.id));
   return <>
     <div className="dk-filter" role="group" aria-label="Filter by role"><button type="button" aria-pressed={job === "all"} onClick={() => { playClick(); setJob("all"); }}>All</button>{JOBS.map((j) => <button key={j} type="button" aria-pressed={job === j} aria-label={JOB_NAME[j]} onClick={() => { playClick(); setJob(j); }}><Badge job={j} size={34} /></button>)}</div>
-    {L.length ? <div className="dk-grid">{L.map((c) => <div key={c.id} className="dk-pick" role="img" aria-label={`${cardLabel(c.id)}${c.n > 1 ? `, ${c.n} of them` : ""}`}><PirateCard id={c.id}>{c.n > 1 && <em className="dk-n">x{c.n}</em>}</PirateCard><small>{c.from ? c.from === "the weekly boss crew" ? "Boss crew" : `From ${c.from}` : "From a pack"}</small></div>)}</div> : <p className="vr-fine">Nobody with this role right now.</p>}
-    {top.length > 0 && <Section title="Mythics and Celestials" note="They never come out of a pack. Win all three events and the final in a ranked fight and Davy Jones' Locker rises with a Mythic inside. Beat the weekly boss crew to win its Celestial. A deck can bring one of each."><div className="dk-grid is-locked">{top.map((p) => <div key={p.id} className="dk-pick" role="img" aria-label={`A ${p.rarity} ${JOB_NAME[p.job]} you haven't found`}><PirateCard id={p.id} hidden /><small>{capital(p.rarity)}</small></div>)}</div></Section>}
+    {L.length ? <div className="dk-grid">{L.map((c) => <div key={c.id} className="dk-pick" role="img" aria-label={`${cardLabel(c.id)}${c.n > 1 ? `, ${c.n} of them` : ""}`}><PirateCard id={c.id}>{c.n > 1 && <em className="dk-n">x{c.n}</em>}</PirateCard><small>{c.from ? c.from === "the Forge" ? "Forged" : `From ${c.from}` : "From a pack"}</small></div>)}</div> : <p className="vr-fine">Nobody with this role right now.</p>}
+    {top.length > 0 && <Section title="Mythics and Celestials" note="They never come out of a pack. Melt 4 Legendaries in the Forge to make a Mythic, and 5 Mythics to make a Celestial. A deck can bring one of each."><div className="dk-grid is-locked">{top.map((p) => <div key={p.id} className="dk-pick" role="img" aria-label={`A ${p.rarity} ${JOB_NAME[p.job]} you haven't found`}><PirateCard id={p.id} hidden /><small>{capital(p.rarity)}</small></div>)}</div></Section>}
   </>;
 }
 

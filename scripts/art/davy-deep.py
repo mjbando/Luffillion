@@ -1,112 +1,148 @@
-"""Davy Jones' Locker and the boss crew's ship. python3 scripts/art/davy-deep.py"""
-import sys, importlib.util; sys.path.insert(0, 'scripts/art'); from davy_kit import *
-P = importlib.util.module_from_spec(sp := importlib.util.spec_from_file_location('packs', 'scripts/art/davy-packs.py')); sp.loader.exec_module(P)
-OUT = 'public/art/deck/'; INK = ramp('#02060c'); GOLD = P.GOLD; rng = np.random.default_rng(5)
-save = lambda im, n: (im.save(OUT+n+'.png'), im)[1]
-SEA = ramp('#01040c', '#021020', '#042438', '#08404e', '#0e6468', '#1c948c', '#5cd0b0', '#d0fff0')
-RUST = ramp('#0a0608', '#22161a', '#432a28', '#6c4434', '#986848', '#c49468', '#ecc898', '#fff4d8')
-IRON = ramp('#04080e', '#0c1a22', '#183038', '#2a4c50', '#467470', '#74a898', '#b8dcc4', '#f4fff0')
-FLESH = ramp('#0c0418', '#240c34', '#48184c', '#7a2c60', '#b04c70', '#e08488', '#fcc8b8', '#fff4ec')
-CORAL = ramp('#2c0818', '#641430', '#a8283c', '#e4544c', '#ff9470', '#ffd4ac', '#fff8ec')
-KELP = ramp('#02100c', '#062418', '#0c4028', '#186438', '#349450', '#7cc868', '#d8f49c')
-BONE = ramp('#1c1814', '#4c4438', '#8c8068', '#c8bc98', '#f0e8c8', '#fffff0')
-STORM = ramp('#02030e', '#070a26', '#101a48', '#203070', '#3c549c', '#7090c8', '#b8d8f0', '#ffffff')
-WOOD = ramp('#04040c', '#0c0c1c', '#1a1a30', '#2e2c48', '#4a4462', '#706888', '#a8a0b8', '#e8e4f0')
-def curve(pts, n=90):
-    A = np.array(pts, float); t = np.linspace(0, len(A)-1.001, n); i = t.astype(int); f = (t-i)[:, None]; g = lambda k: A[np.clip(i+k, 0, len(A)-1)]
-    return .5*((2*g(0))+(-g(-1)+g(1))*f+(2*g(-1)-5*g(0)+4*g(1)-g(2))*f**2+(-g(-1)+3*g(0)-3*g(1)+g(2))*f**3)
-def arm(a, pts, r0, r1, side=1):
-    """A kraken's arm: round, wet, with two rows of suckers along the inside."""
-    X, Y = a.x, a.y; C = curve(pts, 130); R = r0+(r1-r0)*np.linspace(0, 1, 130)**.8; D = np.stack([np.hypot(X-c[0], Y-c[1])-q for c, q in zip(C, R)]); k = D.argmin(0); d = D.min(0); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]+1e-6
-    s = ((X-C[k, 0])*-T[k, 1]+(Y-C[k, 1])*T[k, 0])/np.maximum(R[k], .5); nx, ny = -T[k, 1]*s, T[k, 0]*s; lit = .46+(-nx*.4-ny*.55)*.6-.1*s*s+(a.n.fbm(X*.2, Y*.2)-.5)*.3+.1*np.sin(k*.5); a.fill((d < 1.6) & (d >= 0), INK, 0, 0); a.fill(d < 0, FLESH, lit, .7)
-    spots = (d < -1.5) & (s*side < -.1) & (a.n.at(X*.42, Y*.42) > .74); a.fill(spots, FLESH, lit-.2, .4)
-    for q in range(6, 124, 6):
-        if R[q] < 2.2: continue
-        x, y = C[q]+np.array([-T[q, 1], T[q, 0]])*R[q]*.5*side; c = circ(X, Y, x, y, max(1.1, R[q]*.32)); a.fill((c < .9) & (d < -.4), FLESH, .2, 0); a.fill((c < 0) & (d < -.4), FLESH, .94, 0); a.fill((circ(X, Y, x+.3, y+.4, max(.5, R[q]*.13)) < 0) & (d < -.4), FLESH, .34, 0)
-def sea(w=480, h=360):
-    """The bottom of the sea: light falling from far above, wrecks, kelp and bones."""
-    a = Art(w, h, 21); X, Y, n = a.x, a.y, a.n; cx = w/2
-    a.fill(True, SEA, .5-.44*sm(0, h*.85, Y)+.3*np.exp(-((X-cx)/120)**2)*sm(h, 40, Y)*.8+(n.fbm(X*.012, Y*.03, 5)-.5)*.34)
-    for i, (x0, wd, s) in enumerate(((-150, 18, .32), (-84, 26, .2), (-20, 34, .05), (52, 24, -.12), (120, 20, -.26), (190, 14, -.4))): xx = X-cx-x0-(Y)*s*-1*.5; a.light(.17*np.exp(-(xx/(wd*(.5+Y/h)))**2)*sm(h*.95, 0, Y)*(.7+.6*n.at(X*.05+i*9, Y*.01)))
-    for k, (y0, amp, t) in enumerate(((236, 44, .2), (268, 30, .13))): rg = y0-amp*(n.fbm(X*.017+k*11, X*0+k, 4)*2-.7)-34*sm(120, 260, np.abs(X-cx)); a.fill(Y > rg, SEA, t+.1*sm(10, 0, Y-rg)-.1*sm(0, 60, Y-rg)+(n.fbm(X*.08, Y*.1)-.5)*.14)
-    # a wreck on each side, ribs open
-    for s, x0, y0, k in ((-1, cx-176, 262, 1), (1, cx+186, 250, .86)):
-        hull = poly(X, Y, [(x0-s*-70*k, y0-52*k), (x0+s*-40*k, y0-34*k), (x0+s*-66*k, y0+34*k), (x0+s*60*k, y0+34*k)]); a.fill((hull < 1.5) & (hull >= 0), INK, 0, 0); a.fill(hull < 0, WOOD, .3+.12*np.sin(Y*.9)+(n.fbm(X*.2, Y*.4)-.5)*.3-.12*sm(y0-40, y0+34, Y), .8)
-        for j in range(6): r = seg(X, Y, x0+s*(-52+j*18)*k, y0+30*k, x0+s*(-60+j*20)*k, y0-(26+j*5)*k, 1.6); a.fill((r < 1) & (r >= 0), INK, 0, 0); a.fill(r < 0, WOOD, .5, .4)
-        m = seg(X, Y, x0, y0-20*k, x0+s*34*k, y0-128*k, 3, 1.6); a.fill((m < 1.4) & (m >= 0), INK, 0, 0); a.fill(m < 0, WOOD, .36, .5); sail = poly(X, Y, [(x0+s*20*k, y0-112*k), (x0+s*52*k, y0-98*k), (x0+s*30*k, y0-52*k), (x0+s*14*k, y0-62*k)])+(n.fbm(X*.16, Y*.16)-.5)*16; a.fill(sail < 0, WOOD, .42+(n.fbm(X*.2, Y*.06)-.5)*.4, .9)
-    fl = h-46-10*np.sin((X-cx)*.013+1.6)+(n.fbm(X*.05, X*0, 3)-.5)*10; a.fill((Y > fl-1.4) & (Y < fl), INK, 0, 0); a.fill(Y > fl, SEA, .42-.3*sm(0, 50, Y-fl)+.24*np.exp(-((X-cx)/110)**2)+.12*(np.sin(Y*1.1+n.at(X*.06, Y*.3)*9) > .4)+(n.fbm(X*.2, Y*.3)-.5)*.2)
-    for i in range(34): # kelp, thick at the edges
-        x = (i*.618 % 1)*w; e = abs(x-cx)/cx
-        if e < .34: continue
-        L = 40+e*130*(.6+.6*((i*.37) % 1)); base = h-34+(i*13 % 26); c = curve([(x, base), (x+9*np.sin(i), base-L*.35), (x-11*np.sin(i*2), base-L*.7), (x+8*np.cos(i), base-L)], 60); D = np.stack([np.hypot((X-p), (Y-q)*.6)-(2.6-1.8*j/60) for j, (p, q) in enumerate(c)]); d = D.min(0); a.fill((d < 1.1) & (d >= 0), INK, 0, 0); a.fill(d < 0, KELP, .32+.3*((i*.7) % 1)-.2*sm(base-L, base, Y), .6)
-        for j in range(4, 58, 7): p, q = c[j]; s = 1 if j % 2 else -1; qx, qy = rot(X, Y, p+s*6, q-2, s*.7); lf = np.hypot(qx-p-s*6, (qy-q+2)*2.6)-5.4; a.fill((lf < 1) & (lf >= 0), INK, 0, 0); a.fill(lf < 0, KELP, .5+.2*((i*.7) % 1), .5)
-    for i in range(26): # coral, bones and coins on the sand
-        x = rng.random()*w; y = h-34+rng.random()*30
-        if i % 3 == 0:
-            for k in range(5): g = -1.57+(k-2)*.36; b = seg(X, Y, x, y, x+np.cos(g)*(12+k % 2*5), y+np.sin(g)*(12+k % 2*5), 2.2, 1.2); a.fill((b < 1.1) & (b >= 0), INK, 0, 0); a.fill(b < 0, CORAL, .5+.06*(y-Y), .5)
-        elif i % 3 == 1: a.relief(np.hypot(X-x, (Y-y)*2)-3.4, GOLD, 2, .55, .5, .5, INK)
-        else: a.relief(U(circ(X, Y, x, y, 4), box(X, Y, x, y+4, 2.6, 2.4, 1)), BONE, 3, .5, .5, .3, INK); a.fill(U(circ(X, Y, x-1.6, y, 1.1), circ(X, Y, x+1.6, y, 1.1)) < 0, INK, 0, 0)
-    for i in range(70): x, y, r = rng.random()*w, rng.random()*h*.9, .8+rng.random()*2.2; c = circ(X, Y, x, y, r); a.fill(np.abs(c) < .55, SEA, .9, 0)
-    a.light(-.3*sm(150, 270, np.abs(X-cx))); return save(a.out().convert('RGB'), 'locker-sea')
-W, H = 188, 232
-def arch(X, Y, cx, w, top, bot): r = w; return U(np.hypot(X-cx, Y-top-r)-r, box(X, Y, cx, (top+r+bot)/2, w, (bot-top-r)/2))
-def door():
-    """Two iron doors under one skull. The page slides the halves apart."""
-    a = Art(W, H, 9); X, Y, n = a.x, a.y, a.n; cx = W/2; d = arch(X, Y, cx, 66, 22, 214); a.relief(d, IRON, 7, .42, .5, .2, INK, .42)
-    r = n.fbm(X*.07, Y*.05, 5); a.fill((d < -2) & (r > .56), RUST, .3+(r-.5)*1.5+(n.fbm(X*.3, Y*.3)-.5)*.3); a.light(np.where((d < -2) & (np.sin(Y*.5+n.at(X*.2, Y*.05)*5) > .93), -.12, 0))
-    for y in (76, 128, 180): b = I(box(X, Y, cx, y, 64, 6.4, 1), d+3); a.relief(b, RUST, 3, .52, .55, .4, INK, .3); [a.relief(circ(X, Y, x, y, 2.6), GOLD, 2.4, .56, .55, .5, INK) for x in np.linspace(cx-54, cx+54, 8)]
+"""Davy Jones' Locker: the trench it stands in, the gate, its wheel, and what lives around it. python3 scripts/art/davy-deep.py"""
+import sys; sys.path.insert(0, 'scripts/art'); from journey_kit import *
+OUT = 'public/art/deck/'; rng = np.random.default_rng(5)
+SEA = R('#01030c #03101f #06233a #0a3c50 #106068 #1c8c84 #54c4a8 #b0f4d8 #f0fffa')
+IRON = R('#02060c #08121c #10222c #1a363e #2a5052 #44706c #6c9c8c #a8ccb0 #ecfce4')
+GOLD = R('#1c0a08 #44200c #7c4410 #b87418 #e8a828 #ffd850 #fff4a8 #ffffff')
+RUST = R('#0c0608 #22121a #44241c #743c20 #a4602c #d09048 #f0c884')
+BRNE = R('#141018 #342c34 #645850 #9c8c70 #ccbc94 #ece4c0 #fffff0')
+FLSH = R('#0c0318 #240a30 #481644 #782a54 #ac4860 #d87c78 #f4b8a0 #fff0e0')
+CORL = R('#240414 #5c1028 #a42038 #e44848 #ff8a68 #ffc8a0 #fff4e4')
+KELP = R('#020c10 #062018 #0c3c24 #1a6434 #3c9448 #84c864 #dcf4a0')
+WOOD = R('#04040c #0c0d1a #1a1a2a #2c2b3e #464258 #6c6478 #9c94a0 #d4ccd0')
+TEAL = R('#04242c #0a5450 #14907c #3cd8ac #a0ffdc #ffffff')
+JELL = R('#120a3c #2c1a74 #5c38b4 #a068e8 #dca8ff #fff0ff')
+def save(im, n, rgb=False): (im.convert('RGB') if rgb else im).save(OUT+n+'.png', optimize=True); return im
+def arch(X, Y, cx, w, top, bot): return U(np.hypot(X-cx, Y-top-w)-w, box(X, Y, cx, (top+w+bot)/2, w, (bot-top-w)/2))
+def arm(a, pts, r0, r1, side=1, ramp_=FLSH, base=.46):
+    """A kraken's arm: round, wet and freckled, with a double row of cups along the inside."""
+    X, Y = a.X, a.Y; d, u, s = tube(X, Y, pts, r0, r1, 150, .85); C = curve(pts, 150); T_ = np.gradient(C, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]+1e-6; W = r0+(r1-r0)*np.linspace(0, 1, 150)**.85
+    a.solid(d, ramp_, base, r0*.9, .7, .42, .16); a.light(-.1*s*side, d < 0); a.light(.09*np.sin(u*150*.55), d < -1); f = a.n.at(X*.3, Y*.3); a.light(-.2, (d < -2) & (f > .74) & (s*side < -.05)); a.light(.14, (d < -2) & (f < .2) & (s*side < -.1))
+    k = 5.
+    while k < 142:
+        i = int(k); w = W[i]
+        if w > 2.4:
+            for row, q in ((.62, .24), (.24, .2)):
+                x, y = C[i]+np.array([-T_[i, 1], T_[i, 0]])*w*row*side; r = max(1., w*q); c = circ(X, Y, x, y, r); m = d < -.5; a.fill((c < 1.1) & m, ramp_, .22, 0); a.fill((c < 0) & m, ramp_, .92, 0); a.fill((circ(X, Y, x+.3, y+.5, r*.45) < 0) & m, ramp_, .3, 0)
+        k += max(3.2, w*.62)
+    a.rim(d, TEAL, .62, 1.7, side*.9, -.3)
+def coral(a, x, y, k, r, n=6, seed=0):
+    for j in range(n):
+        g = -1.57+(j-(n-1)/2)*.36; L = (15+((j*7+seed) % 5)*3)*k; tip = (x+np.cos(g)*L, y+np.sin(g)*L); d, u, s = tube(a.X, a.Y, [(x, y+2), (x+np.cos(g)*L*.5+np.sin(j*3+seed)*2.4, y+np.sin(g)*L*.55), tip], 2.7*k, 1.5*k, 24); a.solid(d, r, .46, 2.6*k, .6, .4, .1, 1.3)
+        for q in (.55, .8): px, py = x+np.cos(g)*L*q, y+np.sin(g)*L*q; g2 = g+(.8 if j % 2 else -.8); b = seg(a.X, a.Y, px, py, px+np.cos(g2)*5*k, py+np.sin(g2)*5*k, 1.5*k, .9*k); a.solid(b, r, .56, 1.6*k, .6, .4, .05, 1.1)
+        a.fill(circ(a.X, a.Y, *tip, 1.1*k) < 0, r, 1, 0)
+def trench(w=640, h=520):
+    """The floor of the deepest trench: light from very far up, a dead fleet, and stone teeth on both sides."""
+    a = S(w, h, 21); X, Y, n = a.X, a.Y, a.n; cx = w/2; q = n.fbm(X*.009, Y*.02, 5)
+    a.fill(True, SEA, .5-.42*sm(-20, h*.74, Y)+.34*np.exp(-((X-cx)/130)**2)*sm(h*.95, 0, Y)+(q-.5)*.3)
+    for i, (x0, wd, s) in enumerate(((-236, 20, .5), (-150, 26, .3), (-74, 40, .14), (10, 52, -.02), (88, 32, -.18), (166, 24, -.34), (250, 18, -.52))): xx = X-cx-x0*.62-(-s)*Y*.62; a.light(.15*np.exp(-(xx/(wd*(.35+Y/h)))**2)*sm(h*.92, 0, Y)*(.55+.9*n.at(X*.04+i*9, Y*.008)))
+    # caustics breaking on the light
+    a.light(.1*(np.abs(np.sin(X*.05+n.at(X*.02, Y*.03)*9)+np.sin(Y*.07+n.at(X*.03+9, Y*.02)*9)) < .16)*sm(190, 0, Y))
+    # far cliffs, in four veils
+    for k, (base, amp, t, gap) in enumerate(((150, 190, .235, 250), (206, 176, .18, 224), (262, 150, .13, 196), (318, 130, .085, 176))):
+        e = np.abs(X-cx); rg = h*.98-(amp+150-k*26)*sm(gap-120, 330, e+(n.fbm(X*.02+k*7, Y*0+k, 4)-.5)*110)-26*n.fbm(X*.06+k*3, X*0+k*5, 4); m = Y > rg; st = n.fbm(X*.05+k, Y*.012, 4); a.fill(m, SEA, t+.13*sm(16, 0, Y-rg)+(st-.5)*.17-.05*sm(0, 120, Y-rg)); a.light(np.where(m & (np.abs(np.sin(Y*.13+st*8)) < .12), -.05, 0))
+    # wrecks: one listing on each side, their ribs and rigging against the light
+    for s, x0, y0, k in ((-1, cx-206, 362, 1.25), (1, cx+216, 348, 1.12)):
+        P = lambda u, v: (x0+s*u*k, y0+v*k); hull = poly(X, Y, [P(-74, -58), P(-52, -44), P(10, -30), P(66, -40), P(78, -62), P(74, 8), P(52, 36), P(-40, 40), P(-62, 10)]); a.solid(hull, WOOD, .28, 13, .5, .05, .3)
+        a.light(np.where((hull < -1) & (((Y-(X-x0)*s*.03) % (6.4*k)) < 1.1), -.14, 0)); hole = np.hypot((X-x0-s*18*k)*.8, (Y-y0-4*k))-17*k+(n.fbm(X*.2, Y*.2)-.5)*13; a.fill((hole < 0) & (hull < -2), INK, .5, .3); a.fill((hole < 1.6) & (hole >= 0) & (hull < -1), WOOD, .6, 0)
+        for j in range(4): px = 2+j*10; r = seg(X, Y, *P(px, 20), *P(px+3, -14), 1.7*k, 1.3*k); a.fill((r < 0) & (hole < 2) & (hull < 0), WOOD, .44, .3)
+        for j in range(5): g = P(-46+j*22, -8-abs(j-2)); a.solid(box(X, Y, *g, 5*k, 4.4*k, 1), WOOD, .5, 1.6, .6, .3, .1, 1); a.fill(box(X, Y, *g, 3.2*k, 2.7*k) < 0, INK, 0, 0)
+        for mx, top, ln in ((-34, -150, 40), (22, -178, 50)):
+            m = seg(X, Y, *P(mx, -36), *P(mx+14, top), 3.4*k, 1.7*k); a.solid(m, WOOD, .36, 3, .6, .2, .15)
+            for yy, L in ((top+34, ln), (top+74, ln*.8)):
+                c = P(mx+9+(yy-top)*-.05, yy); y1 = seg(X, Y, c[0]-L*k*.8, c[1]+5, c[0]+L*k*.8, c[1]-7, 1.7*k, 1.3*k); a.solid(y1, WOOD, .4, 1.6, .5, .2, .1, 1.1); fy = Y-(c[1]-(X-c[0])*.075); sl = I(-fy, fy-(30+9*np.sin(X*.09+yy))*k*(.55+.8*n.fbm(X*.05, X*0+yy, 3)), np.abs(X-c[0])-L*k*.74); a.fill(sl < 0, WOOD, .3+.18*np.sin(X*.16+fy*.05)+(n.fbm(X*.13, Y*.05)-.5)*.3-.004*fy, .8); a.fill((np.abs(sl) < .8), INK, 0, 0)
+        for j in range(5): a.fill(np.abs(seg(X, Y, *P(-60+j*28, -44), *P(-20 if j < 3 else 36, -150-(j > 2)*24), .1)) < .5, WOOD, .44, 0)
+    # the sea floor, rippled, with light pooled where the gate will stand
+    fl = h-92-20*sm(60, 330, np.abs(X-cx))+(n.fbm(X*.03, X*0, 4)-.5)*20; g = Y > fl; a.fill(g, SEA, .4-.26*sm(0, 92, Y-fl)+.24*np.exp(-((X-cx)/150)**2)); a.light(np.where(g, .12*np.sin((Y-fl)*(.9-.004*(Y-fl))+n.fbm(X*.022, Y*.05)*15)*sm(0, 10, Y-fl), 0)); a.light(np.where((Y > fl-1) & (Y < fl+1.6), .2, 0))
+    # stone teeth, close and dark, and kelp climbing them
     for s in (-1, 1):
-        g = ring(X, Y, cx+s*36, 103, 13, 2.4); a.relief(circ(X, Y, cx+s*36, 90, 4.6), GOLD, 3.4, .5, .55, .45, INK); a.relief(np.where(Y > 90, g, 9), GOLD, 2.4, .56, .55, .5, INK) # knockers
-        w = np.hypot(X-cx-s*36, Y-154); u = (w/15*1.9-np.arctan2(Y-154, (X-cx-s*36)*s)/(2*np.pi)) % 1; a.fill((w < 15) & (np.abs(u-.5) < .13), IRON, .12, 0); a.fill((w < 15) & (np.abs(u-.62) < .05), IRON, .86, 0)
-    a.fill((np.abs(X-cx) < 1.1) & (d < 0), INK, 0, 0)
-    for i in range(46): # barnacles, thick near the ground
-        x, y = cx+(rng.random()-.5)*126, 212-rng.random()**2.2*110; q = 1.6+rng.random()*2.6
-        if not (d[int(y), int(np.clip(x, 0, W-1))] < -4) or abs(x-cx) < 5: continue
-        a.relief(circ(X, Y, x, y, q), BONE, q, .5, .5, .3, INK, .1); a.fill(circ(X, Y, x, y, q*.36) < 0, INK, 0, 0)
-    img = a.out(); return save(img, 'locker-door')
-def lock():
-    """The skull that holds them shut. Its eyes and mouth are the keyhole."""
-    a = Art(72, 78, 4); X, Y, n = a.x, a.y, a.n; c = 36
-    for s in (-1, 1): a.relief(seg(X, Y, c-s*28, 16, c+s*28, 66, 4, 4), RUST, 3.4, .5, .5, .4, INK, .3); [a.relief(circ(X, Y, c+s*q[0], q[1], 5), GOLD, 3.6, .56, .55, .5, INK) for q in ((28, 16), (28, 66))]
-    sk = U(np.hypot((X-c)*.94, Y-32)-23, box(X, Y, c, 54, 14, 11, 4)); a.relief(sk, GOLD, 13, .5, .6, .45, INK, .16)
-    for s in (-1, 1): e = np.hypot((X-c-s*9.6)*.94, (Y-33)*1.0)-6.8; a.fill(e < 1.2, GOLD, .16, 0); a.fill(e < 0, INK, 0, 0)
-    a.fill(poly(X, Y, [(c, 39), (c-4, 47), (c+4, 47)]) < 0, INK, 0, 0); a.fill(U(circ(X, Y, c, 55, 3.4), poly(X, Y, [(c-1.6, 55), (c+1.6, 55), (c+3.8, 65), (c-3.8, 65)])) < 0, INK, 0, 0); [a.fill((np.abs(X-c-k) < .7) & (Y > 53) & (Y < 65) & (sk < -1), GOLD, .1, 0) for k in (-10, -7, 7, 10)]
-    for s in (-1, 1): h = poly(X, Y, [(c+s*14, 14), (c+s*31, 2), (c+s*21, 20)]); a.relief(h, BONE, 3.6, .54, .55, .4, INK)
-    return save(a.out(), 'locker-lock')
+        for i, (x, tall, r) in enumerate(((300, 330, 34), (262, 220, 28), (322, 420, 30), (228, 128, 22), (196, 74, 17))):
+            px = cx+s*x; base = h-26+i*3; t = np.clip((base-Y)/tall, 0, 1); d = np.abs(X-px-s*np.sin(t*3+i)*8)-r*(1-t)**.62-(n.fbm(X*.07+i*5, Y*.07, 4)-.5)*15; d = np.where(Y > base+30, 9, np.where(Y < base-tall, 9, d)); a.solid(d, SEA, .12, 11, .5, .1, .34); a.light(np.where((d < 0) & (np.abs(np.sin(Y*.16+n.at(X*.06, Y*.03)*6+i)) < .2), -.06, 0)); a.rim(d, SEA, .5, 1.8, -s*.95, -.2)
+    for i in range(46):
+        x = (i*.618034 % 1)*w; e = abs(x-cx)/cx
+        if e < .46: continue
+        L = 50+e*180*(.4+.75*((i*.37) % 1)); b = h-20+(i*13 % 24); d, u, s = tube(X, Y, [(x, b), (x+13*np.sin(i), b-L*.3), (x-14*np.sin(i*2.1), b-L*.66), (x+10*np.cos(i), b-L)], 2.2, .7, 60); a.solid(d, KELP, .34+.2*((i*.7) % 1), 2, .6, .2, .1, 1.1); C = curve([(x, b), (x+13*np.sin(i), b-L*.3), (x-14*np.sin(i*2.1), b-L*.66), (x+10*np.cos(i), b-L)], 60)
+        for j in range(4, 58, 5): p, y = C[j]; v = 1 if j % 2 else -1; z = 1.15-j/90; qx, qy = rot(X, Y, p, y, -.55*v+.25*np.sin(j)); lf = np.hypot((qx-p-v*7.5*z)/2.7, qy-y+.02*(qx-p)**2)-2.7*z; a.fill((lf < .9) & (lf >= 0), INK, 0, 0); a.fill(lf < 0, KELP, .42+.24*((i*.7) % 1)+.2*(qy < y), .5); a.fill((np.abs(qy-y+.02*(qx-p)**2) < .5) & (lf < -.6), KELP, .2, 0)
+    for i in range(22): x = rng.random()*w; k = .6+rng.random()*.7; x = x if abs(x-cx) > 128 else x+np.sign(x-cx+.1)*150; coral(a, x, h-20+rng.random()*18, k, (CORL, KELP, JELL)[i % 3] if i % 4 else CORL, 6, i)
+    for i in range(110): x, y, r = rng.random()*w, rng.random()*h*.92, .6+rng.random()**3*3.4; c = circ(X, Y, x, y, r); a.fill(np.abs(c) < .5, SEA, .82, 0); a.fill(circ(X, Y, x-r*.35, y-r*.35, r*.22) < 0, SEA, 1, 0)
+    a.light(-.3*sm(190, 350, np.hypot(X-cx, (Y-h*.5)*.92))); return save(a.out(), 'locker-sea', True)
+W, H, CX = 264, 320, 132
+DW, DT, DB = 76, 78, 292 # the opening: half width, top, bottom
+def doors():
+    """Two slabs of black iron laid with gold. The page parts them down the middle."""
+    a = S(W, H, 9); X, Y, n = a.X, a.Y, a.n; d = arch(X, Y, CX, DW, DT, DB); a.solid(d, IRON, .4, 8, .55, .25, .34); r = n.fbm(X*.055, Y*.04, 5); a.fill((d < -2) & (r > .585), RUST, .26+(r-.55)*1.7+(n.fbm(X*.3, Y*.3)-.5)*.35, .8); a.light((n.fbm(X*.16, Y*.4)-.5)*.16, d < 0)
+    a.light(np.where((d < -3) & ((X-CX+100) % 19 < 1.2), -.2, 0)); a.light(np.where((d < -3) & (((X-CX+100) % 19 >= 1.2) & ((X-CX+100) % 19 < 2.2)), .13, 0))
+    inner = arch(X, Y, CX, DW-8, DT+8, DB+12); a.solid(np.maximum(np.abs(inner)-2.1, d+3), GOLD, .5, 2.1, .6, .5, .1, 1.2)
+    for s in (-1, 1): # inlaid gold: a serpent winding up each door, with waves under it
+        pts = [(CX+s*24, 284), (CX+s*58, 262), (CX+s*18, 236), (CX+s*56, 206), (CX+s*52, 172), (CX+s*58, 146), (CX+s*34, 126), (CX+s*20, 112), (CX+s*34, 104)]; q, u, v = tube(X, Y, pts, 6.2, 3.6, 170); a.solid(q, GOLD, .46, 5.4, .65, .5, .08, 1.4); m = q < -.8; a.light(np.where(m & (((u*62) % 1) < .22), -.26, 0)); a.light(np.where(m & (np.abs(v) < .22), .16, 0)); a.light(np.where(m & (v*s > .5) & (((u*62) % 1) > .5), -.12, 0))
+        hx_, hy = CX+s*38, 103; hd = smin(3, np.hypot((X-hx_)*.8, Y-hy)-6.4, seg(X, Y, hx_, hy+1, hx_+s*11, hy+4, 4, 2.2)); a.solid(hd, GOLD, .54, 5, .65, .5, .05, 1.4); a.solid(poly(X, Y, [(hx_-s*3, hy-4), (hx_-s*12, hy-13), (hx_+s*2, hy-7)]), GOLD, .6, 2, .5, .4, 0, 1.2); a.fill(circ(X, Y, hx_+s*2, hy-1, 1.8) < 0, TEAL, .85, 0); a.fill(seg(X, Y, hx_+s*3, hy+5, hx_+s*12, hy+6, .5) < 0, INK, 0, 0)
+        for j in range(3): yy = 270-j*9; wv = np.abs(Y-yy-2.4*np.sin((X-CX)*.34+j*1.7))-.85; a.fill((wv < .9) & (d < -11) & (q > 1.4) & ((X-CX)*s > 6), INK, 0, 0); a.fill((wv < 0) & (d < -11) & (q > 1.4) & ((X-CX)*s > 6), GOLD, .5+.1*np.sin(X), .4)
+    for y in (142, 206, 268):
+        b = I(box(X, Y, CX, y, DW, 5.6, 1), d+2); a.solid(b, IRON, .52, 3.2, .6, .4, .3, 1.5); a.light(np.where((b < -1.5) & (np.abs(Y-y) < .7), -.14, 0))
+        for x in np.linspace(CX-68, CX+68, 12):
+            if d[int(y), int(np.clip(x, 0, W-1))] < -4: a.solid(circ(X, Y, x, y, 2.7), GOLD, .56, 2.4, .6, .55, 0, 1.1)
+    a.fill((np.abs(X-CX) < 1.2) & (d < 0), INK, 0, 0); a.light(np.where((np.abs(X-CX) >= 1.2) & (np.abs(X-CX) < 2.4) & (d < 0), .2, 0))
+    for i in range(80):
+        x, y, q = CX+(rng.random()-.5)*150, 292-rng.random()**2.4*150, 1.3+rng.random()*2.8
+        if not (d[int(min(y, H-1)), int(np.clip(x, 0, W-1))] < -4) or abs(x-CX) < 5: continue
+        a.solid(circ(X, Y, x, y, q), BRNE, .46, q, .6, .4, .1, 1.1); a.fill(circ(X, Y, x, y+.2, q*.38) < 0, INK, 0, 0)
+    return save(a.out(), 'locker-door')
 def frame():
-    """Driftwood, coral and gold around the doors, with nothing in the middle."""
-    a = Art(W, H, 31); X, Y, n = a.x, a.y, a.n; cx = W/2; hole = arch(X, Y, cx, 66, 22, 214); out = arch(X, Y, cx, 82, 6, 224)+(n.fbm(X*.1, Y*.1)-.5)*5; f = I(out, -hole); a.relief(f, RUST, 8, .44, .55, .3, INK, .4); a.light(np.where((f < -2) & (np.sin(np.arctan2(Y-90, X-cx)*26+n.at(X*.2, Y*.2)*4) > .8) & (Y < 90), -.2, 0)); a.light(np.where((f < -2) & (np.sin(X*1.4+n.at(X*.1, Y*.06)*6) > .72) & (Y >= 90), -.18, 0))
-    a.relief(np.abs(hole-1.6)-1.8, GOLD, 1.8, .54, .55, .45, INK)
-    for g in np.linspace(-2.75, -.39, 7): x, y = cx+np.cos(g)*75, 89+np.sin(g)*75; a.relief(circ(X, Y, x, y, 6), GOLD, 4.4, .54, .55, .45, INK); a.relief(circ(X, Y, x, y, 3), SEA, 2.8, .74, .5, .5, INK)
+    """The gate itself: Davy Jones carved in stone and gold, his beard coming down on both sides of the doors."""
+    a = S(W, H, 31); X, Y, n = a.X, a.Y, a.n; hole = arch(X, Y, CX, DW, DT, DB+40); out = arch(X, Y, CX, 108, 44, 300)+(n.fbm(X*.08, Y*.08)-.5)*6
+    f = I(out, -hole); a.solid(f, IRON, .42, 12, .6, .25, .4); ang = np.arctan2(Y-154, X-CX); blk = np.where(Y < 154, np.sin(ang*17), np.sin((Y-154)*.21)); a.light(np.where((f < -2) & (np.abs(blk) < .1), -.24, 0)); a.light(np.where((f < -2) & (blk > .1) & (blk < .24), .1, 0)); mos = n.fbm(X*.07+4, Y*.07, 4); a.fill((f < -2) & (mos > .6), KELP, .3+(mos-.6)*2.2, .9)
+    a.solid(I(np.abs(hole-3)-2.6, Y-DB), GOLD, .5, 2.6, .65, .55, .1, 1.3); a.light(np.where((np.abs(hole-3) < 2.6) & (np.sin(np.where(Y < 154, ang*62, Y*.8)) > .72) & (Y < DB), -.2, 0))
+    for s in (-1, 1): # columns of coral and skulls at the foot
+        for y in (206, 246): px = CX+s*92; a.solid(smin(4, np.hypot((X-px)*.95, Y-y)-9, box(X, Y, px, y+8, 5.4, 4.6, 2)), BRNE, .5, 8, .62, .35, .12, 1.4); [a.fill(np.hypot((X-px-e*3.7), Y-y-.5)-2.7 < 0, INK, 0, 0) for e in (-1, 1)]; [a.fill(np.hypot((X-px-e*3.7), Y-y-.5)-1 < 0, TEAL, .7, 0) for e in (-1, 1)]; a.fill(poly(X, Y, [(px, y+3), (px-1.5, y+6), (px+1.5, y+6)]) < 0, INK, 0, 0); [a.fill((np.abs(X-px-e) < .5) & (Y > y+8) & (Y < y+12), INK, 0, 0) for e in (-2.6, 0, 2.6)]
+    a.solid(box(X, Y, CX, 303, 122, 9, 3), IRON, .5, 5, .6, .3, .4); a.solid(box(X, Y, CX, 312, 130, 7, 2), IRON, .4, 4, .6, .3, .4); a.light(np.where((Y > 296) & ((X+6*(Y > 306)) % 30 < 1.2), -.2, 0)); a.solid(box(X, Y, CX, 295.5, 116, 1.6, 1), GOLD, .54, 1.6, .6, .5, .1, 1.1)
+    # the beard: arms hanging from his jaw and curling round the gate
     for s in (-1, 1):
-        for i, (x, y, k) in enumerate(((80, 206, 1.3), (74, 178, .8), (82, 150, .9))):
-            for j in range(6): g = -1.57+(j-2.5)*.4; b = seg(X, Y, cx+s*x, y+12, cx+s*x+np.cos(g)*(15+j % 2*6)*k, y+12+np.sin(g)*(17+j % 2*6)*k, 2.8*k, 1.6*k); a.relief(b, CORAL if i != 1 else KELP, 2.4, .5, .5, .4, INK, .1)
-    step = box(X, Y, cx, 224, 90, 7, 3); a.relief(step, IRON, 5, .5, .5, .3, INK, .4); return save(a.out(), 'locker-frame')
-def arms():
-    """The kraken that keeps it. One picture for each side."""
-    a = Art(130, 260, 12); arm(a, [(6, 262), (34, 226), (70, 196), (86, 150), (62, 118), (46, 140), (60, 158)], 15, 2.4, 1); arm(a, [(-6, 214), (26, 186), (30, 130), (56, 84), (96, 66), (112, 88), (96, 100)], 12, 2, -1); arm(a, [(-6, 130), (14, 104), (12, 60), (36, 26), (70, 16), (80, 32), (66, 38)], 9, 1.7, -1); arm(a, [(30, 262), (66, 246), (98, 238), (118, 214), (106, 198), (96, 210)], 10, 2, 1)
-    return save(a.out(), 'locker-arms')
-def boss(w=480, h=240):
-    """The boss crew's ship, coming straight out of the storm. The stage on its bow is left empty for whoever leads it."""
-    a = Art(w, h, 17); X, Y, n = a.x, a.y, a.n; cx = w/2; q = n.fbm(X*.02+n.fbm(X*.016, Y*.03)*3, Y*.04, 5); eye = np.hypot((X-cx)*.7, Y-70); a.fill(True, STORM, .1+.5*sm(.36, .74, q)*sm(210, 0, Y)+.5*np.exp(-(eye/84)**2))
-    for s, pts in ((-1, [(112, 0), (124, 30), (110, 44), (130, 78), (120, 92), (134, 130)]), (1, [(150, 0), (140, 26), (156, 46), (142, 70), (150, 104)]), (-1, [(196, 0), (188, 34), (204, 60), (194, 88)])): d = U(*[seg(X, Y, cx+s*p[0], p[1], cx+s*r[0], r[1], .7) for p, r in zip(pts, pts[1:])]); a.light(.4*np.exp(-np.maximum(d, 0)/5)); a.fill(d < 0, STORM, 1, 0)
-    r = np.hypot(X-cx, Y-74); a.light(.12*(np.sin(np.arctan2(Y-74, X-cx)*22) > .3)*sm(170, 30, r))
-    # masts, yards and black sails with a skull on the main
-    for x, y0, k in ((-104, 24, .74), (104, 24, .74), (0, 2, 1)):
-        m = seg(X, Y, cx+x, 196, cx+x, y0-4, 4*k, 2.4*k); a.relief(m, WOOD, 3, .5, .5, .3, INK)
-        for yy, ww in ((y0+16*k, 56*k), (y0+70*k, 74*k)):
-            sag = 9*k*(1-((X-cx-x)/ww)**2); body = I(np.abs(X-cx-x)-ww+(Y-yy)*.07, yy-Y, Y-yy-42*k-sag); a.fill((body < 1.6) & (body >= 0), INK, 0, 0); a.fill(body < 0, WOOD, .34+.2*np.sin((X-cx-x)/ww*5.2+1.2)-.12*sm(yy, yy+44*k, Y)+(n.fbm(X*.1, Y*.05)-.5)*.24, .8); tear = (body < 0) & (Y > yy+34*k) & (n.at(X*.3+x, Y*.2) > .74); a.fill(tear, STORM, .3, .8); a.relief(seg(X, Y, cx+x-ww-5, yy, cx+x+ww+5, yy, 2.4*k), WOOD, 2.2, .6, .5, .3, INK)
-    for s in (-1, 1): [a.fill(np.abs(seg(X, Y, cx+s*4, 6, cx+s*(60+j*34), 176, .1)) < .55, WOOD, .5, 0) for j in range(4)]
-    # the hull, bow on
-    hull = poly(X, Y, [(cx-150, 150), (cx+150, 150), (cx+112, 214), (cx+44, 250), (cx-44, 250), (cx-112, 214)]); a.relief(hull, WOOD, 16, .4, .55, .25, INK, .3); a.light(np.where((hull < -2) & (np.sin((Y+np.abs(X-cx)*.16)*.66) > .84), -.18, 0)); a.relief(poly(X, Y, [(cx-158, 142), (cx+158, 142), (cx+150, 154), (cx-150, 154)]), GOLD, 4, .5, .55, .4, INK, .1)
+        P = lambda *q: [(CX+s*x, y) for x, y in q]
+        arm(a, P((30, 62), (74, 72), (110, 112), (118, 170), (108, 226), (122, 262), (112, 282), (100, 270)), 13, 2.6, s); arm(a, P((26, 66), (58, 84), (88, 118), (96, 164), (84, 192), (72, 180), (80, 166)), 11, 2.2, -s); arm(a, P((14, 70), (34, 88), (56, 102), (70, 126), (62, 146), (50, 138), (56, 126)), 9, 2, s)
+    # his face
+    sk = smin(12, np.hypot((X-CX)*.86, (Y-34)*.96)-32, np.hypot((X-CX)*.72, (Y-58)*1.05)-20); a.solid(sk, FLSH, .46, 26, .72, .4, .2, 2); f2 = n.at(X*.26, Y*.26); a.light(-.2, (sk < -3) & (f2 > .76)); a.light(.13, (sk < -3) & (f2 < .16)); a.rim(sk, TEAL, .6, 2, .8, -.4)
     for s in (-1, 1):
-        for i in range(4): x = cx+s*(42+i*28); y = 178-i*1.5; a.relief(box(X, Y, x, y, 9, 8, 1), GOLD, 2.4, .46, .5, .4, INK); a.fill(box(X, Y, x, y, 6.6, 5.6) < 0, INK, 0, 0); a.relief(ring(X, Y, x, y+1, 3.2, 1.7), P.IRON, 2, .6, .5, .5, INK)
-        for i, x in enumerate((60, 138)): a.relief(box(X, Y, cx+s*x, 130, 3.6, 7, 1), GOLD, 2.6, .5, .55, .45, INK); a.light(.42*np.exp(-(np.hypot(X-cx-s*x, Y-130)/20)**2)); a.fill(box(X, Y, cx+s*x, 130, 1.9, 4.6) < 0, GOLD, 1, 0)
-    sk = U(np.hypot((X-cx)*.86, Y-196)-25, box(X, Y, cx, 220, 15, 13, 4)); a.relief(sk, BONE, 14, .46, .6, .35, INK, .2); [a.fill(np.hypot(X-cx-s*10.5, Y-198)-7 < 0, INK, 0, 0) or a.fill(np.hypot(X-cx-s*10.5, Y-199)-2.6 < 0, STORM, .92, 0) for s in (-1, 1)]; a.fill(poly(X, Y, [(cx, 206), (cx-4.5, 214), (cx+4.5, 214)]) < 0, INK, 0, 0); [a.fill((np.abs(X-cx-k) < .8) & (Y > 219) & (sk < -1.4), INK, 0, 0) for k in (-9, -4.5, 0, 4.5, 9)]
-    for s in (-1, 1): a.relief(poly(X, Y, [(cx+s*17, 180), (cx+s*58, 158), (cx+s*50, 174), (cx+s*28, 192)]), BONE, 5, .5, .55, .4, INK, .1)
-    # the stage: a dais of gold with light standing on it
-    a.relief(np.hypot((X-cx)/3.3, (Y-144))-13.5, GOLD, 4, .5, .55, .4, INK); a.fill(np.hypot((X-cx)/3.3, Y-142)-10.6 < 0, STORM, .62+.3*np.exp(-((X-cx)/26)**2), .8); a.light(np.where((Y < 143), .2*np.exp(-((X-cx)/(20+(143-Y)*.16))**2), 0))
-    for i, y in enumerate((214, 225, 235)): P.waves(a, X, Y, n, y, STORM, 5, 9+i*3, .6-i*.07, .12, i*2.3, STORM)
-    a.light(-.26*sm(120, 260, np.abs(X-cx))); return save(a.out().convert('RGB'), 'boss')
+        br = seg(X, Y, CX+s*4, 41, CX+s*27, 27, 5, 3.2); e = np.hypot((X-CX-s*15)*.92, (Y-45)*1.12)-9; a.fill(e < 1.4, INK, 0, 0); a.fill(e < 0, INK, .4, 0); a.fill(np.hypot((X-CX-s*14.6)*.92, (Y-46)*1.1)-4.4 < 0, TEAL, .52, 0); a.fill(np.hypot(X-CX-s*14.4, Y-46)-2.4 < 0, TEAL, .92, 0); a.solid(br, FLSH, .56, 4.4, .7, .4, .1, 1.5)
+        for j in range(3): a.light(np.where((np.abs(np.hypot(X-CX-s*17, (Y-60)*1.2)-(6+j*3)) < .7) & (sk < -2) & (Y > 57), -.14, 0))
+    a.fill(U(np.hypot((X-CX+2.6), Y-59)-1.5, np.hypot((X-CX-2.6), Y-59)-1.5) < 0, INK, 0, 0)
+    for j, x in enumerate((-15, -9, -3, 3, 9, 15)): arm(a, [(CX+x, 66), (CX+x*1.35, 78), (CX+x*1.5+4*np.sin(j*2.4), 91), (CX+x*1.2+6*np.sin(j*2.4+1), 101+3*(j % 3))], 4.6, 1.5, 1 if x > 0 else -1)
+    # his hat: a captain's, with a gold edge and the empty mount the stone sits in
+    brim = poly(X, Y, [(CX-66, 26), (CX-50, 6), (CX-22, 14), (CX, 8), (CX+22, 14), (CX+50, 6), (CX+66, 26), (CX+38, 30), (CX, 21), (CX-38, 30)])-1.5; a.solid(brim, WOOD, .34, 9, .6, .25, .25, 2); a.solid(np.where(brim < 2.4, np.abs(brim+1.2)-1.7, 9), GOLD, .5, 1.7, .6, .55, .1, 1.1)
+    a.solid(smin(3, np.hypot(X-CX, (Y-15)*1.0)-7.4, box(X, Y, CX, 23, 4.2, 3, 1)), BRNE, .56, 6, .6, .4, .1, 1.3); [a.fill(circ(X, Y, CX+s*2.8, 15, 1.9) < 0, INK, 0, 0) for s in (-1, 1)]
+    for s in (-1, 1): coral(a, CX+s*116, 294, 1.25, CORL, 7, 3); coral(a, CX+s*96, 300, .9, JELL, 6, 1); coral(a, CX+s*78, 304, .7, KELP, 5, 2)
+    for i in range(46):
+        s = 1 if i % 2 else -1; x, y = CX+s*(82+rng.random()*42), 312-rng.random()**1.6*20; d = np.hypot(X-x, (Y-y)*(1.2+rng.random()*1.4))-3.1; a.solid(d, GOLD, .5+rng.random()*.16, 2.2, .6, .6, 0, 1.1)
+    return save(a.out(), 'locker-frame')
+def wheel():
+    """The lock: a helm of bone and gold. Whatever the day holds burns in the middle of it."""
+    a = S(112, 112, 4); X, Y = a.X, a.Y; c = 56; g = np.arctan2(Y-c, X-c); r = np.hypot(X-c, Y-c)
+    for i in range(8):
+        t = i*np.pi/4; x, y = np.cos(t), np.sin(t); a.solid(seg(X, Y, c+x*12, c+y*12, c+x*40, c+y*40, 3, 2.6), BRNE, .5, 3, .6, .4, .14, 1.4); k = seg(X, Y, c+x*42, c+y*42, c+x*51, c+y*51, 3.4, 2.6); a.solid(k, GOLD, .52, 3, .62, .55, .06, 1.4); a.solid(circ(X, Y, c+x*52, c+y*52, 3.2), GOLD, .6, 3, .6, .55, 0, 1.3)
+    a.solid(np.abs(r-34)-5.2, IRON, .5, 4, .62, .4, .3, 1.6); a.solid(np.abs(r-34)-1.4, GOLD, .54, 1.4, .6, .55, .05, 1.1); a.light(np.where((np.abs(r-34) < 1.4) & (np.sin(g*44) > .6), -.2, 0))
+    for i in range(8): t = i*np.pi/4+np.pi/8; a.solid(circ(X, Y, c+np.cos(t)*34, c+np.sin(t)*34, 3), GOLD, .58, 2.6, .6, .55, 0, 1.2)
+    a.solid(r-18, GOLD, .46, 7, .62, .5, .08, 1.7); a.light(np.where((r < 17) & (r > 13) & (np.sin(g*16) > .3), -.2, 0)); a.fill(r < 12.6, INK, 0, 0); return save(a.out(), 'locker-wheel')
+def stone(name, r):
+    a = S(40, 40, 7); X, Y = a.X, a.Y; c = 20; d = np.maximum(np.abs(X-c)*.92+np.abs(Y-c)*.5, np.abs(Y-c)*.96)-13; a.fill(d < 1.4, INK, 0, 0); g = np.arctan2(Y-c, X-c); f = np.floor((g+np.pi)/(np.pi/3)); t = np.array([.62, .84, .98, .7, .44, .34, .5])[np.clip(f, 0, 6).astype(int)]; a.fill(d < 0, r, t-.06*(d > -4), .35); i = np.maximum(np.abs(X-c)*.92+np.abs(Y-c)*.5, np.abs(Y-c)*.96)-6.6; a.fill((i < .8) & (i >= 0), r, .96, 0); a.fill(i < 0, r, .72+.02*(c-Y), .4); a.fill(poly(X, Y, [(c-5, c-4), (c-1, c-5), (c-4, c+1)]) < 0, r, 1, 0); return save(a.out(), 'locker-stone-'+name)
+def jelly():
+    """Six frames of one jellyfish pulsing."""
+    T = Image.new('RGBA', (48*6, 84))
+    for f in range(6):
+        a = S(48, 84, 3); X, Y = a.X, a.Y; p = np.sin(f/6*2*np.pi); w, hh = 15+2.4*p, 13-2*p; cy = 22+p*1.4
+        for j in range(5): x = 24+(j-2)*5.4; d, u, s = tube(X, Y, [(x, cy+3), (x+3*np.sin(f/6*6.283+j), cy+18), (x-3*np.sin(f/6*6.283+j+1), cy+34), (x+2*np.sin(f/6*6.283+j+2), cy+(50 if j % 2 else 42))], 1.7 if j % 2 else 1.1, .5, 40); a.fill(d < 0, JELL, .74-.4*u, .5)
+        bell = np.maximum(np.hypot((X-24)/w, (Y-cy-3)/(hh+3))-1, (Y-cy-4-1.8*np.sin((X-24)*.9))/9)*9; a.solid(bell, JELL, .56, 7, .55, .5, .1, 1.2); a.light(np.where((bell < -1) & (np.abs(np.sin((X-24)/w*4.6)) < .2), .2, 0)); a.fill(np.hypot((X-24)/(w*.45), (Y-cy)/(hh*.4))-1 < 0, JELL, .92, .6); a.fill((np.hypot((X-24+w*.45)/3.4, (Y-cy+hh*.35)/2)-1 < 0), JELL, 1, 0); T.paste(a.out(), (f*48, 0))
+    return save(T, 'locker-jelly')
+def hoard(w=640, h=130):
+    """What nobody ever came back for, close to the glass."""
+    a = S(w, h, 14); X, Y, n = a.X, a.Y, a.n; cx = w/2; top = h-14-66*sm(130, 320, np.abs(X-cx))**1.2-14*n.fbm(X*.03, X*0, 3); d = top-Y; a.fill(d < 0, GOLD, .42-.2*sm(0, 60, -d), .8); a.fill((d >= 0) & (d < 1.6), INK, 0, 0)
+    L = sorted([(rng.random()*w, rng.random()) for _ in range(620)], key=lambda q: q[1])
+    for x, v in L:
+        y = top[0, int(x)]+4+v*(h-top[0, int(x)]); r = 3+rng.random()*1.6; f = 1+rng.random()*2.2; x0, x1, y0, y1 = int(max(0, x-8)), int(min(w, x+8)), int(max(0, y-8)), int(min(h, y+8))
+        if y1 <= y0 or x1 <= x0: continue
+        q = np.full(X.shape, 9.); s = np.s_[y0:y1, x0:x1]; qx, qy = rot(X[s], Y[s], x, y, rng.random()*3); q[s] = np.hypot(qx-x, (qy-y)*f)-r; m = q < 1.1; t = .55+rng.random()*.3-.2*sm(110, 40, abs(x-cx)); a.fill(m & (q >= 0), INK, 0, 0); a.fill(q < 0, GOLD, np.clip(t+.22*((-(X-x)-(Y-y))/r)*.5, 0, 1), .2); a.fill((q < -r*.42) & (q > -r*.42-.9), GOLD, t-.2, 0)
+    for x, y, r, p in ((52, 40, 11, 0), (590, 34, 11, 1), (128, 78, 8, 0), (512, 74, 9, 1)): sk = smin(4, np.hypot((X-x)*.95, Y-y)-r, box(X, Y, x, y+r*.95, r*.55, r*.5, 2)); a.solid(sk, BRNE, .48, r, .62, .35, .14, 1.6); [a.fill(np.hypot(X-x-e*r*.4, Y-y-1)-r*.29 < 0, INK, 0, 0) for e in (-1, 1)]; a.fill(poly(X, Y, [(x, y+r*.35), (x-r*.16, y+r*.62), (x+r*.16, y+r*.62)]) < 0, INK, 0, 0)
+    for x, y, g in ((86, 44, -.5), (556, 42, .5)): # swords left standing in it
+        t = (np.sin(g), -np.cos(g)); bl = seg(X, Y, x, y+34, x+t[0]*6, y+t[1]*6, 2.6, 2.6); a.solid(bl, IRON, .7, 2.6, .6, .6, .05, 1.4); a.solid(seg(X, Y, x+t[0]*6-9*np.cos(g), y+t[1]*6-9*np.sin(g), x+t[0]*6+9*np.cos(g), y+t[1]*6+9*np.sin(g), 2.2), GOLD, .56, 2.2, .6, .5, .05, 1.4); a.solid(seg(X, Y, x+t[0]*9, y+t[1]*9, x+t[0]*20, y+t[1]*20, 2.2), RUST, .5, 2.2, .6, .3, .1, 1.3); a.solid(circ(X, Y, x+t[0]*22, y+t[1]*22, 3.2), GOLD, .6, 3, .6, .55, 0, 1.3)
+    a.light(-.2*sm(30, h, Y)); return save(a.out(), 'locker-hoard')
 if __name__ == '__main__':
-    S = sea(); D = door(); L = lock(); F = frame(); A = arms(); B = boss(); T = Image.new('RGBA', (980, 620), '#000'); T.paste(S, (0, 0)); T.alpha_composite(D, (146, 90)); T.alpha_composite(F, (146, 90)); T.alpha_composite(L, (204, 170)); T.alpha_composite(A, (90, 80)); T.alpha_composite(A.transpose(0), (260, 80)); T.paste(B, (490, 0)); T.alpha_composite(D, (500, 260)); T.alpha_composite(L, (700, 260)); T.alpha_composite(A, (800, 260)); T.save('/tmp/mv/deep.png')
+    A, D, F, Q = trench(), doors(), frame(), wheel(); s = {k: stone(k, r) for k, r in (('rare', R('#06184c #0c3c9c #1c74e0 #58b4ff #b8ecff #ffffff')), ('epic', R('#1c0444 #48149c #8438e0 #bc80ff #ecc8ff #ffffff')), ('legendary', R('#3c1004 #94380c #e4821c #ffc83c #fff4a0 #ffffff')))}; J, G = jelly(), hoard()
+    T = A.convert('RGBA'); at = (320-W//2, 150); [T.alpha_composite(i, at) for i in (D, F)]; T.alpha_composite(Q, (264, 294)); T.alpha_composite(s['rare'], (300, 330)); T.alpha_composite(J.crop((0, 0, 48, 84)), (150, 90)); T.alpha_composite(G, (0, 390)); T.resize((1280, 1040), 0).save('/tmp/deep.png')

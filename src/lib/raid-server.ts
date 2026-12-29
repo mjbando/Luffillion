@@ -1,8 +1,11 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { captainProgression, characterUnlocks, hintUsages } from "@/db/schema";
+import { achievementUnlocks, captainProgression, characterUnlocks, hintUsages } from "@/db/schema";
 import { RAID_CELESTIAL } from "@/data/season2-characters";
 import { RequestProblem } from "./account-server";
+import type { Typed } from "@/components/ranked/tally";
+import { foundLuffillion, raidFinds } from "./berries-server";
+import { IMPOSSIBLE_FINDS } from "./ranked-moments";
 import { questEvent } from "./creator-quest-server";
 import { awardRaidBoss, ensureBattlePassTables } from "./battle-pass-server";
 import { IMU_FIGHT, IMU_FIGHT_VERSION, imuRaidOpen, RAID_FREE_ATTEMPTS } from "./raid-boss";
@@ -20,6 +23,7 @@ const ensure = () => (ready ??= db.execute(sql.raw(`
     finished_at timestamptz,
     won boolean NOT NULL DEFAULT false
   );
+  ALTER TABLE raid_runs ADD COLUMN IF NOT EXISTS gold smallint NOT NULL DEFAULT 0;
   CREATE INDEX IF NOT EXISTS raid_runs_account_idx ON raid_runs(account_id, started_at);
   ALTER TABLE raid_runs ENABLE ROW LEVEL SECURITY
 `)).then(() => ensureBattlePassTables()).catch((e) => { ready = null; throw e; })).then(undoEasyRaids);
@@ -54,18 +58,20 @@ const mine = async (tx: Reader, accountId: string, run: unknown) => {
   if (!r) throw new RequestProblem(404, "That raid wasn't found.");
   return { ...r, id: run };
 };
-export async function finishRaid(accountId: string, run: unknown, won: boolean) {
+export async function finishRaid(accountId: string, run: unknown, won: boolean, told: Typed = {}) {
   await ensure();
   await db.transaction(async (tx) => {
     const r = await mine(tx, accountId, run);
     if (r.finished) return;
     if (r.boss !== IMU_FIGHT) { if (won) throw new RequestProblem(409, "This raid was updated while you were in it, so it can't be counted. You have your attempt back: refresh the page and try again."); return; }
     if (won && (r.age < MIN_WIN_MS || r.age > MAX_RUN_MS)) throw new RequestProblem(409, "That raid can't be counted.");
-    await tx.execute(sql`UPDATE raid_runs SET finished_at = now(), won = ${won} WHERE id = ${r.id}::uuid`);
+    await tx.execute(sql`UPDATE raid_runs SET finished_at = now(), won = ${won}, gold = ${told.gold ?? 0} WHERE id = ${r.id}::uuid`);
+    if (told.gold) { await foundLuffillion(tx, [accountId]); if (await raidFinds(tx, accountId) >= IMPOSSIBLE_FINDS) await tx.insert(achievementUnlocks).values({ accountId, achievementId: "moment-impossible" }).onConflictDoNothing(); }
+    const { rows: [who] } = await tx.execute<{ name: string }>(sql`SELECT username_key AS name FROM captain_accounts WHERE id = ${accountId}::uuid`); await questEvent(tx, accountId, who?.name, { is: "answers", epic: told.epic ?? 0, jack: told.jack === true });
     if (!won) return;
     await tx.insert(characterUnlocks).values({ accountId, characterId: RAID_CELESTIAL, source: "raid" }).onConflictDoNothing();
     await awardRaidBoss(tx, accountId);
-    const { rows: [who] } = await tx.execute<{ name: string }>(sql`SELECT username_key AS name FROM captain_accounts WHERE id = ${accountId}::uuid`); await questEvent(tx, accountId, who?.name, { is: "raid" });
+    await questEvent(tx, accountId, who?.name, { is: "raid" });
   });
   return { state: await raidState(accountId) };
 }

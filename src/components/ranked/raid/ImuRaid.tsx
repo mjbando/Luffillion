@@ -12,6 +12,7 @@ import type { Form, Move, Special } from "./rules";
 import { Fight, type Fighter, type View } from "./fight";
 import type { CrewLink } from "./crew";
 import { Scene } from "./scene";
+import { typed, type Typed } from "../tally";
 import { RaidSound, type SoundInfo, type SoundSource } from "./sound";
 
 const ICON: Record<Move, ReactNode> = { jump: <ChevronsUp />, dodge: <ChevronsDown />, guard: <Shield />, strike: <Eye /> };
@@ -19,7 +20,7 @@ const CUE: Record<Move, string> = { jump: "#ff4a5e", dodge: "#b45cff", guard: "#
 const CAPTAINS = [["beast-luffy", "Beast Luffy", "#d9a8ff"], ["emet", "Emet", "#ff9a5c"], ["shanks", "Shanks", "#ef8491"], ["law", "Law", "#e0c254"], ["roger", "Roger", "#f6c45a"], ["davy-jones", "Davy Jones", "#2dd4bf"]] as const;
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export interface RaidServer { /** Opens the lobby where other captains can join. */ crew: () => Promise<CrewLink>; start: () => Promise<void>; finish: (won: boolean) => Promise<void>; /** What the title screen says about tries. */ note: () => string }
+export interface RaidServer { /** Opens the lobby where other captains can join. */ crew: () => Promise<CrewLink>; start: () => Promise<void>; finish: (won: boolean, told: Typed) => Promise<void>; /** What the title screen says about tries. */ note: () => string }
 export interface ImuRaidProps { username: string; sound: SoundSource; soundInfo: SoundInfo; /** The gates are opening, or have opened. */ onBusy?: (busy: boolean) => void; onLeave?: () => void; /** Shows the form and practice switches. */ preview?: boolean; onFight?: (f: Fight, s: Scene) => void; /** The captain you have equipped. You go in as them. */ captain?: string; /** Opens on the crew lobby. */ direct?: boolean; /** The captain's hint tokens. One can be spent in each raid. */ hint?: HintPurse; /** Counts the fight on the captain's account. */ server?: RaidServer }
 
 export default function ImuRaid({ username, sound, soundInfo, onBusy, onLeave, preview = false, onFight, captain, direct = false, hint, server }: ImuRaidProps) {
@@ -28,7 +29,7 @@ export default function ImuRaid({ username, sound, soundInfo, onBusy, onLeave, p
   const [view, setView] = useState<View | null>(null), [, bump] = useState(0), [muted, setMuted] = useState(false), [loading, setLoading] = useState(false), [help, setHelp] = useState(false), [quit, setQuit] = useState(false);
   const [cap, setCap] = useState(0), [form, setForm] = useState<Form>(0), [safe, setSafe] = useState(false), [run, setRun] = useState(0), [tight, setTight] = useState(false);
   const hinted = useArenaHint(hint, run), [trouble, setTrouble] = useState(""), [saved, setSaved] = useState(""), going = useRef(false), crew = useRef<CrewLink | null>(null);
-  const settle = useCallback(async (won: boolean) => { if (!server || !going.current) return; setTrouble(""); try { await server.finish(won); going.current = false; if (won) setSaved("Saved to your account."); } catch (e) { setTrouble(e instanceof Error ? e.message : "Your win isn't saved yet."); } }, [server]);
+  const settle = useCallback(async (won: boolean) => { if (!server || !going.current) return; setTrouble(""); try { await server.finish(won, typed(fight.current?.told ?? {})); going.current = false; if (won) setSaved("Saved to your account."); } catch (e) { setTrouble(e instanceof Error ? e.message : "Your win isn't saved yet."); } }, [server]);
 
   // One arena for the whole visit; a new fight only swaps who stands in it.
   useEffect(() => {

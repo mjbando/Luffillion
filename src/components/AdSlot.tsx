@@ -54,6 +54,8 @@ function roomForAd(root: HTMLElement, mode: Placement, wide: boolean) {
     const card = root.parentElement?.querySelector(".xm-card");
     return !!card && clearOf(rect, [card]);
   }
+  // On the result it sits in the column, under the buttons, with nothing around it to cover.
+  if (mode === "ranked" && root.closest(".rz-log")) return true;
   if (mode === "ranked" && wide) {
     const arena = root.parentElement?.parentElement?.querySelector(".rk-arena");
     return !!arena && clearOf(rect, [arena]);
@@ -98,7 +100,7 @@ function PlacementSlot({ mode, eventId, delay = 1800 }: Props) {
     let monitor = 0;
     let statusObserver: MutationObserver | undefined;
     const safe = () => !cancelled && root.isConnected && !document.hidden &&
-      screen.matches === initial && roomForAd(root, mode, wide) && !document.querySelector(".ld,.rk-film,.rk-rankup-backdrop,[aria-modal=true]");
+      screen.matches === initial && roomForAd(root, mode, wide) && !document.querySelector(".ld,.rk-film,.ru,[aria-modal=true]");
     function request() {
       if (!root || !safe() || root.childElementCount || document.querySelector("ins.adsbygoogle")) return;
       // Only count a landing once the script is ready and the landing is still visible.

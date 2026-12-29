@@ -2,23 +2,15 @@
 import { useCallback, useEffect, useState } from "react";
 import type { RankedMatchView } from "@/lib/ranked-types";
 import { PIRATES } from "@/data/davy-roster";
-import type { LockerView, PlunderView } from "@/lib/davy-deck";
+import type { PlunderView } from "@/lib/davy-deck";
 import { voyageRequest } from "@/lib/voyage-client";
 import { playClick } from "@/lib/sound";
 import PirateCard from "./PirateCard";
-import dynamic from "next/dynamic";
 import Steal from "./Steal";
 import { useDecks } from "./useDecks";
 
-const Locker = dynamic(() => import("./Locker"), { ssr: false });
-
 /** Once a ranked Davy Back Fight is over: the loser hides somebody, the winner takes one of the rest, and the loser sees who it was. */
-export default function AfterFight(props: { match: RankedMatchView; accountId: string }) {
-  const { state, act, reload } = useDecks(props.accountId), [open, setOpen] = useState<LockerView | null>(null), [off, setOff] = useState(false), l = state?.locker, up = l && l.match === props.match.id && l.stage !== "sunk" ? l : null, stealing = state?.plunder.some((p) => p.match === props.match.id);
-  if (open) return <Locker locker={open} act={act} owned={new Set(state?.crew.map((c) => c.id))} onClose={() => { setOpen(null); setOff(true); void reload(); }} />;
-  return <><Crews {...props} />{up && !off && !stealing && <aside className="dk-after is-locker" role="status"><i className="dk-mini" style={{ backgroundImage: "url(/art/deck/locker-lock.png)" }} aria-hidden="true" /><p><b>Davy Jones&apos; Locker has risen!</b> One question between you and a Mythic.</p><button type="button" className="vr-btn is-gold" onClick={() => { playClick(); setOpen(up); }}>FACE IT</button></aside>}</>;
-}
-function Crews({ match, accountId }: { match: RankedMatchView; accountId: string }) {
+export default function AfterFight({ match, accountId }: { match: RankedMatchView; accountId: string }) {
   const real = match.mode === "ranked" && match.result?.outcome !== "draw", mine = match.decks?.you.borrowed, theirs = match.decks?.foe.borrowed, both = real && !!match.decks && !mine && !theirs;
   const { state, act, reload } = useDecks(accountId), [loot, setLoot] = useState<PlunderView | null | undefined>(undefined), [open, setOpen] = useState(true), [shut, setShut] = useState(false), id = match.id;
   const look = useCallback(async () => { const d = await voyageRequest<{ plunder: PlunderView | null }>(`/api/ranked/deck?match=${id}`).catch(() => null); if (d) setLoot(d.plunder); }, [id]);
