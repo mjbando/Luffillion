@@ -7,7 +7,7 @@ import RankedLobby from "./void/VoidLobby";
 import type { ColosseumView } from "@/lib/colosseum";
 import { LadderProvider } from "./RankedUsername";
 import RankedBattle from "./RankedBattle";
-import FilmedFinish, { filmIsKnockout, useKnockoutFilm } from "./FilmedFinish";
+import { useKnockoutFilm } from "./FilmedFinish";
 import ArenaPage from "../ArenaPage";
 import ModeVote from "./vote/ModeVote";
 import ArenaFrame from "./vote/ArenaFrame";
@@ -482,7 +482,6 @@ export default function Ranked() {
       {raid && <ArenaPage page="raid" title="Weekly raid" onQuit={() => { setRaid(false); void poll(search, null, true); window.dispatchEvent(new Event("luffillion:pass-updated")); }} />}
 
       {/* Victory animations belong to Classic. The other battles end by themselves. */}
-      {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.gameMode === "classic" && !filmIsKnockout(currentMatch) && <FilmedFinish key={`film:${currentMatch.id}`} match={currentMatch} muted={muted} />}
       {knockout.film}
 
       {/* A bigger battle is loaded behind the end of the vote, so it can start on the count. */}

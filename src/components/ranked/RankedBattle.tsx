@@ -1423,6 +1423,7 @@ export default function RankedBattle({
     if (result) {
       if (result.outcome === "draw") return !plain && result.reason === "knockout" ? "ko" : "idle";
       const won = (result.outcome === "win") === (who === "you");
+      if (filmed) return won ? "winner" : "ko";
       if (result.reason === "forfeit") return won ? "winner" : "idle";
       if (won) return boxingSide === otherSide ? "boxing-attacker" : chinjaoSide === otherSide ? "chinjao-attacker" : colBossSide === otherSide ? "colboss-attacker" : plankSide === otherSide ? "plank-enforcer" : "winner";
       if (krakenSide === side) return "devoured";
