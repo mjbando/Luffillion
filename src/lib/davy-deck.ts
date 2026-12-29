@@ -79,7 +79,7 @@ export interface LockerView { rarity: Rarity; /** What tomorrow's holds. */ next
 export const dealLocker = (rarity: Rarity, owned: ReadonlySet<string>, R: () => number = Math.random): string[] => dealPack(rarity, owned, JOBS.length, R);
 
 /** The pack shop: one of each a day. */
-export const PACK_PRICES = { common: 50, uncommon: 150, rare: 350, epic: 800, legendary: 1500 } as const;
+export const PACK_PRICES = { common: 50, uncommon: 150, rare: 500, epic: 1000, legendary: 2000 } as const;
 export type ShopPack = keyof typeof PACK_PRICES;
 export const SHOP_PACKS = Object.keys(PACK_PRICES) as ShopPack[];
 export const isShopPack = (v: unknown): v is ShopPack => typeof v === "string" && v in PACK_PRICES;
