@@ -9,7 +9,7 @@ export function hintFor(q: Question | null, used: ReadonlySet<string> = new Set(
 export interface Arena { /** The captain had the sound off before the match. */ muted?: boolean;
   you: { name: string; character: string; /** Has earned their own filmed finish. */ film?: boolean; fruits?: import("@/lib/celestial-fruits").WonFruit[] };
   /** skill runs from 0 (a Bronze bot) to 1 (the top of the ladder). */
-  foe: { name: string; character: string; skill: number; film?: boolean; finisher?: string; fruits?: import("@/lib/celestial-fruits").WonFruit[]; /** The weekly boss crew in Davy Back Fight. */ boss?: boolean };
+  foe: { name: string; character: string; skill: number; film?: boolean; finisher?: string; fruits?: import("@/lib/celestial-fruits").WonFruit[]; };
   /** Another captain is on the other end. Without it the rival is played by the computer. */
   link?: Link;
   /** Davy Back Fight: the five pirates each captain brought. */
