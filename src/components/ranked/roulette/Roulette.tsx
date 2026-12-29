@@ -22,7 +22,7 @@ export default function Roulette({ username, sound, soundInfo, onLeave, preview 
   const [view, setView] = useState<View | null>(null), [, bump] = useState(0), [muted, setMuted] = useState(!!arena?.muted), [loading, setLoading] = useState(false), [help, setHelp] = useState(false), [quit, setQuit] = useState(false), [rival, setRival] = useState(0), [me, setMe] = useState(0), [first, setFirst] = useState<FruitId | null>(null), [run, setRun] = useState(0), [tight, setTight] = useState(false);
   const hint = useArenaHint(arena?.hint, run);
   // A creator's own fruit is only in the book for the captain who has it, or whoever is facing them.
-  const book = IDS.filter((id) => preview || !D.CREATORS.includes(id) || [...(arena?.you.fruits ?? []), ...(arena?.foe.fruits ?? [])].includes(id as WonFruit));
+  const book = IDS.filter((id) => !D.PRIZES.includes(id) && (preview || !D.CREATORS.includes(id) || [...(arena?.you.fruits ?? []), ...(arena?.foe.fruits ?? [])].includes(id as WonFruit)));
   useEffect(() => {
     const s = new Hall(wrap.current!, bg.current!, fg.current!); hall.current = s; if (!s.sky) wrap.current!.classList.add("no-gl"); let raf = 0, last = performance.now();
     const loop = (n: number) => { const dt = Math.max(0, (n - last) / 1000); last = n; duel.current?.tick(dt); if (!duel.current) { s.wheel.a += dt * 0.22; s.wheel.inner -= dt * 0.15; } s.frame(dt, n / 1000); raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
