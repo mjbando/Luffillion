@@ -17,6 +17,8 @@ import { playClick } from "@/lib/sound";
 import { voyageRequest } from "@/lib/voyage-client";
 import "./journey.css";
 
+/** The bus stops just short of the sign. */
+const park = (i: number) => STOPS[i][2] - (i === STOPS.length - 1 ? 0 : 36);
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1), LAST = STOPS.length - 1, CONFETTI = ["#ffd24a", "#ffffff", "#5a78e8", "#ff7a5a", "#7ae89a"], quiet = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const rewardName = (i: number) => { const r = QUEST_STOPS[i].reward; return "chest" in r ? `${cap(r.chest)} Chest` : r.part === "fruit" ? "Your devil fruit" : r.part === "skin" ? "Your skin" : "Your victory animation"; };
 /** A stop's reward, small. The three made for them are black shapes until they are collected. */
@@ -30,7 +32,7 @@ function Prize({ i, skin, own, size }: { i: number; skin: string; own: boolean; 
 export default function Journey({ quest, from, intro, onClose }: { quest: CreatorQuest; /** Where the bus was the last time it was seen. */ from: number; intro: boolean; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), root = useRef<HTMLDivElement>(null), x = useRef<HTMLButtonElement>(null), step = Math.min(quest.step, LAST), all = quest.step > LAST, waiting = questWaiting(quest);
   const [pick, setPick] = useState(() => questWaiting(quest)[0] ?? Math.min(quest.step, LAST)), [busy, setBusy] = useState(false), [error, setError] = useState(""), [hello, setHello] = useState(intro), [moving, setMoving] = useState(false), [opened, setOpened] = useState<{ part?: CreatorPart; result?: OpenedReward; coins?: number } | null>(null), [k, setK] = useState(1);
-  const start = Math.min(from, step), st = useRef<RoadState>({ d: STOPS[start][2], step: start === step ? quest.step : start, driving: false, gate: 0, sight: start, waiting, claimed: quest.claimed, picked: pick }), road = useRef<Road | null>(null), cam = useRef<{ to: number; until: number } | null>(null), stop = useRef(false);
+  const start = Math.min(from, step), st = useRef<RoadState>({ d: park(start), step: start === step ? quest.step : start, driving: false, gate: 0, sight: start, waiting, claimed: quest.claimed, picked: pick }), road = useRef<Road | null>(null), cam = useRef<{ to: number; until: number } | null>(null), stop = useRef(false);
   useEffect(() => { Object.assign(st.current, { waiting, claimed: quest.claimed, picked: pick }); if (!st.current.driving && stop.current) Object.assign(st.current, { step: quest.step }); });
   const toRow = useCallback((row: number, soft = true) => { const b = box.current; if (!b) return; const s = b.clientWidth / W, y = row * s - b.clientHeight * 0.62; b.scrollTo({ top: Math.max(0, y), behavior: soft && !quiet() ? "smooth" : "auto" }); }, []);
   const look = useCallback((i: number, soft = true) => toRow(i === LAST ? 190 : STOPS[i][1], soft), [toRow]);
@@ -52,10 +54,10 @@ export default function Journey({ quest, from, intro, onClose }: { quest: Creato
       if (intro && !calmly) { b.scrollTop = 0; await rest(1500); const s = b.clientWidth / W, y1 = Math.max(0, STOPS[start][1] * s - b.clientHeight * 0.62); await tween(6200, (q) => { if (!free) b.scrollTop = y1 * ez(q); }); }
       for (let i = start; i < step && !dead; i++) {
         setMoving(true); setPick(i); const S = st.current; if (!free) look(i); await rest(calmly ? 0 : 500); if (dead) return; playScore("road-gate"); await tween(calmly ? 1 : 900, (q) => { S.gate = q; }); if (dead) return;
-        Object.assign(S, { driving: true, step: i + 1 }); playScore("road-drive"); const a = STOPS[i][2], z = STOPS[i + 1][2]; await tween(calmly ? 1 : 2900, (q) => { S.d = a + (z - a) * ez(q); S.sight = i + ez(q); if (!free) b.scrollTop = Math.max(0, (at(S.d)[1] - (i + 1 === LAST ? 90 * ez(q) : 0)) * (b.clientWidth / W) - b.clientHeight * 0.62); });
+        Object.assign(S, { driving: true, step: i + 1 }); playScore("road-drive"); const a = park(i), z = park(i + 1); await tween(calmly ? 1 : 2900, (q) => { S.d = a + (z - a) * ez(q); S.sight = i + ez(q); if (!free) b.scrollTop = Math.max(0, (at(S.d)[1] - (i + 1 === LAST ? 90 * ez(q) : 0)) * (b.clientWidth / W) - b.clientHeight * 0.62); });
         if (dead) return; Object.assign(S, { driving: false, gate: 0 }); playScore("road-arrive"); r.burst(STOPS[i + 1][0], STOPS[i + 1][1] - 24, 60, CONFETTI, 90); setPick(i + 1); await rest(500);
       }
-      if (dead) return; stop.current = true; Object.assign(st.current, { step: quest.step, d: STOPS[step][2], sight: step }); setMoving(false); const w = questWaiting(quest)[0]; setPick(w ?? step); if (start < step && w !== undefined && !free) { await rest(500); look(w); }
+      if (dead) return; stop.current = true; Object.assign(st.current, { step: quest.step, d: park(step), sight: step }); setMoving(false); const w = questWaiting(quest)[0]; setPick(w ?? step); if (start < step && w !== undefined && !free) { await rest(500); look(w); }
     })();
     return () => { dead = true; b.removeEventListener("pointerdown", let_go); b.removeEventListener("wheel", let_go); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it runs once for each time the road is opened
@@ -89,5 +91,5 @@ export default function Journey({ quest, from, intro, onClose }: { quest: Creato
         <button type="button" disabled={pick === LAST} onClick={() => go(pick + 1)} aria-label="Next stop">▸</button></nav>
     </section>
     {opened && <Reward quest={quest} part={opened.part} result={opened.result} coins={opened.coins} onDone={got} />}
-  </div>, document.body);
+  </div>, document.querySelector(".ranked-shell") ?? document.body); /* chests open inside the lobby's own layer, so the road lives there too */
 }
