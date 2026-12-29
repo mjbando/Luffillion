@@ -1,10 +1,9 @@
 import { NextRequest } from "next/server";
 import { currentCaptain, failure, privateJson, readMutation, RequestProblem } from "@/lib/account-server";
 import { finishRaid, raidHint, raidState, startRaid } from "@/lib/raid-server";
+import { proveAnswers } from "@/lib/answer-proof";
 import { equippedCharacterFor } from "@/lib/crew-server";
 
-/** How many answers a screen says it gave: never more than a raid has questions. */
-const count = (v: unknown) => Math.max(0, Math.min(35, Math.floor(Number(v) || 0)));
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -22,7 +21,7 @@ export async function POST(req: NextRequest) {
     const body = await readMutation(req);
     if (body.action === "start") return privateJson(await startRaid(captain.id, body.fight));
     if (body.action === "hint") return privateJson(await raidHint(captain.id, body.run));
-    if (body.action === "finish") return privateJson(await finishRaid(captain.id, body.run, body.won === true, { epic: count(body.epic), gold: count(body.gold), jack: body.jack === true }));
+    if (body.action === "finish") return privateJson(await finishRaid(captain.id, body.run, body.won === true, proveAnswers(body.said)));
     throw new RequestProblem(400, "Unknown raid action.");
   } catch (error) { return failure(error); }
 }

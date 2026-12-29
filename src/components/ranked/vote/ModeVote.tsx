@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Lock } from "lucide-react";
 import CharacterPortrait from "../../CharacterPortrait";
 import { SeasonTag } from "../SeasonBadge";
 import RankedUsername from "../RankedUsername";
@@ -60,7 +61,8 @@ export default function ModeVote({ match, serverOffset, onVote, onForfeit, accou
   useEffect(() => { if (picking && sec <= 3 && sec > 0) playTick(true); }, [sec, picking]);
 
   const land = useCallback((id: VoteMode) => { const c = at(id), tone = modeInfo(id).tone; if (!c) return; fx.current?.ring(c.x, c.y, tone, 230); fx.current?.burst(c.x, c.y, [tone, "#ffffff", "#ffe9a8"], 60, 170); quake(); }, [at, quake]);
-  function choose(id: VoteMode) { if (!picking || id === yours) return; playClick(); setMine(id); onVote(id); playScore("vote-you"); window.setTimeout(() => land(id), 90); }
+  const shut = (id: VoteMode) => (v.locked?.you.includes(id) ? (id === "roulette" ? "Open your 8 fruits first" : "Open your 8 packs first") : v.locked?.foe.includes(id) ? "Your rival hasn't unlocked this" : "");
+  function choose(id: VoteMode) { if (!picking || id === yours || shut(id)) return; playClick(); setMine(id); onVote(id); playScore("vote-you"); window.setTimeout(() => land(id), 90); }
 
   // The rival's vote was kept secret until now.
   useEffect(() => { if (phase !== "reveal" || !v.theirs) return; const id = window.setTimeout(() => { playScore("vote-them"); setStruck(true); window.setTimeout(() => land(v.theirs!), 80); }, 380); return () => window.clearTimeout(id); }, [phase, v.theirs, land]);
@@ -80,8 +82,8 @@ export default function ModeVote({ match, serverOffset, onVote, onForfeit, accou
     <div ref={box} className="mv-scene" aria-hidden="true"><canvas ref={scene} /></div>
     <section className="mv-versus" aria-label="Your match"><Side p={match.you} state={yours ? "READY" : "Choosing…"} /><Side p={match.opponent} foe state={v.theyVoted ? "READY" : "Choosing…"} /></section>
     <div className="mv-head"><strong className="mv-vs">VS</strong><span className="mv-clock" role="timer" aria-label={`${sec} seconds left`} data-low={(picking && sec <= 3) || undefined}><b key={sec}>{picking ? sec : ""}</b><i style={{ scale: `${left / (v.endsAt - v.startsAt)} 1` }} /></span><h1 key={head} aria-live="polite">{head}</h1></div>
-    <div className="mv-cards" aria-hidden={!table || undefined}>{RANKED_MODES.map((m, i) => <button key={m.id} ref={(e) => { if (e) cards.current.set(m.id, e); }} type="button" className="mv-card" disabled={!picking} aria-pressed={yours === m.id} data-theirs={theirs === m.id || undefined} data-out={(phase === "reveal" && struck && yours !== m.id && theirs !== m.id && v.result !== m.id) || undefined} style={{ "--t": m.tone, "--j": i } as CSSProperties} onClick={() => choose(m.id)}>
-      <span className="mv-art"><img src={`${COVER}${m.id}.png`} alt="" width={150} height={88} draggable={false} /></span><span className="mv-copy"><b>{m.name}</b><small>{m.line}</small></span>
+    <div className="mv-cards" aria-hidden={!table || undefined}>{RANKED_MODES.map((m, i) => <button key={m.id} ref={(e) => { if (e) cards.current.set(m.id, e); }} type="button" className="mv-card" disabled={!picking || !!shut(m.id)} data-shut={shut(m.id) ? "" : undefined} aria-pressed={yours === m.id} data-theirs={theirs === m.id || undefined} data-out={(phase === "reveal" && struck && yours !== m.id && theirs !== m.id && v.result !== m.id) || undefined} style={{ "--t": m.tone, "--j": i } as CSSProperties} onClick={() => choose(m.id)}>
+      <span className="mv-art"><img src={`${COVER}${m.id}.png`} alt="" width={150} height={88} draggable={false} />{shut(m.id) && <i className="mv-lock" aria-hidden="true"><Lock size={30} strokeWidth={3} /></i>}</span><span className="mv-copy"><b>{m.name}</b><small>{shut(m.id) || m.line}</small></span>
       {yours === m.id && <Flag p={match.you} />}{theirs === m.id && <Flag p={match.opponent} foe />}
     </button>)}</div>
     {phase === "won" && info && <div className="mv-crown" role="status"><small>YOUR BATTLE</small><strong>{info.name}</strong><p>{info.line}</p></div>}

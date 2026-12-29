@@ -61,6 +61,7 @@ export const ensureDeckTables = () => (ready ??= db.execute(sql`
     bought_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (account_id, day, rarity)
   );
+  ALTER TABLE davy_locker_days ADD COLUMN IF NOT EXISTS tries smallint NOT NULL DEFAULT 0;
   ALTER TABLE davy_locker_days ENABLE ROW LEVEL SECURITY;
   ALTER TABLE davy_shop ENABLE ROW LEVEL SECURITY;
   ALTER TABLE davy_captains ENABLE ROW LEVEL SECURITY;
@@ -70,6 +71,8 @@ export const ensureDeckTables = () => (ready ??= db.execute(sql`
 `).then(() => { up = true; }).catch((e) => { ready = null; throw e; }));
 
 type Run = Pick<typeof db, "execute">;
+/** Whether the tables exist, for a server that has only just started and is already inside a match. */
+const there = async (tx: Run) => (await tx.execute<{ ok: boolean }>(sql`SELECT to_regclass('davy_decks') IS NOT NULL AS ok`)).rows[0]?.ok === true;
 type Offer = NonNullable<DeckState["offer"]>;
 interface Row extends Record<string, unknown> { opened: number; equipped: number | null; offer: Offer | null; bought: ShopPack[] }
 const DAY = 86_400_000, UUID = /^[0-9a-f-]{36}$/i;
@@ -88,6 +91,8 @@ const gap = (crew: ReadonlySet<string>) => (bestDeck(crew) ? null : JOBS.find((j
 const LOCKER_NAME = "Davy Jones' Locker", FORGE_NAME = "the Forge";
 /** An answer still counts this long after the clock, for a slow connection. */
 const LATE = 2500;
+/** More than anybody can type in the time there is. */
+const LOCKER_TRIES = 20;
 interface Lock extends Record<string, unknown> { day: string; question: string; age: number; cards: string[] | null; taken: string | null }
 /** Today's Locker, or an older one that was opened and still has somebody waiting to be chosen. Null while it is still shut. */
 const lockOf = async (tx: Run, id: string, hold = false): Promise<Lock | null> => (await tx.execute<Lock>(sql`SELECT day::text AS day, question, (extract(epoch FROM now() - asked_at) * 1000)::float8 AS age, cards, taken FROM davy_locker_days WHERE account_id = ${id}::uuid AND (day = ${todayKey()}::date OR (cards IS NOT NULL AND taken IS NULL)) ORDER BY (cards IS NOT NULL AND taken IS NULL) DESC, day DESC LIMIT 1 ${hold ? sql`FOR UPDATE` : sql``}`)).rows[0] ?? null;
@@ -176,6 +181,7 @@ export async function deckAction(id: string, body: Record<string, unknown>): Pro
       if (!l) await tx.execute(sql`INSERT INTO davy_locker_days (account_id, day, question) VALUES (${id}::uuid, ${todayKey()}::date, ${lockerQuestion()!.id}) ON CONFLICT DO NOTHING`);
     } else if (body.action === "locker-answer") {
       const l = await lockOf(tx, id, true); if (!l || lockView(l).stage !== "asked") throw new RequestProblem(409, "The Locker has already sunk."); if (typeof body.text !== "string" || !body.text.trim() || body.text.length > 80) throw new RequestProblem(400, "Type an answer.");
+      const { rows: [tried] } = await tx.execute(sql`UPDATE davy_locker_days SET tries = tries + 1 WHERE account_id = ${id}::uuid AND day = ${l.day}::date AND tries < ${LOCKER_TRIES} RETURNING 1`); if (!tried) throw new RequestProblem(429, "The lock has jammed. Too many guesses.");
       const how = lockerJudge(l.question, body.text); if (how === "opens") await tx.execute(sql`UPDATE davy_locker_days SET cards = ${JSON.stringify(dealLocker(lockerRarity(l.day), await crewOf(tx, id)))}::jsonb WHERE account_id = ${id}::uuid AND day = ${l.day}::date`); else said = how;
     } else if (body.action === "locker-choose") {
       const l = await lockOf(tx, id, true); if (!l?.cards || l.taken || typeof body.pirate !== "string" || !l.cards.includes(body.pirate)) throw new RequestProblem(409, "They aren't in the Locker.");
@@ -219,14 +225,17 @@ export async function decksForMatch(tx: Run, ids: readonly (string | null)[]): P
   // Never made in here: the match is locked, and making them could wait on it forever. They are made before a vote is taken.
   const out: { pirates: string[]; borrowed: boolean }[] = [];
   for (const id of ids) {
-    const { rows: [d] } = id && up ? await tx.execute<{ pirates: string[] }>(sql`SELECT d.pirates FROM davy_captains c JOIN davy_decks d ON d.account_id = c.account_id AND d.slot = c.equipped WHERE c.account_id = ${id}::uuid`) : { rows: [] };
+    const { rows: [d] } = id && (up ||= await there(tx)) ? await tx.execute<{ pirates: string[] }>(sql`SELECT d.pirates FROM davy_captains c JOIN davy_decks d ON d.account_id = c.account_id AND d.slot = c.equipped WHERE c.account_id = ${id}::uuid`) : { rows: [] };
     const ok = !!d && isDeck(d.pirates) && (await crewOf(tx, id!).then((c) => d.pirates.every((p) => c.has(p))));
     out.push(ok ? { pirates: d.pirates, borrowed: false } : { pirates: loanDeck(), borrowed: true });
   }
   return out;
 }
-/** Leaves the beaten crew waiting for the winner to choose from. Once a day between the same two captains, so nobody can empty a friend's or a second account's crew. */
-export const openPlunder = (tx: Run, match: string, winner: string, loser: string, cards: readonly string[]) => tx.execute(sql`INSERT INTO davy_plunder (match_id, winner, loser, cards) SELECT ${match}::uuid, ${winner}::uuid, ${loser}::uuid, ${JSON.stringify(cards)}::jsonb WHERE NOT EXISTS (SELECT 1 FROM davy_plunder WHERE winner = ${winner}::uuid AND loser = ${loser}::uuid AND created_at > now() - interval '1 day') ON CONFLICT DO NOTHING`);
+/** Leaves the beaten crew waiting for the winner to choose from. Once a day between the same two captains, so nobody can empty a friend's or a second account's crew, and never
+ * from a captain who has only just started: that keeps new captains safe, and keeps anybody from making new accounts for their starting packs. */
+const SAFE_MATCHES = 5;
+export const openPlunder = (tx: Run, match: string, winner: string, loser: string, cards: readonly string[]) => tx.execute(sql`INSERT INTO davy_plunder (match_id, winner, loser, cards) SELECT ${match}::uuid, ${winner}::uuid, ${loser}::uuid, ${JSON.stringify(cards)}::jsonb WHERE NOT EXISTS (SELECT 1 FROM davy_plunder WHERE winner = ${winner}::uuid AND loser = ${loser}::uuid AND created_at > now() - interval '1 day')
+  AND (SELECT count(*) FROM (SELECT 1 FROM ranked_matches WHERE (player1_id = ${loser}::uuid OR player2_id = ${loser}::uuid) AND status = 'finished' AND id <> ${match}::uuid AND coalesce(state->>'mode', 'ranked') <> 'friendly' AND coalesce(state->'result'->>'reason', '') <> 'forfeit' LIMIT ${SAFE_MATCHES}) x) >= ${SAFE_MATCHES} ON CONFLICT DO NOTHING`);
 /** How one match's plunder stands, for either captain. */
 export async function readPlunder(id: string, match: string): Promise<PlunderView | null> {
   await ensureDeckTables(); if (!UUID.test(match)) return null;

@@ -34,6 +34,8 @@ export const ensureFruitTables = () => (ready ??= db.execute(sql`
 `).then(() => { up = true; }).catch((e) => { ready = null; throw e; }));
 
 type Run = Pick<typeof db, "execute">;
+/** Whether the tables exist, for a server that has only just started and is already inside a match. */
+const there = async (tx: Run) => (await tx.execute<{ ok: boolean }>(sql`SELECT to_regclass('fruit_book') IS NOT NULL AS ok`)).rows[0]?.ok === true;
 interface Row extends Record<string, unknown> { grown: number; sun: number; offer: TreeState["offer"] }
 const UUID = /^[0-9a-f-]{36}$/i;
 const bookOf = async (tx: Run, id: string) => (await tx.execute<{ fruit: string; slot: number | null; at: number }>(sql`SELECT fruit, slot, (extract(epoch FROM got_at) * 1000)::float8 AS at FROM fruit_book WHERE account_id = ${id}::uuid ORDER BY got_at`)).rows.filter((r) => GROWN.includes(r.fruit as FruitId)).map((r) => ({ id: r.fruit as FruitId, slot: r.slot, at: Number(r.at) }));
@@ -68,7 +70,7 @@ export async function treeAction(id: string, body: Record<string, unknown>): Pro
 /** The fruits for a match that is about to open. Anybody who hasn't woken all eight of their own is lent eight. Runs inside the match's lock, so it never makes tables. */
 export async function bagsForMatch(tx: Run, ids: readonly (string | null)[]): Promise<{ fruits: string[]; borrowed: boolean }[]> {
   const out: { fruits: string[]; borrowed: boolean }[] = [];
-  for (const id of ids) { const book = id && up ? (await bookOf(tx, id)).map((b) => b.id) : [], ok = isBag(book); out.push({ fruits: ok ? book : loanBag(), borrowed: !ok }); }
+  for (const id of ids) { const book = id && (up ||= await there(tx)) ? (await bookOf(tx, id)).map((b) => b.id) : [], ok = isBag(book); out.push({ fruits: ok ? book : loanBag(), borrowed: !ok }); }
   return out;
 }
 /** Sunlight for a finished ranked match. Written once a match, whatever happens. */

@@ -56,3 +56,6 @@
 }
 /* Short computer windows. */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 481px) { .mv { --w: min(450px, (100vw - 470px) / 2, (100dvh - 300px) * .74); } }
+
+/* a battle one of the two captains can't play yet */
+.mv-card[data-shut] { --t: #7c88ac; } .mv-card[data-shut] .mv-art img { filter: grayscale(1) brightness(.42); } .mv-card[data-shut] .mv-copy { opacity: 1; } .mv-card[data-shut] .mv-copy b { color: #a9b3d2; } .mv-card[data-shut] .mv-copy small { display: block !important; color: #ffdf78; } .mv-lock { position: absolute; inset: 0; display: grid; place-items: center; color: #ffdf78; filter: drop-shadow(0 2px 0 #02040a) drop-shadow(0 0 0 #02040a); }

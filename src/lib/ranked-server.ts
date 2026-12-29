@@ -1,6 +1,7 @@
+import { proveAnswers } from "./answer-proof";
 import { bagsForMatch, ensureFruitTables, shine } from "@/lib/fruit-tree-server";
 import { decksForMatch, ensureDeckTables, openPlunder } from "@/lib/davy-deck-server";
-import { VOTE_COUNT_MS, advanceVote, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
+import { VOTE_COUNT_MS, advanceVote, canVote, type VoteMode, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
 import { luffillionFinds, IMPOSSIBLE_FINDS, momentsEarned } from "./ranked-moments";
 import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, isColosseumTournamentDay } from "./colosseum";
 import { readColosseum, recordColosseumWinAtomic } from "./colosseum-server";
@@ -264,7 +265,7 @@ async function createBotMatch(tx: Tx, humanId: string, gear: Gear, colosseumActi
   const questions = pickMatchQuestions();
   const state: RankedMatchState = {
     mode: "bot",
-    vote: openVote(now, true),
+    vote: openVote(now, true, { p1: await lockedModes(tx, humanId), p2: [] }),
     botLevel,
     ...(botShowdownChance !== undefined ? { botShowdownChance } : {}),
     p1: human,
@@ -300,6 +301,11 @@ async function createBotMatch(tx: Tx, humanId: string, gear: Gear, colosseumActi
   return created;
 }
 
+/** The battles a captain can't be put in yet: nobody has a crew or a fruit until they have opened their own. */
+async function lockedModes(tx: Tx, id: string): Promise<VoteMode[]> {
+  const [[deck], [bag]] = [await decksForMatch(tx, [id]), await bagsForMatch(tx, [id])];
+  return [...(deck.borrowed ? ["davyback" as const] : []), ...(bag.borrowed ? ["roulette" as const] : [])];
+}
 /** The start of the ranked season on the clock. For Season 2 that is the moment everyone was reset. */
 const rankedOpenedAt = () => (achievementSeason() === 2 ? seasonOpenedAt() : RANKED_SEASON.startsAt);
 
@@ -308,7 +314,15 @@ const ARENA_PVP = process.env.RANKED_ARENA_PVP !== "0";
 /** How long the server waits for the second captain's word on who won. */
 const ARENA_WORD_MS = 12_000;
 /** Longest an arena battle may stay open, and the shortest one that can be won. */
-const ARENA_MAX_MS = 20 * 60_000, ARENA_MIN_WIN_MS = 25_000;
+const ARENA_MAX_MS = 20 * 60_000, ARENA_MIN_WIN_MS: Partial<Record<string, number>> = { davyback: 60_000, roulette: 40_000, showdown: 40_000 };
+/** A win against a bot with no answers behind it has to have taken this long at least. */
+const UNPROVEN_WIN_MS = 150_000;
+/** The Tree gets no light from a battle over sooner than this. */
+const SUN_MS = 30_000;
+/** How long one captain's claim waits on a rival whose fight is still running, and how far back disagreements are remembered. */
+const CLAIM_MS = 90_000, DISPUTE_DAYS = 14;
+const provenCounts = (said: unknown) => { const p = proveAnswers(said); return { ...(p.epic ? { epic: p.epic } : {}), ...(p.gold ? { gold: p.gold } : {}), ...(p.jack ? { jack: true as const } : {}) }; };
+const tooSoon = (state: RankedMatchState, now: number) => now - state.arena!.startedAt < (ARENA_MIN_WIN_MS[state.gameMode ?? ""] ?? 40_000);
 
 const isUuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 
@@ -439,7 +453,7 @@ async function createMatch(tx: Tx, p1Id: string, p2Id: string, gear: Gear, mode:
 
   const state: RankedMatchState = {
     mode,
-    ...(ARENA_PVP ? { vote: openVote(now, false) } : {}),
+    ...(ARENA_PVP ? { vote: openVote(now, false, { p1: await lockedModes(tx, p1Id), p2: await lockedModes(tx, p2Id) }) } : {}),
     p1: p1Card,
     p2: p2Card,
     questionIds: questions.map((q) => q.id),
@@ -515,7 +529,7 @@ async function finalizeMatch(
   await lockAccounts(tx, [match.player1Id, match.player2Id]);
   const fresh = match;
   // Ranked Roulette shines on both captains' trees, brighter on the winner's. Walking out earns nothing.
-  if (!friendly && fresh.state.gameMode === "roulette" && fresh.state.arena?.bags) await shine(tx, fresh.id, (["p1", "p2"] as const).flatMap((r) => {
+  if (!friendly && fresh.state.gameMode === "roulette" && fresh.state.arena?.bags && Date.now() - fresh.state.arena.startedAt >= SUN_MS) await shine(tx, fresh.id, (["p1", "p2"] as const).flatMap((r) => {
     const id = r === "p1" ? fresh.player1Id : fresh.player2Id, won = outcome === r; if (id.startsWith("~") || (vsBot && !won) || (reason === "forfeit" && !won)) return []; return [{ id, how: vsBot ? "bot" as const : won ? "win" as const : "loss" as const }]; }));
   // Both captains brought crews of their own, so the winner takes one pirate from the other. Quitting doesn't save them.
   const crews = fresh.state.arena?.decks;
@@ -1008,6 +1022,25 @@ function arenaVerdict(state: RankedMatchState, now: number): "p1" | "p2" | "draw
   if (now - (a.toldAt ?? now) < ARENA_WORD_MS) return null;
   return a.p1 ? (a.p1.won ? "p1" : "p2") : a.p2!.won ? "p2" : "p1";
 }
+/** Checks a verdict that rests on somebody's word. Null while the other captain is plainly still fighting. */
+async function fairVerdict(tx: Tx, match: MatchRow, said: "p1" | "p2" | "draw", now: number): Promise<"p1" | "p2" | "draw" | null> {
+  const a = match.state.arena!;
+  if (a.p1 && a.p2) {
+    // Both say they won, or only one says it was level. Honest screens hardly ever disagree, so a captain who keeps ending up here against different people loses the argument.
+    if (!(a.p1.won && a.p2.won) && !!a.p1.draw === !!a.p2.draw) return said;
+    const past = async (id: string) => Number((await tx.execute<{ n: number }>(sql`
+      SELECT count(DISTINCT CASE WHEN player1_id = ${id}::uuid THEN player2_id ELSE player1_id END)::int AS n FROM ranked_matches
+      WHERE (player1_id = ${id}::uuid OR player2_id = ${id}::uuid) AND status = 'finished' AND id <> ${match.id}::uuid AND updated_at > now() - ${DISPUTE_DAYS} * interval '1 day'
+        AND state->'arena' ? 'p1' AND state->'arena' ? 'p2' AND coalesce(state->>'mode', 'ranked') = 'ranked'
+        AND ((state->'arena'->'p1'->>'won' = 'true' AND state->'arena'->'p2'->>'won' = 'true') OR coalesce(state->'arena'->'p1'->>'draw', 'false') <> coalesce(state->'arena'->'p2'->>'draw', 'false'))`)).rows[0]?.n ?? 0);
+    const one = await past(match.player1Id), two = await past(match.player2Id); if (one >= 2 && one >= two * 2 + 1) return "p2"; if (two >= 2 && two >= one * 2 + 1) return "p1"; return said;
+  }
+  const by = a.p1 ? "p1" as const : "p2" as const, foe = by === "p1" ? "p2" as const : "p1" as const, word = a[by]!; if (!word.won && !word.draw) return said;
+  const { rows } = await tx.execute<{ role: string; seen: number; moved: number }>(sql`SELECT s.role, (extract(epoch FROM s.seen_at) * 1000)::float8 AS seen, coalesce((SELECT extract(epoch FROM max(m.created_at)) * 1000 FROM arena_moves m WHERE m.match_id = s.match_id AND m.role = s.role), 0)::float8 AS moved FROM arena_seats s WHERE s.match_id = ${match.id}::uuid`);
+  const of = (r: string) => rows.find((x) => x.role === r); if (!of(foe) || now - Number(of(foe)!.seen) > 9000) return said; if (now - (a.toldAt ?? now) < CLAIM_MS) return null;
+  // They have gone on fighting long after the one who says it is over stopped: it wasn't.
+  return Number(of(foe)!.moved) - Number(of(by)?.moved ?? 0) > 25_000 ? foe : said;
+}
 async function settleArena(tx: Tx, match: MatchRow, outcome: "p1" | "p2" | "draw"): Promise<MatchRow> {
   const state: RankedMatchState = structuredClone(match.state);
   for (const side of ["p1", "p2"] as const) state[side].lives = outcome === "draw" ? 0 : outcome === side ? Math.max(1, state.arena?.[side]?.lives ?? 1) : 0;
@@ -1017,8 +1050,8 @@ async function recordArena(tx: Tx, match: MatchRow, role: "p1" | "p2", body: Rec
   const state: RankedMatchState = structuredClone(match.state), n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), draw = body.draw === true, won = !draw && body.won === true;
   if (!state.arena) throw new RequestProblem(409, "This battle isn't played there.");
   if (state.arena[role]) return match;
-  if ((won || draw) && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
-  state.arena[role] = { won, ...(draw ? { draw } : {}), lives: won ? Math.max(1, n(body.lives, 3)) : 0, stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...(n(body.epic, 60) ? { epic: n(body.epic, 60) } : {}), ...(n(body.gold, 20) ? { gold: n(body.gold, 20) } : {}), ...(body.jack === true ? { jack: true } : {}) }; state.arena.toldAt ??= now;
+  if ((won || draw) && tooSoon(state, now)) throw new RequestProblem(409, "That battle ended too soon.");
+  state.arena[role] = { won, ...(draw ? { draw } : {}), lives: won ? Math.max(1, n(body.lives, 3)) : 0, stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...provenCounts(body.said) }; state.arena.toldAt ??= now;
   return advanceMatch(tx, { ...match, state }, now, true);
 }
 const lockArena = (tx: Tx, accountId: string, matchId: string) => tx.select().from(rankedMatches)
@@ -1092,8 +1125,9 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
     return saved ?? current;
   }
 
-  const settled = arenaVerdict(state, now);
-  if (settled) return settleArena(tx, current, settled);
+  const settled = arenaVerdict(state, now), fair = settled && (await fairVerdict(tx, { ...current, state }, settled, now));
+  if (fair) return settleArena(tx, current, fair);
+  if (settled && !forcePersist) return current;
 
   // Safety timeout if a match sits stale far beyond all rounds
   if (now - current.updatedAt.getTime() > MATCH_STALE_ABORT_MS && now > state.roundEndAt + MATCH_STALE_ABORT_MS) {
@@ -2510,14 +2544,15 @@ export async function rankedAction(
       if (action === "vote") {
         if (!isVoteMode(body.mode)) throw new RequestProblem(400, "Pick one of the battles.");
         if (!state.vote || state.gameMode) return current;
+        if (!canVote(state.vote, body.mode)) throw new RequestProblem(409, !state.vote.locked![role].includes(body.mode) ? "Your rival can't play that one yet. Pick another." : body.mode === "roulette" ? "Open your first eight fruits on the Devil Fruit Tree to play this." : "Open your eight starting packs and build a deck to play this.");
         state.vote[role] = body.mode;
         return advanceMatch(tx, { ...current, state }, now, true);
       }
       if (!state.arena || !state.gameMode || state.gameMode === "classic") throw new RequestProblem(409, "This battle isn't played there.");
       if (state.mode !== "bot") return recordArena(tx, current, role, body, now);
       const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), draw = body.draw === true, won = !draw && body.won === true;
-      if ((won || draw) && now - state.arena.startedAt < ARENA_MIN_WIN_MS) throw new RequestProblem(409, "That battle ended too soon.");
-      state.arena[role] = { won, ...(draw ? { draw } : {}), lives: n(body.lives, 3), stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...(n(body.epic, 60) ? { epic: n(body.epic, 60) } : {}), ...(n(body.gold, 20) ? { gold: n(body.gold, 20) } : {}), ...(body.jack === true ? { jack: true } : {}) };
+      if ((won || draw) && (tooSoon(state, now) || (won && now - state.arena.startedAt < UNPROVEN_WIN_MS && !proveAnswers(body.said).right))) throw new RequestProblem(409, "That battle ended too soon.");
+      state.arena[role] = { won, ...(draw ? { draw } : {}), lives: n(body.lives, 3), stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...provenCounts(body.said) };
       const foe = role === "p1" ? "p2" : "p1"; state[role].lives = won ? Math.max(1, n(body.lives, 3)) : 0; state[foe].lives = won || draw ? 0 : 1;
       return finalizeMatch(tx, { ...current, state }, draw ? "draw" : won ? role : foe, "knockout");
     });

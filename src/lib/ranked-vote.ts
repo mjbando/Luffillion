@@ -27,18 +27,22 @@ export interface RankedVote {
   result?: VoteMode;
   /** What was in the draw, when the captains didn't agree. */
   drawn?: VoteMode[];
+  /** Battles each captain can't play yet: Davy Back Fight without a deck of their own, Roulette without their eight fruits. Neither can come up. */
+  locked?: { p1: VoteMode[]; p2: VoteMode[] };
   /** When the result came in, and when the battle itself opens. */
   settledAt?: number;
   opensAt?: number;
 }
-export interface RankedVoteView { startsAt: number; endsAt: number; yours: VoteMode | null; /** Kept secret until the vote is over. */ theirs: VoteMode | null; theyVoted: boolean; result: VoteMode | null; drawn: VoteMode[]; settledAt: number | null; opensAt: number | null }
+export interface RankedVoteView { startsAt: number; endsAt: number; yours: VoteMode | null; /** Kept secret until the vote is over. */ theirs: VoteMode | null; theyVoted: boolean; result: VoteMode | null; drawn: VoteMode[]; settledAt: number | null; opensAt: number | null; /** Battles you, or the captain you face, can't play yet. */ locked?: { you: VoteMode[]; foe: VoteMode[] } }
 /** What a finished battle outside Classic reports back. */
-export interface ArenaReport { won: boolean; /** Nobody won. */ draw?: boolean; lives: number; stolen: number; lost: number; /** One in a Luffillion answers they gave. */ gold?: number; /** Answers they typed that were Epic or better, and whether one was Jack. Only a creator's road looks at these. */ epic?: number; jack?: boolean }
+export interface ArenaReport { won: boolean; /** Nobody won. */ draw?: boolean; lives: number; stolen: number; lost: number; /** One in a Luffillion answers they gave. */ gold?: number; /** Answers they typed that were Epic or better, and whether one was Jack. Only a creator's road looks at these. */ epic?: number; jack?: boolean; /** What they typed, on its way to being checked. The counts above are only ever made from it by the server. */ said?: [string, string][] }
 
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
-export function openVote(now: number, bot: boolean): RankedVote {
+export const canVote = (v: RankedVote, m: VoteMode) => !v.locked?.p1.includes(m) && !v.locked?.p2.includes(m);
+export function openVote(now: number, bot: boolean, locked: { p1: VoteMode[]; p2: VoteMode[] }): RankedVote {
   const startsAt = now + VOTE_INTRO_MS;
-  return { startsAt, endsAt: startsAt + VOTE_MS, ...(bot ? { bot: { mode: pick(RANKED_MODES).id, at: startsAt + 1400 + Math.random() * 3600 } } : {}) };
+  const v: RankedVote = { startsAt, endsAt: startsAt + VOTE_MS, locked };
+  return { ...v, ...(bot ? { bot: { mode: pick(RANKED_MODES.filter((m) => canVote(v, m.id))).id, at: startsAt + 1400 + Math.random() * 3600 } } : {}) };
 }
 export const voteNeedsAdvance = (v: RankedVote | undefined, now: number) => !!v && !v.result && ((!!v.p1 && !!v.p2) || now >= v.endsAt || (!!v.bot && !v.p2 && now >= v.bot.at));
 /** Moves the vote on. Returns true once the battle is chosen. */
@@ -46,9 +50,9 @@ export function advanceVote(v: RankedVote, now: number): boolean {
   if (v.result) return true;
   if (v.bot && !v.p2 && now >= v.bot.at) v.p2 = v.bot.mode;
   if (!(v.p1 && v.p2) && now < v.endsAt) return false;
-  const votes = [v.p1, v.p2].filter((x): x is VoteMode => !!x), pool = votes.length ? [...new Set(votes)] : RANKED_MODES.map((m) => m.id);
+  const votes = [v.p1, v.p2].filter((x): x is VoteMode => !!x && canVote(v, x)), pool = votes.length ? [...new Set(votes)] : RANKED_MODES.map((m) => m.id).filter((m) => canVote(v, m));
   v.result = pick(pool); if (pool.length > 1) v.drawn = pool;
   v.settledAt = now; v.opensAt = now + (pool.length > 1 ? DRAW_MS : AGREED_MS);
   return true;
 }
-export const voteView = (v: RankedVote, role: "p1" | "p2"): RankedVoteView => ({ startsAt: v.startsAt, endsAt: v.endsAt, yours: v[role] ?? null, theirs: v.result ? v[role === "p1" ? "p2" : "p1"] ?? null : null, theyVoted: !!v[role === "p1" ? "p2" : "p1"], result: v.result ?? null, drawn: v.drawn ?? [], settledAt: v.settledAt ?? null, opensAt: v.opensAt ?? null });
+export const voteView = (v: RankedVote, role: "p1" | "p2"): RankedVoteView => ({ startsAt: v.startsAt, endsAt: v.endsAt, yours: v[role] ?? null, theirs: v.result ? v[role === "p1" ? "p2" : "p1"] ?? null : null, theyVoted: !!v[role === "p1" ? "p2" : "p1"], result: v.result ?? null, drawn: v.drawn ?? [], settledAt: v.settledAt ?? null, opensAt: v.opensAt ?? null, ...(v.locked ? { locked: { you: v.locked[role], foe: v.locked[role === "p1" ? "p2" : "p1"] } } : {}) });

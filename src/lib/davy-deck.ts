@@ -94,8 +94,9 @@ export function forgeProblem(ids: unknown, crew: ReadonlyMap<string, number>): s
   if (!Array.isArray(ids) || !ids.length || !ids.every((id) => typeof id === "string" && PIRATES.has(id))) return "Pick the pirates to melt down.";
   const r = PIRATES.get(ids[0])!.rarity, way = FORGE[r]; if (!way) return "Nothing is above a Celestial."; if (ids.length !== way.n || ids.some((id) => PIRATES.get(id)!.rarity !== r)) return `This takes ${way.n} ${r} pirates.`;
   const left = new Map(crew); for (const id of ids) { const n = (left.get(id) ?? 0) - 1; if (n < 0) return "You don't have all of those pirates any more."; if (n) left.set(id, n); else left.delete(id); }
+  if (!bestDeck(crew.keys())) return "Fill your empty job first. A free pack is waiting for you.";
   // Whoever comes out could be any job, so the deck has to stand without them.
-  if (bestDeck(crew.keys()) && !bestDeck(left.keys())) { const j = JOBS.find((x) => ![...left.keys()].some((id) => PIRATES.get(id)!.job === x)); return j ? `That would leave you with no ${j} at all.` : "That would leave you without a deck to fight with."; } return null;
+  if (!bestDeck(left.keys())) { const j = JOBS.find((x) => ![...left.keys()].some((id) => PIRATES.get(id)!.job === x)); return j ? `That would leave you with no ${j} at all.` : "That would leave you without a deck to fight with."; } return null;
 }
 /** How long the beaten captain has to hide one of their five. After that their rarest is hidden for them. */
 export const HIDE_MS = 20_000;
