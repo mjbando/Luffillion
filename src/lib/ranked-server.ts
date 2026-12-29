@@ -1158,7 +1158,7 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
     // Showdown, when both answered, the less niche pull also loses a life.
     // Showdown initiative: with the same rarity, whoever answered first wins
     // and the slower player loses the life. (Regular rounds ignore speed.)
-    // It never takes a last life: a tie can't decide the match, so they go again.
+    // That holds on a last life too: the first to answer wins the match.
     const p1Answered = Boolean(r.p1);
     const p2Answered = Boolean(r.p2);
     let p1Hit = !p1Answered;
@@ -1171,7 +1171,7 @@ async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, force
         decidedBy = "tier";
         if (p1Pts < p2Pts) p1Hit = true;
         else p2Hit = true;
-      } else if (r.p1.answeredAt !== r.p2.answeredAt && (r.p1.answeredAt > r.p2.answeredAt ? state.p1 : state.p2).lives > 1) {
+      } else if (r.p1.answeredAt !== r.p2.answeredAt) {
         // Both rounds open at the same instant, so the earlier answer is the faster one.
         decidedBy = "speed";
         if (r.p1.answeredAt > r.p2.answeredAt) p1Hit = true;
