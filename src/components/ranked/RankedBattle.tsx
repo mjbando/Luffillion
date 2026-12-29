@@ -977,6 +977,8 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
 
 export default function RankedBattle({
   match,
+  holding = false,
+  filmed = false,
   colosseum,
   feedback,
   serverOffset,
@@ -990,6 +992,10 @@ export default function RankedBattle({
   onPlayAgain,
 }: {
   match: RankedMatchView;
+  /** The battle is over but the winner's film is still running: everything waits. */
+  holding?: boolean;
+  /** The film was the knockout, so the rival is already down and it isn't played again. */
+  filmed?: boolean;
   colosseum: boolean;
   feedback?: RankedLobbyResponse["feedback"];
   serverOffset: number;
@@ -1151,7 +1157,7 @@ export default function RankedBattle({
     const rev = match.lastReveal;
     if (!rev || lastRevealRef.current === rev.roundNumber) return;
     lastRevealRef.current = rev.roundNumber;
-    if (match.status === "finished" && match.result?.reason === "forfeit") return;
+    if (match.status === "finished" && (match.result?.reason === "forfeit" || filmed)) return;
     const youDown = (rev.loser === "you" || rev.loser === "both") && match.you.lives === 0;
     const oppDown = (rev.loser === "opponent" || rev.loser === "both") && match.opponent.lives === 0;
     const matchEnding = youDown || oppDown;
@@ -1224,7 +1230,7 @@ export default function RankedBattle({
       else if (!beam) playHit(rev.loser !== "you");
     }, beam ? 380 : 280);
     return () => clearTimeout(id);
-  }, [match.lastReveal, match.status, match.result?.reason, match.you.lives, match.opponent.lives, youDeathChoice, oppDeathChoice, youVictoryChoice, oppVictoryChoice]);
+  }, [filmed, match.lastReveal, match.status, match.result?.reason, match.you.lives, match.opponent.lives, youDeathChoice, oppDeathChoice, youVictoryChoice, oppVictoryChoice]);
 
   // Showdown announcement: thunder and war drums before the round opens.
   const announcingShowdown = Boolean(round?.showdown) && phase === "reveal" && prepSec <= 2;
@@ -1246,7 +1252,7 @@ export default function RankedBattle({
   }, [roundCallout, match.id]);
 
   // Fight music: starts when round 1 goes live and plays until the match ends (restarts after unmuting).
-  const fighting = match.status === "active" && Boolean(round) && phase !== "intro";
+  const fighting = !holding && match.status === "active" && Boolean(round) && phase !== "intro";
   useEffect(() => {
     if (!fighting || muted) return;
     return startBattleMusic();
@@ -1278,8 +1284,9 @@ export default function RankedBattle({
   const isForfeit = finishedReason === "forfeit";
   /** The other battles have an ending of their own, so they go straight to the results: no stage, no victory animation. */
   const plain = match.gameMode !== "classic";
+  const told = plain || filmed;
   const krakenSide: "left" | "right" | null =
-    match.status === "finished" && finishedReason && !isForfeit && !plain
+    match.status === "finished" && finishedReason && !isForfeit && !told
       ? finishedOutcome === "win" && youVictoryChoice === "summon-kraken"
         ? "right"
         : finishedOutcome === "loss" && oppVictoryChoice === "summon-kraken"
@@ -1287,7 +1294,7 @@ export default function RankedBattle({
           : null
       : null;
   const boxingSide: "left" | "right" | null =
-    match.status === "finished" && finishedReason && !isForfeit && !plain && finishedOutcome !== "draw"
+    match.status === "finished" && finishedReason && !isForfeit && !told && finishedOutcome !== "draw"
       ? finishedOutcome === "win" && youVictoryChoice === "colosseum-boxing"
         ? "right"
         : finishedOutcome === "loss" && oppVictoryChoice === "colosseum-boxing"
@@ -1295,7 +1302,7 @@ export default function RankedBattle({
           : null
       : null;
   const chinjaoSide: "left" | "right" | null =
-    match.status === "finished" && finishedReason && !isForfeit && !plain && finishedOutcome !== "draw"
+    match.status === "finished" && finishedReason && !isForfeit && !told && finishedOutcome !== "draw"
       ? finishedOutcome === "win" && youVictoryChoice === CHINJAO_DRILL_FINISHER
         ? "right"
         : finishedOutcome === "loss" && oppVictoryChoice === CHINJAO_DRILL_FINISHER
@@ -1303,7 +1310,7 @@ export default function RankedBattle({
           : null
       : null;
   const colBossFinisher: NewColosseumBossFinisherId | null =
-    match.status === "finished" && finishedReason && !isForfeit && !plain && finishedOutcome !== "draw"
+    match.status === "finished" && finishedReason && !isForfeit && !told && finishedOutcome !== "draw"
       ? finishedOutcome === "win" && isNewColosseumBossFinisher(youVictoryChoice)
         ? youVictoryChoice
         : finishedOutcome === "loss" && isNewColosseumBossFinisher(oppVictoryChoice)
@@ -1329,10 +1336,11 @@ export default function RankedBattle({
   const showdownTie = revealIsShowdown && loser === null;
   const showdownLive = Boolean(round?.showdown) && (phase === "answering" || announcingShowdown);
   const overtime = Boolean(round && round.roundNumber > RANKED_MAX_ROUNDS);
-  const stormy = !krakenSide && !boxingSide && !chinjaoSide && !colBossSide && (showdownLive || (phase === "reveal" && revealIsShowdown) || (phase === "finished" && revealIsShowdown));
+  const stormy = !filmed && !krakenSide && !boxingSide && !chinjaoSide && !colBossSide && (showdownLive || (phase === "reveal" && revealIsShowdown) || (phase === "finished" && revealIsShowdown));
 
   // Level 4 (Drown · Common), Level 18 (Walk the Plank · Rare), & Level 24 (Cannon Shot · Legendary) round death animations.
   const oppRoundDeath: "drown" | "plank" | "cannon" | null =
+    !filmed &&
     !krakenSide &&
     !boxingSide &&
     !chinjaoSide &&
@@ -1344,6 +1352,7 @@ export default function RankedBattle({
       ? youDeathChoice
       : null;
   const youRoundDeath: "drown" | "plank" | "cannon" | null =
+    !filmed &&
     !krakenSide &&
     !boxingSide &&
     !chinjaoSide &&
@@ -1358,7 +1367,7 @@ export default function RankedBattle({
   const plankSide: "left" | "right" | null = oppRoundDeath === "plank" ? "right" : youRoundDeath === "plank" ? "left" : null;
   const cannonSide: "left" | "right" | null = oppRoundDeath === "cannon" ? "right" : youRoundDeath === "cannon" ? "left" : null;
   const hasCustomEndDeath = Boolean(oppRoundDeath || youRoundDeath);
-  const hasCustomFinisher = Boolean(krakenSide || boxingSide || chinjaoSide || colBossSide || hasCustomEndDeath);
+  const hasCustomFinisher = Boolean(filmed || krakenSide || boxingSide || chinjaoSide || colBossSide || hasCustomEndDeath);
 
   const oldRankIdx = match.result ? rankIndexFor(match.result.you.oldPoints) : 0;
   const newRankIdx = match.result ? rankIndexFor(match.result.you.newPoints) : 0;
@@ -1367,12 +1376,12 @@ export default function RankedBattle({
     if (!finishedOutcome || finishedSoundRef.current === match.id) return;
     finishedSoundRef.current = match.id;
     if (finishedOutcome !== "win" && finishedOutcome !== "loss") return;
-    const delay = krakenSide ? 3800 : boxingSide || chinjaoSide || colBossSide ? 4450 : hasCustomEndDeath ? 2650 : plain ? 250 : 900;
+    const delay = krakenSide ? 3800 : boxingSide || chinjaoSide || colBossSide ? 4450 : hasCustomEndDeath ? 2650 : told ? 250 : 900;
     outcomeSoundTimer.current = setTimeout(() => {
       outcomeSoundTimer.current = null;
       if (finishedOutcome === "win") playVictory(); else playDefeat();
     }, delay);
-  }, [finishedOutcome, krakenSide, boxingSide, chinjaoSide, colBossSide, hasCustomEndDeath, match.id]);
+  }, [finishedOutcome, krakenSide, boxingSide, chinjaoSide, colBossSide, hasCustomEndDeath, told, match.id]);
 
   // Rank-up ceremony: launches automatically right after a live match promotes you to a higher tier.
   useEffect(() => {
@@ -1443,7 +1452,7 @@ export default function RankedBattle({
 
   let callout: { text: string; kind: string } | null = null;
   if (result) {
-    callout = krakenSide || boxingSide || chinjaoSide || colBossSide
+    callout = filmed || krakenSide || boxingSide || chinjaoSide || colBossSide
       ? null
       : cannonSide
         ? { text: "FIRE IN THE HOLE!", kind: "cannon" }
@@ -1474,7 +1483,7 @@ export default function RankedBattle({
   const timerText = phase === "answering" ? String(remainingSec) : phase === "finished" ? "END" : String(prepSec);
   const finishedTitle = result ? (result.outcome === "win" ? "VICTORY!" : result.outcome === "loss" ? "DEFEAT" : "DRAW!") : "";
   return (
-    <main className={`ranked-shell rk-battle ${match.mode === "friendly" ? "is-friendly" : ""}`}>
+    <main className={`ranked-shell rk-battle ${match.mode === "friendly" ? "is-friendly" : ""}`} data-filmed={filmed || undefined}>
       <header className="rk-topbar">
         <div className="flex items-center gap-3">
           {match.status === "active" ? (
@@ -1541,7 +1550,7 @@ export default function RankedBattle({
                   ? `is-colboss-impact is-colboss-target-${colBossSide}`
                 : cannonSide
                   ? "is-cannon-blast"
-                  : revealKey && loser
+                  : revealKey && loser && !filmed
                     ? finalBlow && result
                       ? "is-quake"
                       : "is-shake"
@@ -1574,7 +1583,7 @@ export default function RankedBattle({
               pose={youPose}
               poseKey={`${youPose}:${revealKey ?? round?.roundNumber ?? "end"}`}
               aura={yourTierColor}
-              shout={fx && ((phase === "answering" && fx.round === round?.roundNumber) || ((phase === "reveal" || phase === "finished") && fx.round === reveal?.roundNumber)) ? { text: `${TIER_SHOUT[fx.tier]} +${RANKED_TIER_BONUS_SECONDS[fx.tier]}s`, color: RANKED_TIER_COLORS[fx.tier], key: String(fx.id) } : null}
+              shout={fx && !filmed && ((phase === "answering" && fx.round === round?.roundNumber) || ((phase === "reveal" || phase === "finished") && fx.round === reveal?.roundNumber)) ? { text: `${TIER_SHOUT[fx.tier]} +${RANKED_TIER_BONUS_SECONDS[fx.tier]}s`, color: RANKED_TIER_COLORS[fx.tier], key: String(fx.id) } : null}
               damage={youHurt && phase === "reveal" ? revealKey : null}
               burning={showdownLive && !round?.yourPick}
               deathFx={youRoundDeath}

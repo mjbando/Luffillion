@@ -1,3 +1,4 @@
+import { ART_HEADER, forOldPages } from "@/lib/art-version";
 import { pool } from "@/db";
 import { reportSlowRanked } from "@/lib/route-diagnostics";
 import { after, NextRequest } from "next/server";
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
             bannedAt: banInfo.bannedAt?.toISOString() ?? null,
           }
         : null;
-    const res = privateJson({ captain, ...lobby, banNotice });
+    const res = privateJson(forOldPages({ captain, ...lobby, banNotice }, Number(req.headers.get(ART_HEADER))));
     ensureGuest(req, res);
     return res;
   } catch (err) {
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest) {
       throw new RequestProblem(409, "Your account changed. Reload before continuing.");
     }
     const result = await rankedAction(captain.id, body, timings, { enforceHumanReactionFloor: true });
-    const response = privateJson({ captain, ...result });
+    const response = privateJson(forOldPages({ captain, ...result }, Number(req.headers.get(ART_HEADER))));
     // Allows the player to distinguish network time from server-side work in
     // browser DevTools without exposing account IDs, answers, or match data.
     const timingEntries: [string, number | undefined][] = [

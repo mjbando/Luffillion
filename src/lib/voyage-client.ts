@@ -1,7 +1,9 @@
+import { ART_HEADER, ART_VERSION } from "./art-version";
 import { isOldDec20Progress, type Progress } from "./voyage";
 
 export function voyageHeaders(legacy = false): Record<string, string> {
-  const headers: Record<string, string> = {};
+  // Tells the server which captains this page can draw: one left open since an earlier version can't draw newer ones.
+  const headers: Record<string, string> = { [ART_HEADER]: String(ART_VERSION) };
   if (window.self !== window.top) headers["x-voyage-embedded"] = "1";
   if (legacy) {
     try {
