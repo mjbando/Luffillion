@@ -34,7 +34,8 @@ export const DAILY_SCHEDULE: Record<string, string[]> = {
   "2026-12-26": ["daily-dec26-01","daily-dec26-02","daily-dec26-03","daily-dec26-04","daily-dec26-05","daily-dec26-06","daily-dec26-07"],
   "2026-12-27": ["daily-dec27-01","daily-dec27-02","daily-dec27-03","daily-dec27-04","daily-dec27-05","daily-dec27-06","daily-dec27-07"],
   "2026-12-28": ["daily-dec28-01","daily-dec28-02","daily-dec28-03","daily-dec28-04","daily-dec28-05","daily-dec28-06","daily-dec28-07"],
-  "2026-12-29": ["daily-dec29-01","daily-dec29-02","daily-dec29-03","daily-dec29-04","daily-dec29-05","daily-dec29-06","daily-dec29-07"],
+  // The first 02 and 05 stay in the bank, so a voyage already under way when they were swapped can finish.
+  "2026-12-29": ["daily-dec29-01","daily-dec29-02b","daily-dec29-03","daily-dec29-04","daily-dec29-05b","daily-dec29-06","daily-dec29-07"],
   "2026-12-30": ["daily-dec30-01","daily-dec30-02","daily-dec30-03","daily-dec30-04","daily-dec30-05","daily-dec30-06","daily-dec30-07"],
   "2026-12-31": ["daily-dec31-01","daily-dec31-02","daily-dec31-03","daily-dec31-04","daily-dec31-05","daily-dec31-06","daily-dec31-07"],
   "2027-01-01": ["daily-jan01-01","daily-jan01-02","daily-jan01-03","daily-jan01-04","daily-jan01-05","daily-jan01-06","daily-jan01-07"],
