@@ -59,7 +59,7 @@ export default function CreatorChest() {
   const hello = !!quest && !quest.seen; useEffect(() => { if (busy || (!due && !hello)) return; const id = window.setInterval(() => { if (path !== "/ranked" || !calm(path) || document.querySelector(".cp")) return; if (hello) { setTold(true); void sawCreator("creator-quest"); } else if (due && later.current !== due.part) { setChest(due); setStep("hail"); } }, 700); return () => window.clearInterval(id); }, [busy, due, hello, path]);
   useEffect(() => { if (step !== "hail") return; button.current?.focus(); for (const n of ["chest-creator-a", "chest-creator-b", "reveal-creator"]) void loadScore(n)?.catch(() => undefined); }, [step]);
   const wait = useCallback(() => { playClick(); later.current = chest?.part ?? ""; setChest(null); setStep(""); }, [chest]);
-  const done = useCallback(() => { const c = chest; setStep(""); setWatch(false); setChest(null); if (!c || c.again) return; void sawCreator(`creator-${c.part}`).then(reloadCreator).then(() => setTold(true)); }, [chest]);
+  const done = useCallback(() => { const c = chest; setStep(""); setWatch(false); setChest(null); if (!c || c.again) return; setTold(true); void sawCreator(`creator-${c.part}`).then(reloadCreator); }, [chest]);
   if (told && quest) return <Challenges quest={quest} close={() => { playClick(); setTold(false); void reloadCreator(); }} />;
   if (!chest || !step) return null;
   const who = characterById(chest.skin as CharacterId), fruit = fruitOf(chest.skin), film = filmOf(chest.skin), n = CREATOR_PARTS.findIndex((p) => p.id === chest.part) + 1, part = CREATOR_PARTS[n - 1];
