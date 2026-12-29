@@ -4,14 +4,13 @@ import type { Question } from "@/data/questions";
 import { acceptGuess, checkGuess, parseEntries, warmQuestion, type ParsedEntry } from "@/lib/daily";
 import { SecondGuess } from "@/lib/second-guess";
 import { Deck, nameDeck, pickDeck, recent, shuffled, type Pick, type Seen } from "../questions";
-import { crewHaul, HAULS, STORY, WORDS, type Haul } from "@/data/arena/events";
+import { crewHaul, HAULS, STORY, STORY_APART, STORY_AT, WORDS, type Haul } from "@/data/arena/events";
 import * as X from "./extra";
 import type { RaidSound } from "../raid/sound";
 import type { Link, Move } from "../link";
 import * as D from "./data";
 import type { EventId, Rival, Role, Trick } from "./data";
 import type { Fest, Mate, Side } from "./fest";
-import { EATERS } from "../roulette/data";
 
 export type Stage = "draft" | "watch" | "wheel" | "champ" | "how" | "race" | "ball" | "shot" | "box" | "cannon" | "dive" | "climb" | "cards" | "serpent" | "hide" | "steal" | "final" | "end";
 const edge = (c: Card) => D.EDGE[c.rarity];
@@ -21,13 +20,13 @@ export interface View {
   near?: string;
   stage: Stage; cards: Card[]; turn: Side; left: number; total: number; banner: { big: string; small: string; tone: string } | null; say: { who: Side; text: string } | null; results: Won[]; event: EventId | null; wheel: number; spin: number; count: number;
   question: string; hint: string; feed: { t: string; tier: string; who: Side; n: number }[]; options: string[]; picked: number; right: number; foePick: number; a: number; b: number; meter: number; doubles: number; frozen: number; ink: number; foeStall: number;
-  shot: { /** "none": their shot, and this captain has already used their one block. */ mode: "shoot" | "block" | "none"; at: number; width: number; speed: number; t0: number; stop: number | null; ok: boolean } | null; pair: [string, string, number, string, string, number] | null; call: number; streak: number; /** Goes up with every new thing to type. */ asked: number; shown: boolean; hidden: string; shadow: string; grow: number;
+  shot: { /** "none": their shot, and this captain has already used their one block. */ mode: "shoot" | "block" | "none"; at: number; width: number; speed: number; t0: number; stop: number | null; ok: boolean } | null; pair: [string, string, number, string, string, number, string?, string?] | null; call: number; streak: number; /** Goes up with every new thing to type. */ asked: number; shown: boolean; hidden: string; shadow: string; grow: number;
   /** Treasure Dive: what is sinking, and the three chests. */
   haul: { ask: string; item: string; bins: string[] } | null; /** Mast Climb: two moments of the story, and the storm. */ story: { a: string; b: string } | null; gust: { n: number; left: number } | null; lock: number;
   /** Memory Deck. */
   board: Slot[]; mine: boolean; stats: { answers: number; best: ParsedEntry | null; streak: number; stolen: number; lost: number }; won: boolean; /** Nobody won. */ draw?: boolean;
 }
-export interface Slot { pair: number; kind: "face" | "fruit" | "kraken"; label: string; face: string; up: boolean; by: Side | null; bad?: boolean }
+export interface Slot { pair: number; kind: "face" | "fruit" | "sign" | "kraken"; label: string; face: string; up: boolean; by: Side | null; bad?: boolean }
 export interface Options { rival: Rival; events: EventId[] | null; from: "start" | "final"; /** Another captain on the other end. */ link?: Link }
 /** Who took an event. A tie is a tie: nobody steals. */
 export type Won = Side | "tie";
@@ -38,11 +37,11 @@ const TIERS = ["common", "uncommon", "rare", "epic", "luffillion"];
 
 /** Runs one Davy Back Fight from the draft to the last flag. The screen reads `v` and calls the input methods. */
 export class Match {
-  v: View; clock = 0; dead = false; auto = false; private waits: { t: number; go: () => void; no: (e: Error) => void }[] = []; private skipNow = false; private chosen = ""; q: Question | null = null; private names: Deck<Question>; private used = new Set<string>(); private quick: Deck<Pick>; private meals: Deck<(typeof EATERS)[number]>; private words: Deck<(typeof WORDS)[number]>; private days: Deck<EventId>; private pull: ((e: ParsedEntry) => void) | null = null; private foeMeter = 0; private foeDouble = 0; private foeTrickAt = 0; private combo = 0; target = ""; private shadows: Deck<(typeof D.SHADOWS)[number]>; private playing = false;
+  v: View; clock = 0; dead = false; auto = false; private waits: { t: number; go: () => void; no: (e: Error) => void }[] = []; private skipNow = false; private chosen = ""; q: Question | null = null; private names: Deck<Question>; private used = new Set<string>(); private quick: Deck<Pick>; private meals: Deck<(typeof D.PAIRS)[number]>; private words: Deck<(typeof WORDS)[number]>; private days: Deck<EventId>; private pull: ((e: ParsedEntry) => void) | null = null; private foeMeter = 0; private foeDouble = 0; private foeTrickAt = 0; private combo = 0; target = ""; private shadows: Deck<(typeof D.SHADOWS)[number]>; private playing = false;
   constructor(public s: Fest, public a: RaidSound, public o: Options, private change: () => void) {
     this.v = { stage: "draft", cards: [], turn: "you", left: 0, total: 1, banner: null, say: null, results: [], event: null, wheel: 0, spin: 0, count: 0, question: "", hint: "", feed: [], options: [], picked: -1, right: -1, foePick: -1, a: 0, b: 0, meter: 0, doubles: 0, frozen: 0, ink: 0, foeStall: 0, shot: null, pair: null, call: 0, streak: 0, asked: 0, shown: false, hidden: "", shadow: "", grow: 1, haul: null, story: null, gust: null, lock: 0, board: [], mine: false, stats: { answers: 0, best: null, streak: 0, stolen: 0, lost: 0 }, won: false };
     this.net = o.link ?? null; const R = this.net?.rng("setup") ?? Math.random; this.shadows = new Deck("dark", D.SHADOWS, (x) => x[1], R);
-    this.names = nameDeck(R, 12, 72); this.quick = pickDeck(R); this.meals = new Deck("pair", EATERS, (x) => x[0], R); this.words = new Deck("word", WORDS, (x) => x[0], R); this.days = new Deck<EventId>("event", D.ALL_EVENTS, (x) => x, R);
+    this.names = nameDeck(R, 12, 72); this.quick = pickDeck(R); this.meals = new Deck("pair", D.PAIRS, (x) => x[0], R); this.words = new Deck("word", WORDS, (x) => x[0], R); this.days = new Deck<EventId>("event", D.ALL_EVENTS, (x) => x, R);
   }
   // ---------- two captains ----------
   private net: Link | null = null; private heard: Move[] = []; private told = new Map<string, Move>(); private x2: Record<Side, boolean> | null = null;
@@ -218,7 +217,7 @@ export class Match {
     const { s, a, v } = this, HULL = 12, L = mixUp(D.BOUNTIES, this.roll(`bounty${v.results.length}`)); let i = 1, A = L[0], fs = 0; const bank = { you: 0, foe: 0 }, more = (w: Side, n: number, c: Card) => { if (n) bank[w] += n * edge(c) * 1.5; if (bank[w] < 1) return n; bank[w]--; return n + 1; }; /* a rare gunner now and then lands one more */ v.a = v.b = HULL;
     for (let n = 0; n < 16 && v.a > 0 && v.b > 0; n++) {
       let B = L[i++ % L.length]; for (let g = 0; g < 40 && (B[0] === A[0] || Math.max(A[2], B[2]) / Math.min(A[2], B[2]) < 1.08); g++) B = L[i++ % L.length]; const up = B[2] > A[2] ? 1 : -1, close = Math.max(A[2], B[2]) / Math.min(A[2], B[2]) < 1.5; let foeAt = this.clock + 1.5 + Math.random() * 2; const foeOk = Math.random() < (close ? 0.42 : 0.56) + this.skill * 0.38; let fd = false;
-      const at = this.askAt = `call${v.results.length}-${n}`; if (this.net) { await this.meet(at); this.askedAt = this.clock; this.x2 = { you: false, foe: false }; } Object.assign(v, { pair: [A[0], A[1], A[2], B[0], B[1], B[2]], call: 0, shown: false }); this.set({ stage: "cannon", question: `Is ${B[1]}'s bounty higher or lower?` }); await this.until(() => !!v.call && (this.net ? this.told.has(at) : fd), 6.5, () => { if (!this.tricks(0.03)) foeAt = Math.max(foeAt, this.clock + 0.4); else if (!this.net && this.clock > foeAt) fd = true; });
+      const at = this.askAt = `call${v.results.length}-${n}`; if (this.net) { await this.meet(at); this.askedAt = this.clock; this.x2 = { you: false, foe: false }; } Object.assign(v, { pair: [A[0], A[1], A[2], B[0], B[1], B[2], A[3], B[3]], call: 0, shown: false }); this.set({ stage: "cannon", question: `Is ${B[1]}'s bounty${B[3] ? ` (${B[3]})` : ""} higher or lower?` }); await this.until(() => !!v.call && (this.net ? this.told.has(at) : fd), 6.5, () => { if (!this.tricks(0.03)) foeAt = Math.max(foeAt, this.clock + 0.4); else if (!this.net && this.clock > foeAt) fd = true; });
       let theirs = false; if (this.net) { if (!v.call) { v.shown = true; this.put(at, { n: 0 }); } const f = await this.got1(at); fd = !!f.n; theirs = f.n === up; this.x2!.foe = f.x2 === true; } const ok = v.call === up, fok = this.net ? theirs : fd && foeOk; v.shown = true; this.streak(ok); fs = fok ? fs + 1 : 0; if (ok) this.charge(0.3); if (fok) this.foeMeter += 0.2; this.change(); a.play(ok ? "good" : "bad", 0.9); await this.wait(0.55);
       const dy = more("you", ok ? (1 + Math.min(2, this.combo - 1) + (me.role === "gunner" ? 1 : 0)) * this.twice("you") : 0, me), df = more("foe", fok ? (1 + Math.min(2, fs - 1) + (foe.role === "gunner" ? 1 : 0)) * this.twice("foe") : 0, foe); for (const [w, d] of [["you", dy], ["foe", df]] as const) { const shots = Math.max(1, Math.min(6, d)); if (w === "foe" && !fok && !fd) continue; s.fire(w, shots, d > 0); for (let q = 0; q < shots; q++) { a.play("cannon", w === "you" ? 0.9 : 0.6, 0.9 + Math.random() * 0.2, q * 0.13); a.play(d ? "hit" : "splash", w === "you" ? 0.8 : 0.6, 0.9 + Math.random() * 0.2, 0.5 + q * 0.13); } }
       if (dy > 2) this.banner(this.combo >= 3 ? "FULL VOLLEY!" : "DIRECT HIT!", `${this.combo} in a row`, "#ffd84a", 1); await this.wait(0.75); v.b = Math.max(0, v.b - dy); v.a = Math.max(0, v.a - df); s.gun.b = Math.round(((HULL - v.b) / HULL) * 9); s.gun.a = Math.round(((HULL - v.a) / HULL) * 9); this.change(); await this.wait(0.8); A = B;
@@ -255,7 +254,7 @@ export class Match {
   private async climb(me: Card, foe: Card): Promise<Won> {
     const { s, a, v } = this, x = s.x.climb, key = `climb${v.results.length}`, R = this.roll(key), TOP = 16; let mine = me.role === "racer" ? 2 : 0, theirs = foe.role === "racer" ? 2 : 0, bankA = 0, bankB = 0, win = false; x.a = x.view = mine; x.b = theirs; v.a = mine; v.b = theirs;
     const go = (w: Side, n: number) => { if (w === "you") { mine = Math.max(0, Math.min(TOP, mine + n)); this.net?.send({ k: "rung", by: n }); X.climbTo(s, "you", mine); } else { theirs = Math.max(0, Math.min(TOP, theirs + n)); X.climbTo(s, "foe", theirs); } v.a = mine; v.b = theirs; if (mine >= TOP || theirs >= TOP) win = true; };
-    const said = new Set<string>(), deal = () => { let i = 0, j = 0, tries = 0; do { i = Math.floor(R() * STORY.length); const far = Math.max(4, 16 - Math.floor(said.size / 2)); j = i + (R() < 0.5 ? -1 : 1) * (4 + Math.floor(R() * far)); tries++; } while ((j < 0 || j >= STORY.length || said.has(`${Math.min(i, j)}-${Math.max(i, j)}`)) && tries < 200); j = Math.max(0, Math.min(STORY.length - 1, j)); said.add(`${Math.min(i, j)}-${Math.max(i, j)}`); this.bin = i < j ? 0 : 1; Object.assign(v, { picked: -1, right: -1, story: { a: STORY[i], b: STORY[j] } }); this.change(); };
+    const said = new Set<string>(), deal = () => { let i = 0, j = 0, tries = 0; do { i = Math.floor(R() * STORY.length); const far = Math.max(6, 28 - said.size); j = i + (R() < 0.5 ? -1 : 1) * (3 + Math.floor(R() * far)); tries++; } while ((j < 0 || j >= STORY.length || Math.abs(STORY_AT[i] - STORY_AT[j]) < STORY_APART || said.has(`${Math.min(i, j)}-${Math.max(i, j)}`)) && tries < 200); j = Math.max(0, Math.min(STORY.length - 1, j)); said.add(`${Math.min(i, j)}-${Math.max(i, j)}`); this.bin = i < j ? 0 : 1; Object.assign(v, { picked: -1, right: -1, story: { a: STORY[i], b: STORY[j] } }); this.change(); };
     // The storm comes at the same moments for both.
     const storms = [15, 33, 52].map((t) => t + this.roll(`${key}wind`)() * 4), t0 = this.clock; let busy = false, foeAt = this.clock + 2.6, foeRun = 0; this.set({ stage: "climb" }); deal();
     const next = (d: number) => { busy = true; this.soon(d, () => { busy = false; if (this.playing && v.stage === "climb") deal(); }); };
@@ -273,7 +272,7 @@ export class Match {
   private flips: number[] = [];
   flip(i: number) { const v = this.v, c = v.board[i]; if (v.stage !== "cards" || !v.mine || !c || c.up || c.by) return; v.mine = false; this.flips.push(i); this.change(); }
   private async cards(me: Card, foe: Card): Promise<Won> {
-    const { s, a, v } = this, x = s.x.cards, key = `cards${v.results.length}`, R = this.roll(key), take = Array.from({ length: 7 }, () => this.meals.next()); const slots: Slot[] = take.flatMap((m, pair) => [{ pair, kind: "face" as const, label: m[2], face: m[1], up: false, by: null }, { pair, kind: "fruit" as const, label: m[0], face: "", up: false, by: null }]); slots.push({ pair: -1, kind: "kraken", label: "Kraken", face: "", up: false, by: null }); v.board = shuffled(slots, R); v.a = v.b = 0; this.set({ stage: "cards", question: "", mine: false });
+    const { s, a, v } = this, x = s.x.cards, key = `cards${v.results.length}`, R = this.roll(key), take = Array.from({ length: 7 }, () => this.meals.next()); const slots: Slot[] = take.flatMap((m, pair) => [{ pair, kind: "face" as const, label: m[2], face: m[1], up: false, by: null }, { pair, kind: m[3], label: m[0], face: "", up: false, by: null }]); slots.push({ pair: -1, kind: "kraken", label: "Kraken", face: "", up: false, by: null }); v.board = shuffled(slots, R); v.a = v.b = 0; this.set({ stage: "cards", question: "", mine: false });
     /** What the rival still remembers. */
     const mind = new Map<number, number>(), keep = 0.3 + this.skill * 0.6, note = (i: number) => { if (!this.net && Math.random() < keep) mind.set(i, v.board[i].pair); };
     const peeks = (c: Card) => (c.role === "trickster" ? 4 : 0) + D.PEEK[c.rarity], see = peeks(me);
@@ -299,7 +298,7 @@ export class Match {
   private async serpent(me: Card, foe: Card): Promise<Won> {
     const { s, a, v } = this, x = s.x.serpent; v.a = v.b = 100; this.playing = true; x.to = 1;
     for (let n = 0; n < 9 && v.a > 0 && v.b > 0; n++) {
-      const at0 = this.askAt = `serpent${v.results.length}-${n}`, [word, clue] = this.words.next(); if (this.net) { await this.meet(at0); this.askedAt = this.clock; this.x2 = { you: false, foe: false }; } const R = this.roll(at0 + "mix"), good = word.split(""); let rest = shuffled(good, R); for (let g = 0; g < 9 && rest.join("") === word; g++) rest = shuffled(good, R); this.target = word; this.chosen = ""; v.asked++; const T = 15, k = this.skill, can = Math.random() < 0.62 + k * 0.34; Object.assign(v, { shown: false, shadow: "", hint: `Unscramble it: ${clue.toLowerCase()}, ${word.length} letters` }); this.again.clear(); v.near = "";
+      const at0 = this.askAt = `serpent${v.results.length}-${n}`, [word, clue] = this.words.next(); if (this.net) { await this.meet(at0); this.askedAt = this.clock; this.x2 = { you: false, foe: false }; } const R = this.roll(at0 + "mix"), good = word.split(""); let rest = shuffled(good, R); for (let g = 0; g < 9 && rest.join("") === word; g++) rest = shuffled(good, R); this.target = word; this.chosen = ""; v.asked++; const T = 15, k = this.skill, can = Math.random() < 0.62 + k * 0.34; Object.assign(v, { shown: false, shadow: "", hint: `${clue} (${word.length} letters)` }); this.again.clear(); v.near = "";
       Object.assign(x, { word: rest.join(""), sure: 0, rise: 0, clue }); s.tween(x, { rise: 1 }, 0.6, "lin"); s.splash(0, 54, 1.4); a.play("bigsplash", 0.5); a.play("mystery", 0.6); this.set({ stage: "serpent", question: rest.join(" ") }); let at = this.clock + T * (0.78 - k * 0.42) * (0.7 + Math.random() * 0.5), left = T; if (!can || this.net) at = 1e9;
       // Every so often one letter jumps to where it belongs.
       const steps = Math.min(word.length - 2, 5); const settle = (m: number) => { const L = [...x.word], w = good[m], from = L.indexOf(w, m); if (from < 0) return; L.splice(from, 1); L.splice(m, 0, w); x.word = L.join(""); x.sure = m + 1; v.question = L.join(" "); a.play("pass", 0.6, 1 + m * 0.08); };

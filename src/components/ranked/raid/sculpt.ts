@@ -86,7 +86,7 @@ function lidEye(f: Fb, x: number, y: number, rx: number, ry: number, gold = fals
     f.set(X, Y, r < R ? (Math.abs(i) < Math.max(0.8, R * 0.2) ? lid : tone(ir, 1 - r / R, X, Y)) : tone(wh, 0.9 - q * 0.8 - (j < 0 ? 0.2 : 0), X, Y));
   }
 }
-/** The last form: her face, risen from the Abyss until it fills the sky. Jaw and hands are separate so they can move. */
+/** The last form: his face, risen from the Abyss until it fills the sky. Jaw and hands are separate so they can move. */
 export function makeDevourer() {
   const W = 330, H = 250, C = 165, s = new Sculpt(W, H);
   // back horns, sweeping out and up
@@ -121,7 +121,7 @@ export function makeDevourer() {
   const head = s.render(MATS, { rim: px("#ff7a34"), under: 0.5 });
   // eyes: a tall one between the brows, and three down each side
   lidEye(head, C, 86, 6, 13, true); for (const k of [1, -1]) { lidEye(head, C + k * 29, 113, 18, 10, false, -k * 0.42); lidEye(head, C + k * 38, 146, 9, 4.6, false, -k * 0.3); lidEye(head, C + k * 25, 74, 8, 4.4, false, -k * 0.5);
-    // molten cracks running down from her eyes
+    // molten cracks running down from his eyes
     for (const [x0, y0, n, sx, sd] of [[24, 124, 34, 0.12, 1], [38, 122, 22, 0.5, 5], [44, 96, 26, 0.35, 9]]) { let x = C + k * x0; for (let i = 0; i < n; i++) { x += k * sx * 0.6 + (noise(i * 0.7, sd) - 0.5) * 2; head.set(x, y0 + i, px(i < n * 0.4 ? "#ffd27a" : i < n * 0.75 ? "#ff5a24" : "#a01424")); head.set(x + 1, y0 + i, px("#5a0a14")); } } }
   for (const [x, y] of [[C, 62], [C - 28, 66], [C + 28, 66]]) head.disc(x, y, 4, 4, (nx, ny) => px(nx + ny < -0.5 ? "#ffd0c8" : nx + ny < 0.4 ? "#ff2446" : "#6a0418"));
   const jw = new Sculpt(120, 84), J = 60;
@@ -135,7 +135,7 @@ export function makeDevourer() {
   const hand = h.render(MATS, { rim: px("#ff7a34"), under: 0.45 }); lidEye(hand, 56, 86, 14, 7); for (let y = 150; y < 250; y++) for (let x = 0; x < 120; x++) if (bayer(x, y) + 0.5 < (y - 150) / 92 + (noise(x * 0.2, y * 0.2) - 0.5) * 0.3) hand.d[y * 120 + x] = 0;
   return { head: toCanvas(head), jaw: toCanvas(jw.render(MATS, { rim: px("#ff7a34"), under: 0.5 })), hand: toCanvas(hand) };
 }
-/** An Omen: a hound of black flame that climbs out of her seals. `open` is how far its maw gapes. */
+/** An Omen: a hound of black flame that climbs out of his seals. `open` is how far its maw gapes. */
 export function makeOmen(open: number) {
   const s = new Sculpt(96, 84), o = open * 13;
   s.limb([[10, 84], [22, 66], [38, 50], [50, 40]], 20, 14, 0, 6).ell(52, 36, 19, 16, 14, 18, 6);

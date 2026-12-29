@@ -63,7 +63,7 @@ async function main() {
     assert.equal(cancel.activeMatch?.id,id); assert.equal(cancel.partial,true);
     // Bot still requires the server-enforced wait, then returns the actual match immediately.
     await rankedAction(bot,{action:"queue"});
-    await assert.rejects(rankedAction(bot,{action:"playBot"}),/wait 20 seconds/);
+    await assert.rejects(rankedAction(bot,{action:"playBot"}),/wait 15 seconds/);
     await db.update(rankedProfiles).set({queuedAt:new Date(Date.now()-21_000)}).where(eq(rankedProfiles.accountId,bot));
     const botMatch=await rankedAction(bot,{action:"playBot"});
     assert.equal(botMatch.partial,true); assert.equal(botMatch.activeMatch?.mode,"bot");

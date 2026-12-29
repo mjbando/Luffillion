@@ -7,7 +7,7 @@ import RankedLobby from "./void/VoidLobby";
 import type { ColosseumView } from "@/lib/colosseum";
 import { LadderProvider } from "./RankedUsername";
 import RankedBattle from "./RankedBattle";
-import FilmedFinish from "./FilmedFinish";
+import { useKnockoutFilm } from "./FilmedFinish";
 import ArenaPage from "../ArenaPage";
 import ModeVote from "./vote/ModeVote";
 import ArenaFrame from "./vote/ArenaFrame";
@@ -442,6 +442,8 @@ export default function Ranked() {
     }
   }
 
+  const shown = data?.activeMatch && inspectingMatchId === data.activeMatch.id ? data.activeMatch : null, knockout = useKnockoutFilm(shown, muted);
+
   if (!data) {
     return (
       <main className="rk-loading">
@@ -480,7 +482,7 @@ export default function Ranked() {
       {raid && <ArenaPage page="raid" title="Weekly raid" onQuit={() => { setRaid(false); void poll(search, null, true); window.dispatchEvent(new Event("luffillion:pass-updated")); }} />}
 
       {/* Victory animations belong to Classic. The other battles end by themselves. */}
-      {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.gameMode === "classic" && <FilmedFinish key={`film:${currentMatch.id}`} match={currentMatch} muted={muted} />}
+      {knockout.film}
 
       {/* A bigger battle is loaded behind the end of the vote, so it can start on the count. */}
       {currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" && (!currentMatch.vote || currentMatch.vote.result) && (
@@ -493,7 +495,9 @@ export default function Ranked() {
       ) : currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" ? null : currentMatch && inspectingMatchId === currentMatch.id ? (
         <RankedBattle
           key={currentMatch.id}
-          match={currentMatch}
+          match={knockout.match ?? currentMatch}
+          holding={knockout.holding}
+          filmed={knockout.filmed}
           colosseum={eventActive && currentMatch.mode !== "friendly"}
           feedback={data.feedback}
           serverOffset={serverOffset}

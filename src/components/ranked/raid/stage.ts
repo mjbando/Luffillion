@@ -27,7 +27,7 @@ vec3 sky(vec2 p){
  float R0=moon.z;vec3 lc=pal(f,vec3(.45,.75,1.1),vec3(1.2,.16,.24),vec3(1.0,.06,.16),vec3(1.4,.55,.12));
  float rays=.55+.45*pow(n(vec2(a*7.,t*.25)),2.)+.35*n(vec2(a*21.,-t*.4));
  o+=lc*exp(-max(d-R0,0.)/(26.+10.*beat))*rays*(.62+.3*beat);
- // I moon, II eclipse, III black hole with a burning ring, IV her eye
+ // I moon, II eclipse, III black hole with a burning ring, IV his eye
  float in_=smoothstep(R0+.8,R0-.8,d);
  vec2 mq=q/R0;float cr=fb(mq*2.6+4.);vec3 mo=mix(vec3(.42,.58,.78),vec3(.95,1.02,1.05),smoothstep(.30,.62,cr))*(1.-.28*dot(mq,mq))*(.92+.1*sin(t*.4));
  vec3 ec=vec3(.012,.0,.012)+vec3(.35,.02,.06)*pow(clamp(d/R0,0.,1.),7.);
@@ -62,7 +62,7 @@ vec3 floor_(vec2 p){ // p.y<0: a mirror of black marble with a seal cut into it
  vec2 u=vec2(p.x,(p.y+34.)*3.1);u=R(t*.06)*u;for(int i=0;i<5;i++){vec2 k=R(6.28318*float(i)/5.)*u;li+=seg(k.y-116.*.309,1.4)*step(abs(k.x),116.*.951);}
  float gl=step(.55,n(vec2(floor((A+t*.06)*19.),3.)))*step(abs(R1-122.),4.)*step(.35,fract((A+t*.06)*19.));li+=gl*.8;
  c+=lc*min(li,1.4)*(.30+.34*beat+seal*1.3);c+=lc*exp(-abs(R1-122.)/16.)*(.05+.12*beat+seal*.35);
- // cracks open with her wounds
+ // cracks open with his wounds
  if(crack>0.){vec2 v=vec2(p.x*.021,p.y*.062);float e=abs(fb(v*1.3+7.)-.5)+.35*abs(n(v*4.)-.5)+.02*smoothstep(-26.,0.,p.y);float k=smoothstep(.05*crack,.0,e-.004);c=mix(c,vec3(.0),smoothstep(.085*crack,0.,e-.004)*.75);c+=mix(lc,vec3(2.,1.2,.5),.35)*k*(.7+.5*beat);}
  // from the third form on the hall is an island over the Abyss
  float isl=smoothstep(1.35,1.95,f);if(isl>0.){float ed=R1+(n(vec2(A*7.,2.))-.5)*34.+(n(vec2(A*23.,5.))-.5)*14.;float lim=mix(620.,250.,isl);float o=smoothstep(lim,lim+2.,ed);vec2 vv=vec2(p.x*.8,p.y*2.2-90.);vec3 ab=sky(R(t*.03)*vv*1.1)*.42;ab=mix(raw,ab,smoothstep(0.,-46.,p.y));c=mix(c,ab,o);c+=lc*exp(-abs(ed-lim)*.22)*isl*.7*step(2.,y);c*=1.-.65*smoothstep(lim-26.,lim,ed)*(1.-o);}

@@ -30,10 +30,10 @@ for (const sprite of [runnerSprite("koleniko"), runnerSprite("koleniko", true), 
 }
 console.log("Legend ladder, rank protection, Mythic chests and Koleniko checks passed");
 
-assert.ok(canMatchRanks(7500, 1600));
-assert.ok(canMatchRanks(15000, 1600));
-assert.ok(canMatchRanks(1600, 13500));
-assert.ok(!canMatchRanks(7500, 1599));
+assert.ok(canMatchRanks(7500, 3000));
+assert.ok(canMatchRanks(15000, 3000));
+assert.ok(canMatchRanks(3000, 13500));
+assert.ok(!canMatchRanks(7500, 2999));
 assert.ok(!canMatchRanks(800, 7500));
 assert.equal(LEADERBOARD_SIZE, 50);
 assert.equal(bountyTitle(5_000_000), "Yonko");

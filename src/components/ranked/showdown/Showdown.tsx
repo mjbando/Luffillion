@@ -11,7 +11,7 @@ import * as D from "./data";
 import { COMMANDERS, HEARTS } from "./data";
 import { Plaza } from "./plaza";
 import { Standoff, type View } from "./standoff";
-import { FilmFinish, StageFit } from "../finish/Finale";
+import { FilmFinish, StageFit, warmFilm } from "../finish/Finale";
 import { setMuted as muteGame } from "@/lib/sound";
 
 const LEVEL: Record<string, number> = { beat: 0.6, pick: 0.32, good: 0.46, rare: 0.52, epic: 0.62, botgood: 0.36, bad: 0.42, swing: 0.62, cock: 0.6, steady: 0.75, count: 0.6, ready: 0.55, tink: 0.6, chop: 0.62, smashm: 0.65, crack: 0.5, sear: 0.6, parry: 0.6, burnq: 0.45, freeze: 0.5, push: 0.62, arrive: 0.7, land: 0.7, block: 0.85, hit: 0.9 };
@@ -41,6 +41,9 @@ export default function Showdown({ username, sound, soundInfo, onLeave, preview 
     const s = plaza.current!; setLoading(true); audio.current ??= new RaidSound(sound, soundInfo, LEVEL); audio.current.mute(muted); const loud = audio.current.start().catch(() => undefined); if (solo.current) await countIn("showdown", Promise.allSettled([solo.current.open, loud.then(() => audio.current?.all), document.fonts.ready, loadSprite(solo.current.you.character), loadSprite(solo.current.foe.character), s.cannon]), () => !!audio.current?.muted, () => !!plaza.current, solo.current.link); else await loud; if (!plaza.current) return;
     game.current?.stop(); s.clear(); const ar = solo.current, who: readonly [string, string, string] = ar ? [ar.you.character, ar.you.name, "#ffd84a"] : D.PLAYERS.find((p) => p[0] === D.FINISHES[fin].who) ?? D.PLAYERS[me], last = ar ? D.FINISHES.find((f) => f.who === ar.you.character) ?? D.FINISHES.find((f) => f.id === ar.finisher && !f.who) ?? D.FINISHES[0] : D.FINISHES[fin]; setCast({ me: who, ctx: audio.current.ctx }); const g = new Standoff(s, audio.current, { rival: foe ?? D.RIVALS[rival], player: who, first: ar ? Math.floor(Math.random() * COMMANDERS.length) : first, finish: last, foeFinish: ar?.link ? D.FINISHES.find((f) => f.who === ar.foe.character) ?? D.FINISHES.find((f) => f.id === ar.foe.finisher && !f.who) ?? D.FINISHES[0] : D.FINISHES[1 + Math.floor(Math.random() * 3)], link: ar?.link, watch }, () => bump((n) => n + 1)); game.current = g; onStart?.(g, s); setView(g.v); setLoading(false); setRun((n) => n + 1); void g.run();
   }, [rival, me, first, fin, sound, soundInfo, muted, onStart, foe]);
+  // Once somebody has lost a life, the winner's film is fetched so it can start on the blow.
+  const lost = !!view && view.hearts[0] < HEARTS, hit = !!view && view.hearts[1] < HEARTS;
+  useEffect(() => { const o = game.current?.o; for (const f of [hit && o?.finish.film, lost && o?.foeFinish.film]) if (f) warmFilm(f, filmUrl); }, [hit, lost, filmUrl]);
   const go = useRef(begin); useEffect(() => { go.current = begin; }, [begin]);
   useEffect(() => { if (!solo.current) return; const id = window.setTimeout(() => void go.current(), 60), wake = () => void audio.current?.ctx?.resume(); window.addEventListener("pointerdown", wake); window.addEventListener("keydown", wake); return () => { window.clearTimeout(id); window.removeEventListener("pointerdown", wake); window.removeEventListener("keydown", wake); }; }, []);
   const leave = () => { if (arena) { game.current?.stop(); arena.onQuit(); return; } game.current?.stop(); game.current = null; audio.current?.music("", 0.4); setView(null); setQuit(false); void idle(); };

@@ -641,16 +641,16 @@ export default function RankedLobby({
                 <summary>More information <span aria-hidden="true">▾</span></summary>
                 <div className="mt-3 space-y-1 text-sm text-slate-400">
                 <p>• Win: RP goes by the rank you hold. Against your own rank: {RANK_TIERS.slice(0, 7).map((t, i) => `${t.id === "legend" ? "Legend" : t.name} +${RP_WIN_BY_RANK[i]}`).join(", ")}, Immortal +{RP_WIN_BY_RANK[11]}.</p>
-                <p>• For you right now: +{win(0)} RP against your own rank, +{win(1)}, +{win(2)} or +{win(3)} for beating a captain 1, 2 or 3 ranks up, and +{win(-1)}, +{win(-2)} or +{win(-3)} for 1, 2 or 3 ranks down.</p>
-                <p>• Loss: -20 RP against your own rank. Losing to a higher rank costs only 16, 13 or 11; losing to a lower rank costs 25, 30 or 37.</p>
+                <p>• For you right now: +{win(0)} RP against your own rank, +{win(1)} or +{win(2)} for beating a captain 1 or 2 ranks up, and +{win(-1)} or +{win(-2)} for 1 or 2 ranks down.</p>
+                <p>• Loss: -20 RP against your own rank. Losing to a higher rank costs only 16 or 13; losing to a lower rank costs 25 or 30. Legend divisions and Colosseum day can go one step further: 11 or 37.</p>
                 <p>• Beat the #1 ranked captain: double RP for that win.</p>
                 <p>• Rank protection: once you reach a rank you can&apos;t drop out of it (Silver never goes below {RANK_TIERS[1].min} RP, Gold below {RANK_TIERS[2].min}, and so on).</p>
                 <p>• Draw: +{evenDrawFor(profile?.rankPoints ?? 0)} RP at your rank, more vs stronger captains.</p>
                 <p>• Within the same rank, the RP between you moves this by 3 at most.</p>
-                <p>• Win streaks: +3 RP (3 wins), +6 RP (5 wins), +10 RP (10 wins) up to Platinum. From Diamond on, streaks pay no extra RP. Plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
+                <p>• Win streaks: +3 RP (3 wins), +6 RP (5 wins), +10 RP (10 wins) at every rank. Bot battles keep your streak but don&apos;t pay this bonus. Plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
                 <p>• Longer modes pay more for a win: Classic and Execution Grounds are the normal amount, Devil Fruit Roulette +20%, Davy Back Fight +30%.</p>
                 <p>• Rank chests: reach a rank to earn its treasure chest (Bronze is free for everyone, Legend is mythic).</p>
-                <p>• Matchmaking: closest rank first, and never more than {RANKED_MAX_TIER_GAP} ranks apart. Legend divisions count as one rank.</p>
+                <p>• Matchmaking: closest rank first, and never more than {RANKED_MAX_TIER_GAP} ranks above or below you. Legend divisions and Immortal count as one rank.</p>
                 <p>• Bot battles (half RP): a bot plays at your rank. Bronze bots are easy, and every rank above gets a harder one.</p>
                 <p>• Battle XP: full for the first 10 Ranked or bot matches each day, half for the next 10, and one quarter after that. Resets at midnight Eastern. Early forfeits award no battle XP to either side. Achievement XP is unaffected; 2× XP doubles what you earn.</p>
                 <p>• Bounty (never goes down): +฿10,000 a win, +฿5,000 more if you keep every life. Beat a captain 1 rank above you for ฿50,000, or 2+ ranks above for ฿100,000.</p>

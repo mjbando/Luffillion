@@ -1,7 +1,7 @@
-/** Imu's own pixels, in parts so she can move: her celestial sprite, her demon form and her trident. */
+/** Imu's own pixels, in parts so he can move: his celestial sprite, his demon form and his trident. */
 const {min,max,sin,cos,PI,abs,floor}=Math,T=PI*2,clip=(x:number)=>max(0,min(1,x)),mix=(x:number,y:number,k:number)=>x+(y-x)*k
 export const IMU={PW:120,PH:110,PX:60,PY:12,QW:280,QH:230,QX:140,QY:90}
-/* ---------- the game's celestial Imu, same pixels, split into parts so she can move ---------- */
+/* ---------- the game's celestial Imu, same pixels, split into parts so he can move ---------- */
 const ink='#100e21',silver='#a6b4ce',iceC='#e0ebf6',whiteC='#fffaf0',gold_='#efa93b',sun='#ffe488',wine='#591639',red='#af263e',ruby='#ec4151',rose='#ff8272',peach='#ffdbac',steel='#696883',umber='#6b332e'
 let g: CanvasRenderingContext2D, X = 0, Y = 0, S = 1, wind = 0;
 type Img = HTMLCanvasElement;
@@ -36,12 +36,12 @@ export const makeIM=()=>({
   l(ink,-7,23,-2,24,-4,26,-7,25);b(whiteC,-6,24,3);b(red,-5,24,1,2);b(rose,-4,24);l('#762239',-4,28,-1,28);l(pearl,-2,18,0,22,4,25,3,23)
   for(let k=0;k<3;k++){let x=12+k*2-4,y=24+k*3;l('#9182ac',x,y,x+3,y+3,x+3+wind,y+6);l(iceC,x,y-1,x+3,y+2,x+3+wind,y+5)}
   l(wine,-4,28,0,28);l('#ff948d',-3,29,-1,29);l('#dcdaf9',-4,19,-1,21,0,23)}))})
-/* Trident she calls down: original weapon, same pixel size as the character */
+/* Trident he calls down: original weapon, same pixel size as the character */
 export const makeTRI=()=>part(40,128,20,6,()=>{both(()=>{p_('#1b1830',2,27,9,24,12,14,10,2,14,8,16,17,12,28,5,32,2,32);l('#5d5a86',11,5,14,15,11,25,5,29);l('#cfe9ff',11,4,14,12);p_('#7d1a33',4,33,8,37,3,41)})
  p_('#1b1830',-2,28,-3,10,0,0,3,10,2,28);l('#cfe9ff',-1,24,-1,9,0,2);l('#5d5a86',1,24,1,10);b('#221d3c',-2,28,5,88);b('#6e6a9c',-1,30,1,84);b('#aeb4e0',-1,44,1,8);b('#aeb4e0',-1,74,1,14);for(let j=0;j<4;j++)b('#7d1a33',-2,52+j*16,5,2);e('#7d1a33',0,33,3);e('#ff3b5c',0,33,2);b('#ffd0d6',-1,32);p_('#1b1830',-3,114,3,114,0,121)},'#07060f')
 export function tone(img:Img,ramp:number[][],amt=1):Img{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const a=c.getContext('2d')!;a.drawImage(img,0,0);const d=a.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){if(!d.data[i+3])continue;const L=(d.data[i]*.35+d.data[i+1]*.5+d.data[i+2]*.15)/255,k=min(ramp.length-1.001,L**.8*(ramp.length-1)),j=floor(k),f=k-j;for(let n=0;n<3;n++)d.data[i+n]=mix(d.data[i+n],mix(ramp[j][n],ramp[j+1][n],f),amt)}a.putImageData(d,0,0);return c}
 export const solid=(img:Img,col:string):Img=>{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const a=c.getContext('2d')!;a.drawImage(img,0,0);a.globalCompositeOperation='source-in';a.fillStyle=col;a.fillRect(0,0,c.width,c.height);return c}
-/* ---------- her own demon form: her sprite underneath, new horns, wings, claws and halo on top ---------- */
+/* ---------- his own demon form: his sprite underneath, new horns, wings, claws and halo on top ---------- */
 const QW=280,QH=230,QX=140,QY=90,qt=(f:()=>void)=>part(QW,QH,QX,QY,f,'#06020a')
 const NIGHT=[[8,3,12],[30,7,26],[78,10,36],[176,24,48],[255,96,52],[255,214,130]]
 const D_=(img:Img)=>g.drawImage(img,QX-PX,QY-PY)

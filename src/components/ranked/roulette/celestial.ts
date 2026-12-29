@@ -36,7 +36,7 @@ function makeArm() { const W = 24, H = 50, f = new Fb(W, H); for (let y = 0; y <
 function makePuff(seed: number) { const s = new Sculpt(72, 46); for (let i = 0; i < 8; i++) { const u = i / 7, r = 7 + 10 * Math.sin(u * PI) * (0.8 + rand(seed + i) * 0.4); s.ell(11 + u * 50, 30 - r * 0.5 + rand(seed + i * 3) * 4, r, r * 0.92, rand(seed * 2 + i) * 8, r, 1); } const f = s.render({ 1: [WISP, 0.06, 0, 0.3] }, { rim: px("#ffffff"), ink: px("#7a68b4"), top: 0.95, under: 0.12 }); curl(f, 30, 24, 7, px("#b8a8e4"), 1.5, seed, 1); return toCanvas(f); }
 
 const HIDE = ramp("#12030e", "#2e0a1e", "#5a1430", "#8c2040", "#c23a4e", "#f0806c"), HORN = ramp("#2c1a26", "#6a4a50", "#b09482", "#ecdcc0", "#fffaf0"), GOLD = ramp("#3a1606", "#8a460c", "#d08c1c", "#ffcf54", "#fff8d0");
-/** Her hand, palm toward us, in two sheets so that whoever it catches sits between them. `k` closes the fingers. */
+/** His hand, palm toward us, in two sheets so that whoever it catches sits between them. `k` closes the fingers. */
 function makeClaw(k: number): Claw {
   const W = 176, H = 230, C = 88, M: Mats = { 1: [HIDE, 0.22, 0, 0.3], 2: [HORN, 0.12, 6, 0.5], 3: [GOLD, 0.1, 0, 0.8], 4: [HIDE, 0.24, 8, 0.2] }, B = new Sculpt(W, H), F = new Sculpt(W, H), L = { rim: px("#ff4a5e"), ink: px("#060104"), top: 0.62, under: 0.5 };
   for (let i = 0; i < 26; i++) B.ell(C, 134 + i * 4, 19 + i * 0.32, 8, 0, 18, 1); B.ell(C, 110, 41, 34, 4, 22, 1); B.ell(C - 20, 124, 19, 20, 18, 12, 1); B.ell(C + 22, 122, 17, 18, 18, 12, 1);

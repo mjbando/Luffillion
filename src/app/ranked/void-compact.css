@@ -116,6 +116,8 @@
 @media (min-width: 1001px) { .vs-chests { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 14px; } .vs-bay { height: 104px; background-size: auto 104px; } .vs-bay .vr-chest { width: 126px !important; height: 104px !important; margin-bottom: 10px; } .vs-chest > :not(.vs-bay) { margin-inline: 10px; } .vs-chest h4 { font-size: 18px; min-height: 40px; display: grid; place-items: center; } .vs-chest dl { grid-template-columns: 1fr; } .vs-chest .vr-btn { font-size: 15px; padding: 0; gap: 3px; } .va-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 860px) { .vr-corner { right: 12px; top: 11px; } .vr-tab-art { width: 32px; height: 23px; background-size: 32px 23px; } .vs-bay { background-size: auto 74px; } .vs-ticket div input { flex: 1 1 0; width: 0; min-width: 0; } .vs-ticket .vr-btn { flex: none; font-size: 15px; } .vj-row svg { width: 170px; height: 170px; } .rk-ab .rk-crew-row .text-sm { font-size: 14.5px; } }
 @media (max-width: 860px) { .vj-row svg { width: 122px; height: 122px; } .vj-row { left: 12%; right: 12%; } }
+/* Nothing is painted behind a film, so it has the phone to itself. After one, the rival is already down. */
+body:has(.rk-film) .rk-battle { visibility: hidden; } .rk-battle[data-filmed] .pose-ko { animation-duration: 1ms; }
 .rk-film { position: fixed; inset: 0; z-index: 9000; background: #000; } .rk-film > button { position: absolute; right: 14px; bottom: 14px; z-index: 5; min-height: 44px; padding: 0 18px; background: #000b; border: 2px solid #fff8; color: #fff; font-size: 18px; }
 
 /* The featured pass rewards: each picture is as wide as its frame and sits in the middle of it, whatever size the frame is. A picture bigger than the frame used to spill to the right and the bottom. */

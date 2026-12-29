@@ -19,7 +19,7 @@ export interface View {
   /** Seconds until the lobby closes; null with no crew to wait for. */ lobbyLeft: number | null; /** Who the fight is waiting for. */ waiting: string;
   /** The "did you mean" answer that Enter will send. */
   near?: string;
-  stage: Stage; round: number; hp: number; maxHp: number; form: Form; fighters: Fighter[]; question: string; hint: string; left: number; total: number; combo: number; combos: number; cue: string; cueMove: Move | null; feint: boolean; picks: Special[]; clash: number; ward: boolean; banner: { big: string; small: string; tone: string } | null; note: string; special: boolean; /** Her finisher is on: nothing else on the screen. */ cine: boolean; ended: { rounds: number; seconds: number } | null;
+  stage: Stage; round: number; hp: number; maxHp: number; form: Form; fighters: Fighter[]; question: string; hint: string; left: number; total: number; combo: number; combos: number; cue: string; cueMove: Move | null; feint: boolean; picks: Special[]; clash: number; ward: boolean; banner: { big: string; small: string; tone: string } | null; note: string; special: boolean; /** His finisher is on: nothing else on the screen. */ cine: boolean; ended: { rounds: number; seconds: number } | null;
 }
 export interface Options { startForm: Form; immortal: boolean; captain: { id: string; name: string; color: string }; /** Preview only: go straight to being taken, or to the end of a lost raid. */ /** Three, two, one, once the captain is ready. */ count?: () => Promise<void>; /** The captains who may join you. Without it you go in alone. */ crew?: CrewLink; /** Counts the attempt, once the raid really begins. */ begin?: () => Promise<void>; /** The raid ended for you without a last scene: why. */ cut?: (why: string) => void; watch?: "taken" | "lost"; done?: () => void }
 /** Each place in a crew has its own colour. */
@@ -51,7 +51,7 @@ export class Fight {
       if (this.o.watch) await this.watch(this.o.watch);
       await this.lobby(); await this.gather(); await this.o.count?.(); await this.intro();
       for (this.v.round = 1; this.v.round <= R.ROUND_LIMIT; this.v.round++) { await this.round(); }
-      await this.lose("Dawn never came. Thirty rounds, and she still stands.");
+      await this.lose(`Dawn never came. ${R.ROUND_LIMIT} rounds, and he still stands.`);
     } catch (e) { if (!(e instanceof Over)) throw e; }
   }
 
@@ -93,8 +93,8 @@ export class Fight {
     const c = this.o.crew, v = this.v; if (!c) return new Map([[this.me, mine]]); if (!c.has(k, c.me)) c.put(k, mine); const from = this.clock, seats = v.fighters.map((f) => f.seat); let L = c.all(k, seats);
     while (!L) { if (c.over) this.cut(c.over); const slow = this.clock - from > 1.4 ? (c.silence > 4 ? "Your connection dropped. Trying to get back…" : `Waiting for ${v.fighters.filter((f) => !f.you && !c.has(k, f.seat)).map((f) => f.name).join(" and ") || "your crew"}…`) : ""; if (slow !== v.waiting) this.set({ waiting: slow }); await this.wait(0.03); L = c.all(k, seats); }
     if (v.waiting) this.set({ waiting: "" }); const out = new Map<Fighter, Record<string, unknown>>(), lost: Fighter[] = []; for (const l of L) { const f = v.fighters.find((x) => x.seat === l.seat)!; if (l.d) out.set(f, l.d); else lost.push(f); }
-    for (const f of lost) { if (f.you) this.cut(c.over || "You lost touch with your crew, and they fought on without you."); const share = v.hp / v.maxHp; this.away(f); if (!quiet) { const max = R.CREW_HP[v.fighters.length]; this.set({ maxHp: max, hp: Math.max(1, Math.ceil(share * max)) }); this.banner(`${f.name.toUpperCase()} LEFT`, "She weakens to match the crew that is left", "#a9b8dc", 1.8); } }
-    if (lost.length && !quiet) { await this.wait(0.6); if (!this.living.length) await this.lose("She has the whole crew. History will not remember you."); } return out;
+    for (const f of lost) { if (f.you) this.cut(c.over || "You lost touch with your crew, and they fought on without you."); const share = v.hp / v.maxHp; this.away(f); if (!quiet) { const max = R.CREW_HP[v.fighters.length]; this.set({ maxHp: max, hp: Math.max(1, Math.ceil(share * max)) }); this.banner(`${f.name.toUpperCase()} LEFT`, "He weakens to match the crew that is left", "#a9b8dc", 1.8); } }
+    if (lost.length && !quiet) { await this.wait(0.6); if (!this.living.length) await this.lose("He has the whole crew. History will not remember you."); } return out;
   }
   /** Shows who has made up their mind. */
   private seen_(k: number) { const c = this.o.crew; if (c) for (const f of this.v.fighters) if (!f.you && f.status === "thinking" && c.has(k, f.seat)) f.status = "locked"; }
@@ -161,14 +161,14 @@ export class Fight {
   private async bless(f: Fighter, tier: Tier) {
     const { s, a } = this, L = this.living; void tier; f.saves++;
     if (f.pick === "sanctuary") { a.play("heal", 1); this.banner("SANCTUARY", `${f.name} gave everyone a heart back`, "#5fe0a0", 1.3); s.blessing("sanctuary", this.acts(L)); for (const x of L) x.hearts = Math.min(x.max, x.hearts + 1); this.healed = true; this.change(); await this.wait(1); }
-    else if (f.pick === "ward") { a.play("ward", 1); this.banner("HAKI WARD", "Her next hit will break on it", "#58b4ff", 1.3); s.blessing("ward", this.acts(L)); this.set({ ward: true }); await this.wait(1.1); }
+    else if (f.pick === "ward") { a.play("ward", 1); this.banner("HAKI WARD", "His next hit will break on it", "#58b4ff", 1.3); s.blessing("ward", this.acts(L)); this.set({ ward: true }); await this.wait(1.1); }
     else { const t = this.waiting[0]; if (t) await this.free(t, f); else { this.set({ ward: true }); s.blessing("ward", this.acts(L)); await this.wait(0.8); } }
   }
   private async free(f: Fighter, by: Fighter) { f.returns++; const left = R.MAX_RETURNS - f.returns; this.a.play("freed", 1); this.banner(f.you ? "YOU'RE BACK!" : `${f.name.toUpperCase()} IS BACK!`, `${by.you ? "You" : by.name} brought ${f.you ? "you" : "them"} back. ${left ? "It can happen once more" : "That was the last time"}`, "#ffd24a", 2.2); f.thrall = false; f.hearts = R.RETURN_HEARTS; f.will = 0; this.s.freed(f.actor!); this.change(); await this.wait(1.2); }
 
-  // ---------- her turn: read the tell, choose the move ----------
+  // ---------- his turn: read the tell, choose the move ----------
   private async read() {
-    const { s, a, v } = this, plan = R.planCombo(v.form, this.last, this.rnd), thr = v.fighters.filter((f) => f.thrall), n = plan.length + (thr.length ? 1 : 0); this.banner("READ HER", n > 1 ? `${n} attacks in a row` : "Her body tells you what is coming", "#ff6a72", 1.1); this.set({ stage: "read", combos: n, combo: 0, cue: "", cueMove: null, feint: false }); await this.wait(0.7); let safe = v.ward;
+    const { s, a, v } = this, plan = R.planCombo(v.form, this.last, this.rnd), thr = v.fighters.filter((f) => f.thrall), n = plan.length + (thr.length ? 1 : 0); this.banner("READ HIM", n > 1 ? `${n} attacks in a row` : "His body tells you what is coming", "#ff6a72", 1.1); this.set({ stage: "read", combos: n, combo: 0, cue: "", cueMove: null, feint: false }); await this.wait(0.7); let safe = v.ward;
     for (let i = 0; i < n; i++) {
       let L = this.living; if (!L.length) break; const turned = i >= plan.length, p = plan[i], at = turned ? null : R.attackById(p.id), beast = turned ? thr[Math.floor(this.rnd() * thr.length)] : null; if (turned) L = [L[Math.floor(this.rnd() * L.length)]]; const k = this.step(); if (!L.includes(this.me)) this.o.crew?.put(k, {}); const right: Move = at?.move ?? "dodge", base = R.READ_SECONDS[v.form], start = this.clock; for (const f of v.fighters) { f.move = null; f.moveAt = 0; f.status = L.includes(f) ? "thinking" : ""; }
       const show = (id: string, m: Move, d: number, hint: string) => { s.tell(id, this.acts(L), d, m); a.play({ jump: "low", dodge: "above", guard: "all", strike: "eye" }[m], 1); this.set({ cue: hint, cueMove: v.form === 0 ? m : null }); };
@@ -190,8 +190,8 @@ export class Fight {
       // Your own fall is played whole the first time, and whenever it ends the raid. After that, and for the others, it opens on the trident.
       const last = this.living.length < 2, whole = f.you && (last || (!this.seen && !this.many)), from = whole ? 0.7 : 6.4, was = v.stage, side = v.fighters.filter((x) => x.thrall).length % 2 ? -1 : 1; if (f.you) this.seen = true;
       this.set({ stage: "cinema", cine: true, banner: null }); s.inset = s.cineInset = Math.round(s.wrap.clientHeight * (s.wrap.clientWidth < 700 ? 0.17 : 0.1)); s.size(); f.will = 0; f.streak = 0; a.duck(whole ? 0.06 : 0.12, 9.6 - from, true); a.play(whole ? "domi" : "domis", 1); const d = takeCaptain(s, f.actor!, last ? 0 : side, whole); f.thrall = true;
-      if (last) { await this.wait(d); await this.lose(this.many ? "She has the whole crew. History will not remember you." : "She took you, and there was nobody left to stop her."); }
-      const rise = 9.29 - from, gone = f.returns >= R.MAX_RETURNS; await this.wait(rise); this.set({ cine: false }); a.play("taken", 1); this.banner(gone ? (f.you ? "SHE HAS YOU" : `${f.name.toUpperCase()} IS HERS`) : f.you ? "YOU'RE NOT OUT!" : `${f.name.toUpperCase()} IS HERS NOW`, gone ? `${f.you ? "You were" : f.name + " was"} already brought back twice. This time it is for good.` : f.you ? "Answer to fill your bar. Then your crew can get a chance to bring you back." : "When their bar is full, you may get a chance to bring them back.", f.you && !gone ? "#ffd24a" : "#ff2446", 3.6);
+      if (last) { await this.wait(d); await this.lose(this.many ? "He has the whole crew. History will not remember you." : "He took you, and there was nobody left to stop him."); }
+      const rise = 9.29 - from, gone = f.returns >= R.MAX_RETURNS; await this.wait(rise); this.set({ cine: false }); a.play("taken", 1); this.banner(gone ? (f.you ? "HE HAS YOU" : `${f.name.toUpperCase()} IS HIS`) : f.you ? "YOU'RE NOT OUT!" : `${f.name.toUpperCase()} IS HIS NOW`, gone ? `${f.you ? "You were" : f.name + " was"} already brought back twice. This time it is for good.` : f.you ? "Answer to fill your bar. Then your crew can get a chance to bring you back." : "When their bar is full, you may get a chance to bring them back.", f.you && !gone ? "#ffd24a" : "#ff2446", 3.6);
       await this.wait(d - rise); s.regroup(); await this.wait(0.5); this.set({ stage: was });
     }
   }
@@ -208,7 +208,7 @@ export class Fight {
       let mine = 0; const t0 = this.clock, wait = need; await this.until(() => false, R.CLASH_SECONDS, () => { const dt = this.clock - prev; prev = this.clock; if (!this.me.thrall) { mine += this.taps - seen + (this.holding ? 4.6 * dt : 0); c.tap(Math.round(mine)); } seen = this.taps; const all = mine + L.reduce((n, f) => n + (f.you ? 0 : (c.now[f.seat] ?? 0)), 0); p = Math.max(0.03, Math.min(0.97, 0.5 + ((all - wait * (this.clock - t0)) / L.length) * 0.05)); this.v.clash = p; });
       const got = await this.meet(k, this.me.thrall ? {} : { c: Math.round(mine) }); L = L.filter((f) => v.fighters.includes(f)); const sum = L.reduce((n, f) => n + Math.max(0, Math.min(90, Number(got.get(f)?.c) || 0)), 0); p = sum > L.length * 5.6 * R.CLASH_SECONDS ? 0.9 : 0.1; c.tap(0);
     } else await this.until(() => p >= 1 || p <= 0, R.CLASH_SECONDS, () => { const dt = this.clock - prev; prev = this.clock; const mine = this.me.thrall ? 0 : this.taps - seen + (this.holding ? 4.6 * dt : 0); seen = this.taps; p = Math.max(0, Math.min(1, p + ((mine - need * dt) / L.length) * 0.05)); this.v.clash = p; });
-    a.cut("clash"); s.fx = s.fx.filter((q) => !(q.z === 5 && q.d === R.CLASH_SECONDS)); if (p > 0.5) { a.play("dive", 1); const [x, y] = s.heart(); s.flash("#ffffff", 1, 0.6); s.shake(14); s.motes.burst(x, y, 80, 300, { lo: "#1a2cff", mid: "#58b4ff", hi: "#ffffff" }); const d = Math.round(v.maxHp * 0.03); for (const f of L) f.dealt += Math.round(d / L.length); this.v.hp = Math.max(1, v.hp - d); s.pop(x, y, String(d), "#ffffff", 28); this.banner("YOU PUSHED HER BACK", "", "#8ff0c0", 1.4); }
+    a.cut("clash"); s.fx = s.fx.filter((q) => !(q.z === 5 && q.d === R.CLASH_SECONDS)); if (p > 0.5) { a.play("dive", 1); const [x, y] = s.heart(); s.flash("#ffffff", 1, 0.6); s.shake(14); s.motes.burst(x, y, 80, 300, { lo: "#1a2cff", mid: "#58b4ff", hi: "#ffffff" }); const d = Math.round(v.maxHp * 0.03); for (const f of L) f.dealt += Math.round(d / L.length); this.v.hp = Math.max(1, v.hp - d); s.pop(x, y, String(d), "#ffffff", 28); this.banner("YOU PUSHED HIM BACK", "", "#8ff0c0", 1.4); }
     else { a.play("claw", 1); s.flash("#ff2446", 0.8, 0.5); s.shake(15); for (const f of L) { s.hurt(f.actor!); this.hurt(f); } this.banner("OVERPOWERED", "You lose a heart", "#ff5a6e", 1.4); }
     this.set({ stage: "resolve" }); await this.wait(1.3); await this.fallen();
   }

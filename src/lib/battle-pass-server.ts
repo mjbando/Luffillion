@@ -588,7 +588,7 @@ export function invalidateCosmeticCache(accountId: string) {
   cosmeticCache.delete(accountId);
 }
 
-/** The celestial devil fruits a captain has won: Nika from the pass, and Imu's by beating her in the raid. */
+/** The celestial devil fruits a captain has won: Nika from the pass, and Imu's by beating him in the raid. */
 export async function celestialFruits(accountId: string): Promise<CelestialFruit[]> {
   if (accountId.startsWith("~")) return [];
   const { rows: [r] } = await db.execute<{ joy: boolean; akuma: boolean }>(sql`

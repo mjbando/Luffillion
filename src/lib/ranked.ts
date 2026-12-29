@@ -97,15 +97,13 @@ export function rankFloorFor(points: number): number {
   return rankTierFor(points).min;
 }
 
-export function streakBonusFor(winStreak: number, points = 0): number {
-  if (rankIndexFor(points) >= STREAK_BONUS_ENDS) return 0;
+/** Extra RP for a win on a streak, the same at every rank. */
+export function streakBonusFor(winStreak: number): number {
   if (winStreak >= 10) return 10;
   if (winStreak >= 5) return 6;
   if (winStreak >= 3) return 3;
   return 0;
 }
-/** Diamond and above: the streak itself still counts, but it pays no extra RP. */
-export const STREAK_BONUS_ENDS = 4;
 
 // ---------- Longer modes pay more ----------
 export type RankedGameMode = "classic" | "showdown" | "davyback" | "roulette";
@@ -308,7 +306,7 @@ export function botStyle(d: number) {
 }
 
 /** Ranked matchmaking only pairs captains at most this many rank tiers apart. */
-export const RANKED_MAX_TIER_GAP = 3;
+export const RANKED_MAX_TIER_GAP = 2;
 
 /** Legend divisions are one matchmaking rank. */
 export function matchmakingRankIndex(points: number): number {
@@ -333,9 +331,11 @@ export const RP_WIN_BY_RANK = [30, 28, 26, 23, 20, 18, 16, 16, 16, 16, 16, 15] a
 export const evenWinFor = (points: number): number => RP_WIN_BY_RANK[rankIndexFor(points)];
 export const evenDrawFor = (points: number): number => Math.round((RP_EVEN_DRAW * evenWinFor(points)) / RP_EVEN_WIN);
 
-/** How many ranks the opponent stands above you (below you when negative), up to the most that can meet. */
+/** RP stops growing past this many ranks. Only Legend divisions and Colosseum day, when every rank can meet, get this far. */
+const RP_MAX_GAP = 3;
+/** How many ranks the opponent stands above you (below you when negative), up to the most that pays. */
 export function rankGap(playerPoints: number, opponentPoints: number): number {
-  return Math.max(-RANKED_MAX_TIER_GAP, Math.min(RANKED_MAX_TIER_GAP, rankIndexFor(opponentPoints) - rankIndexFor(playerPoints)));
+  return Math.max(-RP_MAX_GAP, Math.min(RP_MAX_GAP, rankIndexFor(opponentPoints) - rankIndexFor(playerPoints)));
 }
 
 /**
@@ -379,7 +379,7 @@ export function computeSingleDelta(
   let newStreak = oldStreak;
   if (outcome === "win") {
     newStreak = oldStreak + 1;
-    streakBonus = streakBonusFor(newStreak, oldRp);
+    streakBonus = streakBonusFor(newStreak);
   } else if (outcome === "loss") {
     newStreak = 0;
   }

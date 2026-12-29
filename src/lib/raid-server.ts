@@ -7,7 +7,7 @@ import { awardRaidBoss, ensureBattlePassTables } from "./battle-pass-server";
 import { IMU_FIGHT, IMU_FIGHT_VERSION, imuRaidOpen, RAID_FREE_ATTEMPTS } from "./raid-boss";
 import { undoEasyRaids } from "./raid-undo-server";
 
-/** Shortest fight that can be a win, and the longest a started one may stay open (also past her last evening). */
+/** Shortest fight that can be a win, and the longest a started one may stay open (also past his last evening). */
 const MIN_WIN_MS = 210_000, MAX_RUN_MS = 60 * 60_000;
 let ready: Promise<void> | null = null;
 const ensure = () => (ready ??= db.execute(sql.raw(`

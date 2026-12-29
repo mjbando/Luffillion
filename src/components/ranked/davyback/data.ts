@@ -1,5 +1,7 @@
 import { TREASURE_POOLS } from "@/data/roster";
 import { BOUNTIES_MORE, SHADOWS_MORE } from "@/data/arena/who";
+import { PAST_BOUNTIES, SIGNATURES } from "@/data/arena/more-events";
+import { EATERS } from "../roulette/data";
 /** The festival's people, events and question banks. Every balance number lives here. */
 export type Role = "racer" | "shooter" | "brawler" | "gunner" | "trickster";
 export type EventId = "race" | "ball" | "box" | "cannon" | "dive" | "climb" | "cards" | "serpent";
@@ -17,10 +19,10 @@ export const EVENTS: Record<EventId, { name: string; line: string; how: string[]
   race: { name: "DONUT RACE", line: "First raft home wins", how: ["Type as many answers as you can.", "Every right answer rows your raft. Rare ones row further."], role: "racer", perk: "rows 25% further", day: 0.9 },
   ball: { name: "GROGGY RING", line: "First to two goals wins", how: ["Pick the right answer before your rival to win the ball.", "Two in a row gets you a shot. Stop the needle in the gold. You can only block one goal."], role: "shooter", perk: "gets a wider gold zone", day: 1.35 },
   box: { name: "COMBAT RING", line: "Name the shadow, land the punch", how: ["A pirate hides on the board and slowly appears.", "Name them first. The sooner you do, the harder you hit."], role: "brawler", perk: "hits 30% harder", day: 1.95 },
-  cannon: { name: "CANNON CALL", line: "Sink their ship first", how: ["Is the next bounty higher or lower?", "Every right call fires. A streak fires more cannons."], role: "gunner", perk: "fires one extra hit per volley", day: 2.1 },
+  cannon: { name: "CANNON CALL", line: "Sink their ship first", how: ["Is the next bounty higher or lower? Check when each poster is from.", "Every right call fires. A streak fires more cannons."], role: "gunner", perk: "fires one extra hit per volley", day: 2.1 },
   dive: { name: "TREASURE DIVE", line: "Bring up the most gold", how: ["Treasure sinks between three chests. Tap the chest it belongs in.", "Four in a row brings up double. A wrong chest wakes the crab."], role: "shooter", perk: "starts with 2 gold", day: 1.1 },
   climb: { name: "MAST CLIMB", line: "First to the crow's nest wins", how: ["Which one happened first in the story? Every right answer climbs.", "When the storm hits, tap fast to hold on."], role: "racer", perk: "starts 2 rungs up", day: 1.5 },
-  cards: { name: "MEMORY DECK", line: "First to four pairs wins", how: ["Take turns. Flip two cards and match a pirate to their Devil Fruit.", "A pair gets another go. Watch out for the kraken card."], role: "trickster", perk: "peeks at four cards first", day: 2.4 },
+  cards: { name: "MEMORY DECK", line: "First to four pairs wins", how: ["Take turns. Flip two cards and match a pirate to their Devil Fruit, or what they are known for.", "A pair gets another go. Watch out for the kraken card."], role: "trickster", perk: "peeks at four cards first", day: 2.4 },
   serpent: { name: "SERPENT SPELL", line: "Spell it first, sink their raft", how: ["Mixed-up letters ride on the sea serpent. Type the name they spell.", "Whoever is first sends the serpent at the other raft."], role: "gunner", perk: "bites 30% harder", day: 1.8 },
 };
 export const TRICKS: Record<Trick, { name: string; does: string }> = { beam: { name: "SLOW BEAM", does: "Freezes your rival" }, ink: { name: "INK BLAST", does: "Blinds your rival" }, double: { name: "DOUBLE UP", does: "Your next 2 hits count double" } };
@@ -50,9 +52,12 @@ const FAMILIAR = ROSTER.slice(0, 38);
 /** Pirates who can hide on the board. All of them are answers the game already accepts by name. */
 export const SHADOWS: readonly (readonly [string, string])[] = [...FAMILIAR.map((r) => [r[0], r[1]] as const), ["luffy", "Luffy"], ["zoro", "Zoro"], ["sanji", "Sanji"], ["nami", "Nami"], ["usopp", "Usopp"], ["chopper", "Chopper"], ["robin", "Robin"], ["jinbe", "Jinbe"], ["ace", "Ace"], ["shanks", "Shanks"], ["whitebeard", "Whitebeard"], ["rayleigh", "Rayleigh"], ["kozuki-oden", "Oden"], ["aokiji", "Aokiji"], ["fujitora", "Fujitora"], ["charlotte-cracker", "Cracker"], ["charlotte-perospero", "Perospero"], ["charlotte-oven", "Oven"], ["denjiro", "Denjiro"], ["sengoku", "Sengoku"], ["loki", "Loki"], ...SHADOWS_MORE];
 /** Millions of berries, for the higher or lower game. */
-export const BOUNTIES: readonly (readonly [string, string, number])[] = [
+const POSTERS: readonly (readonly [string, string, number, string?])[] = [
+  ...PAST_BOUNTIES.split("\n").map((l) => { const [id, name, n, when] = l.split("|"); return [id, name, Number(n), when] as const; }),
   ["roger", "Gol D. Roger", 5564.8], ["whitebeard", "Whitebeard", 5046], ["shanks", "Shanks", 4048.9], ["mihawk-strongest", "Mihawk", 3590], ["buggy", "Buggy", 3189], ["luffy", "Luffy", 3000], ["crocodile", "Crocodile", 1965], ["king", "King", 1390], ["marco", "Marco", 1374], ["queen", "Queen", 1320], ["zoro", "Zoro", 1111], ["jinbe", "Jinbe", 1100], ["katakuri", "Katakuri", 1057], ["sanji", "Sanji", 1032], ["jack", "Jack", 1000], ["charlotte-smoothie", "Smoothie", 932], ["robin", "Robin", 930], ["charlotte-cracker", "Cracker", 860], ["charlotte-perospero", "Perospero", 700], ["sabo", "Sabo", 602], ["ace", "Ace", 550], ["usopp", "Usopp", 500], ["franky", "Franky", 394], ["brook", "Brook", 383], ["pedro", "Pedro", 382], ["nami", "Nami", 366], ["scratchmen-apoo", "Apoo", 350], ["doflamingo", "Doflamingo", 340], ["cavendish", "Cavendish", 330], ["basil-hawkins", "Hawkins", 320], ["charlotte-oven", "Oven", 300], ["x-drake", "X Drake", 222], ["bartolomeo", "Bartolomeo", 200], ["urouge", "Urouge", 108], ...BOUNTIES_MORE,
 ];
+/** A pirate with more than one poster in the pile has the newest marked, so it is always clear which one is meant. */
+export const BOUNTIES: typeof POSTERS = POSTERS.map((b) => (b[3] || !POSTERS.some((o) => o[3] && o[0] === b[0]) ? b : [b[0], b[1], b[2], "latest"] as const));
 export const berries = (m: number) => Math.round(m * 1e6).toLocaleString("en-US");
 export const ROW: Record<string, number> = { common: 0.07, uncommon: 0.09, rare: 0.12, epic: 0.16, luffillion: 0.24 };
 export const PULL: Record<string, number> = { common: 0.1, uncommon: 0.13, rare: 0.18, epic: 0.25, luffillion: 0.4 };
@@ -133,3 +138,6 @@ Which island floats above Jaya?|Skypiea|Zou|Punk Hazard|Thriller Bark
 Who made Thriller Bark his home?|Moria|Hogback|Oars|Absalom
 Which town is Alabasta's capital?|Alubarna|Nanohana|Rainbase|Erumalu
 Which duck does Vivi ride?|Karoo|Pierre|Billy|Laboon`.split("\n").map((s) => s.split("|"));
+
+/** Memory Deck pairs: [on the card, sprite, pirate, "sign" when it is not a Devil Fruit]. */
+export const PAIRS: readonly (readonly [string, string, string, "fruit" | "sign"])[] = [...EATERS.map((e) => [e[0], e[1], e[2], "fruit"] as const), ...SIGNATURES.split("\n").map((l) => { const [id, name, sign] = l.split("|"); return [sign, id, name, "sign"] as const; })];
