@@ -40,7 +40,7 @@ export const DEFAULT_CHARACTER: CharacterId = "luffy";
  * One-of-a-kind skins, each with the one account (its lower-case username) that has it. Nobody else can own or equip it,
  * and one with no owner yet belongs to nobody.
  */
-export const ONE_OF_ONE: Readonly<Record<string, string | null>> = { "gear-6": "luffy", "golden-luffy": "luffy", "headband-captain": null };
+export const ONE_OF_ONE: Readonly<Record<string, string | null>> = { "gear-6": "luffy", "golden-luffy": "luffy", "headband-captain": "jackthebus" };
 export const CREATOR_CHARACTERS: ReadonlySet<string> = new Set(Object.keys(ONE_OF_ONE));
 export const ownsCreatorCharacter = (id: string, usernameKey: string | null | undefined) => Boolean(usernameKey) && ONE_OF_ONE[id] === usernameKey;
 const ALL_CHARACTERS: readonly PlayableCharacter[] = [...PLAYABLE_CHARACTERS, ...CHEST_CHARACTERS, ...SEASON2_CHARACTERS];
