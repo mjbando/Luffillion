@@ -469,7 +469,7 @@ export interface BattlePassStateResponse {
   claimableCount: number;
   ownedCosmetics: Record<CosmeticKind, string[]>;
   /** Celestial devil fruits won for Devil Fruit Roulette. */
-  fruits?: import("@/lib/celestial-fruits").CelestialFruit[];
+  fruits?: import("@/lib/celestial-fruits").WonFruit[];
   equipped: {
     nameColor: string;
     frame: string;

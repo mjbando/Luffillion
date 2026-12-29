@@ -8,3 +8,14 @@ export const CELESTIAL_FRUITS: readonly { id: CelestialFruit; name: string; full
   { id: "joy", name: "Nika Fruit", full: "Hito Hito no Mi, Model: Nika", how: `Reach tier ${NIKA_TIER} on the Season II pass`, tag: `PASS TIER ${NIKA_TIER}`, does: "The biggest hit in the game, and you bounce back with some health." },
   { id: "akuma", name: "Akuma no Mi", full: "Imu’s devil fruit", how: "Defeat Imu in the weekly raid", tag: "BEAT IMU", does: "A crushing hit that steals half their power and turns their screen upside down." },
 ];
+
+/**
+ * A creator's own devil fruit: as strong as a Mythic, and one of a kind. It belongs to whoever owns the matching
+ * one-of-one skin (see ONE_OF_ONE), and nobody else can find it, copy it or be handed it.
+ */
+export type CreatorFruit = "band";
+export const CREATOR_FRUITS: readonly { id: CreatorFruit; skin: string; name: string; full: string; does: string }[] = [
+  { id: "band", skin: "headband-captain", name: "Headband Fruit", full: "JackTheBus’s devil fruit", does: "Ties them up and spins them out. Then you lock in: your power bar starts again a third full." },
+];
+/** Every fruit a captain has to own before it can turn up on their wheel. */
+export type WonFruit = CelestialFruit | CreatorFruit;

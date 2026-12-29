@@ -3,7 +3,7 @@ import { canEquipColosseumBoxing, COLOSSEUM_FINISHER, COLOSSEUM_WINNER_BADGE } f
 import { LAUGH_TALE_BADGE, LAUGH_TALE_LEVEL } from "./laugh-tale";
 import { RAID_BOSS_BADGE } from "./raid-boss";
 import { RAID_CELESTIAL } from "@/data/season2-characters";
-import { NIKA_TIER, type CelestialFruit } from "./celestial-fruits";
+import { CREATOR_FRUITS, NIKA_TIER, type WonFruit } from "./celestial-fruits";
 import { randomInt } from "node:crypto";
 import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -62,7 +62,7 @@ import {
   type PassReward,
   type XpSource,
 } from "@/data/battle-pass";
-import { characterById } from "@/data/playable-characters";
+import { characterById, ownsCreatorCharacter } from "@/data/playable-characters";
 import { wornBadges, type BadgeId } from "./badges";
 import { rollMysteryBoxReward } from "./mystery-box-server";
 import { creditCoins } from "./currency-server";
@@ -588,13 +588,14 @@ export function invalidateCosmeticCache(accountId: string) {
   cosmeticCache.delete(accountId);
 }
 
-/** The celestial devil fruits a captain has won: Nika from the pass, and Imu's by beating her in the raid. */
-export async function celestialFruits(accountId: string): Promise<CelestialFruit[]> {
+/** The devil fruits that are a captain's own: Nika from the pass, Imu's by beating her in the raid, and a creator's one-of-one. */
+export async function wonFruits(accountId: string): Promise<WonFruit[]> {
   if (accountId.startsWith("~")) return [];
-  const { rows: [r] } = await db.execute<{ joy: boolean; akuma: boolean }>(sql`
+  const { rows: [r] } = await db.execute<{ joy: boolean; akuma: boolean; name: string | null }>(sql`
     SELECT EXISTS (SELECT 1 FROM battle_pass_claims WHERE account_id = ${accountId}::uuid AND season = 2 AND level = ${NIKA_TIER} AND track = 'paid') AS joy,
-           EXISTS (SELECT 1 FROM character_unlocks WHERE account_id = ${accountId}::uuid AND character_id = ${RAID_CELESTIAL} AND source = 'raid') AS akuma`);
-  return [...(r?.joy ? ["joy" as const] : []), ...(r?.akuma ? ["akuma" as const] : [])];
+           EXISTS (SELECT 1 FROM character_unlocks WHERE account_id = ${accountId}::uuid AND character_id = ${RAID_CELESTIAL} AND source = 'raid') AS akuma,
+           (SELECT username_key FROM captain_accounts WHERE id = ${accountId}::uuid) AS name`);
+  return [...(r?.joy ? ["joy" as const] : []), ...(r?.akuma ? ["akuma" as const] : []), ...CREATOR_FRUITS.filter((f) => ownsCreatorCharacter(f.skin, r?.name)).map((f) => f.id)];
 }
 
 /** Call when a captain wins a Weekly Raid. Winning again changes nothing. */
@@ -1131,7 +1132,7 @@ export async function loadBattlePassState(accountId: string | null): Promise<Bat
     claimedPaid,
     claimableCount,
     ownedCosmetics,
-    fruits: await celestialFruits(accountId),
+    fruits: await wonFruits(accountId),
     equipped: {
       nameColor: prog?.equippedNameColor ?? "default",
       frame: "default",

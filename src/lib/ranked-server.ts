@@ -30,7 +30,7 @@ import { acceptGuess, getQuestionById, parseEntries, suggestGuess, todayKey, war
 const rankedQuestion = (id: string): Question | undefined => getRankedQuestion(id) ?? getQuestionById(id);
 import { RequestProblem } from "./account-server";
 import { COINS_PER_RANKED_WIN } from "./coins";
-import { celestialFruits, cosmeticsForAccount, cosmeticsForAccounts, ensureBattlePassTables, hintTokensForAccounts, invalidateCosmeticCache, type XpAward } from "./battle-pass-server";
+import { wonFruits, cosmeticsForAccount, cosmeticsForAccounts, ensureBattlePassTables, hintTokensForAccounts, invalidateCosmeticCache, type XpAward } from "./battle-pass-server";
 import { DEFAULT_EQUIPPED_COSMETICS, rankedXpFactor, XP_ACHIEVEMENT_STANDARD, XP_RANKED_PLAYED, XP_RANKED_WIN_BOT, XP_RANKED_WIN_PVP } from "@/data/battle-pass";
 import { ensureScheduledCharacterGrants, equippedCharacterFor } from "./crew-server";
 import { activeRankedAchievements, OUTSIDE_BATTLE_GOALS, RANKED_ACHIEVEMENTS, rankedAchievementFor, rankOfChestRef, RANK_CHEST_SOURCE } from "./ranked-achievements";
@@ -351,9 +351,9 @@ async function ensureRankedProfile(tx: Tx, accountId: string) {
  * What a captain wears and carries into battle. Read before the transaction that makes the match: a transaction
  * already holds one database connection, and when it is busy, asking for another leaves everybody waiting for each other.
  */
-type Gear = Map<string, { cosmetics: Awaited<ReturnType<typeof cosmeticsForAccount>>; hintTokens: number; fruits: Awaited<ReturnType<typeof celestialFruits>> }>;
+type Gear = Map<string, { cosmetics: Awaited<ReturnType<typeof cosmeticsForAccount>>; hintTokens: number; fruits: Awaited<ReturnType<typeof wonFruits>> }>;
 async function readGear(ids: string[]): Promise<Gear> {
-  const [worn, hints, fruits] = await Promise.all([Promise.all(ids.map(cosmeticsForAccount)), hintTokensForAccounts(ids), Promise.all(ids.map((id) => celestialFruits(id)))]);
+  const [worn, hints, fruits] = await Promise.all([Promise.all(ids.map(cosmeticsForAccount)), hintTokensForAccounts(ids), Promise.all(ids.map((id) => wonFruits(id)))]);
   return new Map(ids.map((id, i) => [id, { cosmetics: worn[i], hintTokens: hints.get(id) ?? 0, fruits: fruits[i] }]));
 }
 

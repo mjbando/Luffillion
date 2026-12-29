@@ -25,7 +25,7 @@ export interface RankedPlayerCard {
   /** Hint Tokens available to spend during this match (1 per match max). */
   hintTokens?: number;
   /** The celestial devil fruits this captain has won. They can turn up on their wheel in Devil Fruit Roulette. */
-  fruits?: import("@/lib/celestial-fruits").CelestialFruit[];
+  fruits?: import("@/lib/celestial-fruits").WonFruit[];
 }
 
 export interface RankedRoundPick {

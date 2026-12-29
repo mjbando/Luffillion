@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Volume2 } from "lucide-react";
 import Badges from "./Badges";
 import FruitIcon from "../../roulette/FruitIcon";
-import { CELESTIAL_FRUITS } from "@/lib/celestial-fruits";
+import { CELESTIAL_FRUITS, CREATOR_FRUITS } from "@/lib/celestial-fruits";
 import { VOID_LEVELS } from "../void-pass-data";
 import { clock, Notice, Pill, RARITY, RoomHead, Section, SubTabs, useNow } from "../VoidWindow";
 import { SignIn } from "../VoidMenu";
@@ -53,6 +53,7 @@ export default function Boosts({ captain, onSignIn, onChanged }: { captain: Capt
           <article className="vb-jug" style={{ "--tone": "#e4c68a" } as CSSProperties}><i style={{ backgroundImage: "var(--a-big_hint)" }} aria-hidden="true" /><b className="vb-n">×{s.hintTokens}</b><h4>Hint tokens</h4><p>Suggested answers. One per match.</p><span className="vb-auto">USED IN BATTLE</span></article>
           <article className="vb-jug" style={{ "--tone": "#6cb4ff" } as CSSProperties}><i style={{ backgroundImage: "var(--a-big_protector)" }} aria-hidden="true" /><b className="vb-n">×{s.streakProtectors}</b><h4>Streak shields</h4><p>Saves your win streak on a loss</p><span className="vb-auto">AUTOMATIC</span></article>
         </div></Section>}
+        {part === "boosts" && CREATOR_FRUITS.filter((f) => s.fruits?.includes(f.id)).map((f) => <Section key={f.id} title="Your creator devil fruit" note="Made for you, and the only one there is. It equips itself and can turn up on your wheel in Devil Fruit Roulette."><div className="vb-fruits"><article data-on data-creator><FruitIcon id={f.id} size={92} /><div><Pill rarity="creator" /><b className="vc-one">1 / 1</b><h4>{f.name}</h4><p>{f.does}</p><b>✓ EQUIPPED</b></div></article></div></Section>)}
         {part === "boosts" && <Section title="Celestial devil fruits" note="Only for Devil Fruit Roulette. Once you win one, it equips itself and can turn up on your wheel."><div className="vb-fruits">{CELESTIAL_FRUITS.map((f) => { const own = !!s.fruits?.includes(f.id); return <article key={f.id} data-on={own || undefined}><FruitIcon id={f.id} size={92} dim={!own} /><div><Pill rarity="celestial" /><h4>{f.name}</h4><p>{f.does}</p><b>{own ? "✓ EQUIPPED" : f.tag}</b></div></article>; })}</div></Section>}
         {part === "round" && <Section title="Round death animations" note="Plays when you take a life."><div className="vb-grid">{DEATH_ANIMATIONS.map((it) => { const own = it.id === "default" || s.ownedCosmetics.death_anim.includes(it.id); return card("death_anim", it, own, s.equipped.death === it.id, own ? "" : `PASS LV. ${DEATH_LEVEL[it.id]}`); })}</div></Section>}
         {part === "win" && <Section title="Match victory animations" note="Plays when you win the match."><div className="vb-grid is-five">
