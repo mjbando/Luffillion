@@ -16,7 +16,7 @@ const GROUPS = [["mine", "Yours alone", "One of a kind. No other captain has the
 const HATS: ReadonlySet<string> = new Set(STRAW_HAT_CREW), PASS1: Record<string, number> = { koleniko: 2, maccus: 23, "davy-jones": 30 };
 
 const Card = memo(function Card({ m, on, picked, pick }: { m: Mate; on: boolean; picked: boolean; pick: (id: string) => void }) {
-  return <button type="button" className={`vc-card ${on ? "is-on" : ""}`} data-crew={m.id} data-unlocked={m.owned} aria-pressed={picked} onClick={() => { playClick(); pick(m.id); }} style={{ backgroundImage: `var(--a-free_${m.rarity})`, "--tone": RARITY[m.rarity] } as CSSProperties}>
+  return <button type="button" className={`vc-card ${on ? "is-on" : ""}`} data-crew={m.id} data-unlocked={m.owned} data-rarity={m.rarity} aria-pressed={picked} onClick={() => { playClick(); pick(m.id); }} style={{ backgroundImage: `var(--a-free_${m.rarity})`, "--tone": RARITY[m.rarity] } as CSSProperties}>
     <span className="vc-who"><VoidPortrait characterId={m.id} size={82} className={m.owned ? "" : "brightness-0"} /></span><strong>{m.owned ? m.short : "???"}</strong><small>{on ? "✓ Equipped" : m.owned ? "View" : m.how}</small>{!m.owned && <i className="vc-lock" aria-hidden="true" />}
   </button>;
 });
@@ -33,10 +33,10 @@ export default function Crew({ captain, onSignIn, report, onReport, loadError, r
     for (const r of [...TREASURE_ROSTER].reverse()) if (!HATS.has(r.id)) put(r.id, "treasure", r.rarity, r.id === "afro-luffy" ? "Colosseum top 3" : `${cap(r.rarity)} chest`);
     for (const [id, lv] of Object.entries(PASS1)) put(id, "pass1", characterById(id).grade.toLowerCase(), `Season 1 · Level ${lv}`);
     for (const c of PLAYABLE_CHARACTERS) if (RETIRED_RECRUITS.has(c.id) && own.has(c.id)) put(c.id, "legacy", ({ Elite: "epic", Crew: "rare" } as Record<string, string>)[c.grade] ?? c.grade.toLowerCase(), "");
-    for (const id of CREATOR_CHARACTERS) if (own.has(id)) put(id, "mine", id === "gear-6" ? "mythic" : "legendary", "", { short: id === "gear-6" ? "Gear 6" : "Luffy" });
+    for (const id of CREATOR_CHARACTERS) if (own.has(id)) put(id, "mine", id === "gear-6" ? "mythic" : id === "golden-luffy" ? "legendary" : "creator", "", id === "gear-6" ? { short: "Gear 6" } : id === "golden-luffy" ? { short: "Luffy" } : {});
     return out;
   }, [report]);
-  const cur = crew.find((m) => m.id === (pick ?? equipped)) ?? crew.find((m) => m.id === "luffy")!, on = cur.id === equipped, have = crew.filter((m) => m.owned).length;
+  const rarities = crew.some((m) => m.rarity === "creator") ? ["creator", ...RARITY_ORDER] : RARITY_ORDER, cur = crew.find((m) => m.id === (pick ?? equipped)) ?? crew.find((m) => m.id === "luffy")!, on = cur.id === equipped, have = crew.filter((m) => m.owned).length;
   const choose = useCallback((id: string) => { setPick(id); setOk(""); setError(""); top.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, []);
   async function equip() {
     if (!captain || busy || on || !cur.owned) return; playClick(); setBusy(true); setError(""); setOk("");
@@ -49,13 +49,13 @@ export default function Crew({ captain, onSignIn, report, onReport, loadError, r
       <RoomScene room="characters" />
       <div className="vr-title"><h2 data-text="Characters">Characters</h2><p>Equip any captain you’ve recruited.</p></div>
       <span className="vc-beam" aria-hidden="true" /><span className="vc-hero" key={cur.id}><VoidPortrait characterId={cur.id} size={210} className={cur.owned ? "" : "brightness-0"} /></span>
-      <div className="vc-plate" aria-live="polite"><Pill rarity={cur.rarity} /><h3>{cur.owned ? cur.name : "???"}</h3><em>{cur.owned ? cur.epithet : "Unknown recruit"}</em>{cur.owned && <p>{cur.detail}</p>}
+      <div className="vc-plate" aria-live="polite"><Pill rarity={cur.rarity} />{cur.rarity === "creator" && <b className="vc-one">1 / 1</b>}<h3>{cur.owned ? cur.name : "???"}</h3><em>{cur.owned ? cur.epithet : "Unknown recruit"}</em>{cur.owned && <p>{cur.detail}</p>}
         <button type="button" className={`vr-btn ${on || !cur.owned ? "" : "is-gold"}`} disabled={on || busy || !cur.owned} onClick={() => void equip()}>{on ? "✓ EQUIPPED" : !cur.owned ? cur.how.toUpperCase() : busy ? "EQUIPPING…" : "SET SAIL AS THIS CAPTAIN"}</button></div>
       <p className="vc-count"><b>{have}</b>/{crew.length}<small>RECRUITED</small></p>
     </div>
     <div className="vr-pad">
       <Notice error={error || loadError} ok={ok} onRetry={() => void reload()} />
-      <div className="vc-filter" role="group" aria-label="Filter by rarity">{["mine", ...RARITY_ORDER, "all"].map((r) => { const L = r === "all" ? crew : r === "mine" ? crew.filter((m) => m.owned) : crew.filter((m) => m.rarity === r); return <button key={r} type="button" aria-pressed={filter === r} style={{ "--tone": RARITY[r] ?? "#ffe98c" } as CSSProperties} onClick={() => { playClick(); setFilter(r); }}>{r === "mine" ? "Your crew" : cap(r)} <small>{r === "mine" ? L.length : `${L.filter((m) => m.owned).length}/${L.length}`}</small></button>; })}</div>
+      <div className="vc-filter" role="group" aria-label="Filter by rarity">{["mine", ...rarities, "all"].map((r) => { const L = r === "all" ? crew : r === "mine" ? crew.filter((m) => m.owned) : crew.filter((m) => m.rarity === r); return <button key={r} type="button" aria-pressed={filter === r} style={{ "--tone": RARITY[r] ?? "#ffe98c" } as CSSProperties} onClick={() => { playClick(); setFilter(r); }}>{r === "mine" ? "Your crew" : cap(r)} <small>{r === "mine" ? L.length : `${L.filter((m) => m.owned).length}/${L.length}`}</small></button>; })}</div>
       {GROUPS.map(([g, title, note]) => { const L = crew.filter((m) => m.group === g && (filter === "all" || (filter === "mine" ? m.owned : m.rarity === filter))); return L.length > 0 && <Section key={g} title={title} note={note} right={<b className="vr-count">{filter === "mine" ? L.length : `${L.filter((m) => m.owned).length}/${L.length}`}</b>}><div className="vc-grid">{L.map((m) => <Card key={m.id} m={m} on={m.id === equipped} picked={m.id === cur.id} pick={choose} />)}</div></Section>; })}
       <p className="vr-fine">Characters are cosmetic: same timer, score and travel distance.</p>
     </div>

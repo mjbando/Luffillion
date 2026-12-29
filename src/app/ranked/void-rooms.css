@@ -206,3 +206,9 @@
 .vd-prizes .fruit-icon { flex: none; }
 .vc-card > strong, .vc-card > small { position: relative; z-index: 2; text-shadow: 0 2px 0 #02040a, 2px 0 0 #02040a, -2px 0 0 #02040a, 0 -1px 0 #02040a; }
 @media (max-width: 680px) { .vc-card .vc-who { scale: .88; transform-origin: 50% 0; } .rk-ab .vc-pass .bp-stage-figure > .fruit-icon { width: 118px !important; height: 129px !important; } }
+
+/* Creator: the one-of-one rarity. White gold with a slow gleam across it; nothing else in the game has either. */
+.vc-one { display: inline-block; margin-left: 8px; padding: 1px 8px 2px; font: inherit; font-size: 16px; line-height: 1.1; color: #2a1800; background: linear-gradient(100deg, #ffc832 20%, #fffbe0 45%, #ffc832 70%); background-size: 250% 100%; box-shadow: inset 0 0 0 2px #8a5608; animation: vc-gleam 3.6s steps(24) infinite; }
+.vc-card[data-rarity="creator"]::before { content: ""; position: absolute; inset: 6px; z-index: 1; pointer-events: none; background: linear-gradient(105deg, #0000 42%, #fff8d066 49%, #ffffffa0 50%, #fff8d066 51%, #0000 58%) 130% 0 / 260% 100% no-repeat; animation: vc-gleam 3.6s steps(24) infinite; }
+@keyframes vc-gleam { 0%, 35% { background-position: 130% 0; } 100% { background-position: -60% 0; } }
+@media (prefers-reduced-motion: reduce) { .vc-one, .vc-card[data-rarity="creator"]::before { animation: none; } }

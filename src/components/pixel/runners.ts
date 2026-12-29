@@ -18,6 +18,7 @@ import { kolenikoHd, kolenikoRunner } from "./koleniko-hd";
 import { isLegendaryArt, legendaryHdAuraFrame, legendaryHdSprite } from "./legendary-hd";
 import { epicHdSprite, isEpicArt } from "./epic-hd";
 import { isRareArt, rareHdSprite } from "./rare-hd";
+import { guestHd, guestRunner } from "./guest-hd";
 import { gear6IdleSprite, gear6StrideSprite } from "./creator-hd";
 import { UPDATE_LIVE } from "@/lib/release";
 
@@ -25,7 +26,7 @@ function katana(p: Pixels, x: number, y: number, grip: string, long = 12) {
   p.r(x, y, 2, long, ink).r(x, y + 1, 1, long - 5, silver).r(x - 2, y + long - 4, 5, 1, gold).r(x, y + long - 3, 2, 4, grip);
 }
 
-function drawRecruit(id: Exclude<AchievementCharacterId, "luffy" | "golden-luffy">, pose: Pose): RunnerSprite {
+function drawRecruit(id: Exclude<AchievementCharacterId, "luffy" | "golden-luffy" | "headband-captain">, pose: Pose): RunnerSprite {
   let p: Pixels;
   switch (id) {
     case "chopper": {
@@ -232,7 +233,7 @@ const luffyCached = {
 };
 
 /** Each recruit is drawn the first time somebody looks at them, not all of them on every page. */
-type Recruit = Exclude<AchievementCharacterId, "luffy" | "golden-luffy">;
+type Recruit = Exclude<AchievementCharacterId, "luffy" | "golden-luffy" | "headband-captain">;
 const drawn = new Map<Recruit, { idle: RunnerSprite; left: RunnerSprite; right: RunnerSprite }>();
 function recruit(id: Recruit) { let s = drawn.get(id); if (!s) drawn.set(id, (s = { idle: drawRecruit(id, -1), left: drawRecruit(id, 0), right: drawRecruit(id, 1) })); return s; }
 
@@ -246,6 +247,7 @@ export function runnerSprite(characterId: BattleCharacterId, running = false, ti
   if (characterId === "davy-jones") return davyJonesRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "maccus") return maccusRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (isChestCharacterId(characterId)) return chestSprite(characterId, running ? Math.floor(time / 110) % 2 === 0 ? 1 : 2 : 0);
+  if (characterId === "headband-captain") return guestRunner(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "golden-luffy") return goldenCached[running ? (Math.floor(time / 110) % 2 === 0 ? 1 : 2) : 0];
   if (characterId === "luffy") return running ? (Math.floor(time / 110) % 2 === 0 ? luffyCached.left : luffyCached.right) : luffyCached.idle;
   const sprites = recruit(characterId);
@@ -262,6 +264,7 @@ export function portraitSprite(characterId: BattleCharacterId, running = false, 
   if (characterId === "koleniko") return kolenikoHd(running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "davy-jones") return davyJonesHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
   if (characterId === "maccus") return maccusHd(0, running ? (Math.floor(time / 110) % 2 === 0 ? 0 : 1) : -1);
+  if (characterId === "headband-captain") return guestHd(running, time);
   // The new high-detail art for the original recruits ships with the update; until then they keep their classic look.
   if (!UPDATE_LIVE && !isChestCharacterId(characterId)) return runnerSprite(characterId, running, time);
   if (characterId === "gear-6")
@@ -292,6 +295,7 @@ export function portraitAuraFrames(characterId: BattleCharacterId): RunnerSprite
   if (characterId === "afro-luffy") return [1, 2, 3].map(frame => luffyFormPortrait(characterId, -1, frame));
   if (characterId === "davy-jones") return [1, 2, 3].map((f) => davyJonesHd(f));
   if (characterId === "maccus") return [maccusHd(1)];
+  if (characterId === "headband-captain") return [1, 2, 3].map((f) => guestHd(false, 0, f));
   if (!UPDATE_LIVE && !isChestCharacterId(characterId)) return [];
   let cachedFrames = portraitAuraCache.get(characterId);
   if (!cachedFrames) {

@@ -5,7 +5,7 @@ import PixelEmblem, { type EmblemKind } from "./pixel-emblems";
 import CharacterPortrait from "./CharacterPortrait";
 import { ACHIEVEMENTS, activeAchievements, formatBerries, type AchievementReport } from "@/lib/achievements";
 import { RETIRED_RECRUITS, TREASURE_ROSTER, rosterEntry } from "@/data/roster";
-import { CREATOR_CHARACTERS, PLAYABLE_CHARACTERS, characterById, type CharacterId, type PlayableCharacter } from "@/data/playable-characters";
+import { CREATOR_CHARACTERS, ownsCreatorCharacter, PLAYABLE_CHARACTERS, characterById, type CharacterId, type PlayableCharacter } from "@/data/playable-characters";
 import { CHEST_CHARACTERS, CHEST_RARITIES, type ChestCharacterRarity } from "@/data/chest-characters";
 import { TREASURE_RARITY_COLORS, rarityLabelColor } from "@/lib/treasure";
 import type { Captain } from "@/lib/voyage";
@@ -159,21 +159,21 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
   const total = report?.achievements.length ?? activeAchievements().length;
   const badges = report?.achievements.filter(a => filter === "all" || (filter === "earned" ? a.unlocked : !a.unlocked)) ?? [];
   const current = characterById(equippedCharacter);
-  const creatorAccount = captain.username.trim().toLowerCase() === "luffy";
+  const usernameKey = captain.username.trim().toLowerCase();
   const chestUnlockedIds = new Set(report?.chestUnlockedCharacterIds ?? []);
   const achievementCharacterIds = report?.achievements.filter(a => a.unlocked && a.rewardCharacter).map(a => a.rewardCharacter as string) ?? [];
   const ownedCharacterIds = new Set(UPDATE_LIVE
     ? ["luffy", ...(report?.ownedCharacterIds ?? []), ...chestUnlockedIds]
-    : ["luffy", ...achievementCharacterIds, ...(creatorAccount ? CREATOR_CHARACTERS : [])]);
+    : ["luffy", ...achievementCharacterIds, ...[...CREATOR_CHARACTERS].filter(id => ownsCreatorCharacter(id, usernameKey))]);
   // With the update, the top section is the Straw Hat Pirates: only the base versions of the crew.
   // Everyone else who drops from chests (Ace included) is in Treasure Recruits; retired recruits and
   // Gear 6 only show, under Legacy Recruits, for captains who already have them.
   const crewCharacters: PlayableCharacter[] = UPDATE_LIVE
     ? STRAW_HAT_CREW.map(id => characterById(id))
-    : PLAYABLE_CHARACTERS.filter(character => !CREATOR_CHARACTERS.has(character.id) || creatorAccount);
+    : PLAYABLE_CHARACTERS.filter(character => !CREATOR_CHARACTERS.has(character.id) || ownsCreatorCharacter(character.id, usernameKey));
   const treasureRoster = UPDATE_LIVE ? TREASURE_ROSTER.filter(character => !STRAW_HAT_IDS.has(character.id)) : [];
   const legacyCharacters = UPDATE_LIVE ? PLAYABLE_CHARACTERS.filter(character => !STRAW_HAT_IDS.has(character.id) && !rosterEntry(character.id)
-    && (CREATOR_CHARACTERS.has(character.id) ? creatorAccount : RETIRED_RECRUITS.has(character.id) && ownedCharacterIds.has(character.id))) : [];
+    && (CREATOR_CHARACTERS.has(character.id) ? ownsCreatorCharacter(character.id, usernameKey) : RETIRED_RECRUITS.has(character.id) && ownedCharacterIds.has(character.id))) : [];
   const achievementRecruits = crewCharacters.filter(character => ownedCharacterIds.has(character.id)).length;
   const chestRecruits = treasureRoster.filter(character => ownedCharacterIds.has(character.id)).length;
   const recruitCount = achievementRecruits + chestRecruits + legacyCharacters.length;

@@ -9,7 +9,7 @@ import { playClick } from "@/lib/sound";
 
 export const num = (n: number) => n.toLocaleString("en-US");
 export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-export const RARITY: Record<string, string> = { celestial: "#8ce8ff", mythic: "#ff7186", legendary: "#ffc94a", epic: "#c98aff", rare: "#6cb4ff", uncommon: "#5fe08c", common: "#c0cede" };
+export const RARITY: Record<string, string> = { creator: "#ffe27a", celestial: "#8ce8ff", mythic: "#ff7186", legendary: "#ffc94a", epic: "#c98aff", rare: "#6cb4ff", uncommon: "#5fe08c", common: "#c0cede" };
 export const RARITY_ORDER = ["celestial", "mythic", "legendary", "epic", "rare", "uncommon", "common"] as const;
 
 /** Keeps focus inside an open window, closes it on Escape and stops the page behind from scrolling. */

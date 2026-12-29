@@ -27,7 +27,7 @@ function split(sprite: RunnerSprite) {
 }
 
 /** Tiers whose glow moves: Epics barely breathe, Legendaries pulse and flicker, Mythics surge. */
-const MOVING_AURA = new Set(["epic", "legendary", "mythic"]);
+const MOVING_AURA = new Set(["epic", "legendary", "mythic", "creator"]);
 
 function CharacterPortrait({ characterId: who, size = 64, dim = false, className = "", boxing = false, chinjaoFinisher = false, bossFinisher = null }: {
   characterId: string;
@@ -50,7 +50,7 @@ function CharacterPortrait({ characterId: who, size = 64, dim = false, className
     return <span className={`vc-sprite ${sky ? "is-sky" : `is-${characterId}`} ${className}`} data-portrait={characterId} style={{ width: w, height: h, backgroundImage: `var(--a-${sky ? `c-${characterId.slice(10)}` : `s-${characterId}`})`, ...(dim ? { opacity: 0.5 } : {}) }} aria-hidden="true" />;
   }
   const framed = (node: React.ReactNode) => node;
-  const creator = UPDATE_LIVE && characterId === "gear-6";
+  const creator = characterId === "headband-captain" || (UPDATE_LIVE && characterId === "gear-6");
   const sprite = portraitSprite(characterId);
   const k = sprite.scale ?? 1;
   const bleed = sprite.bleed ?? 0;

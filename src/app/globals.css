@@ -323,6 +323,7 @@
    second copy of the glow flaring on top. */
 .aura-epic { animation: aura-epic 3.6s ease-in-out infinite; }
 .aura-legendary { --aura-step: .3s; animation: aura-legendary 1.8s ease-in-out infinite; }
+.aura-creator { --aura-step: .16s; animation: aura-legendary 2.4s ease-in-out infinite; }
 .aura-mythic { --aura-step: .11s; animation: aura-mythic 1.2s ease-in-out infinite; }
 .aura-mythic.aura-boost { animation: aura-boost .9s ease-in-out infinite; opacity: 0; }
 @keyframes aura-epic { 50% { opacity: .8; } }

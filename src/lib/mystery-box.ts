@@ -9,6 +9,7 @@ export const MYSTERY_BOX_EXCLUDED_CHARACTER_IDS: ReadonlySet<string> = new Set([
   'koleniko',
   'gear-6',
   'golden-luffy',
+  'headband-captain',
   'luffy',
   'afro-luffy',
   ...TOURNAMENT_EXCLUSIVE_CHARACTER_IDS,
