@@ -131,19 +131,12 @@ def glass(A,x,y,w,h,heads=4,seed=0,r=4,s=1.):
     for a,b in((.14,.26),(.32,.36)): g=A.mask([(x+w*a+h*.35,y),(x+w*b+h*.35,y),(x+w*b-h*.35,y+h),(x+w*a-h*.35,y+h)])&m; A.rgb[g]=A.rgb[g]*.68+np.array([255,252,232])*.32
 def bandW(A,p,fold,ew=2.6):
     m=A.shape(p,WHITE,bev=7,base=.7,k=.4,grad=(-.12,-.12),ink=INK,shadow=4); [ (A.line(cr(q,8),'#a49ec4',1.7,over=m),A.line([(x,y+2) for x,y in cr(q,8)],'#ffffff',1.2,over=m)) for q in fold]; return m
-def skull(A,x,y,k,jaw=True,bones=True):
-    A.at(k,x,y); q=lambda p,**o: A.shape(cr(p,8,True),GOLD,ink=INK,**o); b=lambda v:max(1.6,v*k)
-    if bones:
-        for d in(-1,1):
-            q(taper([(-d*30,20),(0,2),(d*30,-16)],2.6,2.6,8),bev=b(2.4),base=.5,k=.8,gloss=.5)
-            for s in(1,-1): X,Y=(-d*31,21) if s>0 else (d*31,-17); [A.shape(circ(X+(3 if j else -1)*(-d*s),Y+(4 if j==0 else -1.6)*s,3.9),GOLD,bev=b(2.6),base=.52,k=.8,gloss=.5,ink=INK) for j in(0,1)]
-    if jaw: q([(-10,13),(10,13),(9,22),(5,26),(-5,26),(-9,22)],bev=b(3),base=.42,k=.7); [A.line([(j*3.2,15),(j*3.2,21)],'#3a1a06',max(1,.7*k)) for j in range(-2,3)]
-    m=q([(-17,-2),(-15,-13),(-8,-20),(0,-21.6),(8,-20),(15,-13),(17,-2),(14.4,6),(9.6,9.6),(8.6,16),(-8.6,16),(-9.6,9.6),(-14.4,6)],bev=b(8),base=.5,k=.62,gloss=.55,shadow=int(b(1)))
-    for d in(-1,1): e=A.shape(cr([(d*2.8,1.4),(d*5,-4),(d*11.4,-4.4),(d*12.4,2.2),(d*8,5.6),(d*4,5)],8,True),ramp('#160408','#2c0c0c','#5a200c'),bev=b(1.6),base=.3,k=-.5,ink=INK); w=A.shape(circ(d*7.6,.6,2.5,2.8),LIT,bev=b(1.6),base=.86,k=.3,ink=None,clip=e); A.em[w]=1
-    A.shape(cr([(0,5),(2.4,10),(0,9.2),(-2.4,10)],6,True),ramp('#160408','#3a140a'),bev=2,base=.2,k=.2,ink=INK); [A.line([(j*2.9,11.8),(j*2.9,16)],'#3a1a06',max(1,.8*k),over=m) for j in range(-2,3)]
-    A.shape(cr([(-17,-12),(0,-14.6),(17,-12),(17.4,-5.6),(0,-8),(-17.4,-5.6)],8,True),WHITE,bev=b(2.2),base=.72,k=.4,ink=INK); [A.line(cr(z,6),'#a49ec4',max(1,.5*k)) for z in([(-14,-8),(-8,-9.6),(-3,-9)],[(3,-12),(9,-10.4),(15,-10)])]
-    for d in(-1,1): A.shape(cr([(d*15,-6),(d*19,-7),(d*22,-2),(d*21,6),(d*17,8),(d*14.6,5)],8,True),BLACK,bev=b(2.6),base=.4,k=.8,gloss=.6,ink=INK); g=A.shape(circ(d*18.6,.4,2.3,4),GOLD,bev=b(1.2),base=.6,k=.8,gloss=.6,ink='#3a1a06'); A.em[g]=.6
-    A.shape(cr([(-19,-6),(-19.6,-15),(-12,-24.4),(0,-27),(12,-24.4),(19.6,-15),(19,-6),(16.8,-6),(16.6,-14),(10,-21.6),(0,-23.6),(-10,-21.6),(-16.6,-14),(-16.8,-6)],8,True),BLACK,bev=b(1.6),base=.44,k=.8,gloss=.6,ink=INK); A.at()
+def badge(A,x,y,r):
+    """The button everybody knows him by, in gold, bolted to the front."""
+    A.shape(circ(x,y,r,n=48),GOLD,bev=r*.2,base=.5,k=.95,gloss=.8,ink=INK,shadow=max(1,int(r*.09)))
+    for i in range(16): a=i/16*6.2832; A.shape(circ(x+math.cos(a)*r*.88,y+math.sin(a)*r*.88,max(1.2,r*.045)),GOLD,bev=2,base=.78,k=1,ink='#7a420c' if r>30 else None)
+    A.shape(circ(x,y,r*.77,n=44),BLACK,bev=2,base=.2,k=.2,ink=INK); A.shape(circ(x,y,r*.72,n=44),NAVY,bev=r*.3,base=.42,k=.6,gloss=.35,ink=INK); A.line([(x+math.cos(a)*r*.62,y+math.sin(a)*r*.62) for a in np.linspace(3.3,5.2,20)],'#88a0e4',max(1,r*.035))
+    t=[(x-r*.27,y-r*.44,1),(x+r*.5,y,1),(x-r*.27,y+r*.44,1)]; A.shape(cr([(u+r*.04,v+r*.05,1) for u,v,_ in t],1,True),NAVY,bev=2,base=.1,k=.1,ink=None); m=A.shape(cr(t,1,True),WHITE,bev=r*.12,base=.8,k=.4,ink=INK); A.em[m]=.6
 def busF():
     W,H,c=420,430,210; A=Art(W,H); M=lambda p:[(2*c-x,y)+tuple(r) for x,y,*r in p]
     for d in(-1,1): X=c+d*118; A.shape(rect(X-30,364,60,60,8),BLACK,bev=10,base=.3,k=.6,ink=INK); [A.line([(X-28,370+j*8),(X,376+j*8),(X+28,370+j*8)],'#06060e',2.6) for j in range(7)]
@@ -162,7 +155,7 @@ def busF():
     A.shape(cr([(c-196,366,1),(c+196,366,1),(c+200,378),(c+194,392,1),(c-194,392,1),(c-200,378)],6,True),GOLD,bev=9,base=.5,k=.95,gloss=.8,ink=INK); [A.shape(circ(c-180+i*20,379,2.8),GOLD,bev=2,base=.75,k=1,ink='#7a420c') for i in range(19) if abs(i-9)>2]
     A.shape(rect(c-40,366,80,26,3),NAVY,bev=4,base=.36,k=.5,ink=INK)
     for d in(-1,1): A.line([(c+d*176,232),(c+d*198,240)],INK,8); A.line([(c+d*176,232),(c+d*198,240)],'#e8a82c',4); A.shape(circ(c+d*200,258,9,19),GOLD,bev=6,base=.5,k=.8,gloss=.6,ink=INK); A.shape(circ(c+d*200,258,5.6,15),GLASS,bev=6,base=.55,k=.8,gloss=.5,ink=INK)
-    skull(A,c,196,2.); return A
+    badge(A,c,199,52); return A
 def busS():
     """Side on, nose to the right."""
     W,H=560,290; A=Art(W,H); 
@@ -177,7 +170,7 @@ def busS():
     glass(A,34,152,48,40,1,41); glass(A,486,154,40,46,1,44,s=1.2) # cab
     A.shape(rect(376,150,0,0),GOLD) if False else None
     bandW(A,cr([(10,114,1),(270,110),(528,114,1),(532,146,1),(270,142),(10,146,1)],10,True),[[(20,136),(80,126),(150,134)],[(180,120),(240,128),(300,118)],[(330,136),(400,126),(470,134)],[(420,120),(470,126),(520,120)]]); [A.line(cr([(11,y+1),(270,y-3),(530,y+1)],10),'#e8a82c',3.2) for y in(117,142)]
-    skull(A,430,128,1.02); 
+    badge(A,430,130,25); 
     A.shape(rect(10,234,72,12,3),GOLD,bev=5,base=.5,k=.9,gloss=.6,ink=INK); A.shape(rect(178,234,202,12,3),GOLD,bev=5,base=.5,k=.9,gloss=.6,ink=INK); A.shape(rect(476,232,76,16,5),GOLD,bev=6,base=.5,k=.95,gloss=.8,ink=INK)
     A.shape(cr([(530,190,1),(546,194),(550,206),(546,218),(530,222,1)],6,True),GOLD,bev=5,base=.5,k=.9,ink=INK); m=A.shape(cr([(538,195),(547,199),(549,206),(547,213),(538,217)],6,True),LIT,bev=6,base=.9,k=.2,ink=None); A.em[m]=1
     for y in(176,206): A.shape(cr([(-1,y-9,1),(14,y-7,1),(14,y+7,1),(-1,y+9,1)],4,True),GOLD,bev=5,base=.44,k=.9,gloss=.6,ink=INK); m=A.shape(circ(2,y,3,7),LIT,bev=3,base=.9,k=.2,ink='#7a420c'); A.em[m]=1
@@ -186,15 +179,6 @@ def wheel():
     A=Art(84,84); A.shape(circ(42,42,39,n=40),BLACK,bev=9,base=.34,k=.7,ink=INK); [A.line([(42+math.cos(a)*36,42+math.sin(a)*36),(42+math.cos(a+.05)*41,42+math.sin(a+.05)*41)],'#06060e',3) for a in np.arange(0,6.28,.31)]; A.shape(circ(42,42,26),GOLD,bev=5,base=.5,k=.9,gloss=.6,ink=INK); A.shape(circ(42,42,20),NAVY,bev=5,base=.3,k=.5,ink=INK)
     for i in range(6): a=i*math.pi/3; A.shape(taper([(42,42),(42+math.cos(a)*21,42+math.sin(a)*21)],3.6,2.6,6),GOLD,bev=3,base=.55,k=.9,ink=INK)
     A.shape(circ(42,42,8),GOLD,bev=5,base=.6,k=.9,gloss=.8,ink=INK); return A
-def giant():
-    A=Art(330,330); skull(A,165,196,6.2,jaw=False,bones=False); A.at(6.2,165,196)
-    for d in(-1,1): A.shape(cr([(d*1.6,-3),(d*5,-7),(d*13.4,-8.6),(d*14.6,-4.6),(d*9,-4.2),(d*4,-.4)],6,True),GOLD,bev=9,base=.6,k=.8,gloss=.6,ink=INK,shadow=4)
-    m=A.a.copy()
-    for p in([(-9,-1.4),(-11.2,3),(-10.4,7),(-8.8,9)],[(9,-1.4),(11.2,3),(10.4,7),(8.8,9)],[(-4.6,6.4),(-6.6,8.4),(-7,10.6)],[(4.6,6.4),(6.6,8.4),(7,10.6)]): A.line(cr(p,8),'#7a420c',2.6,over=m); A.line([(x+.22,y+.1) for x,y in cr(p,8)],'#fff2b0',1.3,over=m,alpha=.8)
-    for p in([(9.6,-14.4),(8.2,-16.2),(9.2,-17.8),(7.4,-19.6)],[(8.2,-16.2),(6.2,-16.8)],[(12.6,4.2),(11.6,5.6),(12.2,6.8)],[(-12.8,3.6),(-13.4,5.)]): A.line(p,'#3a1a06',2.4,over=m); A.line([(x+.2,y+.16) for x,y in p],'#fff2b0',1.,over=m)
-    for j in range(-3,4): A.shape(cr([(j*2.6-1.2,11.2,1),(j*2.6+1.2,11.2,1),(j*2.55+1.1,16.6-abs(j)*.25),(j*2.55,17.8-abs(j)*.3),(j*2.55-1.1,16.6-abs(j)*.25)],4,True),WHITE,bev=4,base=.74,k=.5,ink='#3a1a06',shadow=2)
-    A.at(); J=Art(200,130); J.at(6.2,100,-70); J.shape(cr([(-13,12),(-11,14),(-9,12.6),(9,12.6),(11,14),(13,12),(12.4,22),(7,29),(-7,29),(-12.4,22)],8,True),GOLD,bev=16,base=.42,k=.7,gloss=.5,ink=INK); [J.shape(rect(j*3.1-1.35,11.6,2.7,5.4,.5),WHITE,bev=3,base=.7,k=.5,ink='#3a1a06') for j in range(-2,3)]; return A,J
-
 # ───────── places ─────────
 def fbm(H,W,sc,oct=5,seed=0,ax=1.): 
     g=np.random.default_rng(seed); o=np.zeros((H,W),np.float32); a=1.; tot=0
@@ -278,7 +262,7 @@ put('torso',torso().img()); put('flap',flap().img()); put('legs0',legs(0).img())
 # the painted explosion, dust and fire: ten and more frames of grey, coloured here
 def tint(n,cols): a=np.array(Image.open(__file__.rsplit('/',1)[0]+f'/{n}.webp').convert('RGBA')).astype(int); v=a[...,:3].max(-1); R=np.array([hx(c) for c in cols]); q=np.clip(np.round(v/255*(len(R)-1)),0,len(R)-1).astype(int); a[...,:3]=R[q]; return Image.fromarray(a.astype('u1'))
 put('boom',tint('boom',['#1a0804','#3a1206','#7a340a','#c8700e','#ffa820','#ffc63c','#ffe08a','#fff4cc'])); put('boomb',tint('boom',['#04081c','#0c1a4c','#1c3c9c','#3c6cf0','#5a94ff','#8cbcff','#cfe2ff','#eaf4ff'])); put('dust',tint('dust',['#1a1434','#3a2c58','#6c5480','#a88498','#e0c0a8','#fff0d0']))
-both('busF',busF()); both('busS',busS()); put('wheel',wheel().img()); G,J=giant(); both('giant',G); put('jaw',J.img())
+both('busF',busF()); both('busS',busS()); put('wheel',wheel().img())
 put('sky0',rgba(sky(NIGHT,7,.55))); put('sky1',rgba(sky(DAWN,9,.86))); both('far0',houses(3,60,130,['#070a1c','#0c1230','#131c46','#1e2a60'],.32,24,52,1)); both('near0',houses(11,60,120,['#080a18','#10142e','#1a2148','#2a3468','#44528c'],.5,56,96,2)); both('far1',houses(3,60,130,['#2a1444','#4c2058','#7c3460','#b05858'],.2,24,52,1)); both('near1',houses(11,60,120,['#1c1030','#361a48','#5a2c5c','#8c4860','#cc7c64'],.4,56,96,2))
 put('floor0',rgba(floor(['#04050e','#080c1e','#0f1634','#18224c','#26346c','#3c5094','#6c88c8','#b8d0f4'],5))); put('floor1',rgba(floor(['#140a26','#26123c','#401e50','#643060','#965064','#cc7c60','#ffb464','#ffe8a0'],5,1)))
 put('stop',stop().img()); put('moon0',moon().img()); put('moon1',moon(True).img()); put('moon0b',moon(False,2.2).img()); put('moon1b',moon(True,2.2).img()); clouds(); put('space',rgba(space()))
