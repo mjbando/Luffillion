@@ -23,3 +23,6 @@
 .tc-reward-creator .tc-encore .cc-still { width: calc(100% + 24px); margin: 2px -12px 12px; }
 .vb-fruits .vb-film { flex-wrap: wrap; } .vb-film > .cc-still { flex: 1 1 260px; max-width: 420px; }
 .tc-silhouette .tc-shape { display: grid; place-items: center; filter: brightness(0); }
+
+/* the way in to the road */
+.jb-banner { margin: 0 !important; } .jb-banner .vc-mode-art { background-size: cover !important; background-position: 62% 60% !important; } .jb-banner .vc-mode-copy { right: 12px; } .jb-banner .vc-mode-copy small { display: inline-block !important; }

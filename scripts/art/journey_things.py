@@ -133,7 +133,7 @@ def shrine(): # 8: a question carved so large that only one name fits it
     for x in (52, 198):
         p = I(np.abs(X-x)-8, 84-Y, Y-172); a.solid(p, STONE, .52, 7, .6, .2, .12); bricks(a, p, 9, 8, .18); a.solid(box(X, Y, x, 82, 12, 4), GOLD, .55, 3); a.solid(box(X, Y, x, 173, 12, 4), GOLD, .5, 3); f = I(np.hypot((X-x)*1.3, (Y-66)*.7)-9+(a.n.at(X*.2, Y*.12)-.5)*10, Y-78); a.fill(f < 1.4, PURP, .3, .2); a.fill(f < 0, ICE, .5+.06*np.clip(-f, 0, 8), .4)
     s = box(X, Y, 125, 100, 45, 62, 12); a.solid(s-4, GOLD, .5, 6, .6, .4); a.solid(s, NAVY, .34, 9, .5, .2, .12, 0); a.light(.35*(a.n.fbm(X*.05+4, Y*.05, 4)-.5), s < -3); a.solid(np.abs(box(X, Y, 125, 100, 37, 54, 9))-1.1, GOLD, .7, 1.4, .3, .2, 0, 0)
-    a.fill(grow(words('J', 92, a.w, a.h, 125, 92), 3), INK, 0, 0); m = words('J', 92, a.w, a.h, 125, 92); a.fill(m, GOLD, .92-.0052*(Y-50)+.2*(((X+Y) % 34) < 6), .4); q = grow(m, 1) & ~m; a.fill(q, GOLD, .3, 0)
+    A1 = U(seg(X, Y, 137, 66, 137, 112, 8), I(np.abs(np.hypot(X-120, Y-112)-17)-8, 112-Y), box(X, Y, 131, 63, 22, 7, 2)); a.fill(A1 < 5, INK, 0, 0); a.solid(A1, GOLD, .6, 7, .7, .5); a.light(.2*(((X+Y) % 34) < 6), A1 < -1); a.solid(circ(X, Y, 103, 110, 9), GOLD, .62, 6, .6, .5, .05, 0)
     for x, y in ((97, 58), (153, 142)): text(a, '?', 16, x, y, WIN, .8, None)
     for k in range(4): x = 101+k*16; a.fill((np.abs(X-x) < 6) & (np.abs(Y-150) < 1.2), WIN, .85, 0)
     for x, y, q in ((20, 60, 13), (230, 44, 11), (212, 14, 8), (40, 22, 9)): text(a, '?', 32 if q > 10 else 16, x, y, PURP, .85)
