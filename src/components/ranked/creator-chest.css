@@ -25,4 +25,5 @@
 .tc-silhouette .tc-shape { display: grid; place-items: center; filter: brightness(0); }
 
 /* the way in to the road */
-.jb-banner { margin: 0 !important; } .jb-banner .vc-mode-art { background-size: cover !important; background-position: 62% 60% !important; } .jb-banner .vc-mode-copy { right: 12px; } .jb-banner .vc-mode-copy small { display: inline-block !important; }
+.jb-banner { margin: 0 !important; } .jb-banner .vc-mode-art { background: #0a0a34 url(/art/journey/menu.webp) 62% 60% / cover no-repeat !important; } .jb-banner .vc-mode-copy { right: 12px; } .jb-banner .vc-mode-copy small { display: inline-block !important; }
+@media (min-width: 640px) { .jb-banner .vc-mode-art { background: #0a0a34 url(/art/journey/menu-wide.webp) 100% 50% / cover no-repeat !important; } }

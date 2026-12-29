@@ -24,7 +24,7 @@ const keepSeen = (id: string, step: number) => { try { localStorage.setItem(`${K
 export function JourneyBanner() {
   const quest = useQuest(); if (!quest) return null; const waiting = questWaiting(quest).length, stop = QUEST_STOPS[quest.step];
   return <button type="button" aria-haspopup="dialog" className="jb-banner" onClick={() => { playClick(); window.dispatchEvent(new Event(CREATOR_QUEST)); }}>
-    <span className="vc-mode-art" style={{ backgroundImage: "url(/art/journey/menu.webp)" }} aria-hidden="true" />
+    <span className="vc-mode-art" aria-hidden="true" />
     <span className="vc-mode-copy"><strong>YOUR ROAD</strong><small>{waiting ? `${waiting} ${waiting === 1 ? "reward" : "rewards"} to collect!` : stop ? `Stop ${quest.step + 1} of ${QUEST_STOPS.length}: ${stop.ask}` : "You made it to the Last Stop"}</small></span>
     {waiting > 0 && <span className="rk-menu-badge" aria-hidden="true">{waiting}</span>}
   </button>;

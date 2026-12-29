@@ -236,7 +236,7 @@ def build(base, D, STOPS, at, SX, SY, W, H):
     for n, (a, ax, ay) in parts.items(): im = a.out(); T.paste(im, (x, 0)); atlas[n] = [x, 0, im.width, im.height, ax, ay]; x += im.width+1
     T.crop((0, 0, x, 64)).save(out+'parts.webp', lossless=True, quality=100, method=6); T.crop((0, 0, x, 64)).save('/tmp/jm/parts.png')
     m = json.load(open('/tmp/jm/map.json')); m['lamps'] = lamps; m['spots'] = spots; m['atlas'] = atlas; os.makedirs('src/components/ranked/journey', exist_ok=True); json.dump(m, open('src/components/ranked/journey/map.json', 'w'), separators=(',', ':'))
-    banner(); print('lamps', len(lamps), 'things', len(PUT), os.path.getsize(out+'map.webp')//1024, 'KB')
+    banner(); banner_wide(); print('lamps', len(lamps), 'things', len(PUT), os.path.getsize(out+'map.webp')//1024, 'KB')
 def banner(): # the way in from the lobby: his bus under the moon, with the gate waiting at the end of the road
     W, H = 440, 150; a = S(W, H, 21); X, Y = a.X, a.Y; n = a.n.fbm(X*.018, Y*.018, 6); a.fill(X > -1, R('#04041a #0a0a34 #1c1860 #3c2c94 #6c4cc4 #b48cf4'), .06+.7*sm(.38, .85, n)+.12*(Y/H), 1); rg = np.random.default_rng(3)
     for _ in range(120): x, y = int(rg.random()*W), int(rg.random()*96); m = (np.abs(X-x-.5) < .6+(rg.random() > .88)) & (np.abs(Y-y-.5) < .6) | (np.abs(X-x-.5) < .6) & (np.abs(Y-y-.5) < .6+(rg.random() > .88)); a.fill(m, WHITE, .5+.5*rg.random(), 0)
@@ -245,3 +245,12 @@ def banner(): # the way in from the lobby: his bus under the moon, with the gate
     bs = bus()[1][0].out(); bs = bs.resize((bs.width*2, bs.height*2), 0); gl = Image.new('RGBA', (W, H)); q = np.zeros((H, W, 4), np.uint8); Yg, Xg = np.mgrid[0:H, 0:W]; u = (Xg-250)/150.; c = (u > 0) & (u < 1) & (np.abs(Yg-106) < 8+24*u); q[c] = (255, 224, 124, 0); q[..., 3] = np.where(c, (90*(1-u)).clip(0, 90), 0).astype(np.uint8); im.alpha_composite(Image.fromarray(q)); im.alpha_composite(bs, (112, 18))
     for x in (20, 86, 300, 372, 430): im.alpha_composite(lamp()[0].out(), (x, 76))
     im.convert('RGB').save('public/art/journey/menu.webp', quality=92, method=6); im.convert('RGB').save('/tmp/jm/menu.png')
+
+def banner_wide(): # the way in from the lobby: his bus under the moon, with the gate waiting at the end of the road
+    W, H = 760, 78; a = S(W, H, 21); X, Y = a.X, a.Y; n = a.n.fbm(X*.018, Y*.018, 6); a.fill(X > -1, R('#04041a #0a0a34 #1c1860 #3c2c94 #6c4cc4 #b48cf4'), .06+.7*sm(.38, .85, n)+.12*(Y/H), 1); rg = np.random.default_rng(3)
+    for _ in range(260): x, y = int(rg.random()*W), int(rg.random()*56); m = (np.abs(X-x-.5) < .6+(rg.random() > .88)) & (np.abs(Y-y-.5) < .6) | (np.abs(X-x-.5) < .6) & (np.abs(Y-y-.5) < .6+(rg.random() > .88)); a.fill(m, WHITE, .5+.5*rg.random(), 0)
+    im = a.out(); g = gate()[0].out(); g = g.resize((g.width*2//5, g.height*2//5), 0); im.alpha_composite(g, (556, 0), (0, 21, g.width, 21+64))
+    b = S(W, H, 22); X, Y = b.X, b.Y; cy = 66+2*np.sin(X*.016+1.2); d = np.abs(Y-cy); b.fill((Y > cy+13) & (Y < cy+22), INK, 0, 0); b.fill((Y > cy+12) & (Y < cy+20), PURP, .16+.14*((X % 11) < 2), .3); pl = (X % 13) < 1.6; b.fill(d < 9.6, INK, 0, 0); b.fill(d < 8.4, PURP, np.where(pl, .2, .54+.3*(b.n.at(np.floor(X/13)*4.3, X*0+1.)-.5)+.2*(b.n.at(X*.15, Y*.9)-.5)), .6); b.fill((d < 8.4) & (d > 6.4), GOLD, .6-.16*np.sign(Y-cy), .3); b.fill((d < 1.5) & ((X % 30) < 16), GOLD, .85, .2); im.alpha_composite(b.out())
+    bs = bus()[1][0].out(); gl = Image.new('RGBA', (W, H)); q = np.zeros((H, W, 4), np.uint8); Yg, Xg = np.mgrid[0:H, 0:W]; u = (Xg-497)/110.; c = (u > 0) & (u < 1) & (np.abs(Yg-46) < 4+12*u); q[c] = (255, 224, 124, 0); q[..., 3] = np.where(c, (90*(1-u)).clip(0, 90), 0).astype(np.uint8); im.alpha_composite(Image.fromarray(q)); im.alpha_composite(bs, (430, 4))
+    for x in (220, 292, 364, 536, 716): im.alpha_composite(lamp()[0].out(), (x, 22))
+    im.convert('RGB').save('public/art/journey/menu-wide.webp', quality=92, method=6); im.convert('RGB').save('/tmp/jm/wide.png')
