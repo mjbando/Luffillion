@@ -1,3 +1,4 @@
+import { tally, typed } from "../tally";
 import type { Question } from "@/data/questions";
 import { hintFor } from "../arena";
 import { acceptGuess, parseEntries, warmQuestion, type ParsedEntry } from "@/lib/daily";
@@ -16,7 +17,7 @@ export interface View {
   near?: string;
   stage: Stage; round: number; cmd: Commander; hearts: [number, number]; side: number; fuse: number; phase: number; /** Goes up each time an answer cools the bomb. */ cooled: number; passes: number; /** Goes up with every new question. */ asked: number; question: string; iced: number; feed: { t: string; tier: string; side: number; n: number }[]; haki: [number, number]; streak: number; now: number; thinking: boolean; clash: { x: number; left: number; total: number; n: number }; left: number; total: number;
   /** The finisher on stage, and who is on the wrong end of it. */
-  finish: { f: D.Finish; lose: number } | null; banner: { big: string; small: string; tone: string } | null; say: { t: string; who: number } | null; bounty: [number, number]; note: string; stats: { answers: number; best: ParsedEntry | null; streak: number; hits: number; seconds: number };
+  finish: { f: D.Finish; lose: number } | null; banner: { big: string; small: string; tone: string } | null; say: { t: string; who: number } | null; bounty: [number, number]; note: string; stats: import("../tally").Typed & { answers: number; best: ParsedEntry | null; streak: number; hits: number; seconds: number };
 }
 export interface Options { rival: Rival; player: readonly [string, string, string]; first: number; finish: D.Finish; foeFinish: D.Finish; /** Another captain on the other end. */ link?: Link; /** Skips straight to the last blow. */ watch?: boolean }
 class Over extends Error {}
@@ -35,7 +36,7 @@ export class Standoff {
   /** Goes on once both captains are here, so neither starts behind. */
   private async meet(at: string) { const N = this.net; if (!N) return; N.arrive(at); while (!N.meet(at)) { N.hold(true); await this.wait(0.03); } N.hold(false); }
   /** Tells the server who won, the moment it is known. */
-  private settle(win: number) { this.net?.report(win < 0 ? { won: false, draw: true, lives: 0, stolen: 0, lost: 0 } : { won: win === 0, lives: win ? 0 : Math.max(1, this.v.hearts[0]), stolen: 0, lost: 0 }); }
+  private settle(win: number) { this.net?.report(win < 0 ? { won: false, draw: true, lives: 0, stolen: 0, lost: 0, ...typed(this.v.stats) } : { won: win === 0, lives: win ? 0 : Math.max(1, this.v.hearts[0]), stolen: 0, lost: 0, ...typed(this.v.stats) }); }
   private set(p: Partial<View>) { Object.assign(this.v, p); this.change(); }
   private wait(d: number) { return new Promise<void>((go, no) => { if (this.dead) no(new Over()); else this.waits.push({ t: this.clock + d, go, no }); }); }
   private soon(d: number, f: () => void) { void this.wait(d).then(f, () => undefined); }
@@ -130,7 +131,7 @@ export class Standoff {
 
   // ---------- input ----------
   answer(typed: string): "good" | "bad" | "old" | "off" {
-    const { v, a, s } = this; if (!this.live || this.pending || !this.q || (v.stage === "rally" && (v.side !== 0 || v.iced > 0))) return "off"; const text = this.again.take(typed); v.near = ""; if (!text) return "off"; const now = acceptGuess(this.q, text), late = !now && this.prev && this.clock < this.prev.till ? this.prev : null, e = now ?? (late ? acceptGuess(late.q, text) : null), used = late ? late.used : this.used; if (!e) { v.near = this.again.miss(this.q, text); a.play("bad", 0.9); s.wrong(0); v.streak = 0; if (v.stage === "rally") this.end = Math.max(this.clock + 0.4, this.end - 0.4); v.note = v.near ? `Did you mean ${v.near}? Press Enter` : "Not on the list"; this.change(); return "bad"; } if (used.has(e.name)) { a.play("bad", 0.5, 1.4); v.note = "Already used"; this.change(); return "old"; } v.note = ""; if (late) late.used.add(e.name); this.pending = { e, side: 0 }; return "good";
+    const { v, a, s } = this; if (!this.live || this.pending || !this.q || (v.stage === "rally" && (v.side !== 0 || v.iced > 0))) return "off"; const text = this.again.take(typed); v.near = ""; if (!text) return "off"; const now = acceptGuess(this.q, text), late = !now && this.prev && this.clock < this.prev.till ? this.prev : null, e = now ?? (late ? acceptGuess(late.q, text) : null), used = late ? late.used : this.used; if (!e) { v.near = this.again.miss(this.q, text); a.play("bad", 0.9); s.wrong(0); v.streak = 0; if (v.stage === "rally") this.end = Math.max(this.clock + 0.4, this.end - 0.4); v.note = v.near ? `Did you mean ${v.near}? Press Enter` : "Not on the list"; this.change(); return "bad"; } if (used.has(e.name)) { a.play("bad", 0.5, 1.4); v.note = "Already used"; this.change(); return "old"; } v.note = ""; if (late) late.used.add(e.name); tally(v.stats, e); this.pending = { e, side: 0 }; return "good";
   }
   blast() { const v = this.v; if (!this.live || this.pending || v.haki[0] < 1 || (v.stage === "rally" && v.side !== 0)) return; this.pending = "blast"; }
   crack() { const v = this.v; if (v.iced > 0) { v.iced--; this.a.play("crack", 0.8, 0.9 + (3 - v.iced) * 0.12); this.change(); } }

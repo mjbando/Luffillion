@@ -1,15 +1,48 @@
 import { RANKED_MODES, type VoteMode } from "./ranked-vote";
+import type { ChestRarity } from "./treasure";
 /**
- * A creator's own things have to be earned, one after the other: a One in a Luffillion for the devil fruit, a win in
- * every Ranked battle for the skin, then another One in a Luffillion for the victory animation. Nothing done before a
- * step opens counts towards it.
+ * The road to the Last Stop: nine challenges for one creator, in order. Only the stop they are parked at counts, and
+ * one thing they do never moves them more than one stop.
  */
 export type CreatorPart = "fruit" | "skin" | "film";
-export const CREATOR_PARTS: readonly { id: CreatorPart; kick: string; ask: string; how: string }[] = [
-  { id: "fruit", kick: "YOUR DEVIL FRUIT", ask: "Get a One in a Luffillion", how: "In a Classic Ranked battle or the Daily Voyage." },
-  { id: "skin", kick: "YOUR SKIN", ask: "Win every Ranked gamemode", how: "One win in each. Friendly battles don’t count." },
-  { id: "film", kick: "YOUR VICTORY ANIMATION", ask: "Get one more One in a Luffillion", how: "In a Classic Ranked battle or the Daily Voyage." },
+export interface QuestStop { place: string; ask: string; how: string; need: number; /** What the number counts. */ unit: string; reward: { chest: ChestRarity } | { part: CreatorPart } }
+export const QUEST_STOPS: readonly QuestStop[] = [
+  { place: "Bus Depot", ask: "Play a match", how: "Finish any Ranked match. Win or lose, it counts.", need: 1, unit: "played", reward: { chest: "common" } },
+  { place: "Victory Beach", ask: "Win a match", how: "Win any Ranked match.", need: 1, unit: "won", reward: { chest: "uncommon" } },
+  { place: "Overlord’s Keep", ask: "Defeat a higher rank", how: "Beat an opponent whose rank is higher than yours. Bots always share your rank, so it has to be a real captain.", need: 1, unit: "defeated", reward: { chest: "rare" } },
+  { place: "Tree of Knowledge", ask: "Give 10 Epic answers", how: "Epic or better. Type them in any Ranked match or the Daily Voyage.", need: 10, unit: "answers", reward: { chest: "epic" } },
+  { place: "Mount Hat Trick", ask: "Win 3 matches in a row", how: "Any Ranked gamemode. A loss starts the count over.", need: 3, unit: "in a row", reward: { chest: "legendary" } },
+  { place: "Stairway Summit", ask: "Rank up", how: "Climb to the next Ranked rank.", need: 1, unit: "climbed", reward: { chest: "mythic" } },
+  { place: "Four Winds Isles", ask: "Win in every gamemode", how: "One win in each Ranked gamemode.", need: RANKED_MODES.length, unit: "gamemodes", reward: { part: "fruit" } },
+  { place: "Shrine of the Name", ask: "Answer “Jack”", how: "Type Jack as a right answer in any Ranked match or the Daily Voyage.", need: 1, unit: "answered", reward: { part: "skin" } },
+  { place: "Last Stop", ask: "Defeat a raid boss", how: "Beat the boss of a Weekly Raid.", need: 1, unit: "defeated", reward: { part: "film" } },
 ];
-export interface CreatorQuest { skin: string; accountId: string; /** Which of the three are earned, in order. */ earned: CreatorPart[]; /** Ranked battles won since the second step opened. */ won: VoteMode[]; /** Has been told about it. */ seen: boolean }
-export const questStep = (earned: readonly CreatorPart[]) => CREATOR_PARTS.findIndex((p) => !earned.includes(p.id));
 export const QUEST_MODES: readonly VoteMode[] = RANKED_MODES.map((m) => m.id);
+export interface QuestState { /** How many stops are finished. */ step: number; /** Progress at the one they are parked at. */ n: number; /** Gamemodes won, for the seventh. */ won: string[]; /** Which rewards have been collected. */ claimed: number[] }
+export interface CreatorQuest extends QuestState { skin: string; accountId: string; /** Has been shown the road. */ seen: boolean }
+export type QuestEvent =
+  | { is: "match"; result: "win" | "loss" | "draw"; /** Walked out of it themselves. */ left: boolean; mode: VoteMode | null; higher: boolean; rankUp: boolean }
+  | { is: "answers"; epic: number; jack: boolean }
+  | { is: "raid" };
+/** What one event does. Returns the same object when it changes nothing. */
+export function questNext(s: QuestState, e: QuestEvent): QuestState {
+  const stop = QUEST_STOPS[s.step]; if (!stop) return s; let n = s.n, won = s.won; const win = e.is === "match" && e.result === "win";
+  switch (s.step) {
+    case 0: if (e.is === "match" && !e.left) n = 1; break;
+    case 1: if (win) n = 1; break;
+    case 2: if (win && e.higher) n = 1; break;
+    case 3: if (e.is === "answers") n += e.epic; break;
+    case 4: if (win) n += 1; else if (e.is === "match" && e.result === "loss") n = 0; break;
+    case 5: if (e.is === "match" && e.rankUp) n = 1; break;
+    case 6: if (win && e.mode && !won.includes(e.mode)) { won = [...won, e.mode]; n = won.length; } break;
+    case 7: if (e.is === "answers" && e.jack) n = 1; break;
+    case 8: if (e.is === "raid") n = 1; break;
+  }
+  if (n === s.n && won === s.won) return s;
+  return n >= stop.need ? { ...s, step: s.step + 1, n: 0, won: [] } : { ...s, n, won };
+}
+/** Rewards that are waiting to be collected, in order. */
+export const questWaiting = (s: Pick<QuestState, "step" | "claimed">) => QUEST_STOPS.map((_, i) => i).filter((i) => i < s.step && !s.claimed.includes(i));
+export const stopOfPart = (p: CreatorPart) => QUEST_STOPS.findIndex((q) => "part" in q.reward && q.reward.part === p);
+/** Answers that count for the quest, out of what somebody gave. */
+export const questAnswers = (L: readonly { name?: string | null; tier?: string | null }[]) => ({ epic: L.filter((a) => a.tier === "epic" || a.tier === "luffillion").length, jack: L.some((a) => a.name === "Jack") });

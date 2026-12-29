@@ -1,9 +1,4 @@
 /* The Creator Chest: gold, white and navy, never the Mythic rainbow. */
-.cp-creator { background: radial-gradient(circle at 50% 34%, #2d4094, #111a48 46%, #03040c 82%); }
-.cp-creator .cp-card { margin-top: 118px; padding-top: 86px; background: linear-gradient(#17205a, #0c1236 60%, #080a1e); }
-.cp-creator .cp-kick { color: #ffc832; }
-.cc-chest { position: absolute; left: 50%; top: -112px; translate: -50% 0; padding: 0; border: 0; background: none; cursor: pointer; animation: cc-knock 3.2s ease-in-out infinite; }
-@keyframes cc-knock { 0%, 62%, 100% { transform: none; } 66% { transform: translateY(-9px) rotate(-3deg); } 71% { transform: none; } 75% { transform: translateY(-6px) rotate(3deg); } 80% { transform: none; } }
 .tc-overlay.tc-reward-creator .tc-rays { background: repeating-conic-gradient(from 0deg, #ffc83255 0deg 7deg, transparent 7deg 15deg, #5a78e844 15deg 20deg, transparent 20deg 30deg); animation: tc-spin 9s linear infinite, tc-fade-in .5s ease-out; }
 .tc-overlay.tc-reward-creator .tc-rays-reverse { animation: tc-spin-rev 14s linear infinite, tc-fade-in .5s ease-out; }
 .tc-reward-creator .tc-banner { font-size: clamp(34px, 12vw, 62px); filter: drop-shadow(0 4px 0 #4a2606) drop-shadow(0 0 14px #ffc832aa); }
@@ -17,7 +12,6 @@
 .tc-one { padding: 1px 7px 2px; font-weight: 700; font-size: 14px; letter-spacing: .04em; color: #2a1800; background: linear-gradient(100deg, #ffc832 20%, #fffbe0 45%, #ffc832 70%); }
 .tc-encore .fruit-icon { display: inline-block; background: center / contain no-repeat; image-rendering: pixelated; }
 .vc-replay { margin-top: 8px; }
-@media (prefers-reduced-motion: reduce) { .cc-chest { animation: none; } }
 .tc-reward-creator .tc-chest-zone { height: auto; min-height: 260px; }
 .tc-reward-creator .tc-actions { position: relative; z-index: 4; }
 /* His victory animation, waiting to be watched. */
@@ -28,18 +22,4 @@
 .cc-still:hover i, .cc-still:focus-visible i { scale: 1.1; } .cc-still:focus-visible { outline: 3px solid #7deaff; outline-offset: 5px; }
 .tc-reward-creator .tc-encore .cc-still { width: calc(100% + 24px); margin: 2px -12px 12px; }
 .vb-fruits .vb-film { flex-wrap: wrap; } .vb-film > .cc-still { flex: 1 1 260px; max-width: 420px; }
-/* The three challenges. */
-.cp-creator.cp-quest .cp-card { width: min(470px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; margin-top: 0; padding: 22px 16px 18px; }
-.cq-list { display: grid; gap: 9px; margin: 14px 0 16px; padding: 0; list-style: none; text-align: left; }
-.cq-list > li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 10px; background: #0a1034; box-shadow: 0 0 0 2px #02040a, inset 0 0 0 2px #2d4094; }
-.cq-list > li[data-state="now"] { background: linear-gradient(100deg, #26316e, #141c52); box-shadow: 0 0 0 2px #02040a, inset 0 0 0 3px #ffc832, 0 0 22px #ffc83244; }
-.cq-list > li[data-state="done"] { background: #17301f; box-shadow: 0 0 0 2px #02040a, inset 0 0 0 2px #5ad07a; }
-.cq-list small { display: block; font-size: 15px; line-height: 1.1; letter-spacing: .06em; color: #a9b8ee; } .cq-list li[data-state="now"] small, .cq-list em { color: #ffc832; } .cq-list li[data-state="done"] small { color: #8aff9a; }
-.cq-list h3 { margin: 3px 0 2px; font: 700 18px/1.12 var(--font-pixel-display, "Pixelify Sans"), monospace; color: #fff; } .cq-list p { margin: 0; font-size: 16px; line-height: 1.15; color: #cdd7ff; } .cq-list em { display: block; margin-top: 5px; font-size: 15px; font-style: normal; line-height: 1; }
-.cq-prize { position: relative; display: grid; place-items: center; width: 78px; height: 78px; overflow: hidden; background: radial-gradient(circle, #2d4094, #0a1034 72%); box-shadow: inset 0 0 0 2px #02040a; }
-.cq-prize:not([data-own]) > :first-child { filter: brightness(0) drop-shadow(0 0 1px #ffc832) drop-shadow(0 0 5px #ffc832aa); } .cq-prize > b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 34px/1 var(--font-pixel-display, "Pixelify Sans"), monospace; color: #ffc832; text-shadow: 0 3px 0 #02040a; }
-.cq-prize > i { display: block; width: 66px; height: 40px; background: #1c2a6a center / cover no-repeat; box-shadow: 0 0 0 3px #02040a; } .cq-prize .fruit-icon { display: block; background: center / contain no-repeat; image-rendering: pixelated; }
-.cq-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 7px 0 0; padding: 0; list-style: none; } .cq-modes li { display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 1.05; color: #dbe4ff; } .cq-modes li > span:first-child { flex: none; display: grid; place-items: center; width: 18px; height: 18px; background: #05082088; box-shadow: inset 0 0 0 2px #7d8dcc; color: #06240f; font-size: 16px; } .cq-modes li[data-won] { color: #8aff9a; } .cq-modes li[data-won] > span:first-child { background: #8aff9a; box-shadow: none; }
-.cq-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; margin-bottom: 14px; padding: 8px 14px 8px 8px; border: 0; background: linear-gradient(100deg, #26316e, #111a48); box-shadow: 0 0 0 3px #02040a, inset 0 0 0 3px #ffc832; color: #fff; text-align: left; cursor: pointer; }
-.cq-bar .cq-prize { width: 62px; height: 62px; } .cq-bar small { display: block; font-size: 16px; line-height: 1; color: #ffc832; } .cq-bar b { display: block; margin: 3px 0; font: 700 19px/1.1 var(--font-pixel-display, "Pixelify Sans"), monospace; } .cq-bar .cq-prize > b { display: grid; margin: 0; font-size: 28px; } .cq-bar em { display: block; font-size: 16px; font-style: normal; line-height: 1.1; color: #cdd7ff; } .cq-bar > i { font-style: normal; font-size: 24px; color: #ffc832; } .cq-bar:hover { filter: brightness(1.12); } .cq-bar:focus-visible { outline: 3px solid #7deaff; outline-offset: 5px; }
 .tc-silhouette .tc-shape { display: grid; place-items: center; filter: brightness(0); }

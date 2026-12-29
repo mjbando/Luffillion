@@ -29,6 +29,7 @@ import SeasonBadge from "../SeasonBadge";
 import LaughTaleBadge from "../LaughTaleBadge";
 import RaidBossBadge from "../RaidBossBadge";
 import FairPlayButton, { ReportPlayer } from "../../FairPlay";
+import { JourneyBanner } from "../CreatorChest";
 import { isCreatorUsername } from "@/lib/analytics-types";
 import { AbyssBackdrop, DeadMansChest } from "../DavyJonesScene";
 import KingdomScene from "./KingdomScene";
@@ -504,6 +505,7 @@ export default function RankedLobby({
         )}
 
         <nav className="vc-modes" aria-label="Weekly raid, decks and devil fruits">
+          <JourneyBanner />
           <button type="button" aria-haspopup="dialog" data-room="raid" onClick={() => { playClick(); setRoom("raid"); }}>
             <span className="vc-mode-art" style={{ backgroundImage: "var(--a-m_raid)" }} aria-hidden="true"><CharacterPortrait characterId={"celestial-imu" as CharacterId} size={104} /></span>
             <span className="vc-mode-copy"><strong>WEEKLY RAID</strong><small>Defeat Imu before Dec 31, 6 PM ET</small></span>

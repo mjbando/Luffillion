@@ -1,27 +1,37 @@
-/** JackTheBus's three things are earned in order. Needs a local DATABASE_URL. `npx tsx scripts/test-creator-quest.ts` */
+/** The road to the Last Stop: nine stops, in order, for one captain. Needs a local DATABASE_URL. `npx tsx scripts/test-creator-quest.ts` */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "../src/db";
-import { battleOf, creatorFind, creatorWin, earnedParts, startQuest, wearsCreator } from "../src/lib/creator-quest-server";
+import { QUEST_STOPS, questNext, type QuestEvent, type QuestState } from "../src/lib/creator-quest";
+import { battleOf, claimQuest, earnedParts, questEvent, questFor, wearsCreator } from "../src/lib/creator-quest-server";
 import type { RankedMatchState } from "../src/lib/ranked-types";
+const M = (o: Partial<Extract<QuestEvent, { is: "match" }>> = {}): QuestEvent => ({ is: "match", result: "win", left: false, mode: "classic", higher: false, rankUp: false, ...o }), ans = (epic: number, jack = false): QuestEvent => ({ is: "answers", epic, jack }), all = M({ higher: true, rankUp: true });
+const run = (s: QuestState, ...L: QuestEvent[]) => L.reduce(questNext, s), at = (step: number): QuestState => ({ step, n: 0, won: [], claimed: [] }), says = (s: QuestState, step: number, n = 0) => assert.deepEqual([s.step, s.n], [step, n]);
+assert.equal(QUEST_STOPS.length, 9);
+says(run(at(0), M({ result: "loss", left: true })), 0); says(run(at(0), M({ result: "loss" })), 1); says(run(at(0), all), 1); // one match, one stop
+says(run(at(1), M({ result: "loss" }), M({ result: "draw" })), 1); says(run(at(1), M()), 2);
+says(run(at(2), M(), M({ higher: true, result: "loss" })), 2); says(run(at(2), M({ higher: true })), 3);
+says(run(at(3), M(), ans(4), ans(5)), 3, 9); says(run(at(3), ans(9), ans(3)), 4);
+says(run(at(4), M(), M(), M({ result: "loss" }), M(), M({ result: "draw" })), 4, 1); says(run(at(4), M(), M(), M()), 5);
+says(run(at(5), M()), 5); says(run(at(5), M({ rankUp: true })), 6);
+says(run(at(6), M(), M(), M({ mode: "roulette" }), M({ mode: null }), M({ mode: "showdown", result: "loss" })), 6, 2); says(run(at(6), M(), M({ mode: "roulette" }), M({ mode: "showdown" }), M({ mode: "davyback" })), 7);
+says(run(at(7), ans(9), M()), 7); says(run(at(7), ans(0, true)), 8); says(run(at(8), all, ans(9, true)), 8); says(run(at(8), { is: "raid" }), 9); says(run(at(9), all, { is: "raid" }), 9);
+for (let i = 0; i < 9; i++) for (const e of [all, ans(50, true), { is: "raid" } as const]) assert.ok(questNext(at(i), e).step <= i + 1);
 void (async () => {
   if (!/127\.0\.0\.1|localhost/.test(process.env.DATABASE_URL ?? "")) throw new Error("local databases only");
-  const me = randomUUID(), J = "JackTheBus", skin = "headband-captain", has = () => earnedParts(me, J);
-  // Everything happens on an account that is removed again; its name is kept out of the way of the real one.
-  await db.execute(sql`INSERT INTO captain_accounts (id, username, username_key, password_hash) VALUES (${me}::uuid, ${"q" + me.slice(0, 8)}, ${"q" + me.slice(0, 8)}, 'x')`);
+  const id = randomUUID(), name = "q" + id.slice(0, 8), me = { id, username: "JackTheBus" }, else1 = { id, username: "somebody" }, skin = "headband-captain", tell = (e: QuestEvent, who = me) => questEvent(db, id, who.username, e), no = (p: Promise<unknown>, m: RegExp) => assert.rejects(p, m);
+  await db.execute(sql`INSERT INTO captain_accounts (id, username, username_key, password_hash) VALUES (${id}::uuid, ${name}, ${name}, 'x')`);
   try {
-    await startQuest(me); assert.deepEqual(await has(), []); assert.equal(await wearsCreator(skin, me, J), false);
-    await creatorWin(db, me, J, "roulette"); assert.deepEqual((await startQuest(me)).won, [], "wins before the fruit don't count");
-    await creatorFind(db, me, J); assert.deepEqual(await has(), ["fruit"]);
-    await creatorFind(db, me, J); assert.deepEqual(await has(), ["fruit"], "a second find can't skip the skin");
-    for (const m of ["classic", "roulette", "roulette", "showdown"] as const) await creatorWin(db, me, J, m); assert.deepEqual(await has(), ["fruit"]); assert.equal(await wearsCreator(skin, me, J), false);
-    await creatorWin(db, me, J, null); assert.equal((await startQuest(me)).won.length, 3);
-    await creatorWin(db, me, J, "davyback"); assert.deepEqual(await has(), ["fruit", "skin"]); assert.equal(await wearsCreator(skin, me, J), true);
-    await creatorFind(db, me, J); assert.deepEqual(await has(), ["fruit", "skin", "film"]);
-    assert.deepEqual(await earnedParts(me, "somebody"), []); assert.equal(await wearsCreator(skin, me, "somebody"), false); assert.equal(await wearsCreator("gear-6", me, "luffy"), true, "Luffy's own skins are untouched");
+    assert.equal(await questFor(else1), null); await no(claimQuest(else1, 0), /Nothing here/); await tell(all, else1);
+    assert.equal((await questFor(me))!.step, 0); await no(claimQuest(me, 0), /first/); await tell({ is: "raid" }); assert.equal((await questFor(me))!.step, 0, "a raid now does not count for later");
+    await tell(all); await no(claimQuest(me, 1), /first/); const c = await claimQuest(me, 0); assert.equal(c.result!.chestRarity, "common"); assert.deepEqual(c.quest.claimed, [0]); await no(claimQuest(me, 0), /already/);
+    for (const e of [all, all, ans(12), M(), M(), M(), all]) await tell(e); assert.equal((await questFor(me))!.step, 6); for (const [i, r] of ["uncommon", "rare", "epic", "legendary", "mythic"].entries()) assert.equal((await claimQuest(me, i + 1)).result!.chestRarity, r);
+    for (const mode of ["classic", "roulette", "showdown", "davyback"] as const) await tell(M({ mode })); assert.deepEqual(await earnedParts(id, me.username), [], "nothing is theirs until it is collected"); await claimQuest(me, 6); assert.deepEqual(await earnedParts(id, me.username), ["fruit"]); assert.equal(await wearsCreator(skin, id, me.username), false);
+    await tell(ans(0, true)); await claimQuest(me, 7); assert.equal(await wearsCreator(skin, id, me.username), true); await tell({ is: "raid" }); await claimQuest(me, 8); assert.deepEqual(await earnedParts(id, me.username), ["fruit", "skin", "film"]);
+    const twice = await Promise.allSettled([claimQuest(me, 8), claimQuest(me, 8)]); assert.ok(twice.every((t) => t.status === "rejected")); assert.deepEqual(await earnedParts(id, "somebody"), []); assert.equal(await wearsCreator(skin, id, "somebody"), false); assert.equal(await wearsCreator("gear-6", id, "luffy"), true, "Luffy's own skins are untouched");
     assert.equal(battleOf({ vote: {} } as RankedMatchState), null); assert.equal(battleOf({} as RankedMatchState), "classic"); assert.equal(battleOf({ vote: {}, gameMode: "showdown" } as RankedMatchState), "showdown");
-    console.log("One step at a time, in order, and only for him.");
-  } finally { await db.execute(sql`DELETE FROM captain_accounts WHERE id = ${me}::uuid`); }
+    console.log("Nine stops, one at a time, each reward once, and only for him.");
+  } finally { await db.execute(sql`DELETE FROM captain_accounts WHERE id = ${id}::uuid`); }
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
