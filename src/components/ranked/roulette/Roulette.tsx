@@ -75,7 +75,7 @@ export default function Roulette({ username, sound, soundInfo, onLeave, preview 
         {stage === "nudge" && <><Head text={v.near[1] === "stone" ? "You landed on sea stone" : v.near[1] === "jackpot" ? "JACKPOT!" : `You landed on ${FRUITS[v.near[1] as FruitId].name}`} v={v} /><div className="rl-near" role="group" aria-label="Pick one of three">{v.near.map((p, i) => <PocketCard key={i} p={p} side={i - 1} off={false} go={() => act((d) => d.choose(i - 1))} />)}</div><p className="rl-fine">Pick any one of the three</p></>}
         {stage === "jackpot" && <><Head text="Pick your prize" v={v} /><div className="rl-near is-prize">{v.prizes.map((p) => <PocketCard key={p} p={p} side={0} off={false} go={() => act((d) => d.choose(p))} />)}</div></>}
         {stage === "clash" && <>{v.style === "name" ? <Type key={`${run}-${v.round}`} v={v} answer={answer} fire={() => act((d) => d.fire())} hint={hint} find={() => duel.current?.hint() ?? null} taken={(a) => duel.current?.taken(a) ?? false} /> : <><Pick v={v} pick={(i) => act((d) => d.pick(i))} /><ArenaHint hint={hint} asked={v.asked} find={() => duel.current?.hint() ?? null} use={(t) => { const i = v.options.findIndex((o) => o.name === t); if (i < 0 || v.picked >= 0 || v.you.frozen > 0 || v.you.lock > 0) return "off"; act((d) => d.pick(i)); return "good"; }} /></>}<Power b={y} note={v.bomb === "you" ? "ANSWER TO PASS THE BOMB!" : v.star === "you" ? "ANSWER TO BREAK THE METEOR!" : v.sun === "you" ? "ANSWER TO FEED THE SUN!" : ""} fire={() => act((d) => d.fire())} />
-          {y.dark > 0 && <Dark />}{y.goo > 0 && <Goo done={() => act((d) => d.wiped())} />}{y.crack > 0 && <Cracks key={Math.floor(run)} />}{y.strung > 0 && <Strings n={y.strung} cut={cut} />}
+          {y.dark > 0 && <Dark />}{y.goo > 0 && <Goo done={() => act((d) => d.wiped())} />}{y.crack > 0 && <Cracks key={Math.floor(run)} />}{y.strung > 0 && <Strings key={y.stringCast} n={y.strung} cut={cut} />}
           {y.frozen > 0 && <button type="button" className="rl-frozen" data-nap={y.nap > 0} onPointerDown={(e) => { e.preventDefault(); act((d) => d.tap()); }}><b>{y.nap > 0 ? "ASLEEP!" : "FROZEN!"}</b><span>{y.nap > 0 ? "Tap fast to wake up" : "Tap fast to break the ice"}</span><i>{Array.from({ length: 9 }, (_, i) => <u key={i} data-on={i < Math.ceil(y.frozen)} />)}</i></button>}</>}
       </div></div>}
 
@@ -114,5 +114,34 @@ function Type({ v, answer, fire, hint, find, taken }: { taken: (a: string) => bo
 function Dark() { const ref = useRef<HTMLDivElement>(null); useEffect(() => { const el = ref.current!, P = el.parentElement!; let r = 0, hand = 0, x = 50, y = 30; const t0 = performance.now(), f = (n: number) => { if (n - hand > 900) { const t = (n - t0) / 1000; x = 50 + Math.sin(t * 1.5) * 38; y = 36 + Math.sin(t * 2.3) * 26; } el.style.setProperty("--x", `${x}%`); el.style.setProperty("--y", `${y}%`); r = requestAnimationFrame(f); }, mv = (e: PointerEvent) => { const b = P.getBoundingClientRect(); x = ((e.clientX - b.left) / b.width) * 100; y = ((e.clientY - b.top) / b.height) * 100; hand = performance.now(); }; P.addEventListener("pointermove", mv); r = requestAnimationFrame(f); return () => { cancelAnimationFrame(r); P.removeEventListener("pointermove", mv); }; }, []); return <div ref={ref} className="rl-dark" aria-hidden="true" />; }
 function Cracks() { const ref = useRef<HTMLCanvasElement>(null); useEffect(() => { const c = ref.current!, w = (c.width = Math.round(c.clientWidth / 2)), h = (c.height = Math.round(c.clientHeight / 2)), g = c.getContext("2d")!; for (let k = 0; k < 3; k++) { const x0 = w * (0.2 + k * 0.3), y0 = h * (0.2 + Math.random() * 0.4), n = 9, pts = Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.28 + Math.random() * 0.5; return [x0 + Math.cos(a) * (30 + Math.random() * 60), y0 + Math.sin(a) * (20 + Math.random() * 40)]; }); pts.forEach((p, i) => { const q = pts[(i + 1) % n]; if (Math.random() < 0.42) { g.fillStyle = ["#c8e0f4d8", "#8cb0d0d0", "#ffffffd0", "#1c2c4ce8"][i % 4]; g.beginPath(); g.moveTo(x0, y0); g.lineTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.fill(); } g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, y0); g.lineTo(p[0], p[1]); g.lineTo(p[0] + (p[0] - x0) * 0.6 + 9, p[1] + (p[1] - y0) * 0.7); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }); } }, []); return <canvas ref={ref} className="rl-cracks" aria-hidden="true" />; }
 /** Strings you cut by swiping across them. */
-function Strings({ n, cut }: { n: number; cut: () => void }) { const last = useRef(-1), [gone, setGone] = useState<number[]>([]), [seed] = useState(() => Array.from({ length: 5 }, () => Math.random())); const at = (i: number) => 10 + i * 20 + (seed[i] - 0.5) * 8; const move = (e: { clientX: number; currentTarget: HTMLElement }) => { const b = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * 100; if (last.current >= 0) for (let i = 0; i < 5; i++) if (!gone.includes(i) && (last.current - at(i)) * (x - at(i)) <= 0 && last.current !== x) { setGone((g) => [...g, i]); cut(); } last.current = x; }; return <div className="rl-strings" onPointerDown={(e) => { e.preventDefault(); last.current = -1; move(e); }} onPointerMove={(e) => { if (e.pointerType === "mouse" || e.buttons) move(e); }} onPointerLeave={() => { last.current = -1; }}>{seed.map((s, i) => <i key={i} data-cut={gone.includes(i) || undefined} style={{ left: `${at(i)}%`, rotate: `${(s - 0.5) * 14}deg` }} />)}<b>STRINGS! SWIPE TO CUT ({Math.ceil(n)})</b></div>; }
+function Strings({ n, cut }: { n: number; cut: () => void }) {
+  const last = useRef(-1);
+  // Keep the layout fixed through every cut. A fresh cast remounts this overlay.
+  const [seed] = useState(() => Array.from({ length: Math.ceil(n) }, () => Math.random()));
+  const at = (i: number) => (i + 0.5 + (seed[i] - 0.5) * 0.4) * 100 / seed.length;
+  const crossed = useRef(new Set<number>());
+  const [gone, setGone] = useState<number[]>([]);
+  const move = (e: { clientX: number; currentTarget: HTMLElement }) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - b.left) / b.width) * 100;
+    if (last.current >= 0 && last.current !== x) {
+      for (let i = 0; i < seed.length; i++) {
+        if (crossed.current.has(i) || (last.current - at(i)) * (x - at(i)) > 0) continue;
+        // Pointer events can arrive faster than React commits a render.
+        crossed.current.add(i);
+        setGone((g) => [...g, i]);
+        cut();
+      }
+    }
+    last.current = x;
+  };
+  return <div className="rl-strings"
+    onPointerDown={(e) => { e.preventDefault(); last.current = -1; move(e); }}
+    onPointerMove={(e) => { if (e.pointerType === "mouse" || e.buttons) move(e); }}
+    onPointerUp={move}
+    onPointerLeave={() => { last.current = -1; }}>
+    {seed.map((s, i) => <i key={i} data-cut={gone.includes(i) || undefined} style={{ left: `${at(i)}%`, rotate: `${(s - 0.5) * 14}deg` }} />)}
+    <b>STRINGS! SWIPE TO CUT ({Math.ceil(n)})</b>
+  </div>;
+}
 function Sheet({ close, children }: { close: () => void; children: ReactNode }) { useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === "Escape") close(); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, [close]); return <div className="rl-sheet" onClick={close}><div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}><button type="button" className="rl-x" onClick={close} aria-label="Close"><X /></button>{children}</div></div>; }
