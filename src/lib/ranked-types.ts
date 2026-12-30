@@ -256,6 +256,8 @@ export interface RankedMostWanted extends RankedPublicProfile {
 }
 
 export interface RankedLobbyResponse {
+  /** The result is still unaccepted. Resubmit the same report after this delay. */
+  arenaRetryMs?: number;
   captain: Captain | null;
   profile: RankedPlayerCard | null;
   inQueue: boolean;

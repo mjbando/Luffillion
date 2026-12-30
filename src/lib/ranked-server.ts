@@ -1,3 +1,5 @@
+import { allPicks } from "@/components/ranked/questions";
+import { HEALTH, MEALS, ROUNDS, STAKES } from "@/components/ranked/roulette/data";
 import { proveAnswers } from "./answer-proof";
 import { bagsForMatch, ensureFruitTables, shine } from "@/lib/fruit-tree-server";
 import { decksForMatch, ensureDeckTables, openPlunder } from "@/lib/davy-deck-server";
@@ -322,7 +324,50 @@ const SUN_MS = 30_000;
 /** How long one captain's claim waits on a rival whose fight is still running, and how far back disagreements are remembered. */
 const CLAIM_MS = 90_000, DISPUTE_DAYS = 14;
 const provenCounts = (said: unknown) => { const p = proveAnswers(said); return { ...(p.epic ? { epic: p.epic } : {}), ...(p.gold ? { gold: p.gold } : {}), ...(p.jack ? { jack: true as const } : {}) }; };
-const tooSoon = (state: RankedMatchState, now: number) => now - state.arena!.startedAt < (ARENA_MIN_WIN_MS[state.gameMode ?? ""] ?? 40_000);
+/** Cross-check a quick knockout against our question banks and replay the
+ * reported HP changes, including healing, swaps, overkill and second lives.
+ * This is consistency evidence from a client, never a source of reward counts. */
+function rouletteKnockout(raw: unknown, typedRight: number): boolean {
+  if (!raw || typeof raw !== "object") return false;
+  const { picks, healthLog, dealt, hp, round } = raw as Record<string, unknown>;
+  if (!Array.isArray(picks) || picks.length > 8 || !Array.isArray(healthLog) ||
+      !healthLog.length || healthLog.length > 250 || hp !== 0 ||
+      typeof round !== "number" || !Number.isInteger(round) || round < 1 || round > ROUNDS) return false;
+  const seen = new Set<number>();
+  for (const pair of picks) {
+    if (!Array.isArray(pair) || pair.length !== 2) return false;
+    const [id, value] = pair;
+    if (!Number.isSafeInteger(id) || !id || seen.has(id) || typeof value !== "string") return false;
+    const meal = MEALS[-id - 1];
+    const expected = id > 0 ? allPicks()[id - 1]?.from[0] : meal?.meal[meal.flip ? 0 : 2];
+    if (expected !== value) return false;
+    seen.add(id);
+  }
+  const right = typedRight + seen.size;
+  if (!right) return false;
+  let remaining = HEALTH as number, total = 0;
+  const stake = STAKES[round - 1];
+  for (const delta of healthLog) {
+    if (!Number.isSafeInteger(delta) || !delta || Math.abs(delta) > 1400 * stake) return false;
+    if (remaining === 0 && delta !== -300) return false;
+    if (delta > 0) total += delta;
+    remaining = Math.max(0, Math.min(HEALTH, remaining - delta));
+  }
+  return remaining === 0 && total === dealt && total <= right * 480 * stake;
+}
+
+function arenaDelay(state: RankedMatchState, now: number, won: boolean, draw: boolean, said: unknown, evidence?: unknown): number {
+  if (!state.arena || (!won && !draw)) return 0;
+  const elapsed = now - state.arena.startedAt;
+  const minimum = ARENA_MIN_WIN_MS[state.gameMode ?? ""] ?? 40_000;
+  if (state.mode !== "bot" || !won) return Math.max(0, minimum - elapsed);
+  if (elapsed >= UNPROVEN_WIN_MS) return 0;
+  const right = proveAnswers(said).right;
+  if (elapsed >= 0 && state.gameMode === "roulette" && rouletteKnockout(evidence, right)) return 0;
+  if (elapsed >= 0 && state.gameMode !== "roulette" && right >= 3) return 0;
+  // Legacy clients have no HP log. Keep the old thresholds for incomplete evidence.
+  return Math.max(0, (right ? minimum : UNPROVEN_WIN_MS) - elapsed);
+}
 
 const isUuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 
@@ -1050,7 +1095,7 @@ async function recordArena(tx: Tx, match: MatchRow, role: "p1" | "p2", body: Rec
   const state: RankedMatchState = structuredClone(match.state), n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), draw = body.draw === true, won = !draw && body.won === true;
   if (!state.arena) throw new RequestProblem(409, "This battle isn't played there.");
   if (state.arena[role]) return match;
-  if ((won || draw) && tooSoon(state, now)) throw new RequestProblem(409, "That battle ended too soon.");
+  if (arenaDelay(state, now, won, draw, body.said) > 0) throw new RequestProblem(409, "That battle ended too soon.");
   state.arena[role] = { won, ...(draw ? { draw } : {}), lives: won ? Math.max(1, n(body.lives, 3)) : 0, stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...provenCounts(body.said) }; state.arena.toldAt ??= now;
   return advanceMatch(tx, { ...match, state }, now, true);
 }
@@ -2552,13 +2597,19 @@ export async function rankedAction(
         return advanceMatch(tx, { ...current, state }, now, true);
       }
       if (!state.arena || !state.gameMode || state.gameMode === "classic") throw new RequestProblem(409, "This battle isn't played there.");
+      const draw = body.draw === true, won = !draw && body.won === true;
+      const retry = arenaDelay(state, now, won, draw, body.said, body.roulette);
+      if (retry > 0 && won && state.mode === "bot") {
+        console.warn("Ranked bot result pending verification", { matchId, mode: state.gameMode, retry });
+      }
+      if (retry > 0) return { pendingMatch: current, retry };
       if (state.mode !== "bot") return recordArena(tx, current, role, body, now);
-      const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), draw = body.draw === true, won = !draw && body.won === true;
-      if ((won || draw) && (tooSoon(state, now) || (won && now - state.arena.startedAt < UNPROVEN_WIN_MS && !proveAnswers(body.said).right))) throw new RequestProblem(409, "That battle ended too soon.");
+      const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
       state.arena[role] = { won, ...(draw ? { draw } : {}), lives: n(body.lives, 3), stolen: n(body.stolen, 5), lost: n(body.lost, 5), ...provenCounts(body.said) };
       const foe = role === "p1" ? "p2" : "p1"; state[role].lives = won ? Math.max(1, n(body.lives, 3)) : 0; state[foe].lives = won || draw ? 0 : 1;
       return finalizeMatch(tx, { ...current, state }, draw ? "draw" : won ? role : foe, "knockout");
     });
+    if ("pendingMatch" in match) return { ...fastBattlePayload(match.pendingMatch, accountId), arenaRetryMs: match.retry };
     if (match.status !== "active") cachedBattleLeaderboard = null;
     return fastBattlePayload(match, accountId);
   }

@@ -37,7 +37,7 @@ export class Deck<T> {
 /** Attacks a second pirate on the list has used too, so that pirate is never offered as a wrong answer. */
 const ALSO: Record<string, readonly string[]> = { "Fire Fist": ["Sabo"], "Thunder Bagua": ["Yamato"], "Newkama Kenpo": ["Bon Clay"] };
 let picks: Pick[] | null = null;
-function allPicks(): Pick[] {
+export function allPicks(): Pick[] {
   if (picks) return picks; const said = new Set<string>(), L: Pick[] = [];
   for (const [ask, ...from] of [...QUICK, ...QUICK_MORE]) { if (said.has(ask)) continue; said.add(ask); L.push({ ask, from, key: ask }); }
   // Every named attack is its own question. The wrong pirates are the same for both captains.

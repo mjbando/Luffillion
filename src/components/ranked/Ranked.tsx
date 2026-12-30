@@ -379,7 +379,7 @@ export default function Ranked() {
     }
   }
 
-  async function act(body: Record<string, unknown>): Promise<boolean> {
+  async function act(body: Record<string, unknown>, deferResult?: (ms: number) => void): Promise<boolean> {
     if (!data?.captain) {
       void openAccount();
       return false;
@@ -405,6 +405,10 @@ export default function Ranked() {
       });
       const receivedAt = Date.now();
       if (version !== scope.current) return false;
+      if (res.arenaRetryMs && deferResult) {
+        deferResult(res.arenaRetryMs);
+        return false;
+      }
       setServerOffset(rankedClockOffset(res.serverNow, startedAt, receivedAt));
       syncDeadlineAnchor(res, receivedAt);
       actionSeq.current++;
@@ -491,7 +495,13 @@ export default function Ranked() {
       {/* A bigger battle is loaded behind the end of the vote, so it can start on the count. */}
       {currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" && (!currentMatch.vote || currentMatch.vote.result) && (
         <ArenaFrame key={`arena:${currentMatch.id}`} match={currentMatch} open={!currentMatch.vote} loadAt={currentMatch.vote?.opensAt ? currentMatch.vote.opensAt - 2300 - serverOffset : 0} skill={currentMatch.botSkill ?? Math.max(0, Math.min(1, (botDifficulty(currentMatch.opponent.rankPoints) + 0.9) / 1.85))} muted={muted} error={error}
-          onOpen={setFight} onResult={(r) => { setFight(null); if (currentMatch.status === "active") void act({ action: "arenaResult", matchId: currentMatch.id, ...r }); }} onForfeit={() => { setFight(null); return act({ action: "forfeit", matchId: currentMatch.id }); }} />
+          onOpen={setFight} onResult={async (r) => {
+            setFight(null);
+            if (currentMatch.status !== "active") return true;
+            let retry = 0;
+            const ok = await act({ ...r, action: "arenaResult", matchId: currentMatch.id }, (ms) => { retry = ms; });
+            return retry || ok;
+          }} onForfeit={() => { setFight(null); return act({ action: "forfeit", matchId: currentMatch.id }); }} />
       )}
       {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.status === "active" && currentMatch.vote ? (
         <ModeVote key={`vote:${currentMatch.id}`} match={currentMatch} serverOffset={serverOffset} accountId={data.captain?.id ?? null} onVote={(mode) => void act({ action: "vote", matchId: currentMatch.id, mode })}

@@ -124,6 +124,47 @@ export const PRIZES: readonly FruitId[] = ["flame"];
 /** Never grown, and never dealt to a captain who does not own it. */
 export const WON: readonly FruitId[] = [...CELESTIALS, ...CREATORS, ...PRIZES];
 const mixed = <T,>(L: readonly T[], R: () => number) => L.map((x) => [R(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+// Preserve the draw when possible. More than four copies cannot fit three
+// spaces apart on a twelve-pocket wheel. Fill excess from owned low tiers.
+function separatePockets(draw: Pocket[], bag: readonly FruitId[]): Pocket[] {
+  const counts = new Map<Pocket, number>();
+  const extras: number[] = [];
+  const wheel = draw.slice();
+  for (const [i, p] of wheel.entries()) {
+    const n = counts.get(p) ?? 0;
+    if (n === 4) extras.push(i);
+    else counts.set(p, n + 1);
+  }
+  for (const i of extras) {
+    const next = bag.filter(p => (counts.get(p) ?? 0) < 4)
+      .sort((a, b) => RANKS[FRUITS[a].rank].n - RANKS[FRUITS[b].rank].n)[0];
+    if (!next) return draw;
+    wheel[i] = next;
+    counts.set(next, (counts.get(next) ?? 0) + 1);
+  }
+  // Search in order of scarcity, checking both joins around the ball.
+  const out: Pocket[] = [];
+  function place(): boolean {
+    const i = out.length;
+    if (i === 12) return true;
+    const choices = [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)!);
+    for (const p of choices) {
+      const n = counts.get(p)!;
+      if (!n || p === out[i - 1] || p === out[i - 2] ||
+          (i >= 10 && p === out[0]) || (i === 11 && p === out[1])) continue;
+      out.push(p);
+      counts.set(p, n - 1);
+      if (place()) return true;
+      out.pop();
+      counts.set(p, n);
+    }
+    return false;
+  }
+  // Rotate the repaired sequence to keep the most frequent fruit off a fixed slot.
+  if (!place()) return draw;
+  const start = out.indexOf(wheel[0]);
+  return [...out.slice(start), ...out.slice(0, start)];
+}
 export function dealWheel(bag: readonly FruitId[], won: readonly FruitId[] = [], R: () => number = Math.random): Pocket[] {
   const L: Pocket[] = ["stone"], of = (r: Rank) => mixed(bag.filter((i) => FRUITS[i].rank === r), R);
   /* Everybody that rare gets one pocket before anybody gets two; if there is nobody that rare, the next rarity down stands in. */
@@ -131,7 +172,7 @@ export function dealWheel(bag: readonly FruitId[], won: readonly FruitId[] = [],
   if (R() < JACKPOT_CHANCE) L.push("jackpot"); for (const r of ["celestial", "mythic", "legendary", "epic"] as const) if (R() < CHANCE[r]!) take(r, 1); take("rare", R() < RARE_SECOND ? 2 : 1); take("uncommon", UNCOMMON);
   for (const id of won) if (WON.includes(id) && R() < (CREATORS.includes(id) ? CREATOR_CHANCE : CELESTIAL_CHANCE)) L.push(id); take(of("common").length ? "common" : "uncommon", 12 - L.length);
   // The three pockets a captain picks from should be three different fruits, so doubles are kept apart.
-  let best = L, clash = 99; for (let i = 0; i < 40 && clash; i++) { const w = mixed(L, R), c = w.reduce((n, p, j) => n + (p === w[(j + 1) % 12] ? 2 : 0) + (p === w[(j + 2) % 12] ? 1 : 0), 0); if (c < clash) { clash = c; best = w; } } return best;
+  let best = L, clash = 99; for (let i = 0; i < 40 && clash; i++) { const w = mixed(L, R), c = w.reduce((n, p, j) => n + (p === w[(j + 1) % 12] ? 2 : 0) + (p === w[(j + 2) % 12] ? 1 : 0), 0); if (c < clash) { clash = c; best = w; } } return clash ? separatePockets(best, bag) : best;
 }
 /** What the jackpot offers: the three best fruits this captain owns. One they won counts only while it is on their wheel. */
 export function jackpotPrizes(wheel: readonly Pocket[], bag: readonly FruitId[], won: readonly FruitId[] = [], R: () => number = Math.random): FruitId[] { return mixed([...WON.filter((i) => wheel.includes(i) && won.includes(i)), ...bag.filter((i) => !WON.includes(i))], R).sort((a, b) => RANKS[FRUITS[b].rank].n - RANKS[FRUITS[a].rank].n).slice(0, 3); }
