@@ -25,6 +25,20 @@ import { rankedClockOffset } from "@/lib/ranked-clock";
 import type { RankedLobbyResponse, RankedMatchView } from "@/lib/ranked-types";
 import { isMuted, playClick, setMuted } from "@/lib/sound";
 
+// Start/end timers and tab focus still trigger immediate refreshes.
+function classicPollDelay(
+  round: NonNullable<RankedLobbyResponse["activeMatch"]>["round"] | undefined,
+  elapsed: number,
+  hidden: boolean,
+) {
+  if (hidden) return 2500;
+  // No prompt is visible during the synchronized intro or reveal.
+  if (round && !round.prompt) return 1800;
+  const interval = round?.yourPick ? 450 : 700;
+  // Leave breathing room after slow requests instead of retrying in 50ms.
+  return Math.max(interval - elapsed, Math.min(800, Math.max(100, elapsed / 3)));
+}
+
 export default function Ranked() {
   const [data, setData] = useState<RankedLobbyResponse | null>(null);
   const [colosseum, setColosseum] = useState<ColosseumView | null>(null);
@@ -132,7 +146,9 @@ export default function Ranked() {
       });
       return;
     }
-    if (!m.round.endsAt) {
+    // With unequal bonuses our timer can expire while the opponent is
+    // still playing. Never re-arm an already elapsed deadline every 20ms.
+    if (!m.round.endsAt || m.round.endsAt <= res.serverNow) {
       setDeadlineAnchor((prev) => (prev ? null : prev));
       return;
     }
@@ -258,7 +274,8 @@ export default function Ranked() {
   const inAction = data?.activeMatch?.status === "active" || isQueued;
   const yourPickLocked = Boolean(data?.activeMatch?.status === "active" && data.activeMatch.round?.yourPick);
   const inArena = data?.activeMatch?.status === "active" && !data.activeMatch.vote && data.activeMatch.gameMode !== "classic";
-  const pollMs = inArena ? 1500 : data?.activeMatch?.status === "active" ? (yourPickLocked ? 350 : 500) : isQueued ? 1200 : 20_000;
+  const classic = data?.activeMatch?.status === "active" && !data.activeMatch.vote && data.activeMatch.gameMode === "classic";
+  const pollMs = classic ? 700 : inArena ? 1500 : data?.activeMatch?.status === "active" ? (yourPickLocked ? 350 : 500) : isQueued ? 1200 : 20_000;
   useEffect(() => {
     let live = true;
     let running = false;
@@ -277,7 +294,11 @@ export default function Ranked() {
         immediatePollRef.current = false;
         timer = setTimeout(run, 0);
       } else {
-        timer = setTimeout(run, Math.max(50, pollMs - (Date.now() - startedAt)));
+        const elapsed = Date.now() - startedAt;
+        const wait = classic
+          ? classicPollDelay(dataRef.current?.activeMatch?.round, elapsed, document.visibilityState === "hidden")
+          : Math.max(50, pollMs - elapsed);
+        timer = setTimeout(run, wait);
       }
     };
     triggerDeadlinePollRef.current = () => {
@@ -303,7 +324,7 @@ export default function Ranked() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [poll, search, inspectingMatchId, pollMs, inAction, isQueued]);
+  }, [poll, search, inspectingMatchId, pollMs, inAction, isQueued, classic]);
 
   // The bigger battles are fetched while everyone votes, so the chosen one is already here when it opens.
   const voting = data?.activeMatch?.status === "active" ? data.activeMatch.vote : null, votingOpen = !!voting, voteLean = voting ? voting.result ?? voting.yours : null;

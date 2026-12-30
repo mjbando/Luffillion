@@ -1117,28 +1117,29 @@ export async function claimArena(accountId: string, matchId: string): Promise<bo
  * longer there. Whoever stayed longer wins, and if they went together (a restart, say) it is a draw.
  */
 const emptyCheckedAt = new Map<string, number>();
-async function endEmptyArena(accountId: string, now = Date.now()): Promise<void> {
-  if (now - (emptyCheckedAt.get(accountId) ?? 0) < 1000) return;
+async function endEmptyArena(accountId: string, now = Date.now(), known?: MatchRow): Promise<boolean> {
+  if (now - (emptyCheckedAt.get(accountId) ?? 0) < 1000) return false;
   if (emptyCheckedAt.size > 5000) emptyCheckedAt.clear();
   emptyCheckedAt.set(accountId, now);
   try {
-    const [open] = await db.select().from(rankedMatches)
+    const open = known ?? (await db.select().from(rankedMatches)
       .where(and(eq(rankedMatches.status, "active"), or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId))))
-      .orderBy(desc(rankedMatches.createdAt)).limit(1);
+      .orderBy(desc(rankedMatches.createdAt)).limit(1))[0];
     const startedAt = open?.state.arena?.startedAt;
-    if (!open || !startedAt || open.state.mode === "bot" || now - startedAt < EMPTY_MS + 20_000) return;
+    if (!open || !startedAt || open.state.mode === "bot" || now - startedAt < EMPTY_MS + 20_000) return false;
     await ensureArenaTables();
-    await inTransaction(async (tx) => {
+    return await inTransaction(async (tx) => {
       const [raw] = await lockArena(tx, accountId, open.id);
-      if (!raw || raw.status !== "active") return;
+      if (!raw || raw.status !== "active") return true;
       const { rows } = await tx.execute<{ role: "p1" | "p2"; seen: number }>(sql`SELECT role, (extract(epoch FROM seen_at) * 1000)::float8 AS seen FROM arena_seats WHERE match_id = ${open.id}::uuid`);
       // Somebody who never got in counts from when they should have.
       const seen = (r: "p1" | "p2") => Number(rows.find((s) => s.role === r)?.seen ?? startedAt + 20_000), a = seen("p1"), b = seen("p2");
-      if (Date.now() - Math.max(a, b) < EMPTY_MS) return;
+      if (Date.now() - Math.max(a, b) < EMPTY_MS) return false;
       const settled = await advanceMatch(tx, raw);
       if (settled.status === "active") await finalizeMatch(tx, settled, Math.abs(a - b) < 6000 ? "draw" : a > b ? "p1" : "p2", "forfeit");
+      return true;
     });
-  } catch (e) { console.error("empty battle:", e instanceof Error ? e.message : e); }
+  } catch (e) { console.error("empty battle:", e instanceof Error ? e.message : e); return true; }
 }
 
 async function advanceMatch(tx: Tx, match: MatchRow, nowOverride?: number, forcePersist = false): Promise<MatchRow> {
@@ -2170,6 +2171,49 @@ function fastBattlePayload(
   };
 }
 
+// Limit simultaneous refresh reads per worker. When the DB slows down,
+// drain queued reads together instead of filling the connection pool ahead
+// of answer writes. No completed result is cached, even for a single tick.
+type BattlePoll = {
+  id: string;
+  viewer: string;
+  resolve: (row: MatchRow | undefined) => void;
+  reject: (reason: unknown) => void;
+};
+const pendingPolls: BattlePoll[] = [];
+let activePollReads = 0;
+
+function readBattlePoll(matchId: string, accountId: string): Promise<MatchRow | undefined> {
+  // A malformed UUID must never cause the whole batch to fail.
+  if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(matchId)) {
+    throw new RequestProblem(400, "Invalid match.");
+  }
+  return new Promise((resolve, reject) => {
+    pendingPolls.push({ id: matchId.toLowerCase(), viewer: accountId, resolve, reject });
+    void drainBattlePolls();
+  });
+}
+
+async function drainBattlePolls() {
+  if (activePollReads >= 3 || !pendingPolls.length) return;
+  activePollReads++;
+  const batch = pendingPolls.splice(0, 32);
+  try {
+    const rows = await db.select().from(rankedMatches).where(or(...batch.map(({ id, viewer }) =>
+      and(eq(rankedMatches.id, id), or(eq(rankedMatches.player1Id, viewer), eq(rankedMatches.player2Id, viewer)))
+    )));
+    for (const { id, viewer, resolve } of batch) {
+      // Another viewer in the same batch may be allowed to see a row we aren't.
+      resolve(rows.find(row => row.id === id && (row.player1Id === viewer || row.player2Id === viewer)));
+    }
+  } catch (err) {
+    for (const poll of batch) poll.reject(err);
+  } finally {
+    activePollReads--;
+    void drainBattlePolls();
+  }
+}
+
 export async function readRankedLobby(
   accountId: string | null,
   searchQuery = "",
@@ -2177,20 +2221,14 @@ export async function readRankedLobby(
   queuePoll = false,
 ): Promise<Omit<RankedLobbyResponse, "captain" | "feedback">> {
   await Promise.all([ensureBattlePassTables(), ensureScheduledCharacterGrants(), ensureDeckTables(), ensureFruitTables()]);
-  if (accountId) await endEmptyArena(accountId);
-  // Fast lock-free path while polling an active battle every 800ms: only open a FOR UPDATE
-  // transaction when a round deadline or bot pick actually needs advancing.
+  // A Classic round has no arena seats. Avoid scanning the player's active
+  // matches a second time merely to discover that on every refresh.
   if (accountId && isUuid(matchId) && !searchQuery.trim()) {
-    const [found] = await db
-      .select()
-      .from(rankedMatches)
-      .where(
-        and(
-          eq(rankedMatches.id, matchId),
-          or(eq(rankedMatches.player1Id, accountId), eq(rankedMatches.player2Id, accountId)),
-        ),
-      )
-      .limit(1);
+    let found = await readBattlePoll(matchId, accountId);
+    if (found?.status === "active" && found.state.arena?.startedAt && await endEmptyArena(accountId, Date.now(), found)) {
+      // Cleanup may have settled this arena. Never serialize a pre-cleanup result.
+      found = await readBattlePoll(matchId, accountId);
+    }
 
     if (found && (found.status === "active" || found.status === "finished")) {
       maybeTouchBattlePresence(accountId);
@@ -2216,6 +2254,7 @@ export async function readRankedLobby(
     }
   }
 
+  if (accountId) await endEmptyArena(accountId);
   // Fast deadlock-free path while polling in matchmaking queue every 1.2s.
   if (accountId && queuePoll && !searchQuery.trim() && !matchId) {
     maybeTouchBattlePresence(accountId);
