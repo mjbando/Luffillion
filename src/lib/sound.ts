@@ -12,14 +12,20 @@ let mutedState = false;
 let muteLoaded = false;
 let unlockBound = false;
 
+// Safari can interrupt an AudioContext without changing the mute setting.
+function wake() {
+  if (!document.hidden && audioCtx && audioCtx.state !== "running" && audioCtx.state !== "closed") {
+    void audioCtx.resume().catch(() => undefined);
+  }
+}
+
 function bindGestureUnlock() {
   if (unlockBound || typeof window === "undefined") return;
   unlockBound = true;
-  const wake = () => {
-    if (audioCtx && audioCtx.state === "suspended") {
-      void audioCtx.resume().catch(() => undefined);
-    }
-  };
+  document.addEventListener("visibilitychange", wake);
+  window.addEventListener("focus", wake);
+  window.addEventListener("pageshow", wake);
+  window.addEventListener("touchend", wake, { passive: true });
   window.addEventListener("pointerdown", wake, { passive: true });
   window.addEventListener("keydown", wake, { passive: true });
   window.addEventListener("touchstart", wake, { passive: true });
@@ -67,6 +73,7 @@ function getAudio(): { ctx: AudioContext; out: GainNode } | null {
     if (!Ctor) return null;
     try {
       audioCtx = new Ctor();
+      audioCtx.addEventListener("statechange", wake);
       const compressor = audioCtx.createDynamicsCompressor();
       compressor.threshold.value = -14;
       compressor.knee.value = 18;
@@ -87,9 +94,7 @@ function getAudio(): { ctx: AudioContext; out: GainNode } | null {
       return null;
     }
   }
-  if (audioCtx.state === "suspended") {
-    void audioCtx.resume().catch(() => undefined);
-  }
+  wake();
   if (!masterOut) return null;
   return { ctx: audioCtx, out: masterOut };
 }

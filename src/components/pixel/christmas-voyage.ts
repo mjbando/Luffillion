@@ -266,6 +266,7 @@ export function warmChristmas(W: number, H: number, spans: [number, number][], f
 export function drawChristmasSign(e: Env, x: number, n: number, reached: boolean) {
   const s = art(`xsign:${n}:${reached}`, 40, 50, (b) => { cane(b, 17, 50, 46, 1, 4); b.r(3, 15, 34, 15, "#5a3014").r(4, 16, 32, 13, reached ? "#ffe9a8" : "#d8b88a").r(4, 16, 32, 1, "#ffffff"); for (let i = 0; i < n; i++) b.r(7 + (i % 6) * 5, 19 + Math.floor(i / 6) * 5, 3, 3, i % 2 ? GREEN : RED); b.snow(2); }); stand(e, s, x); if (reached) bulb(e, x + 14, e.gy - 40, GOLD, Math.sin(e.t / 220) > 0);
 }
-/** Christmas Eve to New Year's Day, by the day the voyage belongs to. */
-export const isChristmasVoyage = (day: string) => /^\d{4}-(12-(2[4-9]|3[01])|01-01)$/.test(day);
+/** The 2026 event ended early. Keep its archive art through December 30. */
+export const isChristmasVoyage = (day: string) =>
+  day !== "2026-12-31" && day !== "2027-01-01" && /^\d{4}-(12-(2[4-9]|3[01])|01-01)$/.test(day);
 export const CHRISTMAS_NAMES = ["A gingerbread harbor in the snow", "Three camels, one very big star", "The sleigh's own flight path", "Nutcrackers guard the toy fortress", "The ghosts are throwing a party", "The nutcracker army's snow fort", "A snow globe under the sea", "The Christmas toy fair", "Candy canes and a cocoa river", "Lanterns over fresh snow", "The biggest Christmas tree of all", "The last present in the world"];

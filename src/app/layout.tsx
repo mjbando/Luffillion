@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import "@fontsource/vt323/400.css";
 import "@fontsource/pixelify-sans/500.css";
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        <Script src="/arena/audio-session.js?v=1" strategy="beforeInteractive" />
         {/* Google Tag Manager: the same container is installed once on every page. */}
         <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PXVD8MGG"></script>
         <script dangerouslySetInnerHTML={{ __html: `window.dataLayer = window.dataLayer || [];
