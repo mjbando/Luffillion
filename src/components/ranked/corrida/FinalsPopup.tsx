@@ -13,14 +13,14 @@ const near = (now: number) => { const t = Date.parse(COLOSSEUM_SCHEDULED_START_I
 
 /** Catches a finalist wherever they open the game. In the lobby the arena does it by itself. Shown once, and never during a battle or a timed question. */
 export default function FinalsPopup() {
-  const path = usePathname(), router = useRouter(), [event, setEvent] = useState<ColosseumView | null>(null), [open, setOpen] = useState(false), off = useRef(false);
+  const path = usePathname(), router = useRouter(), [event, setEvent] = useState<ColosseumView | null>(null), [open, setOpen] = useState(false), off = useRef(false), [ahead, setAhead] = useState(0);
   const elsewhere = path !== "/ranked";
   useEffect(() => {
     if (!UPDATE_LIVE || RANKED_MAINTENANCE || !elsewhere) return; let live = true;
     const ask = async () => {
       if (off.current || !near(Date.now())) return;
       try {
-        const r = await fetch("/api/ranked/colosseum", { credentials: "same-origin" }); if (!r.ok || !live) return; const v = (await r.json()) as ColosseumView;
+        const r = await fetch("/api/ranked/colosseum", { credentials: "same-origin" }); if (!r.ok || !live) return; const v = (await r.json()) as ColosseumView, said = Date.parse(r.headers.get("date") ?? ""); if (said) setAhead(said - Date.now());
         setEvent(v.status === "active" && v.stage === 2 && v.you?.finalist && v.captain && saved(KEY.finals) !== `${v.startsAt}|${v.captain.username}` ? v : null);
       } catch { /* asked again on the next visit */ }
     };
@@ -31,5 +31,5 @@ export default function FinalsPopup() {
   useEffect(() => { if (!event || open || !elsewhere) return; const id = window.setInterval(() => { if (!off.current && calm(path) && !document.querySelector(".cp, .cd-full")) setOpen(true); }, 700); return () => window.clearInterval(id); }, [event, open, path, elsewhere]);
   if (!open || !event?.you || !event.captain || !elsewhere) return null;
   const seen = () => { off.current = true; save(KEY.finals, `${event.startsAt}|${event.captain!.username}`); save(KEY.door, `${event.startsAt}|${event.captain!.username}`); setOpen(false); };
-  return <Moment event={event} go={() => { seen(); router.push("/ranked"); }} later={seen} />;
+  return <Moment event={event} offset={ahead} go={() => { seen(); router.push("/ranked"); }} later={seen} />;
 }

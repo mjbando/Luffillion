@@ -9,6 +9,8 @@ import { awake, sound } from "../ranked/corrida/audio";
 /** What the viewer tells the stage to play. */
 export interface Ring { hit: (i: 0 | 1, tier: string, word: string, amount?: number) => void; blow: (i: 0 | 1) => void; fruit: (i: 0 | 1, id: string | null, awake: boolean) => void; special: (i: 0 | 1, id: string) => void; rise: (i: 0 | 1) => void; end: (win: 0 | 1 | null) => void }
 const sfx = (n: string, d = 0, v = 1, r = 1) => { if (awake()) sound(n, d, v, r); };
+/** What a special leaves on a captain. The real fight knows when each of them ends; from the stands they all pass after a moment. */
+const LASTS = ["frozen", "strung", "burn", "shield", "dark", "fog", "shade", "charm", "venom", "regen", "bounce", "soul", "ward", "rage", "nap", "gas", "tough", "thorn", "leech", "pin", "soap"] as const;
 const POWER: Record<string, number> = { common: 0.15, uncommon: 0.3, rare: 0.55, epic: 0.8, luffillion: 1 };
 
 /** The stage two captains are watched on: the Corrida's own arena, or the wheel room for a Devil Fruit Roulette. */
@@ -23,7 +25,7 @@ export default function RingStage({ wheel, act, p1, p2, inset, ring }: { wheel: 
         hit: (i, tier, word, amount) => soon(() => { const d = h.hit(side(i), POWER[tier] ?? 0.2), [x, y] = h.heart(side(i ? 0 : 1)); h.later(d, () => { if (amount) h.pop(x, y - 24, String(Math.round(amount)), "#ffffff", 15 + Math.min(14, amount / 6)); if (word) h.pop(x, y - 52, word, "#ffe27a", 13, 1.5); sfx("bang", 0, 0.5, 1.3); }); }),
         blow: (i) => soon(() => { const [x, y] = h.heart(side(i)); h.boom(x, y, 2); h.knock(side(i), 1.4); sfx("bang"); }), rise: (i) => soon(() => { h.revive(side(i)); sfx("rise"); }),
         fruit: (i, id, wide) => soon(() => { const p = h.P(side(i)); if (p.fruit === id && p.awake === wide) return; const was = p.fruit; if (id && known(id)) { void h.prep(id); if (was !== id) { h.eat(side(i), id, id); sfx("heart"); } if (wide && !p.awake) h.later(1, () => { if (p.fruit) h.wake(side(i)); }); if (!wide) p.awake = false; } else { p.fruit = null; p.awake = false; } }),
-        special: (i, id) => soon(() => { if (!known(id)) return; busy = true; void Promise.resolve(h.prep(id)).catch(() => undefined).then(() => { if (gone) return; const { end } = h.unleash(id, side(i), h.P(side(i)).awake, 3); sfx("sting"); sfx("bang", 1.3, 1, 0.7); h.later(end + 0.2, () => { busy = false; for (const f of queue.splice(0, 6)) f(); queue.length = 0; }); }); }),
+        special: (i, id) => soon(() => { if (!known(id)) return; busy = true; void Promise.resolve(h.prep(id)).catch(() => undefined).then(() => { if (gone) return; const { end } = h.unleash(id, side(i), h.P(side(i)).awake, 3); sfx("sting"); sfx("bang", 1.3, 1, 0.7); h.later(end + 1.8, () => { for (const p of [h.you, h.foe]) if (p) for (const k of LASTS) if (typeof p[k] === "number") (p as unknown as Record<string, number>)[k] = 0; }); h.later(end + 0.2, () => { busy = false; for (const f of queue.splice(0, 6)) f(); queue.length = 0; }); }); }),
         end: (win) => { busy = false; queue.length = 0; sfx("bell"); if (win !== null) { h.ko(side(win ? 0 : 1)); sfx("win", 0.6); } },
       };
     }).catch(() => el.classList.add("no-gl"));

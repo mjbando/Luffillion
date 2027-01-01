@@ -182,6 +182,6 @@ export function CorridaOver({ event, offset, muted }: { event: ColosseumView; of
     {show && <Ceremony event={event} done={() => { save(KEY.end, end); setShow(false); sleep(); }} />}</section>;
 }
 /** Everything the tournament puts under the lobby's hero. */
-export default function Corrida({ event, active, offset, muted }: { event: ColosseumView; active: boolean; offset: number; muted: boolean }) {
-  if (event.status === "active" && active) return <CorridaBoard event={event} offset={offset} />; if (event.status === "finished") return <CorridaOver event={event} offset={offset} muted={muted} />; return null;
+export default function Corrida({ event, active, offset, muted, live, watch }: { event: ColosseumView; active: boolean; offset: number; muted: boolean; live?: WatchCard[]; watch?: (c: WatchCard) => void }) {
+  if (event.status === "active" && active) return <CorridaBoard event={event} offset={offset} live={live} watch={watch} />; if (event.status === "finished") return <CorridaOver event={event} offset={offset} muted={muted} />; return null;
 }
