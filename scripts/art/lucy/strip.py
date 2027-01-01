@@ -46,42 +46,50 @@ def shard(C,pts,a=255):
     I=Image.new('L',(126,109)); ImageDraw.Draw(I).polygon([tuple(map(round,p)) for p in pts],fill=255); m=np.array(I)>0; g=m.copy(); g[1:]|=m[:-1]; g[:-1]|=m[1:]; g[:,1:]|=m[:,:-1]; g[:,:-1]|=m[:,1:]; C[g&~m]=(255,40,44,a); C[m]=(24,4,12,a)
 def smooth(ph,sd): # noise that flows upwards and comes back round after 64 frames
     g=np.random.default_rng(sd).random((16,26)); Y,X=np.mgrid[0:109,0:126]; u=(Y/5.+ph*16)%16; v=X/5.; a,b=u.astype(int),v.astype(int); fu,fv=u-a,v-b; fu=fu*fu*(3-2*fu); fv=fv*fv*(3-2*fv); A=(a+1)%16; B=np.minimum(b+1,25); return (g[a,b]*(1-fv)+g[a,B]*fv)*(1-fu)+(g[A,b]*(1-fv)+g[A,B]*fv)*fu
-HOT,CORAL,CRIMSON,CHAR=(255,62,64),(255,30,44),(226,40,48),(18,2,10)
-def crack(r,x,y,a,l,fork=.42,turn=.75):
-    """One thin crack of lightning: a list of (x, y, how far along), one pixel wide, with finer ones splitting off it."""
-    P=[]; n=0.; a0=a
+HOT,RED,BLOOD,BLACK=(255,120,112),(255,32,44),(150,8,30),(10,0,8)
+def fork(r,x,y,a,l,w,main=True):
+    """Black lightning: long straight runs, hard corners, thick where it leaves the fist and nothing at the tip. Gives (x, y, half its width, how far along)."""
+    P=[]; n=0.; flip=r.choice((-1,1))
     while n<l:
-        st=r.uniform(2.2,4.6); a=a0+r.choice((-1,1))*r.uniform(.25,turn); k=int(st*2)
-        for i in range(k): P.append((x+math.cos(a)*st*i/k,y+math.sin(a)*st*i/k,(n+st*i/k)/l))
-        x+=math.cos(a)*st; y+=math.sin(a)*st; n+=st
-        if n<l*.8 and r.random()<fork: P+=[(X_,Y_,n/l+(1-n/l)*u) for X_,Y_,u in crack(r,x,y,a0+r.choice((-1,1))*r.uniform(.6,1.1),(l-n)*.62,0,turn)]
+        st=min(l-n,r.uniform(4.,8.)); b=a+flip*r.uniform(.3,.72); flip=-flip; k=max(1,int(st*2))
+        for i in range(k): u=(n+st*i/k)/l; P.append((x+math.cos(b)*st*i/k,y+math.sin(b)*st*i/k,w*(1-u)**1.05,u))
+        x+=math.cos(b)*st; y+=math.sin(b)*st; n+=st
+        if main and .15<n/l<.8 and r.random()<.75: P+=[(X_,Y_,W_,n/l+(1-n/l)*u) for X_,Y_,W_,u in fork(r,x,y,a+flip*r.uniform(.65,1.05),(l-n)*r.uniform(.5,.75),w*(1-n/l)*.75,False)]
     return P
 def sign():
-    """His Haki, and it is plain that it comes from the hand: the fist burns red, and every thin bolt starts at it, runs outward, holds, and is drawn back in."""
-    S=np.zeros((109,126*64,4),np.uint8); ys,xs=np.where(ARM); cut=ys.min()+(ys.max()-ys.min())*.52; HAND=ARM&(yy>=cut); hy,hx=np.where(HAND); cx,cy=hx.mean(),hy.mean(); Y,X=np.mgrid[0:109,0:126]
-    FAN=(2.25,3.65,2.75,4.05,2.45,3.4,2.0,3.85) # one low, one high, so two at once never cross
-    for f in range(64):
-        C=np.zeros((109,126,4),np.uint8); o=1 if 7<=f%32<=21 else 0; m=np.zeros((109,126),bool); m[ys+11+OY+o,xs+11+OX]=True; h=np.zeros((109,126),bool); h[hy+11+OY+o,hx+11+OX]=True; d=EDT(~h); fx,fy=cx+11+OX,cy+11+OY+o
-        def px(x,y,col,al=255,over=True):
-            x,y=int(round(x)),int(round(y))
-            if 0<=x<126 and 0<=y<109 and (over or C[y,x,3]<al): C[y,x]=col+(al,)
-        beat=.5+.5*math.sin(f/64*math.tau*8); far=~m
-        for r0,r1,al in ((2.1,3.1,34),(1.1,2.1,92)): C[far&(d>=r0)&(d<r1)]=CORAL+(int(al*(.65+.5*beat)),)
-        C[far&(d>0)&(d<1.1)]=CORAL+(255,)
-        in_=EDT(h) # the edge of the fist, red-hot
-        for j in range(16): # one every four frames; each lives eight, so there are always two, both holding on to the hand
-            age=(f-j*4)%64
-            if age>=8: continue
-            a_=FAN[j%8]; r=random.Random(j*17+3); L=crack(r,0,0,a_,(15,18,20,19,17,20,18,16)[j%8]+r.uniform(-1,2),.2,.6); reach=min(1,(age+1)/3) if age<6 else 1-(age-5)/3; q=random.Random(j*5+age//2)
-            x0=y0=0
-            for k in range(3,16): # out to the edge of the hand
-                x0,y0=fx+math.cos(a_)*k,fy+math.sin(a_)*k
-                if not h[min(108,int(round(y0))),min(125,max(0,int(round(x0))))]: break
-            w=(q.uniform(-1.3,1.3),q.uniform(-1.3,1.3)); L=[(x0+x+w[0]*u*u,y0+y+w[1]*u*u,u) for x,y,u in L if u<=reach] # the root stays still; only the far end whips about
-            L+=[(x0-math.cos(a_)*i,y0-math.sin(a_)*i,0.) for i in (1,2)]
-            for x,y,u in L:
-                for i,k in ((1,0),(0,1)): px(x+i,y+k,CHAR,210,False)
-            for x,y,u in L: px(x,y,HOT if u<.35 else CORAL if u<.86 else (190,14,34))
+    """His Haki. It does not flow, it strikes: everything is still but for a crackle on the iron, then the fist lets go and the air splits, three ways at once, and it is over before you can look at it."""
+    N=64; S=np.zeros((109,126*N,4),np.uint8); ys,xs=np.where(ARM); cut=ys.min()+(ys.max()-ys.min())*.5; HAND=ARM&(yy>=cut); hy,hx=np.where(HAND); cx,cy=hx.mean(),hy.mean(); Y,X=np.mgrid[0:109,0:126]
+    STRIKES=[(1,(2.2,3.05,3.95)),(10,(2.65,3.5)),(18,(1.95,2.9,3.7)),(29,(2.4,3.3,4.1)),(38,(2.8,3.85)),(45,(2.1,3.15,3.6)),(55,(2.55,3.4,4.0))]
+    for f in range(N):
+        C=np.zeros((109,126,4),np.uint8); o=1 if 7<=f%32<=21 else 0; m=np.zeros((109,126),bool); m[ys+11+OY+o,xs+11+OX]=True; h=np.zeros((109,126),bool); h[hy+11+OY+o,hx+11+OX]=True; d=EDT(~h); in_=EDT(h); fx,fy=cx+11+OX,cy+11+OY+o
+        age,j=min(((f-t)%N,j) for j,(t,_) in enumerate(STRIKES)); hit=(1,.9,.7,.4,.2)[age] if age<5 else 0; build=max(0,1-min((t-f)%N for t,_ in STRIKES)/4) if age>=5 else 0
+        def lay(L,thin=0.,core=True,hot=False,al=255):
+            D2=np.full((109,126),99.); W=np.zeros((109,126))
+            for x,y,w,u in L:
+                x0,y0=int(x),int(y); ya,yb,xa,xb=max(0,y0-5),min(109,y0+6),max(0,x0-5),min(126,x0+6)
+                if ya>=yb or xa>=xb: continue
+                q=np.hypot(X[ya:yb,xa:xb]-x,Y[ya:yb,xa:xb]-y)-max(.0,w-thin); t=D2[ya:yb,xa:xb]; k=q<t; t[k]=q[k]; W[ya:yb,xa:xb][k]=w
+            free=~h; fat=W>.55; out=free&(D2<np.where(fat,1.6,1.)); red=free&(D2<np.where(fat,.68,.5)); mid=free&(D2<(-.95 if hot else -.28)); new=out&~red&(C[...,3]<200); C[new]=BLACK+(190 if al==255 else 90,)
+            C[red]=(RED if al==255 else BLOOD)+(al,)
+            if core: C[mid]=(HOT if hot else BLACK)+(255,)
+        # the fist: a hard red edge, and a dark weight round it that swells before every blow
+        p_=max(hit,build); far=~m
+        C[far&(d>=1.1)&(d<2.2+1.6*p_)]=BLACK+(int(120+80*p_),); C[far&(d>0)&(d<1.1)]=(HOT if age==0 else RED)+(255,); C[h&(in_<1.1)]=(RED if p_>.6 else BLOOD)+(int(110+120*p_),)
+        # a crackle on the iron while it waits: two short, sharp spikes, new ones in every picture
+        r=random.Random(f*37+5)
+        for _ in range(2 if age>=4 else 0):
+            a_=r.uniform(1.7,4.3); q=3.
+            while q<16 and h[min(108,int(round(fy+math.sin(a_)*q))),max(0,int(round(fx+math.cos(a_)*q)))]: q+=.5
+            lay(fork(r,fx+math.cos(a_)*q,fy+math.sin(a_)*q,a_,r.uniform(5,8)+4*build,.5,False),core=False)
+        # the blow
+        if age<5:
+            for k,a_ in enumerate(STRIKES[j][1]):
+                r=random.Random(j*101+k*13+(0 if age<2 else 7)); q=3.
+                while q<16 and h[min(108,int(round(fy+math.sin(a_)*q))),max(0,int(round(fx+math.cos(a_)*q)))]: q+=.5
+                l={0:37,1:35,2:38}[k]*(1. if abs(a_-3.1)<.75 else .86); L=fork(r,fx+math.cos(a_)*(q-1.5),fy+math.sin(a_)*(q-1.5),a_,l,1.95 if k!=1 else 1.7)
+                if age==3: L=[z for z in L if int(z[3]*9+k)%3]; lay(L,1.3,False,al=230)
+                elif age==4: L=[z for z in L if int(z[3]*11+k)%3==0]; lay(L,2.2,False,al=150)
+                else: lay(L,(.65,0,.45)[age],True,age==0)
         S[:,f*126:f*126+126]=C
     return S
 H,S=haki(),sign(); B=np.concatenate(F,1)
