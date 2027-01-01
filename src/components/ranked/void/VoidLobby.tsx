@@ -1,5 +1,6 @@
 "use client";
 
+import WatchLink from "../../watch/WatchLink";
 import ShareButton from "../../share/ShareButton";
 import { rankCard } from "../../share/make";
 import HallLink from "../../hall/HallLink";
@@ -846,6 +847,7 @@ export default function RankedLobby({
                 <h2 className="font-pixel-display text-xl text-white">Ranked Leaderboard</h2>
               </div>
             </div>
+            <WatchLink />
             <HallLink />
             <SeasonChampionPrize key={data.captain?.id ?? "guest"} />
             <div className="rk-podium" aria-label="Top 3 captains">

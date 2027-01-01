@@ -26,7 +26,7 @@ export class Link {
     const r = await fetch("/api/ranked/arena", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ match: this.id, screen: this.screen, from: this.from, on: performance.now() - this.ticked < 4000, ...extra }) });
     if (r.status === 410) { this.over = "This battle is open in another tab, or the page was reloaded."; this.live = false; throw new Error(this.over); }
     if (!r.ok) throw new Error(String(r.status)); const d = (await r.json()) as Reply; this.role = d.role; this.away = d.away; this.live = d.live; this.lastOk = performance.now(); this.fails = 0;
-    for (const m of d.moves) if (m.n === this.from + 1) { this.from = m.n; if (m.d.k === "sync") this.met.add(String(m.d.at)); else this.box.push(m.d); } return d;
+    for (const m of d.moves) if (m.n === this.from + 1) { this.from = m.n; if (m.d.k === "sync") this.met.add(String(m.d.at)); else if (m.d.k !== "eye") this.box.push(m.d); } return d;
   }
   /** Takes the seat, then keeps talking until the battle is put away. */
   async open() { for (;;) { this.ticked = performance.now(); try { await this.ask({ join: true, send: [{ n: 1, d: { k: "sync", at: "in" } }] }); break; } catch (e) { if (this.over || this.dead) throw e; await rest(700); } } void this.listen(); void this.speak(); }
@@ -37,6 +37,9 @@ export class Link {
   private async listen() { while (!this.dead) { try { const d = await this.ask({ wait: 900, claim: this.away > AWAY_MS }); if (!d.moves.length && !d.live) await rest(700); else if (d.moves.length) await rest(30); } catch { this.fails++; if (this.over) return; await rest(Math.min(2500, 300 * this.fails)); } } }
   private async speak() { while (!this.dead) { const tell = this.told && !this.reported && this.live; if (!this.out.length && !tell) { await new Promise<void>((ok) => { this.wake = ok; window.setTimeout(ok, 500); }); this.wake = null; continue; } const L = this.out.slice(0, 40); try { await this.ask({ send: L, ...(tell ? { report: this.told } : {}) }); this.out = this.out.filter((m) => m.n > (L.at(-1)?.n ?? 0)); if (tell) this.reported = true; } catch { if (this.over) return; await rest(400); } } }
   send(m: Move) { if (this.dead) return; this.out.push({ n: ++this.n, d: m }); this.wake?.(); }
+  private eyed = 0; private eyeWas = "";
+  /** What people watching should see: the score and the question, about once a second and only when something moved. One screen speaks for both, and the fight itself never reads it. */
+  eye(make: () => Record<string, unknown>) { if (!this.host || this.dead) return; const now = performance.now(); if (now - this.eyed < 1000) return; this.eyed = now; const e = make(), s = JSON.stringify(e); if (s === this.eyeWas) return; this.eyeWas = s; this.send({ ...e, k: "eye" }); }
   /** Everything the other captain has done since the last call. The fight calls this every frame, which also shows it is running. */
   take() { this.ticked = performance.now(); if (!this.box.length) return []; const L = this.box; this.box = []; return L; }
   /** Says this captain has reached a point. `meet` is true once both have. */

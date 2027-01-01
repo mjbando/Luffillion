@@ -1,4 +1,6 @@
 "use client";
+import LiveStrip from "../../watch/LiveStrip";
+import type { WatchCard } from "@/lib/watch";
 import ReminderButton from "../../remind/ReminderButton";
 import ShareButton from "../../share/ShareButton";
 import { placeCard } from "../../share/make";
@@ -158,8 +160,8 @@ export function Vault() {
 function Hall({ champions }: { champions?: readonly ColosseumEntry[] }) { return champions?.length ? <section className="cd-hall" aria-label="Last tournament's champions"><h3>THE NAMES TO BEAT</h3><p>December&apos;s champions stand in stone by the gate.</p><div>{champions.map((e) => <figure key={e.place}><CharacterPortrait characterId={who(e)} size={76} /><figcaption><i>{ORDINAL[e.place]}</i><b>{e.username}</b><small>{e.wins} {e.wins === 1 ? "win" : "wins"}</small></figcaption></figure>)}</div><Link className="cd-hall-go" href="/champions" onClick={playClick}>Hall of Champions</Link></section> : null; }
 
 /** Under the arena while the tournament is on. */
-export function CorridaBoard({ event, offset }: { event: ColosseumView; offset: number }) {
-  const two = event.stage === 2; return <div className="cd-page">{two ? <div className="cd-cols"><section className="cd-board" aria-label="Standings"><header><h2>THE FINAL 100</h2><span><i /> LIVE</span></header><Podium entries={event.entries} /><Ladder entries={event.entries} /></section><div className="cd-rail"><Crier event={event} offset={offset} /><Rules stage={2} /><Hall champions={event.champions} /></div></div> : <><Blocks event={event} /><div className="cw-under"><Rules stage={1} /><Crier event={event} offset={offset} /><Hall champions={event.champions} /></div></>}<Vault /><p className="cd-credit">Music made with FluidR3 GM instruments by Frank Wen, CC BY 3.0.</p></div>;
+export function CorridaBoard({ event, offset, live, watch }: { event: ColosseumView; offset: number; /** The preview brings its own battles. */ live?: WatchCard[]; watch?: (c: WatchCard) => void }) {
+  const two = event.stage === 2; return <div className="cd-page"><LiveStrip given={live} open={watch} />{two ? <div className="cd-cols"><section className="cd-board" aria-label="Standings"><header><h2>THE FINAL 100</h2><span><i /> LIVE</span></header><Podium entries={event.entries} /><Ladder entries={event.entries} /></section><div className="cd-rail"><Crier event={event} offset={offset} /><Rules stage={2} /><Hall champions={event.champions} /></div></div> : <><Blocks event={event} /><div className="cw-under"><Rules stage={1} /><Crier event={event} offset={offset} /><Hall champions={event.champions} /></div></>}<Vault /><p className="cd-credit">Music made with FluidR3 GM instruments by Frank Wen, CC BY 3.0.</p></div>;
 }
 /** Before the doors open: the whole of the window behind its card in the menu. What there is to win comes first; how it works has a tab of its own. */
 export function CorridaTeaser({ event, offset, halls }: { event: ColosseumView; offset: number; /** The preview brings its own champions. */ halls?: HallRoom[] }) {

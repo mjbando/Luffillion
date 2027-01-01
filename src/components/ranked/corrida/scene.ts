@@ -32,7 +32,7 @@ export class Arena extends Engine {
   pillars: Pillar[] = []; searching = false; /** Behind a fight: no captain of its own, no frames. */ plain = false; /** Pixels at each side that panels cover. */ side = 0; statues = true; private swing = 0; private fire = 0;
   constructor(wrap: HTMLElement, bg: HTMLCanvasElement, fg: HTMLCanvasElement) { super(wrap, bg, fg); this.stage = makeStage(bg, SKY, SKY_NAMES); void loadSet(FIRST).then(() => { this.ready = true; void loadSet(LATER).then(() => { this.crowdIn = true; }); }); this.size(); }
   /** Seen from a little further back than a raid, so the whole bowl fits. */
-  size() { const w = this.wrap.clientWidth, h = this.wrap.clientHeight; if (w < 40 || h < 40) return; const room = max(120, h - this.inset); this.s = max(0.5, min(w / 300, room / (w > h * 1.15 ? 372 : 340))); this.vw = Math.ceil(w / this.s); this.vh = Math.ceil(h / this.s); this.hz = round(room / this.s - 88); this.fg.width = this.vw * this.Q; this.fg.height = this.vh * this.Q; const P = this.post && this.has(); this.bg.width = P ? this.fg.width : this.vw; this.bg.height = P ? this.fg.height : this.vh; this.fg.style.visibility = P ? "hidden" : "visible"; }
+  size() { const w = this.wrap.clientWidth, h = this.wrap.clientHeight; if (w < 40 || h < 40) return; const room = max(120, h - this.inset); this.s = max(0.5, min(w / 300, room / (w > h * 1.15 ? 372 : 340))); this.vw = Math.ceil(w / this.s); this.vh = Math.ceil(h / this.s); this.hz = round(room / this.s - 88); this.fg.width = this.vw * this.Q; this.fg.height = this.vh * this.Q; const P = this.post && this.has(); this.bg.width = P ? this.fg.width : this.vw; this.bg.height = P ? this.fg.height : this.vh; this.fg.style.visibility = P ? "hidden" : "visible";  this.stand(); }
   protected has() { return !!this.stage; }
   protected get hot() { return true; }
   protected finish(p: Parameters<Engine["finish"]>[0]) { this.stage?.finish(this.fg, { ...p, f: [2.4, 0.5, 1.6, 2.5][this.act], hz: (this.vh - this.hz) * this.Q, amt: [0.2, 0.42, 0.42, 0.32][this.act] + 0.08 * this.beat + 0.3 * this.st.glory }); }
@@ -65,7 +65,7 @@ export class Arena extends Engine {
   protected paint(c: Ctx) {
     const { st } = this, wide = max(1, this.vw / 776); c.save(); c.translate(0, 16); c.scale(wide, wide); c.translate(0, -16); if (this.ready) this.world(c); c.restore();
     if (st.dark > 0) { c.globalAlpha = min(1, st.dark); c.fillStyle = "#050208"; c.fillRect(-this.vw, -this.vh * 2, this.vw * 2, this.vh * 4); c.globalAlpha = 1; }
-    if (st.spot > 0) this.spot(c, st.sx, st.sy, st.spot); this.layer(c, 1); for (const p of this.pillars) this.pillar(c, p); this.layer(c, 2); this.motes.draw(c, false); if (this.you && !this.plain) this.drawYou(c); c.globalCompositeOperation = "lighter"; this.motes.draw(c, true); c.globalCompositeOperation = "source-over"; this.layer(c, 3); this.layer(c, 4); if (st.tunnel > 0) this.tunnel(c); this.layer(c, 5);
+    if (st.spot > 0) this.spot(c, st.sx, st.sy, st.spot); this.layer(c, 1); for (const p of this.pillars) this.pillar(c, p); this.layer(c, 2); for (const a of this.pair) if (a) this.drawYou(c, a); this.motes.draw(c, false); if (this.you && !this.plain) this.drawYou(c); c.globalCompositeOperation = "lighter"; this.motes.draw(c, true); c.globalCompositeOperation = "source-over"; this.layer(c, 3); this.layer(c, 4); if (st.tunnel > 0) this.tunnel(c); this.layer(c, 5);
   }
   private world(c: Ctx) {
     const { st, t } = this, px = -(this.you?.x ?? 0) * 0.05, X = round((px - 390) * 2) / 2, night = this.act ? 1 : 0.35; this.layer(c, -2);
@@ -148,9 +148,37 @@ export class Arena extends Engine {
       at = t1 + (first ? 1.5 : 3); };
     for (const i of [2, 1, 0]) rise(i); return at + 2.4;
   }
-  protected silhouettes(c: Ctx, kind: "ink" | "white") { if (this.you && !this.plain) this.drawYou(c, this.you, kind); for (const p of this.pillars) if (p.a.alpha > 0) this.drawYou(c, p.a, kind); }
+  protected silhouettes(c: Ctx, kind: "ink" | "white") { if (this.you && !this.plain) this.drawYou(c, this.you, kind); for (const a of this.pair) if (a) this.drawYou(c, a, kind); for (const p of this.pillars) if (p.a.alpha > 0) this.drawYou(c, p.a, kind); }
   /** One more win on the board. */
   won() { const a = this.you; this.cheer(1, 4); this.flash("#ffd35c", 0.35, 0.7); if (a) { this.tween(a, { lift: 34 }, 0.22, "out"); this.tween(a, { lift: 0 }, 0.24, "in", 0.22); this.later(0.46, () => { this.blast(0, 66, H.gold, 54, true); this.shake(7); }); } this.blessing(H.gold); for (let i = 0; i < 5; i++) this.later(0.3 + i * 0.25, () => this.firework((i - 2) * min(70, this.vw / 6), -min(this.hz - 60, 210) + (i % 2) * 30)); }
+  // ---------- two captains, seen from the stands ----------
+  pair: [Actor | null, Actor | null] = [null, null];
+  /** Puts both of them on the sand, with room for the widest on a phone. */
+  stand() { const w = max(52, min(this.vw / 2 - 44, 112)); this.pair.forEach((a, i) => { if (!a) return; a.hx = (i ? 1 : -1) * w; a.hy = 66; if (!this.tweening(a)) a.x = a.hx; }); }
+  private tweening(a: Actor) { return this.tw.some((q) => q.o === (a as unknown)); }
+  async fighters(L: readonly { id: string; name: string; color: string }[], sfx: (n: string, d?: number) => void = () => undefined) {
+    const two = await Promise.all(L.map((l) => this.actor(l.id, l.name, l.color))); this.pair = [two[0], two[1]]; this.stand(); two.forEach((a, i) => { a.x = a.hx; if (this.calmMotion) return; a.lift = 300; a.alpha = 0; this.later(0.25 + i * 0.3, () => { a.alpha = 1; this.tween(a, { lift: 0 }, 0.36, "in"); }); this.later(0.61 + i * 0.3, () => { a.sy = 0.72; a.sx = 1.28; this.tween(a, { sy: 1, sx: 1 }, 0.4, "back"); this.blast(a.hx, 66, i ? H.red : H.blue, 38, true); this.shake(6); sfx("land"); }); });
+  }
+  /** One of them answers. The rarer the answer, the harder it lands. */
+  strike(i: 0 | 1, tier: string, word: string, sfx: (n: string, d?: number, v?: number, r?: number) => void = () => undefined) {
+    const a = this.pair[i], b = this.pair[1 - i]; if (!a || !b) return; const P = ({ common: 0.15, uncommon: 0.3, rare: 0.55, epic: 0.8, luffillion: 1 } as Record<string, number>)[tier] ?? 0.2, h = ({ common: H.white, uncommon: H.green, rare: H.blue, epic: H.violet, luffillion: H.gold } as Record<string, Hue>)[tier] ?? H.white, dir = i ? -1 : 1, seed = random() * 99;
+    const land = () => {
+      const [x, y] = this.mid(b); if (P > 0.5) { this.hurt(b); this.blast(x, y, h, 44 + 46 * P); } else { b.flash = 1; this.tween(b, { flash: 0 }, 0.3, "out"); this.tween(b, { x: b.hx + dir * 11, rot: dir * 0.16 }, 0.07, "out"); this.tween(b, { x: b.hx, rot: 0 }, 0.3, "io", 0.1); this.motes.burst(x, y, 16, 150, h, { g: 160 }); this.shake(3 + 6 * P); }
+      this.play(0.34, (c, k) => { const R = 30 + 44 * P; c.save(); c.translate(x, y); c.rotate(dir * (-0.7 + 0.25 * sin(seed))); c.scale(1, 0.4); for (const [w, col] of [[9, h.lo], [5, h.mid], [2, h.hi]] as const) { c.globalAlpha = 1 - k; c.strokeStyle = col; c.lineWidth = w * (1 - k * 0.8) * (0.7 + P); c.beginPath(); c.arc(0, 0, R * (0.75 + 0.5 * k), -1.5 + k * 1.2, 1.1 + k * 1.2); c.stroke(); } c.restore(); }, { z: 4 }); if (word) this.pop(x, y - 34, word, h.mid, 13 + 7 * P, 1.5); this.cheer(0.4 + 0.6 * P, P > 0.7 ? 2 : 0); sfx("bang", 0, 0.35 + 0.5 * P, 1.5 - 0.6 * P); if (this.act === 2 && P > 0.5) this.thunderAt(b.x, P > 0.7);
+    };
+    if (P < 0.5) { const [x0, y0] = this.mid(a), [x1, y1] = this.mid(b); this.tween(a, { x: a.hx + dir * 14, rot: dir * 0.12 }, 0.08, "out"); this.tween(a, { x: a.hx, rot: 0 }, 0.3, "io", 0.14); this.play(0.22, (c, k) => { const x = mix(x0 + dir * 16, x1, k), y = mix(y0, y1, k) - sin(k * PI) * 14; for (let j = 0; j < 7; j++) { const u = max(0, k - j * 0.06); glow(c, mix(x0 + dir * 16, x1, u), mix(y0, y1, u) - sin(u * PI) * 14, (15 - j * 1.6) * (0.7 + P), j < 2 ? h.hi : h.mid, 0.85 - j * 0.1); } ring(c, x, y, 9, 13, h.hi, 2); }); this.later(0.22, land); return; }
+    if (tier === "luffillion") { this.cutIn(a, "ONE IN A LUFFILLION!", "#d07a08", 1.05); sfx("sting"); this.cheer(1, 6); }
+    const wait = tier === "luffillion" ? 0.95 : 0; this.later(wait, () => { a.charge = 1; this.tween(a, { charge: 0 }, 0.5); this.dash(a, [b.hx - dir * 34, 40], 0.17, 0.16); });
+    this.later(wait + 0.17, () => { land(); if (P > 0.7) { this.hitstop(0.1); this.impact(...this.mid(b), h.mid); } if (tier === "luffillion") { this.thunder(b.hx, 60, H.gold); for (let j = 0; j < 6; j++) this.later(0.25 + j * 0.2, () => this.firework((j - 2.5) * min(60, this.vw / 7), -min(this.hz - 70, 190) + (j % 2) * 30, H.gold)); sfx("roar"); } });
+  }
+  /** Something happens to one of them that nobody threw: a bomb goes off in their hands, or both of them miss. */
+  blow(i: 0 | 1, sfx: (n: string) => void = () => undefined) { const a = this.pair[i]; if (!a) return; const [x, y] = this.mid(a); this.hurt(a); this.blast(x, y + 10, H.fire, 78, true); this.shock(x, y, 300, 15, 0.7); this.cheer(0.9); sfx("bang"); }
+  /** The last of them is still standing. */
+  ending(win: 0 | 1 | null, sfx: (n: string, d?: number) => void = () => undefined) {
+    sfx("bell"); if (win === null) { this.cheer(0.8, 4); return; } const a = this.pair[win], b = this.pair[1 - win], d = win ? -1 : 1; if (!a || !b) return; if (this.calmMotion) { this.tween(b, { alpha: 0.35 }, 0.3); this.st.sx = a.hx; this.st.spot = 0.9; return; }
+    this.slow = 0.35; this.later(0.25, () => { this.slow = 1; }); this.impact(...this.mid(b), "#ffd35c"); this.blast(...this.mid(b), H.gold, 96); this.shake(16); this.tween(b, { x: b.hx + d * 34, lift: 46, rot: d * 1.1 }, 0.3, "out"); this.tween(b, { lift: -6, rot: d * 1.52 }, 0.3, "in", 0.3); this.later(0.62, () => { this.motes.rubble(b.x, 66, 10, 120, ["#e8c89a", "#b08860", "#6c4a38"]); this.shake(6); });
+    this.later(1, () => { Object.assign(this.st, { sx: a.hx, sy: 66 }); this.tween(this.st, { spot: 1, dark: 0.3 }, 0.5); sfx("win"); sfx("roar", 0.1); this.cheer(1, 9); for (let j = 0; j < 3; j++) { this.tween(a, { lift: 30 }, 0.2, "out", j * 0.52); this.tween(a, { lift: 0 }, 0.2, "in", j * 0.52 + 0.2); } for (let j = 0; j < 9; j++) this.later(0.2 + j * 0.28, () => this.firework((random() - 0.5) * min(this.vw * 0.8, 380), -min(this.hz - 60, 200) + random() * 50)); });
+  }
   /** Something lands in the fight that the arena is watching. */
   hit(side: number, big = false) { this.cheer(big ? 1 : 0.75); if (this.act === 2) { this.thunderAt(side * 90, big); } }
   private thunderAt(x: number, big: boolean) { this.struck(x, big ? 0.8 : 0.4); this.play(0.3, (c, k) => { c.globalAlpha = 1 - k; bolt(c, x * 0.3, -this.hz, x, -60, floor(this.t * 20), H.red, big ? 1.6 : 0.8, 2); ring(c, x, 20, 40 * k, 8 * k, "#ff8a9a", 2 * (1 - k)); }, { z: 0 }); }
