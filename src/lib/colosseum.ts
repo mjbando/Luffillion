@@ -85,8 +85,8 @@ export function isColosseumTournamentDay(nowMs: number = Date.now(), liveEventAc
 // ───────── the prizes ─────────
 export const COLOSSEUM_SKIN = "afro-luffy";
 export const COLOSSEUM_FINISHER = "colosseum-boxing";
-/** What the top 3 of the Grand Corrida win. His victory film comes with him. December's Afro Luffy, K.O. and badge stay with the captains who earned them. */
-export const CORRIDA_CAPTAIN = "celestial-lucy", CORRIDA_FILM = "Thor Elephant Gun", CORRIDA_FRUIT = "flame" as const;
+/** What the top 3 of the Grand Corrida win. December's Afro Luffy, K.O. and badge stay with the captains who earned them. */
+export const CORRIDA_CAPTAIN = "celestial-lucy", CORRIDA_FRUIT = "flame" as const;
 export const CORRIDA_BADGE = "corrida-champion";
 export const CORRIDA_ACHIEVEMENT = { id: CORRIDA_BADGE, title: "King of the Corrida", description: "Finished in the top 3 of The Grand Corrida, the 48-hour Colosseum tournament.", detail: "Only the three champions of The Grand Corrida wear this." };
 export const COLOSSEUM_WINNER_BADGE = "colosseum-champion";

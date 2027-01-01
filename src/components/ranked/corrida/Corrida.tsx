@@ -5,8 +5,7 @@ import BerryMark from "../../BerryMark";
 import CharacterPortrait from "../../CharacterPortrait";
 import PixelChest from "../../PixelChest";
 import { CorridaMedallion } from "../CorridaBadge";
-import { FilmFinish, warmFilm } from "../finish/Finale";
-import { ADVANCE, BLOCKS, COLOSSEUM_ACTS, COLOSSEUM_CEREMONY_MS, COLOSSEUM_DURATION_MS, COLOSSEUM_HOURS, COLOSSEUM_WHEN, colosseumRewardForPlace, CORRIDA_CAPTAIN, CORRIDA_FILM, CORRIDA_FRUIT, modePoints, POINT_RULES, STAGE_LIVES, type BlockId, type ColosseumBlock, type ColosseumEntry, type ColosseumView } from "@/lib/colosseum";
+import { ADVANCE, BLOCKS, COLOSSEUM_ACTS, COLOSSEUM_CEREMONY_MS, COLOSSEUM_DURATION_MS, COLOSSEUM_HOURS, COLOSSEUM_WHEN, colosseumRewardForPlace, CORRIDA_CAPTAIN, CORRIDA_FRUIT, modePoints, POINT_RULES, STAGE_LIVES, type BlockId, type ColosseumBlock, type ColosseumEntry, type ColosseumView } from "@/lib/colosseum";
 import { voyageRequest } from "@/lib/voyage-client";
 import { actTrack, awake, onBeat, setMute, sleep, sound, theme, wake } from "./audio";
 import CorridaStage from "./CorridaStage";
@@ -135,19 +134,12 @@ function Rules({ stage }: { stage: 1 | 2 }) {
     <p>A loss costs a life: {STAGE_LIVES[1]} in the blocks, {STAGE_LIVES[2]} in the finals. Draws cost nothing. With no lives left you keep your points and can still play Ranked, and whoever beats you still scores.</p>
     <p>Bots pay half, for your first {POINT_RULES.bots} bot wins in each half. The same captain pays in full {POINT_RULES.sameRival} times, then half. Friendly battles don&apos;t count. A battle has to start and finish before the bell. Level on points, whoever got there first is ahead.</p></section>;
 }
-/** His victory animation, right here in the prize case. */
-function FilmCase({ src, muted }: { /** Where the preview keeps it. */ src?: string; muted: boolean }) {
-  const [run, setRun] = useState<AudioContext | null | false>(false), url = (f: string) => `${src ?? "/ranked/finishers/"}${f}`;
-  useEffect(() => () => { if (run) void run.close().catch(() => undefined); }, [run]);
-  return <div className="cd-screen">{run !== false ? <FilmFinish film="lucy" title={CORRIDA_FILM} at={99} url={url} ctx={run} muted={muted} done={() => setRun(false)} /> : <button type="button" onPointerEnter={() => warmFilm("lucy", url)} onClick={() => { let c: AudioContext | null = null; try { c = new AudioContext(); void c.resume(); } catch { /* it plays in silence */ } setRun(c); }}><img src={`${src ?? "/arena/art/corrida/"}lucy-film.webp`} alt="" draggable={false} /><b>▶ WATCH IT</b></button>}</div>;
-}
 /** What the finalists take home. */
-export function Vault({ muted = false, film }: { muted?: boolean; film?: string }) {
+export function Vault() {
   const low = [[4, "mythic", "PLACES 4 TO 10", "rose"], [11, "legendary", "PLACES 11 TO 25", "fire"], [26, "epic", "PLACES 26 TO 50", "violet"]] as const;
   return <section className="cd-vault" aria-label="Prizes"><header><h2>THE PRIZES</h2><p>The top 3 of the finals each take everything in this case. None of it is ever sold or found in a chest.</p></header>
     <div className="cd-vault-top">
       <article className="cd-prize is-skin"><span className="cd-rays" aria-hidden="true" /><CharacterPortrait characterId={CORRIDA_CAPTAIN} size={196} /><div><small>CELESTIAL CAPTAIN</small><h4>Celestial Lucy</h4><p>The Gladiator of Flame, with a very convincing beard.</p></div></article>
-      <article className="cd-prize is-fx"><FilmCase src={film} muted={muted} /><div><small>HIS VICTORY ANIMATION</small><h4>{CORRIDA_FILM}</h4><p>Plays whenever Lucy wins a match.</p></div></article>
       <article className="cd-prize is-small is-fruit"><FruitIcon id={CORRIDA_FRUIT} size={74} /><div><small>MYTHIC DEVIL FRUIT</small><h4>Flame Fruit</h4><p>Yours in Devil Fruit Roulette, with its own special: Fire Fist.</p></div></article>
       <article className="cd-prize is-small"><CorridaMedallion size={70} /><div><small>BADGE</small><h4>King of the Corrida</h4><p>Next to your name, everywhere.</p></div></article>
       <article className="cd-prize is-small"><BerryMark size={54} /><div><small>TREASURE</small><h4>5,000 berries</h4><p>For each of the three.</p></div></article>
@@ -157,13 +149,13 @@ export function Vault({ muted = false, film }: { muted?: boolean; film?: string 
 function Hall({ champions }: { champions?: readonly ColosseumEntry[] }) { return champions?.length ? <section className="cd-hall" aria-label="Last tournament's champions"><h3>THE NAMES TO BEAT</h3><p>December&apos;s champions stand in stone by the gate.</p><div>{champions.map((e) => <figure key={e.place}><CharacterPortrait characterId={who(e)} size={76} /><figcaption><i>{ORDINAL[e.place]}</i><b>{e.username}</b><small>{e.wins} {e.wins === 1 ? "win" : "wins"}</small></figcaption></figure>)}</div></section> : null; }
 
 /** Under the arena while the tournament is on. */
-export function CorridaBoard({ event, offset, muted, film }: { event: ColosseumView; offset: number; muted: boolean; film?: string }) {
-  const two = event.stage === 2; return <div className="cd-page">{two ? <div className="cd-cols"><section className="cd-board" aria-label="Standings"><header><h2>THE FINAL 100</h2><span><i /> LIVE</span></header><Podium entries={event.entries} /><Ladder entries={event.entries} /></section><div className="cd-rail"><Crier event={event} offset={offset} /><Rules stage={2} /><Hall champions={event.champions} /></div></div> : <><Blocks event={event} /><div className="cw-under"><Rules stage={1} /><Crier event={event} offset={offset} /><Hall champions={event.champions} /></div></>}<Vault muted={muted} film={film} /><p className="cd-credit">Music made with FluidR3 GM instruments by Frank Wen, CC BY 3.0.</p></div>;
+export function CorridaBoard({ event, offset }: { event: ColosseumView; offset: number }) {
+  const two = event.stage === 2; return <div className="cd-page">{two ? <div className="cd-cols"><section className="cd-board" aria-label="Standings"><header><h2>THE FINAL 100</h2><span><i /> LIVE</span></header><Podium entries={event.entries} /><Ladder entries={event.entries} /></section><div className="cd-rail"><Crier event={event} offset={offset} /><Rules stage={2} /><Hall champions={event.champions} /></div></div> : <><Blocks event={event} /><div className="cw-under"><Rules stage={1} /><Crier event={event} offset={offset} /><Hall champions={event.champions} /></div></>}<Vault /><p className="cd-credit">Music made with FluidR3 GM instruments by Frank Wen, CC BY 3.0.</p></div>;
 }
 /** Before the doors open. */
-export function CorridaTeaser({ event, offset, muted, film }: { event: ColosseumView; offset: number; muted: boolean; film?: string }) {
+export function CorridaTeaser({ event, offset }: { event: ColosseumView; offset: number }) {
   const [open, setOpen] = useState(false); return <section className="cd-teaser" aria-label="Upcoming Colosseum tournament"><div className="cd-teaser-pic"><CorridaStage act={0} plain /><div className="cd-shade" /><div className="cd-teaser-in"><p>COLOSSEUM TOURNAMENT II · {COLOSSEUM_WHEN}</p><h2>THE GRAND <span>CORRIDA</span></h2><Countdown to={event.startsAt!} offset={offset} label="THE GATE OPENS IN" /><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide the details" : "How it works and prizes"}</button></div></div>
-    <ol className="cw-plan"><li><div className="cw-four">{BLOCKS.map((b) => <BlockCrest key={b.id} block={b.id} size={34} />)}</div><p><small>FIRST 24 HOURS</small><b>The four blocks</b><span>Draw a block at random. 5 lives. The top 25 of each go through.</span></p></li><li><strong aria-hidden="true">100</strong><p><small>NEXT 24 HOURS</small><b>The finals</b><span>Everyone starts from zero with 3 lives. The top 50 take prizes.</span></p></li></ol>{open && <><Rules stage={1} /><Vault muted={muted} film={film} /></>}</section>;
+    <ol className="cw-plan"><li><div className="cw-four">{BLOCKS.map((b) => <BlockCrest key={b.id} block={b.id} size={34} />)}</div><p><small>FIRST 24 HOURS</small><b>The four blocks</b><span>Draw a block at random. 5 lives. The top 25 of each go through.</span></p></li><li><strong aria-hidden="true">100</strong><p><small>NEXT 24 HOURS</small><b>The finals</b><span>Everyone starts from zero with 3 lives. The top 50 take prizes.</span></p></li></ol>{open && <><Rules stage={1} /><Vault /></>}</section>;
 }
 /** After the last bell: the ceremony once, then the champions for a few days. */
 export function CorridaOver({ event, offset, muted }: { event: ColosseumView; offset: number; muted: boolean }) {
@@ -175,6 +167,6 @@ export function CorridaOver({ event, offset, muted }: { event: ColosseumView; of
     {show && <Ceremony event={event} done={() => { save(KEY.end, end); setShow(false); sleep(); }} />}</section>;
 }
 /** Everything the tournament puts under the lobby's hero. */
-export default function Corrida({ event, active, offset, muted, film }: { event: ColosseumView; active: boolean; offset: number; muted: boolean; film?: string }) {
-  if (event.status === "active" && active) return <CorridaBoard event={event} offset={offset} muted={muted} film={film} />; if (event.status === "waiting" && event.startsAt) return <CorridaTeaser event={event} offset={offset} muted={muted} film={film} />; if (event.status === "finished") return <CorridaOver event={event} offset={offset} muted={muted} />; return null;
+export default function Corrida({ event, active, offset, muted }: { event: ColosseumView; active: boolean; offset: number; muted: boolean }) {
+  if (event.status === "active" && active) return <CorridaBoard event={event} offset={offset} />; if (event.status === "waiting" && event.startsAt) return <CorridaTeaser event={event} offset={offset} />; if (event.status === "finished") return <CorridaOver event={event} offset={offset} muted={muted} />; return null;
 }

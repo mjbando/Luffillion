@@ -12,7 +12,7 @@ def paint(h, a):
     H, W = h.shape; y, x = np.mgrid[0:H, 0:W]; q = np.clip(h+BAY[y % 4, x % 4]*.07, 0, .999)*len(HEAT); im = np.zeros((H, W, 4), np.uint8); im[..., :3] = HEAT[q.astype(int)]; im[..., 3] = a*255; return Image.fromarray(im)
 def file(name, im, ax, ay): b = im.getbbox(); SHEETS.setdefault('flame', {})[name] = (im.crop(b), ax-b[0], ay-b[1])
 W, H = 330, 210; y, x = np.mgrid[0:H, 0:W].astype(float)
-A = Image.open('/tmp/lf/art/arm_skin.png').convert('RGBA').crop((600, 60, 950, 350)); k = .5; A = A.resize((int(A.width*k), int(A.height*k)), 3); a = np.array(A).astype(float); FX, FY = W-A.width-14, (H-A.height)//2+2
+A = Image.open('scripts/art/roulette/fist.png').convert('RGBA').crop((600, 60, 950, 350)); k = .5; A = A.resize((int(A.width*k), int(A.height*k)), 3); a = np.array(A).astype(float); FX, FY = W-A.width-14, (H-A.height)//2+2
 lum = np.zeros((H, W)); al = np.zeros((H, W)); lum[FY:FY+A.height, FX:FX+A.width] = a[..., :3].mean(2)/255; al[FY:FY+A.height, FX:FX+A.width] = a[..., 3]/255; al[:, :FX+16] = 0
 M = al > .5; ins = EDT(M); cx, cy = FX+A.width*.62, H/2
 lo, hi = np.percentile(lum[M], [3, 97]); L = np.clip((lum-lo)/(hi-lo), 0, 1); crease = np.clip(G(L, 3.2)-L, 0, 1)
