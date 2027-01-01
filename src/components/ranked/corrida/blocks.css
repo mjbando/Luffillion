@@ -37,3 +37,4 @@
 @media (min-width: 760px) { .vc-modes .cb-banner .vc-mode-art { background-position: 50% 55%; } }
 
 .cb-clock { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin-top: 5px; } .cb-clock em { font: 700 14px/1 "Pixelify Sans", monospace; color: #ffcf5c; text-shadow: 0 2px 0 #14070b, 0 0 6px #14070b; } @media (max-width: 759px) { .cb-clock em { display: none; } }
+.cd-prize.is-badge > svg { flex: none; width: 108px !important; height: 108px !important; } .cd-prize.is-badge { background: radial-gradient(circle at 72px 50%, #8a1a2c, #3a0a18 46%, #16060c 90%); border-color: #ffcf5c; }

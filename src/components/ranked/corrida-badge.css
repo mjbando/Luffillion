@@ -1,0 +1,3 @@
+/* The King of the Corrida's badge: a light that crosses the metal now and then. */
+.ck-sheen { animation: ckSheen 4.2s cubic-bezier(.4, 0, .5, 1) infinite; } @keyframes ckSheen { 0%, 58% { transform: translateX(-62px); } 84%, 100% { transform: translateX(62px); } }
+.is-dim .ck-sheen { display: none; } @media (prefers-reduced-motion: reduce) { .ck-sheen { display: none; } }
