@@ -16,7 +16,7 @@ function Until({ to, offset }: { to: string; offset: number }) {
 /** The tournament's card in the lobby menu. */
 export default function CorridaBanner({ event, offset, open }: { event: ColosseumView; offset: number; open: () => void }) {
   const live = event.status === "active"; return <button type="button" className="cb-banner" data-live={live || undefined} aria-haspopup={live || event.status === "finished" ? undefined : "dialog"} onClick={() => { playClick(); if (event.status === "waiting") open(); else document.querySelector(".cd-page, .cd-over")?.scrollIntoView({ behavior: "smooth" }); }}>
-    <span className="vc-mode-art" aria-hidden="true"><i /><i /></span><span className="vc-mode-copy"><strong>THE GRAND CORRIDA</strong>{event.status === "waiting" ? <Until to={event.startsAt!} offset={offset} /> : <small>{live ? event.stage === 2 ? "LIVE: the final 100" : "LIVE: the four blocks" : "See the champions"}</small>}</span>
+    <span className="vc-mode-art" aria-hidden="true" /><span className="vc-mode-copy"><strong>THE GRAND CORRIDA</strong>{event.status === "waiting" ? <Until to={event.startsAt!} offset={offset} /> : <small>{live ? event.stage === 2 ? "LIVE: the final 100" : "LIVE: the four blocks" : "See the champions"}</small>}</span>
   </button>;
 }
 /** What the card opens: the countdown, how it works and every prize. */

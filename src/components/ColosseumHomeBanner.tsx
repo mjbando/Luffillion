@@ -59,7 +59,7 @@ export default function ColosseumHomeBanner({
   return (
     <Link href={"/ranked"} onClick={playClick} className={`cd-home ${isLive ? "is-live" : ""} ${className}`}
       aria-label={isLive ? `The Grand Corrida, the 48-hour Colosseum tournament, is live. ${finals ? "The finals end" : "The blocks close"} in ${left}` : `The Grand Corrida, the 48-hour Colosseum tournament, begins ${COLOSSEUM_WHEN}, in ${left}`}>
-      <span className="cd-home-art" aria-hidden="true"><i /><i /></span>
+      <span className="cd-home-art" aria-hidden="true" />
       <span className="cd-home-copy"><small>{isLive ? <><i /> LIVE NOW · {finals ? "THE FINAL 100" : "THE FOUR BLOCKS"}</> : COLOSSEUM_WHEN}</small><b><span>THE GRAND</span> <span>CORRIDA</span></b></span>
       <span className="cd-home-clock"><small>{isLive ? finals ? "THE FINALS END IN" : "THE BLOCKS CLOSE IN" : "THE GATE OPENS IN"}</small><Clock ms={remainingMs} /></span>
     </Link>
