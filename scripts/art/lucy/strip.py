@@ -51,7 +51,7 @@ def coat(C,f,o): # the Haki itself: black fire climbing off his arm, red at the 
     for x in range(126):
         q=np.where(m[:,x])[0]
         if len(q): cy[x]=q.min()
-    n=smooth(f/64,5)*.65+smooth((f*2%64)/64,9)*.35; low=np.clip((Y-50)/34,0,1); side=.62; R=1.3+8.*n**1.8*(.5+.6*low)*np.where(Y<=np.minimum(cy,200)+4,1.25,.8)*side; near=m.copy(); flame=(~m)&(d<R); core=(~m)&(d<R-1.5); C[flame]=(255,38,52,255); C[core]=(22,4,16,235); C[(~m)&(d<1.1)]=(255,52,62,255)
+    n=smooth(f/64,5)*.65+smooth((f*2%64)/64,9)*.35; low=np.clip((Y-50)/34,0,1); side=.62; R=1.3+5.2*n**1.8*(.5+.6*low)*np.where(Y<=np.minimum(cy,200)+4,1.25,.8)*side; near=m.copy(); flame=(~m)&(d<R); core=(~m)&(d<R-1.5); C[flame]=(226,34,50,225); C[core]=(22,4,16,235); C[(~m)&(d<1.1)]=(236,46,58,255)
     t=((f%32)/32)*1.7-.25; k=(Y-ys.min())/(ys.max()-ys.min()); g=m&(np.abs(k-t+(X-xs.mean())*.012)<.055); C[g]=(255,170,190,190); g=m&(np.abs(k-t+(X-xs.mean())*.012)<.02); C[g]=(255,244,246,235)
 def sign():
     """Bolts all the way round the arm, evenly: each starts at the arm's own edge and points straight away from it, so the whole thing is centred on him."""
@@ -60,9 +60,9 @@ def sign():
     for f in range(64):
         C=np.zeros((109,126,4),np.uint8); o=1 if 7<=f%32<=21 else 0; coat(C,f,o)
         for k in range(K):
-            ph=(f+(k*3%K)*2)%16 # never two neighbours at once
+            ph=(f+(k*3%K)*4)%32 # never two neighbours at once
             if ph>7: continue
-            t=(k+.5)/K*math.tau; e=c+ax*math.cos(t)*ha+side*math.sin(t)*hb; u=ax*math.cos(t)*hb+side*math.sin(t)*ha; u=u/np.hypot(*u); q=R.uniform(-.1,.1); u=np.array([u[0]*math.cos(q)-u[1]*math.sin(q),u[0]*math.sin(q)+u[1]*math.cos(q)]); v=(-u[1],u[0]); r0=2+(.2 if u[0]>.3 else .45)*ph; L2=(4.5 if u[0]>.3 else 7 if u[1]>.8 else 11)*(.7 if ph<2 else 1); w=(1.5 if u[0]>.3 else 2) if ph<6 else 1.1
+            t=(k+.5)/K*math.tau; e=c+ax*math.cos(t)*ha+side*math.sin(t)*hb; u=ax*math.cos(t)*hb+side*math.sin(t)*ha; u=u/np.hypot(*u); q=R.uniform(-.1,.1); u=np.array([u[0]*math.cos(q)-u[1]*math.sin(q),u[0]*math.sin(q)+u[1]*math.cos(q)]); v=(-u[1],u[0]); r0=2+(.2 if u[0]>.3 else .45)*ph; L2=(4.5 if u[0]>.3 else 5.5 if u[1]>.8 else 8)*(.7 if ph<2 else 1); w=(1.5 if u[0]>.3 else 1.7) if ph<6 else 1.1
             if u[0]>.3: continue # never across his body: there the glow alone goes round the arm
             at=lambda a,b:(11+OX+e[0]+u[0]*a+v[0]*b,11+OY+o+e[1]+u[1]*a+v[1]*b)
             shard(C,[at(r0,0),at(r0+L2*.3,-w),at(r0+L2*.36,-w*.2),at(r0+L2*.66,-w*.9),at(r0+L2,w*.4),at(r0+L2*.58,w*.7),at(r0+L2*.52,w*.1),at(r0+L2*.24,w)],255 if ph<6 else 150)
