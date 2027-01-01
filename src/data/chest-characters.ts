@@ -191,7 +191,7 @@ const MYTHIC = [
   ["loki", "Loki", "Loki", "Prince of Elbaph", "#b98cff", "The cursed giant prince of Elbaph: braided pink hair, a horned helm, a purple fur cape and the hammer Ragnir."],
 ] as const satisfies readonly Row[];
 
-export const TOURNAMENT_EXCLUSIVE_CHARACTER_IDS: ReadonlySet<string> = new Set(["afro-luffy"]);
+export const TOURNAMENT_EXCLUSIVE_CHARACTER_IDS: ReadonlySet<string> = new Set(["afro-luffy", "celestial-lucy"]);
 
 export const CHEST_RARITIES: readonly ChestCharacterRarity[] = ["common", "uncommon", "rare", "epic", "legendary", "mythic"];
 const ROWS = { common: COMMON, uncommon: UNCOMMON, rare: RARE, epic: EPIC, legendary: LEGENDARY, mythic: MYTHIC };

@@ -84,6 +84,7 @@ export function rewardChestLabel(source: string, ref: string): string {
     return lvl ? `Season Pass · ${track === "paid" ? "Premium " : "Free "}Lv. ${lvl}` : "Season Pass";
   }
   if (source === "celestial-bonus") return "A rare find inside another chest";
+  if (source === "colosseum" && ref === "grand-corrida") return "The Grand Corrida";
   if (source === "colosseum") {
     const [, place] = ref.split(":");
     return place ? `Colosseum Tournament · #${place}` : "Colosseum Tournament";

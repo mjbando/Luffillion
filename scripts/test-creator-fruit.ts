@@ -15,7 +15,7 @@ async function use(you: FruitId, foe: FruitId, side: "you" | "foe" = "you", from
 void (async () => {
   for (const f of CREATOR_FRUITS) { assert.ok(f.skin in ONE_OF_ONE); assert.ok(D.WON.includes(f.id)); assert.equal(D.FRUITS[f.id].rank, "creator"); }
   let r = await use("band", "flame"); assert.deepEqual(r.seen, ["band"]); assert.equal(r.v.foe.hp, D.HEALTH - D.POWER.band); assert.equal(r.v.you.gauge, D.LOCKED_IN); assert.ok(r.said.includes("LOCKED IN!"));
-  r = await use("flame", "ice"); assert.equal(r.v.you.gauge, 0);
+  r = await use("sand", "ice"); assert.equal(r.v.you.gauge, 0);
   r = await use("mirror", "band"); assert.deepEqual(r.seen, ["light"], "Mirror cannot copy it"); assert.equal(r.v.you.gauge, 0);
   r = await use("trade", "band"); assert.equal(r.v.you.fruit, "trade"); assert.equal(r.v.foe.fruit, "band", "Trade cannot take it"); assert.ok(r.said.includes("THE HEADBAND STAYS ON!"));
   r = await use("trade", "quake"); assert.equal(r.v.you.fruit, "quake");

@@ -1,8 +1,8 @@
 import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from "@/data/chest-characters";
-import { canEquipColosseumBoxing, COLOSSEUM_FINISHER, COLOSSEUM_WINNER_BADGE } from "./colosseum";
+import { canEquipColosseumBoxing, COLOSSEUM_FINISHER, COLOSSEUM_WINNER_BADGE, CORRIDA_BADGE } from "./colosseum";
 import { LAUGH_TALE_BADGE, LAUGH_TALE_LEVEL } from "./laugh-tale";
 import { RAID_BOSS_BADGE } from "./raid-boss";
-import { RAID_CELESTIAL } from "@/data/season2-characters";
+import { ARENA_CELESTIAL, RAID_CELESTIAL } from "@/data/season2-characters";
 import { CREATOR_FRUITS, NIKA_TIER, type WonFruit } from "./celestial-fruits";
 import { randomInt } from "node:crypto";
 import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
@@ -589,15 +589,16 @@ export function invalidateCosmeticCache(accountId: string) {
   cosmeticCache.delete(accountId);
 }
 
-/** The devil fruits that are a captain's own: Nika from the pass, Imu's by beating him in the raid, and a creator's one-of-one. */
+/** The devil fruits that are a captain's own: Nika from the pass, Imu's by beating him in the raid, Flame by a top 3 finish in the Grand Corrida, and a creator's one-of-one. */
 export async function wonFruits(accountId: string): Promise<WonFruit[]> {
   if (accountId.startsWith("~")) return [];
-  const { rows: [r] } = await db.execute<{ joy: boolean; akuma: boolean; name: string | null }>(sql`
+  const { rows: [r] } = await db.execute<{ joy: boolean; akuma: boolean; flame: boolean; name: string | null }>(sql`
     SELECT EXISTS (SELECT 1 FROM battle_pass_claims WHERE account_id = ${accountId}::uuid AND season = 2 AND level = ${NIKA_TIER} AND track = 'paid') AS joy,
            EXISTS (SELECT 1 FROM character_unlocks WHERE account_id = ${accountId}::uuid AND character_id = ${RAID_CELESTIAL} AND source = 'raid') AS akuma,
+           EXISTS (SELECT 1 FROM character_unlocks WHERE account_id = ${accountId}::uuid AND character_id = ${ARENA_CELESTIAL} AND source = 'colosseum') AS flame,
            (SELECT username_key FROM captain_accounts WHERE id = ${accountId}::uuid) AS name`);
   const skin = questSkin(r?.name), parts = skin ? await earnedParts(accountId, r?.name) : [];
-  return [...(r?.joy ? ["joy" as const] : []), ...(r?.akuma ? ["akuma" as const] : []), ...CREATOR_FRUITS.filter((f) => f.skin === skin && parts.includes("fruit")).map((f) => f.id)];
+  return [...(r?.joy ? ["joy" as const] : []), ...(r?.akuma ? ["akuma" as const] : []), ...(r?.flame ? ["flame" as const] : []), ...CREATOR_FRUITS.filter((f) => f.skin === skin && parts.includes("fruit")).map((f) => f.id)];
 }
 
 /** Whether a creator has earned the victory animation made for them. */
@@ -646,7 +647,7 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
         .from(achievementUnlocks)
         .where(and(
           inArray(achievementUnlocks.accountId, missing),
-          inArray(achievementUnlocks.achievementId, [COLOSSEUM_WINNER_BADGE, LAUGH_TALE_BADGE, RAID_BOSS_BADGE]),
+          inArray(achievementUnlocks.achievementId, [COLOSSEUM_WINNER_BADGE, CORRIDA_BADGE, LAUGH_TALE_BADGE, RAID_BOSS_BADGE]),
         )),
       db
         .execute<{ account_id: string; place: number }>(sql`
@@ -682,6 +683,7 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
     const winnerIds = new Set(badgeRows.filter((r) => r.badge === COLOSSEUM_WINNER_BADGE).map((r) => r.accountId));
     const laughTaleIds = new Set([...badgeRows.filter((r) => r.badge === LAUGH_TALE_BADGE), ...laughTaleRows].map((r) => r.accountId));
     const raidBossIds = new Set(badgeRows.filter((r) => r.badge === RAID_BOSS_BADGE).map((r) => r.accountId));
+    const corridaIds = new Set(badgeRows.filter((r) => r.badge === CORRIDA_BADGE).map((r) => r.accountId));
     const placeByAccount = new Map<string, 1 | 2 | 3>();
     for (const row of placementRows) {
       if (row.place === 1 || row.place === 2 || row.place === 3) {
@@ -703,6 +705,7 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
       if (winnerIds.has(id) || place !== undefined) owned.add("colosseum");
       if (laughTaleIds.has(id)) owned.add("laugh-tale");
       if (raidBossIds.has(id)) owned.add("raid-boss");
+      if (corridaIds.has(id)) owned.add("corrida");
       if (season) owned.add("season");
       // Only the badges this captain wears are shown anywhere, never more than three.
       const worn = new Set(wornBadges(owned, wornById.get(id))), isColosseumWinner = worn.has("colosseum");
@@ -718,6 +721,7 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
         ...(isColosseumWinner ? { colosseumPlace: place ?? 1 } : {}),
         laughTale: worn.has("laugh-tale"),
         raidBoss: worn.has("raid-boss"),
+        corrida: worn.has("corrida"),
         ...(season?.byName && worn.has("season") ? { seasonBadge: season.badge } : {}),
       };
       cosmeticCache.set(id, { value, until: now + COSMETIC_CACHE_TTL_MS });

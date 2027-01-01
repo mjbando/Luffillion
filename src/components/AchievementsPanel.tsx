@@ -17,6 +17,8 @@ import { activeRankedAchievements, STRAW_HAT_CREW, type ColosseumHonorStatus, ty
 import { COLOSSEUM_WINNER_ACHIEVEMENT } from "@/lib/colosseum";
 import { ColosseumChampionMedallion } from "./ranked/ColosseumChampionBadge";
 import { LaughTaleMedallion } from "./ranked/LaughTaleBadge";
+import { CorridaMedallion } from "./ranked/CorridaBadge";
+import { CORRIDA_BADGE } from "@/lib/colosseum";
 import { RaidBossMedallion } from "./ranked/RaidBossBadge";
 import { RAID_BOSS_BADGE } from "@/lib/raid-boss";
 
@@ -279,13 +281,13 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
                 <p className="mt-1.5 text-xs leading-snug text-slate-400">{honor.detail}</p>
               </div>
             </article>
-            {report.honors?.map((h) => { const raid = h.id === RAID_BOSS_BADGE, Medal = raid ? RaidBossMedallion : LaughTaleMedallion; return (
-              <article key={h.id} data-ranked-achievement={h.id} data-earned={h.unlocked} className={`achievement-card mt-2 flex gap-3 border p-3 ${h.unlocked ? `achievement-earned border-amber-300/80 ${raid ? "raid-boss-showcase" : "laugh-tale-showcase"}` : "border-white/10"}`}>
+            {report.honors?.map((h) => { const raid = h.id === RAID_BOSS_BADGE, sand = h.id === CORRIDA_BADGE, Medal = sand ? CorridaMedallion : raid ? RaidBossMedallion : LaughTaleMedallion; return (
+              <article key={h.id} data-ranked-achievement={h.id} data-earned={h.unlocked} className={`achievement-card mt-2 flex gap-3 border p-3 ${h.unlocked ? `achievement-earned border-amber-300/80 ${sand ? "corrida-showcase" : raid ? "raid-boss-showcase" : "laugh-tale-showcase"}` : "border-white/10"}`}>
                 <div className={`grid h-16 w-16 shrink-0 place-items-center border ${h.unlocked ? "border-amber-300/60 bg-[#0b0a18]" : "border-white/10 bg-[#081326]"}`}><Medal size={52} dim={!h.unlocked} /></div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className={`font-pixel-display text-base leading-snug ${h.unlocked ? "text-amber-100" : "text-slate-200"}`}>{h.title}</h3>
-                    <span className={`shrink-0 text-xs tracking-wider ${h.unlocked ? "text-amber-300" : "text-slate-500"}`}>{h.unlocked ? "✓ EARNED" : raid ? "◇ WEEKLY RAID" : "◇ ADVENTURE"}</span>
+                    <span className={`shrink-0 text-xs tracking-wider ${h.unlocked ? "text-amber-300" : "text-slate-500"}`}>{h.unlocked ? "✓ EARNED" : sand ? "◇ COLOSSEUM" : raid ? "◇ WEEKLY RAID" : "◇ ADVENTURE"}</span>
                   </div>
                   <p className="mt-0.5 text-base leading-tight text-slate-300">{h.description}</p>
                   {h.unlocked && <p className="mt-1 text-sm text-emerald-300">Earned{h.unlockedAt ? ` · ${dateLabel(h.unlockedAt)}` : ""}</p>}

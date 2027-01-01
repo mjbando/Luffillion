@@ -9,7 +9,7 @@ import { loadSprite } from "../raid/scene";
 import { arenaRival, type Arena } from "../arena";
 import * as D from "./data";
 import { FRUITS, IDS, RANKS, type FruitId, type Pocket } from "./data";
-import { CELESTIAL_FRUITS, type WonFruit } from "@/lib/celestial-fruits";
+import { CELESTIAL_FRUITS, PRIZE_FRUITS, type WonFruit } from "@/lib/celestial-fruits";
 import { Hall, pocketArt } from "./hall";
 import { Duel, type Body, type View } from "./duel";
 
@@ -22,7 +22,7 @@ export default function Roulette({ username, sound, soundInfo, onLeave, preview 
   const [view, setView] = useState<View | null>(null), [, bump] = useState(0), [muted, setMuted] = useState(!!arena?.muted), [loading, setLoading] = useState(false), [help, setHelp] = useState(false), [quit, setQuit] = useState(false), [rival, setRival] = useState(0), [me, setMe] = useState(0), [first, setFirst] = useState<FruitId | null>(null), [run, setRun] = useState(0), [tight, setTight] = useState(false);
   const hint = useArenaHint(arena?.hint, run);
   // A creator's own fruit is only in the book for the captain who has it, or whoever is facing them.
-  const book = IDS.filter((id) => !D.PRIZES.includes(id) && (preview || !D.CREATORS.includes(id) || [...(arena?.you.fruits ?? []), ...(arena?.foe.fruits ?? [])].includes(id as WonFruit)));
+  const book = IDS.filter((id) => (preview || !D.CREATORS.includes(id) || [...(arena?.you.fruits ?? []), ...(arena?.foe.fruits ?? [])].includes(id as WonFruit)));
   useEffect(() => {
     const s = new Hall(wrap.current!, bg.current!, fg.current!); hall.current = s; if (!s.sky) wrap.current!.classList.add("no-gl"); let raf = 0, last = performance.now();
     const loop = (n: number) => { const dt = Math.max(0, (n - last) / 1000); last = n; duel.current?.tick(dt); if (!duel.current) { s.wheel.a += dt * 0.22; s.wheel.inner -= dt * 0.15; } s.frame(dt, n / 1000); raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
@@ -88,7 +88,7 @@ export default function Roulette({ username, sound, soundInfo, onLeave, preview 
   );
 }
 
-const HOW: Partial<Record<FruitId, string>> = { ...Object.fromEntries(CELESTIAL_FRUITS.map((f) => [f.id, f.how])), band: "One of a kind", flame: "Colosseum prize" };
+const HOW: Partial<Record<FruitId, string>> = { ...Object.fromEntries(CELESTIAL_FRUITS.map((f) => [f.id, f.how])), ...Object.fromEntries(PRIZE_FRUITS.map((f) => [f.id, f.how])), band: "One of a kind" };
 const faces = new Map<string, string>(), arts = new Map<string, string>();
 function Face({ id }: { id: string }) {
   const [src, setSrc] = useState(faces.get(id) ?? ""); useEffect(() => { let live = true; void loadSprite(id).then(({ img, frames }) => { if (!faces.has(id)) { const w = img.width / frames, c = document.createElement("canvas"); c.width = w; c.height = img.height; c.getContext("2d")!.drawImage(img, 0, 0, w, img.height, 0, 0, w, img.height); faces.set(id, c.toDataURL()); } if (live) setSrc(faces.get(id)!); }); return () => { live = false; }; }, [id]);

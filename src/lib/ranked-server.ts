@@ -5,8 +5,8 @@ import { bagsForMatch, ensureFruitTables, shine } from "@/lib/fruit-tree-server"
 import { decksForMatch, ensureDeckTables, openPlunder } from "@/lib/davy-deck-server";
 import { voteLockReason, VOTE_COUNT_MS, advanceVote, canVote, type VoteMode, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
 import { luffillionFinds, IMPOSSIBLE_FINDS, momentsEarned } from "./ranked-moments";
-import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, isColosseumTournamentDay } from "./colosseum";
-import { readColosseum, recordColosseumWinAtomic } from "./colosseum-server";
+import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, CORRIDA_ACHIEVEMENT, CORRIDA_BADGE, isColosseumTournamentDay } from "./colosseum";
+import { readColosseum, scoreCorrida } from "./colosseum-server";
 import { pickColosseumTournamentBot } from "@/data/colosseum-gladiators";
 import { assertNotRankedBanned, ensureRankedModerationTables, isRankedBanned, onRankedModerationChange } from "./ranked-moderation-server";
 import { questionHintWithoutAnswers } from "@/lib/question-hint";
@@ -570,7 +570,6 @@ async function finalizeMatch(
   const seasonEnded = rankedSeasonOver() || match.createdAt.getTime() < rankedOpenedAt();
   const friendly = match.state.mode === "friendly" || seasonEnded;
   const vsBot = match.state.mode === "bot";
-  const canEarnColosseumWin = eligibleWinner(match.state.mode, outcome, seasonEnded);
   await lockAccounts(tx, [match.player1Id, match.player2Id]);
   const fresh = match;
   // Ranked Roulette shines on both captains' trees, brighter on the winner's. Walking out earns nothing.
@@ -976,10 +975,12 @@ async function finalizeMatch(
   }
 
   const winnerId = outcome === "p1" ? fresh.player1Id : outcome === "p2" ? fresh.player2Id : null;
-  const recordedColosseumWin = canEarnColosseumWin ? await recordColosseumWinAtomic(tx, fresh.id, winnerId) : false;
-  if (recordedColosseumWin) {
-    if (outcome === "p1") p1Delta.colosseumWin = true;
-    else if (outcome === "p2") p2Delta.colosseumWin = true;
+  const height = (points: number) => RANK_TIERS.findIndex((t) => t.id === rankTierFor(points).id);
+  // The Grand Corrida rides on Ranked: a win scores and a loss costs a life. A draw does neither.
+  if (!friendly) {
+    const bouts = await scoreCorrida(tx, { id: fresh.id, began: fresh.createdAt, mode: fresh.state.gameMode, bot: vsBot, winner: outcome === "draw" ? null : outcome, p1: { id: fresh.player1Id, rank: height(fresh.state.p1.rankPoints) }, p2: { id: fresh.player2Id, rank: height(fresh.state.p2.rankPoints) } });
+    if (bouts.p1) p1Delta.corrida = bouts.p1;
+    if (bouts.p2) p2Delta.corrida = bouts.p2;
   }
 
   const moments: { p1: string[]; p2: string[] } = { p1: [], p2: [] };
@@ -987,7 +988,6 @@ async function finalizeMatch(
     // Classic counts these as each round ends; the other battles say how many there were when they are over.
     await foundLuffillion(tx, [...(fresh.state.arena?.p1?.gold ? [fresh.player1Id] : []), ...(!vsBot && fresh.state.arena?.p2?.gold ? [fresh.player2Id] : [])]);
     // A creator's road moves on with what they did here: first the answers they typed, then the match itself.
-    const height = (points: number) => RANK_TIERS.findIndex((t) => t.id === rankTierFor(points).id);
     for (const [side, foe, id, result, delta] of [["p1", "p2", fresh.player1Id, p1Outcome, p1Delta], ["p2", "p1", fresh.player2Id, p2Outcome, p2Delta]] as const) {
       if ((vsBot && side === "p2") || !questSkin(fresh.state[side].username)) continue; const told = fresh.state.arena?.[side];
       if (told) await questEvent(tx, id, fresh.state[side].username, { is: "answers", epic: told.epic ?? 0, jack: told.jack === true });
@@ -1497,7 +1497,7 @@ export async function readRankedPublicProfile(accountId: string): Promise<Ranked
   }
   const tier = rankTierFor(points);
   // The badges on the card are the ones worn; everything earned is still in the achievements list below.
-  const cosmetics = { ...(await cosmeticsForAccount(row.accountId)), colosseumWinner: badge.worn.includes("colosseum"), laughTale: badge.worn.includes("laugh-tale"), raidBoss: badge.worn.includes("raid-boss") };
+  const cosmetics = { ...(await cosmeticsForAccount(row.accountId)), colosseumWinner: badge.worn.includes("colosseum"), laughTale: badge.worn.includes("laugh-tale"), raidBoss: badge.worn.includes("raid-boss"), corrida: badge.worn.includes("corrida") };
 
   return {
     accountId: row.accountId,
@@ -1527,6 +1527,7 @@ export async function readRankedPublicProfile(accountId: string): Promise<Ranked
             unlockedAt: colosseumUnlocked.toISOString(),
           }]
         : []),
+      ...(unlockedAt.get(CORRIDA_BADGE) ? [{ id: CORRIDA_ACHIEVEMENT.id, title: CORRIDA_ACHIEVEMENT.title, description: CORRIDA_ACHIEVEMENT.description, emblem: COLOSSEUM_WINNER_ACHIEVEMENT.emblem, unlockedAt: unlockedAt.get(CORRIDA_BADGE)!.toISOString() }] : []),
       ...(raidBossAt
         ? [{
             id: RAID_BOSS_ACHIEVEMENT.id,

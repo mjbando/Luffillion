@@ -1,7 +1,7 @@
 "use client";
 import { memo, useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import RoomScene from "./RoomScene";
-import VoidPortrait, { CELESTIALS, RAID_CELESTIAL } from "../VoidPortrait";
+import VoidPortrait, { ARENA_CELESTIAL, CELESTIALS, RAID_CELESTIAL } from "../VoidPortrait";
 import { VOID_LEVELS } from "../void-pass-data";
 import { cap, Notice, Pill, RARITY, RARITY_ORDER, Section } from "../VoidWindow";
 import { SignIn, type RoomProps } from "../VoidMenu";
@@ -14,7 +14,7 @@ import { voyageRequest } from "@/lib/voyage-client";
 import { playChestReveal, playClick } from "@/lib/sound";
 
 interface Mate { id: string; name: string; short: string; epithet: string; detail: string; rarity: string; owned: boolean; how: string; group: string }
-const GROUPS = [["mine", "Yours alone", "One of a kind. No other captain has these."], ["season", "Season II exclusives", "Earned on The Lost History, the Season II pass."], ["celestial", "Celestials", "Found in Celestial Chests, or by beating the weekly raid."], ["hats", "Straw Hat Pirates", "The base Straw Hat crew. Find them in Treasure Chests. Any you recruited through achievements are yours to keep."], ["treasure", "Treasure recruits", "Treasure recruits and limited event rewards."], ["pass1", "Season I pass exclusives", "Never sold in chests or the shop. They only ever come from the Season 1 Battle Pass."], ["legacy", "Legacy recruits", "Earned before the update and no longer found anywhere. Yours to keep."]] as const;
+const GROUPS = [["mine", "Yours alone", "One of a kind. No other captain has these."], ["season", "Season II exclusives", "Earned on The Lost History, the Season II pass."], ["celestial", "Celestials", "Found in Celestial Chests, by beating the weekly raid, or in the Colosseum."], ["hats", "Straw Hat Pirates", "The base Straw Hat crew. Find them in Treasure Chests. Any you recruited through achievements are yours to keep."], ["treasure", "Treasure recruits", "Treasure recruits and limited event rewards."], ["pass1", "Season I pass exclusives", "Never sold in chests or the shop. They only ever come from the Season 1 Battle Pass."], ["legacy", "Legacy recruits", "Earned before the update and no longer found anywhere. Yours to keep."]] as const;
 const HATS: ReadonlySet<string> = new Set(STRAW_HAT_CREW), PASS1: Record<string, number> = { koleniko: 2, maccus: 23, "davy-jones": 30 };
 
 const Card = memo(function Card({ m, on, picked, pick }: { m: Mate; on: boolean; picked: boolean; pick: (id: string) => void }) {
@@ -30,7 +30,7 @@ export default function Crew({ captain, onSignIn, report, onReport, loadError, r
     const own = new Set<string>(["luffy", ...(report?.ownedCharacterIds ?? []), ...(report?.chestUnlockedCharacterIds ?? [])]), out: Mate[] = [];
     const put = (id: string, group: string, rarity: string, how: string, o: Partial<Mate> = {}) => { const c = characterById(id); out.push({ id, name: c.name, short: c.shortName, epithet: c.epithet, detail: c.detail ?? "", rarity, owned: own.has(id), how, group, ...o }); };
     for (const l of VOID_LEVELS) for (const r of [l.free, l.paid]) if (r?.type === "character") put(r.itemId, "season", r.rarity, `Pass tier ${l.level}`);
-    for (const c of CELESTIALS) out.push({ id: c.id, name: c.name, short: c.name, epithet: "Celestial captain", detail: c.id === RAID_CELESTIAL ? "Won by defeating Imu in the weekly raid. Never found in a chest." : "One of three chest celestials. Every Celestial Chest holds exactly one, each with an equal chance.", rarity: "celestial", owned: own.has(c.id), how: c.id === RAID_CELESTIAL ? "Beat the raid" : "Celestial chest", group: "celestial" });
+    for (const c of CELESTIALS) out.push({ id: c.id, name: c.name, short: c.name, epithet: "Celestial captain", detail: c.id === RAID_CELESTIAL ? "Won by defeating Imu in the weekly raid. Never found in a chest." : c.id === ARENA_CELESTIAL ? "Won by the top 3 of The Grand Corrida. Never found in a chest." : "One of three chest celestials. Every Celestial Chest holds exactly one, each with an equal chance.", rarity: "celestial", owned: own.has(c.id), how: c.id === RAID_CELESTIAL ? "Beat the raid" : c.id === ARENA_CELESTIAL ? "Colosseum top 3" : "Celestial chest", group: "celestial" });
     for (const id of STRAW_HAT_CREW) put(id, "hats", rosterEntry(id)?.rarity ?? "common", `${cap(rosterEntry(id)?.rarity ?? "treasure")} chest`);
     for (const r of [...TREASURE_ROSTER].reverse()) if (!HATS.has(r.id)) put(r.id, "treasure", r.rarity, r.id === "afro-luffy" ? "Colosseum top 3" : `${cap(r.rarity)} chest`);
     for (const [id, lv] of Object.entries(PASS1)) put(id, "pass1", characterById(id).grade.toLowerCase(), `Season 1 · Level ${lv}`);

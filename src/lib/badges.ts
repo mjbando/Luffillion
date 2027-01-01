@@ -1,5 +1,6 @@
 /** Badges a captain can wear beside their name and on their player card, in the order they are filled in by default. */
 export const BADGES = [
+  { id: "corrida", name: "King of the Corrida", detail: "Top 3 of The Grand Corrida" },
   { id: "colosseum", name: "Colosseum Champion", detail: "Top 3 of a Colosseum tournament" },
   { id: "laugh-tale", name: "Laugh Tale", detail: "Reached the last island" },
   { id: "raid-boss", name: "Raid Boss Slayer", detail: "Defeated a Weekly Raid boss" },

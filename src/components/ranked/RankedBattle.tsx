@@ -7,8 +7,10 @@ import { beat, loadCount } from "./count-in";
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Flag, Swords, Volume2, VolumeX } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
-import ColosseumScene from "./ColosseumScene";
-import { ColosseumChampionMedallion } from "./ColosseumChampionBadge";
+import CorridaStage from "./corrida/CorridaStage";
+import { useAct } from "./corrida/useCorrida";
+import "./corrida/corrida.css";
+import { BoutCard } from "./corrida/Parts";
 import { CHINJAO_DRILL_FINISHER, effectiveDeathAnimation, effectiveVictoryAnimation } from "@/lib/colosseum";
 import { isNewColosseumBossFinisher, type NewColosseumBossFinisherId } from "@/data/colosseum-gladiators";
 import { BoxingArenaBack, BoxingArenaFront, BoxingImpactFx } from "./BoxingFinisherFx";
@@ -960,9 +962,9 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
 
 /** What this match unlocked: chests, berries and rare moments. */
 function Rewards({ match }: { match: RankedMatchView }) {
-  const r = match.result!, L = match.mode === "friendly" ? [] : r.rewards, M = (r.moments ?? []).flatMap((id) => LEGENDARY_MOMENTS.filter((x) => x.id === id)); if (!L.length && !M.length && !r.you.colosseumWin) return null;
+  const r = match.result!, L = match.mode === "friendly" ? [] : r.rewards, M = (r.moments ?? []).flatMap((id) => LEGENDARY_MOMENTS.filter((x) => x.id === id)); if (!L.length && !M.length && !r.you.corrida) return null;
   return <div className="rz-gifts">
-    {match.mode !== "friendly" && r.you.colosseumWin && <div className="rz-gift" style={{ "--c": "#ffd24a" } as CSSProperties}><ColosseumChampionMedallion size={44} /><div><b>+1 Colosseum win</b><span>Counted toward the tournament standings.</span></div></div>}
+    {r.you.corrida && <BoutCard bout={r.you.corrida} />}
     {L.map((id) => { const berry = rankedAchievementById(id), def = berry ? null : RANKED_ACHIEVEMENTS.find((a) => a.id === id);
       if (berry) return <div key={id} className="rz-gift" style={{ "--c": "#fcd34d" } as CSSProperties}><BerryMark size={36} /><div><b>{berry.title}</b><span>฿{berry.berries.toLocaleString("en-US")} to claim in Achievements.</span></div></div>;
       return def ? <div key={id} className="rz-gift" style={{ "--c": TREASURE_RARITY_COLORS[def.chest] } as CSSProperties}><PixelChest chest={def.chest} size={48} /><div><b>{def.chest[0].toUpperCase() + def.chest.slice(1)} Chest</b><span>{def.tier === "bronze" ? "A welcome gift" : `For reaching ${def.title}`}. Open it in the Shop.</span></div></div> : null; })}
@@ -978,6 +980,8 @@ function Rounds({ match }: { match: RankedMatchView }) {
 /** Matches that were still being fought on this page, in any mode, so their endings play out. One opened later goes straight to its result. */
 const live = new Set<string>();
 export const sawLive = (id: string) => { live.add(id); };
+/** The living arena behind a tournament fight, in the same act as the lobby. */
+function CorridaBackdrop({ offset, hit }: { offset: number; hit: { key: string; side: number; big?: boolean } | null }) { const { act } = useAct(null, offset); return <CorridaStage act={act} plain hit={hit} />; }
 
 export default function RankedBattle({
   match,
@@ -1554,7 +1558,7 @@ export default function RankedBattle({
             <div className="rk-sky" />
             <div className="rk-sun" />
             <div className="rk-cloud c1" /><div className="rk-cloud c2" /><div className="rk-cloud c3" />
-            {colosseum && <ColosseumScene variant="battle" />}
+            {colosseum && <CorridaBackdrop offset={serverOffset} hit={revealKey && loser ? { key: revealKey, side: loser === "you" ? -1 : 1, big: Boolean(finalBlow && result) } : null} />}
             <div className="rk-sea" />
             {/* Ocean background layer (z-index 1, strictly BEHIND .rk-deck so Kraken breaches out of .rk-sea!) */}
             {krakenSide && <KrakenBackFx key={`kraken-b:${match.id}`} side={krakenSide} />}

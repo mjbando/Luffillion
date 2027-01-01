@@ -5,6 +5,7 @@ import type { RankedLeaderboardEntry } from "@/lib/ranked-types";
 import "../../app/ranked/void-ink.css";
 import { cosmeticById, type EquippedCosmetics } from "@/data/battle-pass";
 import { ColosseumChampionTag } from "./ColosseumChampionBadge";
+import { CorridaTag } from "./CorridaBadge";
 import { LaughTaleTag } from "./LaughTaleBadge";
 import { SeasonTag } from "./SeasonBadge";
 import { RaidBossTag } from "./RaidBossBadge";
@@ -60,9 +61,11 @@ export default function RankedUsername({
     cosmetics?.colosseumPlace === 2 || cosmetics?.colosseumPlace === 3 ? cosmetics.colosseumPlace : 1;
   const laughTale = !plain && Boolean(cosmetics?.laughTale);
   const raidBoss = !plain && Boolean(cosmetics?.raidBoss);
+  const corrida = !plain && Boolean(cosmetics?.corrida);
   const label = [
     username,
     isDeveloper && "developer",
+    corrida && "King of the Corrida",
     colosseumWinner && `Colosseum #${colosseumPlace} Winner`,
     laughTale && "reached Laugh Tale",
     raidBoss && "Raid Boss Slayer",
@@ -91,6 +94,7 @@ export default function RankedUsername({
         </span>
       )}
       {inGame && ladderNode}
+      {corrida && <CorridaTag />}
       {colosseumWinner && <ColosseumChampionTag place={colosseumPlace} />}
       {laughTale && <LaughTaleTag />}
       {raidBoss && <RaidBossTag />}

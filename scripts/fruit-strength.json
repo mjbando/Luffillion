@@ -1,9 +1,9 @@
 {
 "flame": {
-"win": 30.5,
-"lead": -9.8,
-"matches": 200,
-"power": 80
+"win": 93.7,
+"lead": 30.3,
+"matches": 300,
+"power": 330
 },
 "barrier": {
 "win": 55.7,

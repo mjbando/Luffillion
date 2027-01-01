@@ -10,8 +10,9 @@ import SeasonBadge from "./SeasonBadge";
 import RaidBossBadge from "./RaidBossBadge";
 import { characterById } from "@/data/playable-characters";
 import { activeAchievements, formatBerries } from "@/lib/achievements";
-import { COLOSSEUM_WINNER_BADGE } from "@/lib/colosseum";
+import { COLOSSEUM_WINNER_BADGE, CORRIDA_BADGE } from "@/lib/colosseum";
 import { LAUGH_TALE_BADGE } from "@/lib/laugh-tale";
+import CorridaBadge from "./CorridaBadge";
 import { RAID_BOSS_BADGE } from "@/lib/raid-boss";
 import { rankTierFor, titleClass } from "@/lib/ranked";
 import type { RankedMostWanted } from "@/lib/ranked-types";
@@ -82,6 +83,7 @@ export default function WantedPoster({ viewerId, onClose }: { viewerId: string |
             {(wanted.colosseumWinner || wanted.cosmetics?.colosseumWinner) && (
               <ColosseumChampionBadge variant="showcase" compact className="mx-auto max-w-xs" />
             )}
+            {wanted.cosmetics?.corrida && <CorridaBadge compact className="mx-auto max-w-xs" />}
             {wanted.cosmetics?.laughTale && <LaughTaleBadge compact className="mx-auto max-w-xs" />}
             {wanted.cosmetics?.raidBoss && <RaidBossBadge compact className="mx-auto max-w-xs" />}
             {wanted.seasonBadge && <SeasonBadge finish={wanted.seasonBadge} className="mx-auto max-w-xs" />}
@@ -97,7 +99,7 @@ export default function WantedPoster({ viewerId, onClose }: { viewerId: string |
               <div><dt>WIN STREAK</dt><dd>{wanted.winStreak}</dd></div>
               <div><dt>BEST STREAK</dt><dd>{wanted.bestStreak}</dd></div>
               {wanted.seasons?.[0] && <div className="is-wide"><dt>SEASON {wanted.seasons[0].season} RANK</dt><dd>{wanted.seasons[0].rankName}{wanted.seasons[0].position ? ` · #${wanted.seasons[0].position}` : ""}</dd></div>}
-              <div className="is-wide"><dt>ACHIEVEMENTS</dt><dd>{wanted.achievements.filter((a) => ![COLOSSEUM_WINNER_BADGE, LAUGH_TALE_BADGE, RAID_BOSS_BADGE].includes(a.id)).length} / {activeAchievements().length}</dd></div>
+              <div className="is-wide"><dt>ACHIEVEMENTS</dt><dd>{wanted.achievements.filter((a) => ![COLOSSEUM_WINNER_BADGE, CORRIDA_BADGE, LAUGH_TALE_BADGE, RAID_BOSS_BADGE].includes(a.id)).length} / {activeAchievements().length}</dd></div>
             </dl>
           </>
         )}

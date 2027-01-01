@@ -397,7 +397,7 @@ export async function equipCharacter(accountId: string, id: unknown) {
     if (season2) {
       const [mine] = await tx.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
         .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, id))).limit(1);
-      if (!mine) throw new RequestProblem(403, season2.how === "pass" ? `Reach ${season2.name}'s tier on the Season II pass first.` : season2.how === "raid" ? "Beat Imu in the weekly raid first." : `Find ${season2.name} in a Celestial Chest first.`);
+      if (!mine) throw new RequestProblem(403, season2.how === "pass" ? `Reach ${season2.name}'s tier on the Season II pass first.` : season2.how === "raid" ? "Beat Imu in the weekly raid first." : season2.how === "colosseum" ? "Only the top 3 of The Grand Corrida sail as Celestial Lucy." : `Find ${season2.name} in a Celestial Chest first.`);
     }
     if (isChestCharacter(character)) {
       const [chestUnlock] = await tx.select({ id: characterUnlocks.characterId }).from(characterUnlocks)

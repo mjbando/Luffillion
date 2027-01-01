@@ -426,6 +426,8 @@ export interface EquippedCosmetics {
   seasonBadge?: { season: number; tier: string };
   /** True when this captain has defeated a Weekly Raid boss. */
   raidBoss?: boolean;
+  /** True when this captain finished in the top 3 of The Grand Corrida. */
+  corrida?: boolean;
 }
 
 export const DEFAULT_EQUIPPED_COSMETICS: EquippedCosmetics = {

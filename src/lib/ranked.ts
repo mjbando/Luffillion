@@ -1,3 +1,4 @@
+import type { CorridaBout } from "./colosseum";
 import { rankedSeasonAt } from "./achievement-season";
 import type { Tier } from "@/data/tiers";
 
@@ -168,6 +169,8 @@ export interface PlayerDeltaBreakdown {
   streakProtected?: boolean;
   /** True when this Ranked win counted +1 toward an active Dressrosa Colosseum tournament. */
   colosseumWin?: boolean;
+  /** What this battle did in The Grand Corrida, if it counted there. */
+  corrida?: CorridaBout;
 }
 
 /** Beating the #1 captain on the ranked leaderboard multiplies the RP you win by this. */

@@ -1,6 +1,6 @@
 /**
  * Season II's animated captains. None of them can be found in an ordinary chest: Zunesha, Emet and Beast
- * Luffy are on the Season II pass, three celestials come from Celestial Chests, and Imu from the weekly raid.
+ * Luffy are on the Season II pass, three celestials come from Celestial Chests, Imu from the weekly raid, and Lucy from The Grand Corrida.
  */
 export const SEASON2_CHARACTERS = [
   { id: "zunesha", name: "Zunesha", shortName: "Zunesha", epithet: "The Walking Isle", achievementId: null, grade: "Epic", color: "#d393ff", detail: "An elephant that has walked the sea for a thousand years, with a country on its back.", how: "pass" },
@@ -10,6 +10,7 @@ export const SEASON2_CHARACTERS = [
   { id: "celestial-kong", name: "Kong", shortName: "Kong", epithet: "Celestial captain", achievementId: null, grade: "Celestial", color: "#89faff", detail: "One of three captains hidden in Celestial Chests.", how: "chest" },
   { id: "celestial-ryuma", name: "Ryuma", shortName: "Ryuma", epithet: "Celestial captain", achievementId: null, grade: "Celestial", color: "#89faff", detail: "One of three captains hidden in Celestial Chests.", how: "chest" },
   { id: "celestial-imu", name: "Imu", shortName: "Imu", epithet: "Sovereign of the World", achievementId: null, grade: "Celestial", color: "#89faff", detail: "Won by defeating Imu in the weekly raid. Never found in a chest.", how: "raid" },
+  { id: "celestial-lucy", name: "Celestial Lucy", shortName: "Lucy", epithet: "The Gladiator of Flame", achievementId: null, grade: "Celestial", color: "#89faff", detail: "Won by the top 3 of The Grand Corrida. Never found in a chest.", how: "colosseum" },
 ] as const;
 export type Season2CharacterId = (typeof SEASON2_CHARACTERS)[number]["id"];
 export type Season2Character = (typeof SEASON2_CHARACTERS)[number];
@@ -21,6 +22,8 @@ export const isSeason2CharacterId = (id: unknown): id is Season2CharacterId => !
 export const CELESTIAL_POOL = SEASON2_CHARACTERS.filter((c) => c.how === "chest").map((c) => c.id);
 /** Only ever won in the weekly raid. */
 export const RAID_CELESTIAL = "celestial-imu";
+/** Only ever won in the Colosseum. */
+export const ARENA_CELESTIAL = "celestial-lucy";
 export const CELESTIAL_CHEST_PRICE = 10_000;
 /** Opening one of these can also turn up a Celestial Chest. Chances out of 1,000. */
 export const CELESTIAL_BONUS: Readonly<Record<string, number>> = { legendary: 1, mythic: 10 };

@@ -17,7 +17,7 @@ export default function SitePresence() {
   const [dismissedKey, setDismissedKey] = useState<string>("");
 
   const ping = useCallback(async (forceReopen = false) => {
-    if (!UPDATE_LIVE || pathname === "/preview-colosseum") return;
+    if (!UPDATE_LIVE) return;
     if (document.visibilityState === "hidden" && !forceReopen) return;
     try {
       const res = await fetch("/api/presence", {
@@ -34,10 +34,10 @@ export default function SitePresence() {
     } catch {
       // ignore offline heartbeats
     }
-  }, [pathname]);
+  }, []);
 
   useEffect(() => {
-    if (!UPDATE_LIVE || pathname === "/preview-colosseum") return;
+    if (!UPDATE_LIVE) return;
     const initial = window.setTimeout(() => {
       void ping(pathname === "/ranked");
     }, 0);

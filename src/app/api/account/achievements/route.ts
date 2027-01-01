@@ -11,7 +11,7 @@ import { UPDATE_LIVE } from "@/lib/release";
 import { ensureBattlePassTables } from "@/lib/battle-pass-server";
 import { ensureSeasonReset } from "@/lib/season-reset-server";
 import { listUnopenedChests, loadRankedAchievements } from "@/lib/treasure-server";
-import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE } from "@/lib/colosseum";
+import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, CORRIDA_ACHIEVEMENT, CORRIDA_BADGE } from "@/lib/colosseum";
 import { LAUGH_TALE_ACHIEVEMENT, LAUGH_TALE_BADGE, LAUGH_TALE_LEVEL } from "@/lib/laugh-tale";
 import { RAID_BOSS_ACHIEVEMENT, RAID_BOSS_BADGE, RAID_LIVE } from "@/lib/raid-boss";
 import type { ColosseumHonorStatus } from "@/lib/ranked-achievements";
@@ -27,7 +27,7 @@ async function berriesOf(accountId: string) {
 async function honorsOf(accountId: string): Promise<{ colosseumHonor: ColosseumHonorStatus; honors: ColosseumHonorStatus[] }> {
   const [rows, [clear]] = await Promise.all([
     db.select({ id: achievementUnlocks.achievementId, at: achievementUnlocks.unlockedAt }).from(achievementUnlocks)
-      .where(and(eq(achievementUnlocks.accountId, accountId), inArray(achievementUnlocks.achievementId, [COLOSSEUM_WINNER_BADGE, LAUGH_TALE_BADGE, RAID_BOSS_BADGE]))),
+      .where(and(eq(achievementUnlocks.accountId, accountId), inArray(achievementUnlocks.achievementId, [COLOSSEUM_WINNER_BADGE, CORRIDA_BADGE, LAUGH_TALE_BADGE, RAID_BOSS_BADGE]))),
     db.select({ at: adventureClears.clearedAt }).from(adventureClears)
       .where(and(eq(adventureClears.accountId, accountId), eq(adventureClears.level, LAUGH_TALE_LEVEL))).limit(1),
   ]);
@@ -36,7 +36,7 @@ async function honorsOf(accountId: string): Promise<{ colosseumHonor: ColosseumH
   const status = ({ id, title, description, detail }: Pick<ColosseumHonorStatus, "id" | "title" | "description" | "detail">): ColosseumHonorStatus =>
     ({ id, title, description, detail, unlocked: at.has(id), unlockedAt: at.get(id)?.toISOString() ?? null });
   const raid = status(RAID_BOSS_ACHIEVEMENT);
-  return { colosseumHonor: status(COLOSSEUM_WINNER_ACHIEVEMENT), honors: [status(LAUGH_TALE_ACHIEVEMENT), ...(RAID_LIVE || raid.unlocked ? [raid] : [])] };
+  return { colosseumHonor: status(COLOSSEUM_WINNER_ACHIEVEMENT), honors: [status(CORRIDA_ACHIEVEMENT), status(LAUGH_TALE_ACHIEVEMENT), ...(RAID_LIVE || raid.unlocked ? [raid] : [])] };
 }
 
 export async function GET(req: NextRequest) {

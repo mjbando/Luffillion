@@ -405,8 +405,11 @@ body:has(.ld, .rk-film, .ru, [aria-modal=true]) .ad-slot { display: none; }
 .laugh-tale-tag { display: inline-flex; margin-left: 4px; vertical-align: middle; line-height: 0; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, .65)); }
 .laugh-tale-showcase { background: linear-gradient(100deg, #1c0d38, #3b1a78 45%, #2b1d08); box-shadow: 0 0 22px #8a4cff47, inset 0 0 18px #fbbf2424; }
 .raid-boss-showcase { background: linear-gradient(100deg, #06202e, #0d5468 45%, #2b1d08); box-shadow: 0 0 22px #22d3ee3d, inset 0 0 18px #fbbf2424; }
+.corrida-showcase { background: linear-gradient(100deg, #3a0712, #8a2410 45%, #2b1d08); box-shadow: 0 0 22px #ff6a2a47, inset 0 0 18px #fbbf2424; }
 @keyframes laugh-tale-eyes { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .laugh-tale-eyes { animation: none; } }
 
 /* The title font joins "fi" into a shape that reads as an A. */
 *, ::before, ::after { font-variant-ligatures: none !important; }
+/* The pixel font joins "fi" into one shape that reads as another letter. */
+* { font-variant-ligatures: none !important; }

@@ -68,7 +68,7 @@ export default function Ranked() {
   }, [data?.captain?.id, inLiveBattle]);
   const [serverOffset, setServerOffset] = useState(0);
   const [eventNow, setEventNow] = useState(() => Date.now());
-  // Flip into the live Dressrosa Colosseum immediately when the Dec 7 6:00 PM EST scheduled start arrives.
+  // Flip into the live Colosseum the moment its scheduled start arrives.
   useEffect(() => {
     if (colosseum?.status !== "waiting" || !colosseum.startsAt) return;
     const remaining = Math.max(0, Date.parse(colosseum.startsAt) - Date.now() - serverOffset);
@@ -85,13 +85,14 @@ export default function Ranked() {
   useEffect(() => {
     if (colosseum?.status !== "active" || !colosseum.endsAt) return;
     const frame = requestAnimationFrame(() => setEventNow(Date.now()));
-    const remaining = Math.max(0, Date.parse(colosseum.endsAt) - Date.now() - serverOffset);
+    // The blocks end with a bell of their own.
+    const bell = colosseum.stage === 1 && colosseum.finalsAt ? colosseum.finalsAt : colosseum.endsAt, remaining = Math.max(0, Date.parse(bell) - Date.now() - serverOffset);
     const timer = setTimeout(() => {
       setEventNow(Date.now());
       refreshColosseumRef.current?.();
     }, remaining + 20);
     return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
-  }, [colosseum?.status, colosseum?.endsAt, serverOffset]);
+  }, [colosseum?.status, colosseum?.stage, colosseum?.finalsAt, colosseum?.endsAt, serverOffset]);
   const eventActive = colosseum?.status === "active" && !!colosseum.endsAt && eventNow + serverOffset < Date.parse(colosseum.endsAt);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -525,7 +526,7 @@ export default function Ranked() {
           }} onForfeit={() => { setFight(null); return act({ action: "forfeit", matchId: currentMatch.id }); }} />
       )}
       {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.status === "active" && currentMatch.vote ? (
-        <ModeVote key={`vote:${currentMatch.id}`} match={currentMatch} serverOffset={serverOffset} accountId={data.captain?.id ?? null} onVote={(mode) => void act({ action: "vote", matchId: currentMatch.id, mode })}
+        <ModeVote key={`vote:${currentMatch.id}`} match={currentMatch} serverOffset={serverOffset} tournament={eventActive && currentMatch.mode !== "friendly"} accountId={data.captain?.id ?? null} onVote={(mode) => void act({ action: "vote", matchId: currentMatch.id, mode })}
           onForfeit={() => { if (window.confirm("Forfeit this match?")) void act({ action: "forfeit", matchId: currentMatch.id }); }} />
       ) : currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" ? null : currentMatch && inspectingMatchId === currentMatch.id ? (
         <RankedBattle
@@ -572,7 +573,7 @@ export default function Ranked() {
           colosseum={colosseum}
           colosseumActive={eventActive}
           colosseumClockOffset={serverOffset}
-          onColosseumStart={setColosseum}
+          onColosseum={setColosseum}
           search={search}
           onSearch={setSearch}
           busy={busy}
@@ -626,10 +627,10 @@ export default function Ranked() {
       )}
       {!raid && !busy && !accountOpen && !data.inQueue && !inspectingMatchId &&
         currentMatch?.status !== "active" && colosseum?.status === "finished" &&
-        colosseum.endsAt && colosseum.yourResult && colosseum.yourResult.wins > 0 && (
+        colosseum.endsAt && colosseum.yourResult && (
           <section className="tournament-finish px-4 py-5 text-center" aria-label="Final tournament standings">
             <div><h2>Colosseum · Final standings</h2>
-            <p>#{colosseum.yourResult.place} · {colosseum.yourResult.wins} wins</p></div>
+            <p>#{colosseum.yourResult.place} · {colosseum.yourResult.points.toLocaleString("en-US")} points</p></div>
             <AdSlot mode="tournament" eventId={colosseum.endsAt} />
           </section>
         )}

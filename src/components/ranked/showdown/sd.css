@@ -50,3 +50,5 @@
 /* the last blow */
 .sd-finale { position: absolute; inset: 0; z-index: 14; animation: sd-fin-in .25s both; } @keyframes sd-fin-in { from { opacity: 0; } }
 .sd-fin { display: flex; align-items: center; gap: 10px; width: min(460px, 100%); font-size: 19px; } .sd-fin label { flex: none; } .sd-fin select { flex: 1; min-width: 0; min-height: 46px; padding: 0 8px; font: 20px VT323, monospace; color: #fff; background: #0c1c44; border: 2px solid #4a6ab0; border-radius: 0; } .sd-fin .sd-btn { flex: none; } .sd-tools { z-index: 30; }
+
+* { font-variant-ligatures: none !important; }

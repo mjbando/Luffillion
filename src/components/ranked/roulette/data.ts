@@ -9,7 +9,7 @@ export type Style = "name" | "who" | "quick";
 export interface Fruit { name: string; move: string; does: string; rank: Rank; hue: Hue; dom: number }
 const h = (lo: string, mid: string, hi: string): Hue => ({ lo, mid, hi });
 export const FRUITS: Record<FruitId, Fruit> = {
-  flame: { name: "Flame", move: "INFERNO SERPENT", does: "Big hit, then they burn", rank: "common", hue: h("#c42a04", "#ff8a24", "#fff0b0"), dom: 0 },
+  flame: { name: "Flame", move: "FIRE FIST", does: "A fist of fire. They keep burning, and your hits burn them too", rank: "mythic", hue: h("#c42a04", "#ff8a24", "#fff0b0"), dom: 0 },
   sand: { name: "Sand", move: "THIRSTING STORM", does: "Hits and drinks their health", rank: "common", hue: h("#8a5a1c", "#e8b45a", "#fff2c4"), dom: 12 },
   barrier: { name: "Barrier", move: "PERFECT WALL", does: "A wall that blocks 130 and throws half back", rank: "rare", hue: h("#0a7a8a", "#3cf0e0", "#e4fffa"), dom: 10 },
   light: { name: "Light", move: "EIGHTFOLD RAY", does: "8 beams. Stronger on a streak", rank: "rare", hue: h("#c89a00", "#ffe84a", "#fffef0"), dom: 5 },
@@ -84,24 +84,24 @@ export const RANKS: Record<Rank, { name: string; color: string; n: number }> = {
 export const HEALTH = 1400, ROUND = 26, ROUNDS = 9, STAKES = [1, 1.15, 1.35, 1.6, 1.9, 2.3, 2.8, 3.4, 4], AWAKE = 1.5;
 /** Damage when a finisher lands; the special effect is on top. Rarities come from real matches played by scripts/measure-fruits.ts, and scripts/test-fruit-balance.ts keeps every rarity ahead of the one below it. */
 export const POWER: Record<FruitId, number> = {
-  flame: 80, sand: 72, ice: 70, smoke: 62, bloom: 25, giant: 45, mini: 85, fury: 45, slime: 65, chop: 75, spring: 105, kilo: 65, spike: 45, wax: 60, snow: 100, slow: 95,
+  sand: 72, ice: 70, smoke: 62, bloom: 25, giant: 45, mini: 85, fury: 45, slime: 65, chop: 75, spring: 105, kilo: 65, spike: 45, wax: 60, snow: 100, slow: 95,
   string: 110, rubber: 15, shadow: 85, tide: 150, dice: 48, beast: 125, bomb: 330, trade: 125, bubble: 115, swamp: 105, munch: 95, door: 160, magnet: 155,
   barrier: 40, light: 145, venom: 115, flip: 110, biscuit: 60, gas: 115, diamond: 115, mochi: 115, paw: 75,
   phoenix: 40, gravity: 250, love: 95, blood: 105, mirror: 130, nova: 130, forest: 45, leopard: 215, float: 205, hobby: 170, thorn: 190, mammoth: 175,
   thunder: 270, magma: 245, dragon: 250, soul: 145, buddha: 210, homie: 180, orochi: 190, wolf: 155, room: 190,
-  dark: 180, quake: 385, time: 75, azure: 320, qilin: 175, age: 305,
+  flame: 330, dark: 180, quake: 385, time: 75, azure: 320, qilin: 175, age: 305,
   band: 275,
   joy: 345, akuma: 370, nidhogg: 355,
 };
 /** What each finisher does besides its damage. Lengths are in seconds, health in points, power as a share of a full bar. */
 export interface Extra { burn?: number; freeze?: number; strung?: number; dark?: number; crack?: number; goo?: number; flip?: number; mini?: number; venom?: number; charm?: number; soap?: number; slow?: number; gas?: number; leech?: number; pin?: number; thorn?: number; prick?: number; drain?: number; steal?: number; heal?: number; shield?: number; bounce?: number; dodge?: number; regen?: number; giant?: number; shade?: number; crit?: number; ember?: number; tough?: number; boost?: number; combo?: number; gauge?: number; pierce?: 1 }
 export const EXTRA: Partial<Record<FruitId, Extra>> = {
-  flame: { burn: 7 }, sand: { heal: 60 }, smoke: { dodge: 2 }, bloom: { regen: 8 }, giant: { giant: 10 }, mini: { mini: 10 }, slime: { goo: 8 }, chop: { dodge: 2 }, spring: { combo: 5 }, spike: { prick: 3 }, wax: { shield: 70 }, snow: { drain: 0.25 },
+  sand: { heal: 60 }, smoke: { dodge: 2 }, bloom: { regen: 8 }, giant: { giant: 10 }, mini: { mini: 10 }, slime: { goo: 8 }, chop: { dodge: 2 }, spring: { combo: 5 }, spike: { prick: 3 }, wax: { shield: 70 }, snow: { drain: 0.25 },
   barrier: { shield: 130 }, ice: { freeze: 5 }, rubber: { bounce: 3 }, shadow: { shade: 11 }, flip: { flip: 8 }, beast: { crit: 10 }, bubble: { soap: 11 }, swamp: { steal: 0.25 }, munch: { heal: 60 }, slow: { slow: 6 }, biscuit: { shield: 60, regen: 3 }, door: { pierce: 1 },
   phoenix: { heal: 190 }, string: { strung: 6 }, venom: { venom: 1 }, love: { charm: 8 }, gas: { gas: 9 }, diamond: { tough: 10 }, mochi: { boost: 3 }, forest: { leech: 10 },
   leopard: { crit: 9 }, float: { pin: 8 }, hobby: { mini: 9, pin: 7 }, thorn: { thorn: 10 }, mammoth: { giant: 10 },
   thunder: { slow: 4 }, magma: { burn: 9, pierce: 1 }, dragon: { ember: 12 }, buddha: { tough: 10 }, homie: { heal: 130 }, orochi: { heal: 120 }, wolf: { freeze: 5, shield: 80 },
-  dark: { steal: 1, dark: 8 }, quake: { crack: 8, pierce: 1 }, time: { freeze: 4 }, azure: { burn: 6, ember: 8, pierce: 1 }, qilin: { freeze: 7, regen: 8 }, age: { mini: 10 }, band: { gauge: 0.35 },
+  flame: { burn: 10, ember: 10 }, dark: { steal: 1, dark: 8 }, quake: { crack: 8, pierce: 1 }, time: { freeze: 4 }, azure: { burn: 6, ember: 8, pierce: 1 }, qilin: { freeze: 7, regen: 8 }, age: { mini: 10 }, band: { gauge: 0.35 },
   joy: { heal: 80, boost: 3 }, akuma: { steal: 0.5, flip: 7 }, nidhogg: { drain: 0.5, pin: 8, burn: 7 },
 };
 /** How full the Headband Fruit leaves its owner's power bar. With its damage, that puts it level with the Mythics. */
@@ -119,7 +119,7 @@ export const CELESTIAL_CHANCE = 0.07;
 export const CELESTIALS: readonly FruitId[] = ["joy", "akuma"];
 /** A creator's own fruit is on their wheel a little more often than a Mythic is on anyone's: they only have the one. */
 export const CREATORS: readonly FruitId[] = ["band"], CREATOR_CHANCE = 0.2;
-/** The Flame Fruit is a Colosseum prize: it never grows on the tree and nobody is ever dealt it. */
+/** The Flame Fruit is a Colosseum prize: it never grows on the tree, and only a captain who won it is ever dealt it. */
 export const PRIZES: readonly FruitId[] = ["flame"];
 /** Never grown, and never dealt to a captain who does not own it. */
 export const WON: readonly FruitId[] = [...CELESTIALS, ...CREATORS, ...PRIZES];

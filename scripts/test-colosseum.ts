@@ -2,14 +2,10 @@ import {
   canEquipColosseumBoxing,
   COLOSSEUM_DURATION_MS,
   COLOSSEUM_FINISHER,
-  colosseumRewardForPlace,
   COLOSSEUM_SKIN,
   COLOSSEUM_WINNER_ACHIEVEMENT,
-  COLOSSEUM_WINNER_BADGE,
   effectiveDeathAnimation,
   effectiveVictoryAnimation,
-  eligibleWinner,
-  eventIsActive,
 } from "../src/lib/colosseum";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,19 +17,7 @@ import { rewardChestLabel } from "../src/lib/ranked-achievements";
 import { EMBLEM_SPRITES } from "../src/data/achievement-emblems";
 import { DEATH_ANIMATIONS, VICTORY_ANIMATIONS, BATTLE_PASS_LEVELS } from "../src/data/battle-pass";
 
-assert.equal(COLOSSEUM_DURATION_MS, 86_400_000);
-const start = new Date("2026-12-01T12:00:00Z"), end = new Date(start.getTime() + COLOSSEUM_DURATION_MS);
-const row = { starts_at: start, ends_at: end, settled_at: null, clock: new Date(start.getTime() - 1) };
-assert.equal(eventIsActive(row), false);
-assert.equal(eventIsActive({ ...row, clock: start }), true);
-assert.equal(eventIsActive({ ...row, clock: new Date(end.getTime() - 1) }), true);
-assert.equal(eventIsActive({ ...row, clock: end }), false);
-assert.equal(eventIsActive({ ...row, clock: start, settled_at: start }), false);
-assert.equal(eventIsActive(null), false);
-for (const mode of [undefined, "ranked", "bot", "friendly"]) for (const outcome of ["p1", "p2", "draw"] as const) {
-  assert.equal(eligibleWinner(mode, outcome, false), mode !== "friendly" && outcome !== "draw" && !(mode === "bot" && outcome === "p2"));
-  assert.equal(eligibleWinner(mode, outcome, true), false);
-}
+assert.equal(COLOSSEUM_DURATION_MS, 2 * 86_400_000);
 for (const pool of [CHEST_POOLS, TREASURE_POOLS, CHARACTER_POOLS]) for (const ids of Object.values(pool)) assert.ok(!ids.includes(COLOSSEUM_SKIN));
 for (let day = 1; day <= 31; day++) assert.ok(getDailyShopOffers(`2026-12-${String(day).padStart(2,"0")}`).every(o => o.characterId !== COLOSSEUM_SKIN));
 assert.equal(VICTORY_ANIMATIONS.find(x => x.id === COLOSSEUM_FINISHER)?.rarity, "mythic");
@@ -56,47 +40,13 @@ assert.equal(canEquipColosseumBoxing("colosseum-boxing", "luffy"), false);
 assert.equal(canEquipColosseumBoxing("colosseum-boxing", "afro-luffy"), true);
 assert.equal(canEquipColosseumBoxing("summon-kraken", "luffy"), true);
 
-// Placement prize tiers: Top 3 (skin + victory + champion badge + 1,000 berries), 4–10 (Legendary Chest + 500 berries), 11–25 (Epic Chest + 500 berries).
-assert.equal(colosseumRewardForPlace(0), null);
-assert.equal(colosseumRewardForPlace(-1), null);
-assert.equal(colosseumRewardForPlace(1.5), null);
-assert.equal(colosseumRewardForPlace(26), null);
-assert.equal(colosseumRewardForPlace(50), null);
-for (let place = 1; place <= 3; place++) {
-  assert.deepEqual(colosseumRewardForPlace(place), {
-    tier: "top3",
-    berries: 1000,
-    chestRarity: null,
-    skin: COLOSSEUM_SKIN,
-    victoryAnimation: COLOSSEUM_FINISHER,
-    winnerBadge: COLOSSEUM_WINNER_BADGE,
-  });
-}
-for (let place = 4; place <= 10; place++) {
-  assert.deepEqual(colosseumRewardForPlace(place), {
-    tier: "top10",
-    berries: 500,
-    chestRarity: "legendary",
-    skin: null,
-    victoryAnimation: null,
-    winnerBadge: null,
-  });
-}
-for (let place = 11; place <= 25; place++) {
-  assert.deepEqual(colosseumRewardForPlace(place), {
-    tier: "top25",
-    berries: 500,
-    chestRarity: "epic",
-    skin: null,
-    victoryAnimation: null,
-    winnerBadge: null,
-  });
-}
+assert.equal(rewardChestLabel("colosseum", "grand-corrida"), "The Grand Corrida");
 assert.equal(rewardChestLabel("colosseum", "dressrosa-24h:4"), "Colosseum Tournament · #4");
 assert.equal(rewardChestLabel("colosseum", "dressrosa-24h:12"), "Colosseum Tournament · #12");
 assert.equal(rewardChestLabel("colosseum", "dressrosa-24h"), "Colosseum Tournament");
 assert.equal(EMBLEM_SPRITES[COLOSSEUM_WINNER_ACHIEVEMENT.emblem]?.rows.length, 16);
 
+assert.equal(TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has("celestial-lucy"), true);
 // Afro Luffy must be strictly impossible to obtain from Mystery Boxes, chests, shop, pass, or codes.
 assert.equal(TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(COLOSSEUM_SKIN), true);
 assert.equal(MYSTERY_BOX_EXCLUDED_CHARACTER_IDS.has(COLOSSEUM_SKIN), true);

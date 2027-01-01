@@ -1,8 +1,7 @@
 "use client";
 
 import SeasonChampionPrize from "../SeasonChampionPrize";
-import Colosseum, { ColosseumCountdown } from "../Colosseum";
-import ColosseumScene from "../ColosseumScene";
+import Corrida, { CorridaHero } from "../corrida/Corrida";
 import ColosseumChampionBadge, { ColosseumChampionMedallion } from "../ColosseumChampionBadge";
 import { COLOSSEUM_WINNER_BADGE, isColosseumTournamentDay, type ColosseumView } from "@/lib/colosseum";
 
@@ -17,6 +16,7 @@ import WantedPoster from "../WantedPoster";
 import VoidMenu from "./VoidMenu";
 import { SubTabs } from "./VoidWindow";
 import Log from "./rooms/Log";
+import { imuRaidOpen } from "@/lib/raid-boss";
 import Raid from "./rooms/Raid";
 import DeckBanner from "../deck/DeckBanner";
 import TreeBanner from "../fruits/TreeBanner";
@@ -27,6 +27,7 @@ import SeasonCountdown, { useSeasonClock } from "./VoidCountdown";
 import MatchAnalyticsButton from "../../MatchAnalytics";
 import SeasonBadge from "../SeasonBadge";
 import LaughTaleBadge from "../LaughTaleBadge";
+import CorridaBadge from "../CorridaBadge";
 import RaidBossBadge from "../RaidBossBadge";
 import FairPlayButton, { ReportPlayer } from "../../FairPlay";
 import { JourneyBanner } from "../CreatorChest";
@@ -158,7 +159,7 @@ export default function RankedLobby({
   colosseum,
   colosseumActive,
   colosseumClockOffset,
-  onColosseumStart,
+  onColosseum,
   search,
   onSearch,
   busy,
@@ -185,7 +186,8 @@ export default function RankedLobby({
   colosseum: ColosseumView | null;
   colosseumActive: boolean;
   colosseumClockOffset: number;
-  onColosseumStart: (event: ColosseumView) => void;
+  /** Fresh standings that came back with something the captain did in the arena. */
+  onColosseum?: (v: ColosseumView) => void;
   search: string;
   onSearch: (v: string) => void;
   busy: boolean;
@@ -238,6 +240,8 @@ export default function RankedLobby({
   const [botOfferDismissed, setBotOfferDismissed] = useState(false);
   const { captain, profile, inQueue, onlineCount, friends, searchResult, friendlyInvites, leaderboard, recentMatches, serverNow } = data;
   const colosseumTournamentDay = isColosseumTournamentDay(serverNow, colosseumActive);
+  /** Imu has left and the next boss isn't here yet. */
+  const raidSoon = !imuRaidOpen(serverNow);
   const friendsOnline = friends.filter((f) => f.online).length;
   const tier = rankTierFor(profile?.rankPoints ?? 0);
   /** What a win pays this captain, by how many ranks the other one stands above. */
@@ -300,56 +304,8 @@ export default function RankedLobby({
   const segments = 10;
   const litSegments = Math.round((pctToNext / 100) * segments);
 
-  /* ---------- Harbor: your captain waits on the deck for a challenger ---------- */
-  const hero = (
-        <section className={`rk-port ${inQueue ? "is-searching" : ""}`} aria-label="Matchmaking">
-          <div className="rk-port-scene" aria-hidden="true">
-            {colosseumActive ? <ColosseumScene variant="lobby" /> : <>
-            <KingdomScene />
-            </>}
-            <div className="rk-fighter-slot is-left">
-              <div className="rk-flip">
-                <div className="rk-body pose-idle">
-                  <CharacterPortrait characterId={profile?.characterId ?? "luffy"} size={150} frame={profile?.cosmetics?.frame} dim={!captain} />
-                </div>
-                <div className="rk-shadow" />
-              </div>
-              {captain && profile && (
-                <div className="rk-port-plate">
-                  <span className="flex items-center gap-1.5"><RankedUsername username={profile.username} cosmetics={profile.cosmetics} />{profile.winStreak > 1 && <StreakFlame streak={profile.winStreak} size={28} />}</span>
-                  <small style={{ color: tier.color }}>{tier.name} · {profile.rankPoints} RP</small>
-                </div>
-              )}
-            </div>
-            <div className={`rk-fighter-slot is-right ${inQueue ? "" : "has-wanted"}`}>
-              {inQueue ? (
-                <SearchingChallenger />
-              ) : (
-                <button ref={wantedTrigger} type="button" className="rk-wanted" onClick={() => { playMapUnroll(); setWantedOpen(true); }}
-                  aria-label="Open the Most Wanted poster" title="Most Wanted: the #1 captain on the ranked ladder">
-                  <small>WANTED</small>
-                  <span>?</span>
-                  <small>CHALLENGER</small>
-                </button>
-              )}
-            </div>
-          </div>
-
-          <button type="button" className="vc-log" aria-haspopup="dialog" onClick={() => { playClick(); setRoom("log"); }} title="Captain’s log • Your legendary moments"><Trophy size={16} /> LOG</button>
-          {!colosseumActive && <DeadMansChest />}
-
-          <div className="rk-port-hud">
-            {colosseumActive && colosseum?.endsAt ? <>
-              <p className="cr-hero-kicker">⚔ &nbsp; DRESSROSA · RANKED EVENT &nbsp; ⚔</p>
-              <h1 className="cr-hero-title"><span>COLOSSEUM</span> TOURNAMENT</h1>
-              <p className="cr-hero-subtitle">ONE ARENA. TWENTY-FOUR HOURS. ENDLESS GLORY.</p>
-              <ColosseumCountdown endsAt={colosseum.endsAt} clockOffset={colosseumClockOffset} />
-            </> : <>
-              <p className="rk-eyebrow">10-SECOND KNOWLEDGE DUELS · 3 LIVES · SHOWDOWNS</p>
-              <h1 className="rk-port-title" data-text="Ranked Season II">Ranked Season II</h1>
-              <p className="rk-season" aria-label="Ranked Season 2: Void Century">THE VOID CENTURY</p>
-              <SeasonCountdown clock={season} />
-            </>}
+  /** Find a match, cancel the search, and what to expect. The harbor and the arena both hold these. */
+  const controls = <>
             <p className="rk-online">
               <span className="rk-live-dot" /> {onlineCount} {colosseumActive ? "gladiator" : "captain"}{onlineCount === 1 ? "" : "s"} online
             </p>
@@ -396,18 +352,62 @@ export default function RankedLobby({
                 ? `Ranked battles are closed until Season ${RANKED_SEASON.number + 1}. Friendly battles with friends are still open.`
                 : colosseumTournamentDay
                 ? inQueue
-                  ? "⚔ Colosseum Tournament Day: ALL ranks collide today · Searching across every tier!"
-                  : "⚔ Colosseum Tournament Day: ALL ranks collide today · Corrida Colosseum Gladiators (Bronze → Champion) await in Bot Battles!"
+                  ? "All ranks collide today. Searching every tier."
+                  : "All ranks collide today. No captain around? A gladiator steps in."
                 : inQueue
                 ? `Looking for the closest-ranked captain.`
                 : `Matchmaking pairs you with the closest-ranked captain.`}
             </p>
+  </>;
+
+  /* ---------- Harbor: your captain waits on the deck for a challenger ---------- */
+  const hero = (
+        <section className={`rk-port ${inQueue ? "is-searching" : ""}`} aria-label="Matchmaking">
+          <div className="rk-port-scene" aria-hidden="true">
+            <KingdomScene />
+            <div className="rk-fighter-slot is-left">
+              <div className="rk-flip">
+                <div className="rk-body pose-idle">
+                  <CharacterPortrait characterId={profile?.characterId ?? "luffy"} size={150} frame={profile?.cosmetics?.frame} dim={!captain} />
+                </div>
+                <div className="rk-shadow" />
+              </div>
+              {captain && profile && (
+                <div className="rk-port-plate">
+                  <span className="flex items-center gap-1.5"><RankedUsername username={profile.username} cosmetics={profile.cosmetics} />{profile.winStreak > 1 && <StreakFlame streak={profile.winStreak} size={28} />}</span>
+                  <small style={{ color: tier.color }}>{tier.name} · {profile.rankPoints} RP</small>
+                </div>
+              )}
+            </div>
+            <div className={`rk-fighter-slot is-right ${inQueue ? "" : "has-wanted"}`}>
+              {inQueue ? (
+                <SearchingChallenger />
+              ) : (
+                <button ref={wantedTrigger} type="button" className="rk-wanted" onClick={() => { playMapUnroll(); setWantedOpen(true); }}
+                  aria-label="Open the Most Wanted poster" title="Most Wanted: the #1 captain on the ranked ladder">
+                  <small>WANTED</small>
+                  <span>?</span>
+                  <small>CHALLENGER</small>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <button type="button" className="vc-log" aria-haspopup="dialog" onClick={() => { playClick(); setRoom("log"); }} title="Captain’s log • Your legendary moments"><Trophy size={16} /> LOG</button>
+          <DeadMansChest />
+
+          <div className="rk-port-hud">
+              <p className="rk-eyebrow">10-SECOND KNOWLEDGE DUELS · 3 LIVES · SHOWDOWNS</p>
+              <h1 className="rk-port-title" data-text="Ranked Season II">Ranked Season II</h1>
+              <p className="rk-season" aria-label="Ranked Season 2: Void Century">THE VOID CENTURY</p>
+              <SeasonCountdown clock={season} />
+            {controls}
           </div>
         </section>
   );
 
   return (
-    <main className={`ranked-shell rk-lobby ${colosseumActive ? "rk-colosseum-lobby" : "rk-dj rk-ab rk-vc"}`}>
+    <main className={`ranked-shell rk-lobby rk-dj rk-ab rk-vc ${colosseumActive ? "is-corrida" : ""}`}>
       {!colosseumActive && <AbyssBackdrop />}
       <header className="rk-topbar is-stacked">
         <div className="flex items-center gap-4">
@@ -456,11 +456,9 @@ export default function RankedLobby({
         </div>
       </header>
 
-      {!colosseumActive && hero}
+      {colosseumActive && colosseum ? <CorridaHero event={colosseum} offset={colosseumClockOffset} captain={captain?.username ?? null} characterId={profile?.characterId ?? "luffy"} searching={inQueue} muted={muted} music={Boolean(musicOn)} onEvent={onColosseum}>{controls}</CorridaHero> : hero}
       <div className="rk-page" data-hub={hub}>
-        {colosseumActive && hero}
-
-        {colosseum && <Colosseum event={colosseum} active={colosseumActive} clockOffset={colosseumClockOffset} onStart={onColosseumStart} />}
+        {colosseum && <Corrida event={colosseum} active={colosseumActive} offset={colosseumClockOffset} muted={muted} />}
 
         {friendlyInvites.length > 0 && (
           <section className="rk-challenges" aria-label="Friendly battle invitations">
@@ -507,8 +505,8 @@ export default function RankedLobby({
         <nav className="vc-modes" aria-label="Weekly raid, decks and devil fruits">
           <JourneyBanner />
           <button type="button" aria-haspopup="dialog" data-room="raid" onClick={() => { playClick(); setRoom("raid"); }}>
-            <span className="vc-mode-art" style={{ backgroundImage: "var(--a-m_raid)" }} aria-hidden="true"><CharacterPortrait characterId={"celestial-imu" as CharacterId} size={104} /></span>
-            <span className="vc-mode-copy"><strong>WEEKLY RAID</strong><small>Defeat Imu before Dec 31, 6 PM ET</small></span>
+            <span className="vc-mode-art" style={{ backgroundImage: "var(--a-m_raid)" }} aria-hidden="true"><CharacterPortrait characterId={"celestial-imu" as CharacterId} size={104} className={raidSoon ? "brightness-0" : ""} /></span>
+            <span className="vc-mode-copy"><strong>WEEKLY RAID</strong><small>{raidSoon ? "A new boss is on the way" : "Defeat Imu before Dec 31, 6 PM ET"}</small></span>
           </button>
           <DeckBanner accountId={captain?.id ?? null} open={() => setRoom("decks")} />
           <TreeBanner accountId={captain?.id ?? null} open={() => setRoom("grove")} />
@@ -548,6 +546,7 @@ export default function RankedLobby({
                       })()}
                     </div>
                   </div>
+                  {profile.cosmetics?.corrida && <CorridaBadge compact />}
                   {profile.cosmetics?.colosseumWinner && <ColosseumChampionBadge variant="showcase" compact />}
 
                   <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1006,6 +1005,7 @@ export default function RankedLobby({
                   {(viewedProfile.colosseumWinner || viewedProfile.cosmetics?.colosseumWinner) && (
                     <ColosseumChampionBadge variant="showcase" />
                   )}
+                  {viewedProfile.cosmetics?.corrida && <CorridaBadge compact className="mt-3" />}
                   {viewedProfile.cosmetics?.laughTale && <LaughTaleBadge compact className="mt-3" />}
                   {viewedProfile.cosmetics?.raidBoss && <RaidBossBadge compact className="mt-3" />}
 

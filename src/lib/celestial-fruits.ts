@@ -17,9 +17,14 @@ export type CreatorFruit = "band";
 export const CREATOR_FRUITS: readonly { id: CreatorFruit; skin: string; name: string; full: string; does: string }[] = [
   { id: "band", skin: "headband-captain", name: "Headband Fruit", full: "JackTheBus’s devil fruit", does: "Ties them up and spins them out. Then you lock in: your power bar starts again a third full." },
 ];
+/** A devil fruit won in a tournament, and nowhere else. It is the captain's for good, as long as they have the skin that came with it. */
+export type PrizeFruit = "flame";
+export const PRIZE_FRUITS: readonly { id: PrizeFruit; name: string; full: string; how: string; does: string; tag: string }[] = [
+  { id: "flame", name: "Flame Fruit", full: "Mera Mera no Mi", how: "Finish in the top 3 of the Grand Corrida", tag: "TOP 3 OF THE CORRIDA", does: "A fist of fire as big as you are. They keep burning, and for a while every hit of yours burns them too." },
+];
 /** A creator's own victory animation, filmed (see scripts/art). It plays by itself when they win wearing their skin. */
 export const CREATOR_FILMS: readonly { skin: string; name: string; film: string; at: number; does: string }[] = [
   { skin: "headband-captain", name: "Last Stop", film: "last-stop", at: 15.55, does: "Your headband ties them up, becomes a road across the sky, and your bus comes down it." },
 ];
 /** Every fruit a captain has to own before it can turn up on their wheel. */
-export type WonFruit = CelestialFruit | CreatorFruit;
+export type WonFruit = CelestialFruit | CreatorFruit | PrizeFruit;

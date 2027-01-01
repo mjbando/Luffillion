@@ -10,13 +10,13 @@ import {
   pickColosseumTournamentBot,
 } from "../src/data/colosseum-gladiators";
 import { characterById, isBattleCharacterId, isCharacterId } from "../src/data/playable-characters";
-import { CHINJAO_DRILL_FINISHER, effectiveVictoryAnimation, isColosseumTournamentDay } from "../src/lib/colosseum";
+import { CHINJAO_DRILL_FINISHER, COLOSSEUM_SCHEDULED_START_ISO, effectiveVictoryAnimation, isColosseumTournamentDay } from "../src/lib/colosseum";
 import { canMatchRanks, computeBotDelta } from "../src/lib/ranked";
 import { portraitSprite, runnerSprite } from "../src/components/pixel/runners";
 import { colosseumBossFinisherAuraFrames, colosseumBossFinisherFrames, COLOSSEUM_BOSS_POSES } from "../src/components/pixel/colosseum-gladiators-hd";
 
 // 1. Today's tournament window + All Ranks Collide
-assert.equal(isColosseumTournamentDay(Date.parse("2026-12-07T20:30:00.000Z")), true);
+assert.equal(isColosseumTournamentDay(Date.parse(COLOSSEUM_SCHEDULED_START_ISO) + 1000), true);
 assert.equal(canMatchRanks(0, 10_000, true), true);
 assert.equal(canMatchRanks(5000, 250, true), true);
 assert.equal(canMatchRanks(7500, 1599, false), false);
