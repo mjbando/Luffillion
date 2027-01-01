@@ -1,4 +1,6 @@
 "use client";
+import ShareButton from "../../share/ShareButton";
+import { placeCard } from "../../share/make";
 import FruitIcon from "../roulette/FruitIcon";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import BerryMark from "../../BerryMark";
@@ -42,7 +44,7 @@ export function Ceremony({ event, done }: { event: ColosseumView; done: () => vo
       clocks.current.push(window.setTimeout(() => { theme(actTrack(3), 1.5); }, (d + 2.2) * 1000), window.setTimeout(() => setStep("card"), (d + 3.4) * 1000));
     }).catch(() => setStep("card"));
   }
-  const now = top.find((e) => e.place === call);
+  const now = top.find((e) => e.place === call), share = placeCard(event);
   return <Full label="Closing ceremony" skip={step === "card" ? null : "Skip"} onSkip={() => (step === "card" || step === "wait" ? done() : setStep("card"))}>
     <CorridaStage act={3} show inset={step === "card" ? 0 : 60} onReady={(s) => { scene.current = s; s.onBang = () => { if (awake()) sound("bang", 0, 0.6, 0.85 + Math.random() * 0.3); }; }} />
     {step === "wait" && <button type="button" className="cd-door" onClick={go}><small>THE LAST BELL HAS RUNG</small><b>THE GRAND CORRIDA IS OVER</b><span>SEE WHO TOOK THE CROWN</span></button>}
@@ -50,7 +52,7 @@ export function Ceremony({ event, done }: { event: ColosseumView; done: () => vo
     {step === "card" && <div className="cd-card"><small>THE GRAND CORRIDA</small>{mine ? <><h2>YOU FINISHED <b>#{mine.place}</b></h2><p>{mine.points.toLocaleString("en-US")} points in the finals</p></> : <h2>LONG LIVE THE CHAMPIONS</h2>}
       {prize ? <ul>{prize.captain && <><li className="is-wide"><CharacterPortrait characterId={CORRIDA_CAPTAIN} size={96} /><b>Celestial Lucy</b></li>{prize.fruit && <li><FruitIcon id={CORRIDA_FRUIT} size={70} /><b>Flame Fruit</b></li>}<li><CorridaMedallion size={70} /><b>King of the Corrida badge</b></li></>}{prize.chestRarity && <li><PixelChest chest={prize.chestRarity} size={78} /><b>{prize.chestRarity[0].toUpperCase() + prize.chestRarity.slice(1)} chest</b></li>}<li><BerryMark size={58} /><b>{prize.berries.toLocaleString("en-US")} berries</b></li></ul> : mine ? <p>You fought in the final 100. The top 50 took prizes this time.</p> : null}
       <ol>{event.entries.slice(0, 10).map((e) => <li key={e.place} className={e.isYou ? "is-you" : ""}><i>{e.place}</i><CharacterPortrait characterId={e.characterId ?? "luffy"} size={28} /><b>{e.username}</b><span>{e.points}</span></li>)}</ol>
-      <button type="button" className="cd-gold" onClick={done}>{prize ? "TAKE YOUR PRIZES" : "BACK TO THE SEAS"}</button></div>}
+      {share && <ShareButton card={share}>SHARE MY PLACE</ShareButton>}<button type="button" className="cd-gold" onClick={done}>{prize ? "TAKE YOUR PRIZES" : "BACK TO THE SEAS"}</button></div>}
   </Full>;
 }
 

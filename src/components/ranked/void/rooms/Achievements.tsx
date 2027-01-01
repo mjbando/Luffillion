@@ -1,4 +1,5 @@
 "use client";
+import HallLink from "../../../hall/HallLink";
 import { useLocalText } from "@/lib/local-time";
 import { useRef, useState, type CSSProperties } from "react";
 import ChestShow, { type ShowReward } from "./ChestShow";
@@ -50,6 +51,7 @@ export default function Achievements({ captain, onSignIn, report, onReport, load
       {captain && report && <>
         {part === "honors" && <Section title="Tournament honors">
           <article className="va-honor" data-earned={honor.unlocked}><div><ColosseumChampionMedallion size={112} dim={!honor.unlocked} /></div><div><h4>{honor.title}</h4><p>{honor.description}</p><p className="va-pay">Honor: Exclusive Profile &amp; Nameplate Champion Badge</p><small>{honor.unlocked ? `Earned${day(honor.unlockedAt)}` : "Finish Top 3 in a Dressrosa Colosseum Tournament (3 winners total)"}</small></div><b>{honor.unlocked ? "✓ TOP 3 WINNER" : "TOP 3 ONLY"}</b></article>
+          <HallLink />
         </Section>}
         {part === "berries" && <Section title="Berry bounties" note="Ranked battles only. Bot battles count, friendly battles don’t. Claim the berries, then spend them in the Shop.">
           <div className="va-grid">{[...berry].sort((a, b) => order(a) - order(b)).map((a) => {

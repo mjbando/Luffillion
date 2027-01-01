@@ -1,3 +1,4 @@
+import type { HallRoom } from "./hall";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { achievementUnlocks, characterUnlocks, rewardChests } from "@/db/schema";
@@ -7,7 +8,7 @@ import { invalidateCosmeticCache } from "./battle-pass-server";
 import { ensureRankedModerationTables, onRankedModerationChange } from "./ranked-moderation-server";
 import { UPDATE_LIVE } from "./release";
 import {
-  ADVANCE, BLOCKS, COLOSSEUM_SCHEDULED_END_ISO, COLOSSEUM_SCHEDULED_FINALS_ISO, COLOSSEUM_SCHEDULED_START_ISO, FINALISTS, STAGE_LIVES,
+  ADVANCE, COLOSSEUM_NAME, BLOCKS, COLOSSEUM_SCHEDULED_END_ISO, COLOSSEUM_SCHEDULED_FINALS_ISO, COLOSSEUM_SCHEDULED_START_ISO, FINALISTS, STAGE_LIVES,
   colosseumRewardForPlace, scoreWin, sumPoints,
   type BlockId, type ColosseumEntry, type ColosseumShout, type ColosseumView, type ColosseumYou, type CorridaBout, type CorridaStage,
 } from "./colosseum";
@@ -187,7 +188,7 @@ type Shared = Omit<ColosseumView, "creator" | "signedIn" | "you" | "yourResult" 
 let shared: { view: Shared; until: number; turns: number } | null = null, past: ColosseumEntry[] | null = null;
 const own = new Map<string, { value: Mine; until: number }>();
 function forgetCorrida(): void { shared = null; own.clear(); }
-export function invalidateColosseumCache(): void { forgetCorrida(); quietUntil = 0; past = null; }
+export function invalidateColosseumCache(): void { forgetCorrida(); quietUntil = 0; past = null; hall = null; }
 onRankedModerationChange(invalidateColosseumCache);
 
 /** December's podium. The table is only there if that tournament was held. */
@@ -258,4 +259,16 @@ export async function readColosseum(viewerId: string | null, creator: boolean): 
   let me: Mine = { you: null, yourResult: null, rivals: null };
   if (viewerId) { const hit = own.get(viewerId); if (hit && now < hit.until) me = hit.value; else { me = await mine(v, viewerId); if (own.size > 512) own.clear(); own.set(viewerId, { value: me, until: now + LIVE_MS }); } }
   return { ...rest, creator, signedIn: !!viewerId, entries: entries.map(show), blocks: lanes.length ? lanes.map((b) => ({ id: b.id, size: b.size, entries: b.entries.map(show) })) : undefined, ...me };
+}
+
+// ───────── the Hall of Champions ─────────
+let hall: { rooms: HallRoom[]; until: number } | null = null;
+/** Every tournament that was ever held, newest first, with the three captains who won it. */
+export async function readHall(): Promise<HallRoom[]> {
+  if (!colosseumReady()) return []; const now = Date.now(); if (hall && now < hall.until) return hall.rooms;
+  const v = await readColosseum(null, false), over = v.status === "finished"; const { rows: [f] } = await db.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM corrida_captains`);
+  const rooms: HallRoom[] = v.status === "unavailable" ? [] : [{ id: "corrida", number: "II", name: COLOSSEUM_NAME, format: "48 hours, four blocks and a final 100", from: v.startsAt!, to: v.endsAt!, status: v.status, unit: "points", field: f?.n || null,
+    top: over ? v.entries.slice(0, 3).map((e) => ({ place: e.place, username: e.username, characterId: e.characterId, score: e.points, wins: e.wins, block: e.block })) : [] }];
+  const first = await lastChampions(); if (first.length) rooms.push({ id: "dressrosa", number: "I", name: "Dressrosa Colosseum", format: "24 hours, most wins takes it", from: "2026-12-07T23:00:00.000Z", to: "2026-12-08T23:00:00.000Z", status: "finished", unit: "wins", field: null, top: first.map((e) => ({ place: e.place, username: e.username, characterId: e.characterId, score: e.wins, wins: e.wins })) });
+  const bell = [v.startsAt, v.endsAt].map((t) => Date.parse(t ?? "")).filter((t) => t > now)[0] ?? Infinity; hall = { rooms, until: Math.min(bell, now + 60_000) }; return rooms;
 }

@@ -1,4 +1,10 @@
 "use client";
+import ReminderButton from "../../remind/ReminderButton";
+import ShareButton from "../../share/ShareButton";
+import { placeCard } from "../../share/make";
+import Link from "next/link";
+import Halls from "../../hall/Hall";
+import type { HallRoom } from "@/lib/hall";
 import { When } from "../../LocalTime";
 import FruitIcon from "../roulette/FruitIcon";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
@@ -44,7 +50,7 @@ function Standing({ event, draw }: { event: ColosseumView; draw: () => void }) {
   if (!you) return one ? <div className="cd-you is-out"><small>YOUR BLOCK</small><p>You haven&apos;t drawn yet. Your block is picked at random.</p><button type="button" className="cd-gold is-small" onClick={draw}>DRAW YOUR BLOCK</button></div> : <div className="cd-you is-out"><small>THE FINALS ARE ON</small><p>The blocks closed before you drew. Ranked plays on as normal.</p></div>;
   const b = BLOCKS[you.block], of = STAGE_LIVES[one ? 1 : 2];
   if (!one && !you.finalist) return <div className="cd-you is-out" style={toneOf(you.block)}><div className="cw-id"><BlockCrest block={you.block} size={42} /><small>YOUR RUN</small></div><p>{you.blockPlace ? `You finished #${you.blockPlace} in Block ${b.name} with ${pts(you.blockPoints ?? 0)}. Only the top ${ADVANCE} went through.` : `You fought in Block ${b.name}.`} Ranked plays on as normal.</p></div>;
-  const c = chase(event), t = !one && you.place ? tierOf(you.place) : null, r = event.rivals, out = you.lives <= 0, safe = one && !!you.place && you.place <= ADVANCE;
+  const share = placeCard(event), c = chase(event), t = !one && you.place ? tierOf(you.place) : null, r = event.rivals, out = you.lives <= 0, safe = one && !!you.place && you.place <= ADVANCE;
   const near = (e: ColosseumEntry | null | undefined, say: string) => e && <p className="cd-near"><CharacterPortrait characterId={who(e)} size={30} /><span><b>{e.username}</b><small>#{e.place} · {say}</small></span></p>;
   return <div className={`cd-you ${t ? `is-${t.tone}` : ""} ${one ? "is-block" : ""}`} style={toneOf(you.block)} aria-label="Your standing">
     <div className="cw-id"><BlockCrest block={you.block} size={42} /><small>{one ? `BLOCK ${b.name}` : "THE FINAL 100"}</small><Lives left={you.lives} of={of} size={one ? 19 : 24} /></div>
@@ -54,6 +60,7 @@ function Standing({ event, draw }: { event: ColosseumView; draw: () => void }) {
     {you.streak > 1 && !out && <p className="cw-streak"><b>{you.streak} in a row</b> Next win pays +{Math.min(POINT_RULES.streakMax, you.streak * POINT_RULES.streak)} extra</p>}
     {near(r?.ahead, r?.ahead ? (r.ahead.points > you.points ? `${pts(r.ahead.points - you.points)} ahead` : "level, got there first") : "")}
     {near(r?.behind, r?.behind ? (r.behind.points < you.points ? `${pts(you.points - r.behind.points)} behind you` : "level with you") : "")}
+    {share && <ShareButton className="is-wide" card={share}>SHARE MY PLACE</ShareButton>}
   </div>;
 }
 
@@ -148,27 +155,28 @@ export function Vault() {
     </div>
     <div className="cd-vault-low">{low.map(([p, chest, places, tone]) => <article key={p} className={`is-${tone}`}><PixelChest chest={chest} size={64} /><div><small>{places}</small><h4>{chest[0].toUpperCase() + chest.slice(1)} chest</h4><p>+ {n(colosseumRewardForPlace(p)!.berries)} berries</p></div></article>)}</div></section>;
 }
-function Hall({ champions }: { champions?: readonly ColosseumEntry[] }) { return champions?.length ? <section className="cd-hall" aria-label="Last tournament's champions"><h3>THE NAMES TO BEAT</h3><p>December&apos;s champions stand in stone by the gate.</p><div>{champions.map((e) => <figure key={e.place}><CharacterPortrait characterId={who(e)} size={76} /><figcaption><i>{ORDINAL[e.place]}</i><b>{e.username}</b><small>{e.wins} {e.wins === 1 ? "win" : "wins"}</small></figcaption></figure>)}</div></section> : null; }
+function Hall({ champions }: { champions?: readonly ColosseumEntry[] }) { return champions?.length ? <section className="cd-hall" aria-label="Last tournament's champions"><h3>THE NAMES TO BEAT</h3><p>December&apos;s champions stand in stone by the gate.</p><div>{champions.map((e) => <figure key={e.place}><CharacterPortrait characterId={who(e)} size={76} /><figcaption><i>{ORDINAL[e.place]}</i><b>{e.username}</b><small>{e.wins} {e.wins === 1 ? "win" : "wins"}</small></figcaption></figure>)}</div><Link className="cd-hall-go" href="/champions" onClick={playClick}>Hall of Champions</Link></section> : null; }
 
 /** Under the arena while the tournament is on. */
 export function CorridaBoard({ event, offset }: { event: ColosseumView; offset: number }) {
   const two = event.stage === 2; return <div className="cd-page">{two ? <div className="cd-cols"><section className="cd-board" aria-label="Standings"><header><h2>THE FINAL 100</h2><span><i /> LIVE</span></header><Podium entries={event.entries} /><Ladder entries={event.entries} /></section><div className="cd-rail"><Crier event={event} offset={offset} /><Rules stage={2} /><Hall champions={event.champions} /></div></div> : <><Blocks event={event} /><div className="cw-under"><Rules stage={1} /><Crier event={event} offset={offset} /><Hall champions={event.champions} /></div></>}<Vault /><p className="cd-credit">Music made with FluidR3 GM instruments by Frank Wen, CC BY 3.0.</p></div>;
 }
 /** Before the doors open: the whole of the window behind its card in the menu. What there is to win comes first; how it works has a tab of its own. */
-export function CorridaTeaser({ event, offset }: { event: ColosseumView; offset: number }) {
-  const [tab, setTab] = useState<"prizes" | "rules">("prizes"), id = useId(), T = [["prizes", "PRIZES"], ["rules", "RULES"]] as const;
-  const move = (e: KeyboardEvent<HTMLDivElement>) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); const to = tab === "prizes" ? "rules" : "prizes"; setTab(to); document.getElementById(`${id}-${to}`)?.focus(); };
+export function CorridaTeaser({ event, offset, halls }: { event: ColosseumView; offset: number; /** The preview brings its own champions. */ halls?: HallRoom[] }) {
+  const [tab, setTab] = useState<"prizes" | "rules" | "hall">("prizes"), id = useId(), T = [["prizes", "PRIZES"], ["rules", "RULES"], ["hall", "CHAMPIONS"]] as const;
+  const move = (e: KeyboardEvent<HTMLDivElement>) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); const to = T[(T.findIndex(([k]) => k === tab) + (e.key === "ArrowRight" ? 1 : T.length - 1)) % T.length][0]; setTab(to); document.getElementById(`${id}-${to}`)?.focus(); };
   return <section className="cd-teaser" aria-label="Upcoming Colosseum tournament"><div className="cd-teaser-pic"><CorridaStage act={0} plain /><div className="cd-shade" /><div className="cd-teaser-in"><p>COLOSSEUM TOURNAMENT II · <When at={event.startsAt!} caps /></p><h2>THE GRAND <span>CORRIDA</span></h2><Countdown to={event.startsAt!} offset={offset} label="THE GATE OPENS IN" /></div></div>
+    <div className="cd-remind"><ReminderButton label="REMIND ME WHEN IT OPENS" /></div>
     <div className="cd-tabs" role="tablist" aria-label="About the tournament" onKeyDown={move}>{T.map(([k, name]) => <button key={k} id={`${id}-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls={`${id}-panel`} tabIndex={tab === k ? 0 : -1} onClick={() => { playClick(); setTab(k); }}>{name}</button>)}</div>
-    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`}>{tab === "prizes" ? <Vault /> : <><ol className="cw-plan"><li><div className="cw-four">{BLOCKS.map((b) => <BlockCrest key={b.id} block={b.id} size={34} />)}</div><p><small>FIRST 24 HOURS</small><b>The four blocks</b><span>Draw a block at random. 5 lives. The top 25 of each go through.</span><em><When at={event.startsAt!} /></em></p></li><li><strong aria-hidden="true">100</strong><p><small>NEXT 24 HOURS</small><b>The finals</b><span>Everyone starts from zero with 3 lives. The top 50 take prizes.</span><em><When at={event.finalsAt ?? Date.parse(event.startsAt!) + COLOSSEUM_DURATION_MS / 2} /></em></p></li></ol><Rules stage={1} /></>}</div></section>;
+    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`}>{tab === "prizes" ? <Vault /> : tab === "hall" ? <Halls rooms={halls} /> : <><ol className="cw-plan"><li><div className="cw-four">{BLOCKS.map((b) => <BlockCrest key={b.id} block={b.id} size={34} />)}</div><p><small>FIRST 24 HOURS</small><b>The four blocks</b><span>Draw a block at random. 5 lives. The top 25 of each go through.</span><em><When at={event.startsAt!} /></em></p></li><li><strong aria-hidden="true">100</strong><p><small>NEXT 24 HOURS</small><b>The finals</b><span>Everyone starts from zero with 3 lives. The top 50 take prizes.</span><em><When at={event.finalsAt ?? Date.parse(event.startsAt!) + COLOSSEUM_DURATION_MS / 2} /></em></p></li></ol><Rules stage={1} /></>}</div></section>;
 }
 /** After the last bell: the ceremony once, then the champions for a few days. */
 export function CorridaOver({ event, offset, muted }: { event: ColosseumView; offset: number; muted: boolean }) {
   const [show, setShow] = useState(false), now = useNow(offset, 60_000), end = event.endsAt ?? "", fresh = !!end && now - Date.parse(end) < COLOSSEUM_CEREMONY_MS && event.entries.length > 0;
   useEffect(() => { setMute(muted); }, [muted]); useEffect(() => () => sleep(), []);
   useEffect(() => { if (!fresh || saved(KEY.end) === end) return; const id = requestAnimationFrame(() => setShow(true)); return () => cancelAnimationFrame(id); }, [fresh, end]);
-  if (!fresh) return null; const mine = event.yourResult, you = event.you;
-  return <section className="cd-over" aria-label="Colosseum champions"><header><h2>CHAMPIONS OF THE GRAND CORRIDA</h2><button type="button" onClick={() => setShow(true)}>▶ Watch the ceremony</button></header><Podium entries={event.entries} /><Ladder entries={event.entries} />{mine ? <p className="cd-mine">You finished <b>#{mine.place}</b> with {pts(mine.points)}.{mine.reward ? " Your prizes are in your account." : ""}</p> : you?.blockPlace ? <p className="cd-mine">You finished <b>#{you.blockPlace}</b> in Block {BLOCKS[you.block].name}.</p> : null}
+  if (!fresh) return null; const mine = event.yourResult, you = event.you, share = placeCard(event);
+  return <section className="cd-over" aria-label="Colosseum champions"><header><h2>CHAMPIONS OF THE GRAND CORRIDA</h2><button type="button" onClick={() => setShow(true)}>▶ Watch the ceremony</button><Link className="cd-hall-go" href="/champions" onClick={playClick}>Hall of Champions</Link></header><Podium entries={event.entries} /><Ladder entries={event.entries} />{mine ? <p className="cd-mine">You finished <b>#{mine.place}</b> with {pts(mine.points)}.{mine.reward ? " Your prizes are in your account." : ""}{share && <ShareButton card={share}>SHARE MY PLACE</ShareButton>}</p> : you?.blockPlace ? <p className="cd-mine">You finished <b>#{you.blockPlace}</b> in Block {BLOCKS[you.block].name}.</p> : null}
     {show && <Ceremony event={event} done={() => { save(KEY.end, end); setShow(false); sleep(); }} />}</section>;
 }
 /** Everything the tournament puts under the lobby's hero. */

@@ -51,7 +51,7 @@ const Laurel = ({ uid }: { uid: string }) => <g stroke="#241018" strokeWidth="1.
 export function CorridaMedallion({ size = 48, dim = false, className = "" }: { size?: number; dim?: boolean; className?: string }) {
   const uid = useUid();
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" className={`shrink-0 select-none overflow-visible ${dim ? "is-dim grayscale opacity-55" : ""} ${className}`}>
+    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" data-corrida-badge="" className={`shrink-0 select-none overflow-visible ${dim ? "is-dim grayscale opacity-55" : ""} ${className}`}>
       <defs><Metals uid={uid} /><radialGradient id={`${uid}a`}><stop offset="0" stopColor="#ffd27a" stopOpacity=".7" /><stop offset=".5" stopColor="#ff2f3c" stopOpacity=".42" /><stop offset="1" stopColor="#ff1f34" stopOpacity="0" /></radialGradient><linearGradient id={`${uid}c`} x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stopColor="#ff5c77" /><stop offset=".45" stopColor="#c8173a" /><stop offset="1" stopColor="#42050f" /></linearGradient><clipPath id={`${uid}p`}><path d="M13.4 49.4 L50.6 49.4 L48.4 60 L32 63 L15.6 60 Z" /></clipPath></defs>
       {!dim && <circle cx="32" cy="31" r="32" fill={`url(#${uid}a)`} />}
       <Laurel uid={uid} /><g transform="translate(64 0) scale(-1 1)"><Laurel uid={uid} /></g>

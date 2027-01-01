@@ -22,7 +22,7 @@ export function generateMetadata(): Metadata {
   const title = which === "soon" ? "The Grand Corrida opens January 2 | Luffillion" : which === "live" ? "The Grand Corrida is live | Luffillion" : "Luffillion";
   const say = which === "home" ? description : which === "soon" ? "A 48-hour tournament. Draw your block, reach the final 100 and fight for the crown." : "Draw your block, reach the final 100 and fight for the crown.";
   return {
-    metadataBase: new URL("https://luffillion.com"), title: "Luffillion", description,
+    metadataBase: new URL("https://luffillion.com"), title: "Luffillion", description, manifest: "/manifest.webmanifest", icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
     openGraph: { type: "website", siteName: "Luffillion", url: "/", title, description: say, images: [image] },
     twitter: { card: "summary_large_image", title, description: say, images: [image.url] },
   };

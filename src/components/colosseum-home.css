@@ -5,7 +5,7 @@
 
 @keyframes cdHomeFire { 0% { opacity: .35; } 40% { opacity: 1; } 70% { opacity: .55; } 100% { opacity: .9; } }
 .cd-home::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #070622d9, #07062280 36%, #07062200 58%); } .cd-home.is-live::before { background: linear-gradient(90deg, #4a0a16f4, #4a0a16d0 34%, #4a0a1600 58%); }
-.cd-home-copy { display: grid; gap: 6px; max-width: 56%; } .cd-home-copy small { font: 400 20px/.95 VT323, monospace; color: #ffcf5c; text-shadow: 0 2px 0 #14070b, 0 0 4px #14070b; } .cd-home-clock > small { font: 700 13px/1.1 "Pixelify Sans", monospace; color: #ffcf5c; text-shadow: 0 2px 0 #14070b; } .cd-home-copy small i { display: inline-block; width: 8px; height: 8px; background: #ff5a48; animation: cdHomeFire .8s steps(2) infinite alternate; }
+.cd-home-copy { display: grid; gap: 6px; max-width: 56%; } .cd-home-copy small { font: 400 20px/.95 VT323, monospace; color: #ffcf5c; text-shadow: 2px 0 0 #14070b, -2px 0 0 #14070b, 0 2px 0 #14070b, 0 -2px 0 #14070b, 2px 2px 0 #14070b, -2px 2px 0 #14070b; } .cd-home-clock > small { font: 700 13px/1.1 "Pixelify Sans", monospace; color: #ffcf5c; text-shadow: 0 2px 0 #14070b; } .cd-home-copy small i { display: inline-block; width: 8px; height: 8px; background: #ff5a48; animation: cdHomeFire .8s steps(2) infinite alternate; }
 .cd-home-copy b { font: 700 29px/.98 "Pixelify Sans", monospace; text-shadow: 2px 2px 0 #7a1420, 4px 4px 0 #14070b; } .cd-home-copy b span { white-space: nowrap; }
 .cd-home-clock { display: grid; gap: 7px; justify-content: start; }
 @media (min-width: 561px) { .cd-home-clock > small { display: none; } .cd-home-copy { max-width: 62%; } }

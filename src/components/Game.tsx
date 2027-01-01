@@ -1,5 +1,9 @@
 "use client";
 
+import ReminderButton from "./remind/ReminderButton";
+import ShareButton from "./share/ShareButton";
+import { FIND_WORD, rarest, type FindTier } from "./share/make";
+import type { Card } from "./share/card";
 import { Reset } from "./LocalTime";
 import AdSlot from "./AdSlot";
 import { useMobileKeyboardViewport } from "@/hooks/useMobileKeyboardViewport";
@@ -895,6 +899,7 @@ export default function Game({
   const lowTime = remainingSec <= 8;
   const shownQuestion = !allDone ? viewIndex + 1 : DAILY_QUESTION_COUNT;
   const solvedCount = daily.finished?.solved ?? daily.questions.filter((_, i) => progress.q[i]?.status === "solved").length;
+  const dayFind = allDone ? rarest(daily.questions.map((q, i) => ({ prompt: q.prompt, tier: progress.q[i]?.status === "solved" ? progress.q[i].tier : null, answer: progress.q[i]?.answer }))) : null;
   const posterData: WantedPosterProps = {
     day: daily.day,
     score: totalScore,
@@ -949,6 +954,7 @@ export default function Game({
           onClaimChest={openClaimChest}
           onOpenPoster={() => setPosterOpen(true)}
           poster={posterData}
+          find={dayFind && { tier: dayFind.tier, card: () => ({ kind: "find", name: daily.captain?.username ?? null, tier: dayFind.tier, answer: dayFind.answer, question: dayFind.prompt, today: true }) }}
           signedIn={!!daily.captain}
           saveMessage={saveMessage}
           copied={copied}
@@ -1312,7 +1318,7 @@ export default function Game({
               <p className="mt-2 text-xs text-slate-400 sm:text-sm">
                 Sailing as <span style={{ color: activeCharacter.color }}>{activeCharacter.shortName}</span> · {activeCharacter.epithet}
               </p>
-              <div className="mt-2.5 sm:mt-4">
+              <div className="mt-2.5 items-center justify-center gap-4 sm:mt-4 sm:flex">
                 <button
                   type="button"
                   autoFocus
@@ -1321,10 +1327,12 @@ export default function Game({
                 >
                   {xmas ? <><ChristmasPic name="cane-left" zoom={1.5} />SET SAIL<ChristmasPic name="cane" zoom={1.5} /></> : "⚓ SET SAIL ▸"}
                 </button>
+                {activeIndex === 0 && <span className="hidden sm:inline-flex"><ReminderButton /></span>}
               </div>
               {activeIndex === 0 && (
                 <>
                   <ColosseumHomeBanner className="mt-2.5 sm:mt-3" previewPhase={colosseumPreviewPhase} />
+                  <div className="sm:hidden"><ReminderButton className="is-wide" /></div>
                   <div className="mt-6 grid grid-cols-2 gap-2">
                     <Link href="/adventure" onClick={playClick} className="daily-adventure-entry is-new !mt-0">
 <b className="entry-new">NEW</b>
@@ -1765,6 +1773,7 @@ function CountdownScreen({
   msLeft,
   score,
   saga,
+  find,
   travelerName,
   solved,
   copied,
@@ -1777,6 +1786,8 @@ function CountdownScreen({
   onClaimChest: () => void;
   onOpenPoster: () => void;
   poster: WantedPosterProps;
+  /** Today's rarest answer, when there was one worth showing. */
+  find: { tier: FindTier; card: () => Card } | null;
   signedIn: boolean;
   saveMessage: string;
   /** The voyage day when it is a Christmas one, otherwise empty. */
@@ -1836,6 +1847,7 @@ function CountdownScreen({
         )}
 
         <WantedPosterPreview poster={poster} onClick={onOpenPoster} />
+        {find && <ShareButton className="is-wide" card={find.card}>SHARE YOUR {FIND_WORD[find.tier]}</ShareButton>}
 
         <div className="mt-4 border-t border-white/10 pt-3">
           <p className="text-sm tracking-[0.35em] text-slate-400">HOW EVERYONE DID TODAY</p>
@@ -1888,6 +1900,7 @@ function CountdownScreen({
             {copied ? "COPIED LINK!" : "SHARE LINK"}
           </button>
         </div>
+        <ReminderButton className="is-wide" label="REMIND ME TOMORROW" />
         <ColosseumHomeBanner className="mt-3" />
         <div className="mt-6 grid grid-cols-2 gap-2">
           <Link href="/adventure" onClick={playClick} className="daily-adventure-entry is-new !mt-0">

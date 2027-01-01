@@ -2,7 +2,8 @@
 One big thing, like the other two: a gladiator in front of the lit gate. The left is left quiet for the words."""
 import sys; sys.path.insert(0, 'scripts/art'); from davy_kit import *
 # `share` paints the same scene taller, for the picture that comes with a link
-SHARE = 'share' in sys.argv; W, H, CX, UP = (400, 210, 268, 62) if SHARE else (424, 132, 300, 0); a = Art(W, H, 31); a.y -= UP; X, Y, n = a.x, a.y, a.n; rng = np.random.default_rng(8); INK = ramp('#06030f')
+# `card` is the same gate stood on end and empty, for a share card with the player's own captain in it
+SHARE, CARD = 'share' in sys.argv, 'card' in sys.argv; W, H, CX, UP = (400, 210, 268, 62) if SHARE else (216, 270, 108, 106) if CARD else (424, 132, 300, 0); a = Art(W, H, 31); a.y -= UP; X, Y, n = a.x, a.y, a.n; rng = np.random.default_rng(8); INK = ramp('#06030f')
 SKY = ramp('#070622', '#0f0b38', '#1e1458', '#35207a', '#57288c', '#85358e', '#b94a86', '#ee7878', '#ffb07c'); WALL = ramp('#0b0720', '#190f38', '#2c1a50', '#482a66', '#6e3f78', '#9c5a84', '#cf8490', '#f8b89c'); LIT = ramp('#5c1620', '#a83018', '#e8641c', '#ffa030', '#ffd35c', '#fff2b0', '#fffdf0'); FIRE = ramp('#8c1a10', '#e0480e', '#ff8a1c', '#ffc840', '#fff2a0', '#fffff4'); GOLD = ramp('#2a0e10', '#6a300e', '#b06812', '#f0a828', '#ffdc68', '#fff6c0'); SAND = ramp('#0d0824', '#1f1240', '#3a1e58', '#6a3264', '#a84e62', '#e47c58', '#ffb45c', '#ffe08c'); NIGHT = ramp('#04020c', '#0c0620', '#1a0e38', '#341c58')
 CLOTH = [ramp('#300414', '#700c24', '#b81c34', '#f04a50', '#ff9a90'), ramp('#06123c', '#0e2c7c', '#1c58c8', '#4c98ff', '#b0dcff'), ramp('#02201c', '#08503c', '#12906a', '#34d098', '#a8ffd8'), ramp('#3a1604', '#84420a', '#d08418', '#ffc038', '#ffeca0')]
 # the same dusk as the sea by the decks
@@ -51,6 +52,7 @@ for x, d in ((CX-60, -1), (CX+60, 1)):
     a.relief(np.maximum(np.abs(X-x)-5.5, np.maximum(86-Y, Y-115)), WALL, 5, .6, .55, .2, INK); [a.fill((np.abs(X-x-o) < .6) & (Y > 90) & (Y < 111), WALL, .2, 0) for o in (-2, 2)]; a.relief(np.maximum(np.abs(X-x)-8.5, np.abs(Y-114)-2.6), WALL, 2.4, .66, .5, .3, INK)
     h = np.maximum.reduce([tongue(x, 78, 11, 31, 3*d, 1.1), tongue(x-6, 78, 6, 21, -5, .95), tongue(x+6, 78, 6, 23, 5, .95), tongue(x+d*2, 78, 6, 38, 6*d, .75)]); m = h > .03; a.light(.3*np.exp(-(np.hypot(X-x, Y-66)/30)**2), ~m); a.fill(grow(m) & ~m, INK, 0, 0); a.fill(m, FIRE, .12+h, .45)
     a.relief(np.maximum(np.hypot((X-x)/1.5, Y-76)-10.5, 77-Y), GOLD, 5, .56, .62, .6, INK); a.relief(np.maximum(np.abs(X-x)-17, np.abs(Y-77.5)-2.2), GOLD, 2.2, .68, .55, .6, INK); [a.relief(circ(X, Y, x+o, 82.5, 1.7), CLOTH[0], 1.6, .66, .5, .6) for o in (-7, 0, 7)]
+if CARD: a.out().convert('RGB').save('public/art/share/arena.png', optimize=True); sys.exit()
 # ───── and the one who has come to win it, seen from behind, cape in the wind ─────
 GX, GY = CX, 119; from scipy.ndimage import gaussian_filter1d as soft
 def blob(L, k=3.): # a closed curve through these points, so cloth has no corners

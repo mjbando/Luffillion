@@ -1,4 +1,6 @@
 "use client";
+import ShareButton from "../../share/ShareButton";
+import { FIND_WORD, matchFind, resultCard } from "../../share/make";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import CharacterPortrait from "../../CharacterPortrait";
@@ -23,7 +25,7 @@ const FROM = { win: "won", loss: "lost", draw: "level" } as const;
 
 /** How a match ended, on a stage of its own: your deck at sunrise, what is left of your ship, or two crews at dusk. */
 export default function Result({ match, promoted, quiet, muted, onMute, onReplay, onPlayAgain, onDone, after, rewards, history, foot }: { match: RankedMatchView; promoted: boolean; /** A rank up is on screen, so the music steps back. */ quiet: boolean; muted: boolean; onMute: () => void; onReplay: () => void; onPlayAgain: () => void; onDone: () => void; after?: ReactNode; rewards: ReactNode; history: ReactNode; foot: ReactNode }) {
-  const r = match.result!, y = r.you, friendly = match.mode === "friendly", won = r.outcome === "win", canvas = useRef<HTMLCanvasElement>(null), hush = useRef<(() => void) | null>(null), title = won ? "VICTORY" : r.outcome === "loss" ? "DEFEAT" : "DRAW", kind = FROM[r.outcome];
+  const r = match.result!, y = r.you, friendly = match.mode === "friendly", won = r.outcome === "win", canvas = useRef<HTMLCanvasElement>(null), hush = useRef<(() => void) | null>(null), title = won ? "VICTORY" : r.outcome === "loss" ? "DEFEAT" : "DRAW", kind = FROM[r.outcome], find = matchFind(match);
   const at = rankIndexFor(y.newPoints), tier = RANK_TIERS[at], next = RANK_TIERS[at + 1] ?? null, was = rankTierFor(y.oldPoints), part = (p: number, t: typeof tier) => (t.nextMin ? Math.max(0, Math.min(1, (p - t.min) / (t.nextMin - t.min))) : 1), points = useCount(y.newPoints, y.oldPoints, 1000, 1100), delta = useCount(y.delta, 0, 700, 900), [full, setFull] = useState(false), shown = full && promoted ? tier : was;
   useEffect(() => { hush.current = playScore(`match-${kind}`); const t = window.setTimeout(() => setFull(true), 2250); return () => { hush.current?.(); window.clearTimeout(t); }; }, [kind]);
   useEffect(() => { if (quiet) hush.current?.(); }, [quiet]);
@@ -55,6 +57,7 @@ export default function Result({ match, promoted, quiet, muted, onMute, onReplay
           {(r.xpEarned ?? 0) > 0 && <li data-c="blue" style={{ "--i": 6 } as CSSProperties}>Captain XP<b>+{num(r.xpEarned!)}</b></li>}
           {r.outcome === "loss" && y.streakProtected && <li data-c="gold" style={{ "--i": 6 } as CSSProperties}>{y.newStreak}-win streak saved</li>}
           {r.outcome === "loss" && (y.rankProtected || (y.newPoints === 0 && y.oldPoints === 0)) && <li data-c="blue" style={{ "--i": 7 } as CSSProperties}>{tier.name} rank protected</li>}</ul>}
+        {(promoted && !friendly || find) && <div className="rz-share">{promoted && !friendly && <ShareButton card={() => resultCard(match)}>SHARE YOUR NEW RANK</ShareButton>}{find && <ShareButton card={find.card}>SHARE YOUR {FIND_WORD[find.tier]}</ShareButton>}</div>}
         {after}{rewards}
         <div className="rz-go"><button type="button" className="rz-btn is-gold" onClick={onPlayAgain}>FIND NEW MATCH</button><button type="button" className="rz-btn" onClick={onDone}>BACK TO LOBBY</button></div>
         {history}{foot}
