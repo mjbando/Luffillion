@@ -18,7 +18,7 @@
 .vc-sprite:is([data-portrait="emet"], [data-portrait="beast-luffy"], .is-sky)::before { animation: haki-surge 3.6s linear infinite; }
 /* What each celestial carries besides, on a layer of its own so that it doesn't fade with the glow. */
 @keyframes vc-sign { to { background-position-x: calc(100% * 64 / 63); } }
-:root{--a-d-lucy:url(/art/sign-lucy-5168b4ee.webp);--a-d-imu:url(/art/sign-imu-25c996c4.webp);--a-d-king-harald:url(/art/sign-king-harald-9b45bdc8.webp);--a-d-kong:url(/art/sign-kong-9d5dbe78.webp);--a-d-ryuma:url(/art/sign-ryuma-1c58b510.webp);}
+:root{--a-d-lucy:url(/art/sign-lucy-5fdfeff5.webp);--a-d-imu:url(/art/sign-imu-25c996c4.webp);--a-d-king-harald:url(/art/sign-king-harald-9b45bdc8.webp);--a-d-kong:url(/art/sign-kong-9d5dbe78.webp);--a-d-ryuma:url(/art/sign-ryuma-1c58b510.webp);}
 .vc-sprite.is-sky::after { content: ""; position: absolute; pointer-events: none; background: var(--d) 0 0 / 6400% 100% no-repeat; image-rendering: pixelated; animation: vc-sign 4.8s steps(64) infinite; left: -10.577%; width: 121.154%; top: -11.957%; height: 118.478%; }
 .vc-sprite[data-portrait="celestial-lucy"] { --d: var(--a-d-lucy); } .vc-sprite[data-portrait="celestial-imu"] { --d: var(--a-d-imu); } .vc-sprite[data-portrait="celestial-king-harald"] { --d: var(--a-d-king-harald); } .vc-sprite[data-portrait="celestial-kong"] { --d: var(--a-d-kong); } .vc-sprite[data-portrait="celestial-ryuma"] { --d: var(--a-d-ryuma); }
 @media (prefers-reduced-motion: reduce) { .vc-sprite.vc-sprite::before, .vc-sprite.vc-sprite::after { animation: none; } }
