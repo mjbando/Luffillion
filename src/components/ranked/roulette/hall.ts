@@ -18,9 +18,6 @@ interface Fx { t0: number; d: number; z: number; add: boolean; f: (c: Ctx, k: nu
 interface Tw { o: Record<string, number>; to: Record<string, number>; from: Record<string, number> | null; t0: number; d: number; e: Ease }
 const sg = (s: Side) => (s === "you" ? -1 : 1), foe = (s: Side): Side => (s === "you" ? "foe" : "you");
 let art: ReturnType<typeof build> | null = null;
-/** The Flame Fruit never stops burning, on the wheel or over a captain: twelve pictures, swapped in place. */
-let fires: Img[] | undefined;
-function burn(t: number) { if (!art) return; fires ??= Array.from({ length: 12 }, (_, i) => makeFruit("flame", i / 12)); art.fruit.flame = fires[Math.floor(t * 9.6) % 12]; }
 function build() { const fruit = Object.fromEntries([...IDS.map((i) => [i, makeFruit(i)] as const), ["stone", makeStone()] as const, ["jackpot", makeStar()] as const]) as Record<Pocket, Img>; return { fruit, ...makeWheel(), idol: makeIdol(), podium: makePodium(), balcony: makeBalcony(), lamp: makeChandelier(), coin: makeCoin(), meteor: makeMeteor() }; }
 export const pocketArt = (p: Pocket) => (art ??= build()).fruit[p];
 
@@ -51,7 +48,7 @@ export class Hall {
 
   // ---------- one frame ----------
   frame(dt0: number, now: number) {
-    const dt = min(0.1, dt0) * this.st.slowmo; this.t += dt; burn(this.t); const { t, c, st } = this; if (dt0 > 0.001 && dt0 < 0.25) { this.perf = this.perf * 0.95 + dt0 * 0.05; if (++this.frames > 150 && this.perf > 0.027 && this.Q > 1) { this.Q = this.Q > 1.5 ? 1.5 : 1; this.frames = 0; this.size(); } }
+    const dt = min(0.1, dt0) * this.st.slowmo; this.t += dt; const { t, c, st } = this; if (dt0 > 0.001 && dt0 < 0.25) { this.perf = this.perf * 0.95 + dt0 * 0.05; if (++this.frames > 150 && this.perf > 0.027 && this.Q > 1) { this.Q = this.Q > 1.5 ? 1.5 : 1; this.frames = 0; this.size(); } }
     for (const q of this.tw) { if (t < q.t0) continue; q.from ??= Object.fromEntries(Object.keys(q.to).map((k) => [k, q.o[k]])); const k = EZ[q.e](clip((t - q.t0) / q.d)); for (const n in q.to) q.o[n] = mix(q.from[n], q.to[n], k); } this.tw = this.tw.filter((q) => t < q.t0 + q.d);
     if (this.due.length) { const L = this.due.filter((q) => q.t <= t); this.due = this.due.filter((q) => q.t > t); for (const q of L) q.f(); }
     this.shakeA *= Math.exp(-dt0 * 6.5); const sh = this.shakeA, f60 = floor(now * 60); this.wrap.style.transform = `translate(${((rand(f60) - 0.5) * sh * this.s).toFixed(1)}px,${((rand(f60 + 9) - 0.5) * sh * this.s).toFixed(1)}px) scale(${(1.015 + sh * 0.004).toFixed(4)})${st.turn ? ` rotate(${st.turn.toFixed(3)}rad) scale(${(1 + abs(sin(st.turn)) * 1.25).toFixed(3)})` : ""}`;
