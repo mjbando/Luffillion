@@ -19,7 +19,7 @@ export const revalidate = 600;
 /** The address changes with the picture, so chat apps that keep one for weeks ask for it again. */
 export function generateMetadata(): Metadata {
   const now = Date.now(), which = linkPicture(now), image = { url: `/link-picture?v=${which}`, width: 1200, height: 630, alt: which === "home" ? "Luffillion, One Piece trivia" : "The Grand Corrida, Luffillion's 48-hour tournament" };
-  const title = which === "soon" ? "The Grand Corrida opens January 2 | Luffillion" : which === "live" ? "The Grand Corrida is live | Luffillion" : "Luffillion";
+  const title = which === "soon" ? "The Grand Corrida opens January 3 | Luffillion" : which === "live" ? "The Grand Corrida is live | Luffillion" : "Luffillion";
   const say = which === "home" ? description : which === "soon" ? "A 48-hour tournament. Draw your block, reach the final 100 and fight for the crown." : "Draw your block, reach the final 100 and fight for the crown.";
   return {
     metadataBase: new URL("https://luffillion.com"), title: "Luffillion", description, manifest: "/manifest.webmanifest", icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },

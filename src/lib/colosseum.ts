@@ -14,8 +14,8 @@ import { SEASON2_WEARER } from "@/data/battle-pass";
  */
 export const COLOSSEUM_NAME = "The Grand Corrida";
 const HOUR = 3_600_000;
-/** The only place the date is written. Saturday, January 2, 2027, 6:00 PM EST (UTC-5). */
-export const COLOSSEUM_SCHEDULED_START_ISO = "2027-01-02T23:00:00.000Z";
+/** The only place the date is written. Sunday, January 3, 2027, 6:00 PM EST (UTC-5). */
+export const COLOSSEUM_SCHEDULED_START_ISO = "2027-01-03T23:00:00.000Z";
 /** Each half lasts a day. */
 export const COLOSSEUM_HALF_MS = 24 * HOUR, COLOSSEUM_DURATION_MS = 2 * COLOSSEUM_HALF_MS;
 export const COLOSSEUM_SCHEDULED_FINALS_ISO = new Date(Date.parse(COLOSSEUM_SCHEDULED_START_ISO) + COLOSSEUM_HALF_MS).toISOString();

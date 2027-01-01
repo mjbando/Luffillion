@@ -11,7 +11,7 @@ const same = (a: Record<string, string>, b: Record<string, string>) => a.day ===
 const never = () => () => undefined;
 const useHere = () => useSyncExternalStore(never, () => true, () => false);
 
-export interface When { /** "Sat, Jan 2" */ day: string; /** "11 PM" */ time: string; /** "ET" for players on Eastern time, or "your time". */ zone: string; /** Written out in full. */ text: string; /** What it is in Eastern time, when that is somewhere else. */ eastern: string | null }
+export interface When { /** "Sun, Jan 3" */ day: string; /** "11 PM" */ time: string; /** "ET" for players on Eastern time, or "your time". */ zone: string; /** Written out in full. */ text: string; /** What it is in Eastern time, when that is somewhere else. */ eastern: string | null }
 export function whenIs(iso: string | number, here: boolean, zone?: string): When {
   const ms = typeof iso === "number" ? iso : Date.parse(iso), et = parts(ms, EASTERN), me = here ? parts(ms, zone) : et, home = same(et, me), day = `${me.weekday}, ${me.month} ${me.day}`, time = hour(me), name = home ? "ET" : "your time";
   return { day, time, zone: name, text: `${day} · ${time}\u00a0${name.replace(" ", "\u00a0")}`, eastern: home ? null : `${et.weekday} ${hour(et)} ET` };
