@@ -38,4 +38,3 @@
 @media (min-width: 760px) { .vc-modes .cb-banner .vc-mode-art { background-image: url(/art/corrida/menu-wide.png); background-position: 50% 88% !important; } .cb-banner .vc-mode-art::after { background: linear-gradient(90deg, #14061cd0, #14061c70 20%, #14061c00 38%); } .cb-banner .vc-mode-art i { top: -10%; width: 8%; } .cb-banner .vc-mode-art i:first-child { left: 59.7%; } .cb-banner .vc-mode-art i:last-child { left: 72.5%; } }
 
 .cb-clock { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin-top: 5px; } .cb-clock em { font: 700 14px/1 "Pixelify Sans", monospace; color: #ffcf5c; text-shadow: 0 2px 0 #14070b, 0 0 6px #14070b; } @media (max-width: 759px) { .cb-clock em { display: none; } }
-.cd-prize.is-badge { background: radial-gradient(circle at 76px 50%, #b8501c, #5a1420 40%, #1c0810 88%); border-color: #ffcf5c; }

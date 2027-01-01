@@ -141,7 +141,7 @@ export function Vault() {
     <div className="cd-vault-top">
       <article className="cd-prize is-skin"><span className="cd-rays" aria-hidden="true" /><CharacterPortrait characterId={CORRIDA_CAPTAIN} size={196} /><div><small>CELESTIAL CAPTAIN</small><h4>Celestial Lucy</h4><p>The Gladiator of Flame, with a very convincing beard.</p></div></article>
       <article className="cd-prize is-small is-fruit"><FruitIcon id={CORRIDA_FRUIT} size={74} /><div><small>MYTHIC DEVIL FRUIT</small><h4>Flame Fruit</h4><p>Yours in Devil Fruit Roulette, with its own special: Fire Fist.</p></div></article>
-      <article className="cd-prize is-small is-badge"><CorridaMedallion size={120} /><div><small>BADGE</small><h4>King of the Corrida</h4><p>Only for the top 3. Next to your name, everywhere.</p></div></article>
+      <article className="cd-prize is-small"><CorridaMedallion size={70} /><div><small>BADGE</small><h4>King of the Corrida</h4><p>Next to your name, everywhere.</p></div></article>
       <article className="cd-prize is-small"><BerryMark size={54} /><div><small>TREASURE</small><h4>5,000 berries</h4><p>For each of the three.</p></div></article>
     </div>
     <div className="cd-vault-low">{low.map(([p, chest, places, tone]) => <article key={p} className={`is-${tone}`}><PixelChest chest={chest} size={64} /><div><small>{places}</small><h4>{chest[0].toUpperCase() + chest.slice(1)} chest</h4><p>+ {n(colosseumRewardForPlace(p)!.berries)} berries</p></div></article>)}</div></section>;
