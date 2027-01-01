@@ -18,8 +18,10 @@ def pose(i):
     for x in range(67,G[1]): d=(x-66)/20; s=round(2.2*d*math.sin(T*2-d*3.4)); c=np.where(SASH[:,x,None],im[:,x],0); r=np.roll(c,s,0); k=r[:,3]>0; o[k,x]=r[k]
     for y in range(0,25): d=(25-y)/15; s=round(1.5*d*math.sin(T*2-d*2.2)); c=np.where(CREST[y,:,None],im[y],0); r=np.roll(c,s,0); k=r[:,3]>0; o[y,k]=r[k]
     over(o,body); over(o,arm)
-    if i in (15,16): # he blinks
-        e=(yy>37)&(yy<41)&(xx>51)&(xx<64)&(im[...,:3].min(2)>185); o[e]=(228,150,112,255); o[39,52:63]=np.where((o[39,52:63,:3].sum(1)>200)[:,None],np.array(INK+(255,)),o[39,52:63])
+    if i in (15,16,17): # he blinks: the lids come down, shut, and open again. Each eye is five wide and three tall
+        for x0 in (52,58):
+            if i==16: o[36:38,x0:x0+5]=(252,182,137,255); o[38,x0:x0+5]=INK+(255,)
+            else: o[36,x0:x0+5]=INK+(255,)
     if bob: t=o.copy(); t[1:83]=o[:82]; t[83:]=o[83:]; t[0]=0; o=t
     f=np.zeros((92,104,4),np.uint8)
     for Y in range(92):
