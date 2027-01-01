@@ -86,7 +86,7 @@ def sign():
             for k,a_ in enumerate(STRIKES[j][1]):
                 r=random.Random(j*101+k*13+(0 if age<2 else 7)); q=3.
                 while q<16 and h[min(108,int(round(fy+math.sin(a_)*q))),max(0,int(round(fx+math.cos(a_)*q)))]: q+=.5
-                l={0:37,1:35,2:38}[k]*(1. if abs(a_-3.1)<.75 else .86); L=fork(r,fx+math.cos(a_)*(q-1.5),fy+math.sin(a_)*(q-1.5),a_,l,1.95 if k!=1 else 1.7)
+                l={0:25,1:24,2:26}[k]*(1. if abs(a_-3.1)<.75 else .86); L=fork(r,fx+math.cos(a_)*(q-1.5),fy+math.sin(a_)*(q-1.5),a_,l,1.95 if k!=1 else 1.7)
                 if age==3: L=[z for z in L if int(z[3]*9+k)%3]; lay(L,1.3,False,al=230)
                 elif age==4: L=[z for z in L if int(z[3]*11+k)%3==0]; lay(L,2.2,False,al=150)
                 else: lay(L,(.65,0,.45)[age],True,age==0)
