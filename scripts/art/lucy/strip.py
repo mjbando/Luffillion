@@ -18,10 +18,6 @@ def pose(i):
     for x in range(67,G[1]): d=(x-66)/20; s=round(2.2*d*math.sin(T*2-d*3.4)); c=np.where(SASH[:,x,None],im[:,x],0); r=np.roll(c,s,0); k=r[:,3]>0; o[k,x]=r[k]
     for y in range(0,25): d=(25-y)/15; s=round(1.5*d*math.sin(T*2-d*2.2)); c=np.where(CREST[y,:,None],im[y],0); r=np.roll(c,s,0); k=r[:,3]>0; o[y,k]=r[k]
     over(o,body); over(o,arm)
-    if i in (15,16,17): # he blinks: the lids come down, shut, and open again. Each eye is five wide and three tall
-        for x0 in (52,58):
-            if i==16: o[36:38,x0:x0+5]=(252,182,137,255); o[38,x0:x0+5]=INK+(255,)
-            else: o[36,x0:x0+5]=INK+(255,)
     if bob: t=o.copy(); t[1:83]=o[:82]; t[83:]=o[83:]; t[0]=0; o=t
     f=np.zeros((92,104,4),np.uint8)
     for Y in range(92):
@@ -55,16 +51,20 @@ def coat(C,f,o): # the Haki itself: black fire climbing off his arm, red at the 
     for x in range(126):
         q=np.where(m[:,x])[0]
         if len(q): cy[x]=q.min()
-    n=smooth(f/64,5)*.65+smooth((f*2%64)/64,9)*.35; low=np.clip((Y-50)/34,0,1); side=np.clip(1.15-(X-xs.mean()-(66-Y)*.35)*.06,.25,1.15); R=1.3+8.*n**1.8*(.5+.6*low)*np.where(Y<=np.minimum(cy,200)+4,1.25,.8)*side; near=m.copy(); flame=(~m)&(d<R); core=(~m)&(d<R-1.5); C[flame]=(255,38,52,255); C[core]=(22,4,16,235); C[(~m)&(d<1.1)]=(255,52,62,255)
+    n=smooth(f/64,5)*.65+smooth((f*2%64)/64,9)*.35; low=np.clip((Y-50)/34,0,1); side=.62; R=1.3+8.*n**1.8*(.5+.6*low)*np.where(Y<=np.minimum(cy,200)+4,1.25,.8)*side; near=m.copy(); flame=(~m)&(d<R); core=(~m)&(d<R-1.5); C[flame]=(255,38,52,255); C[core]=(22,4,16,235); C[(~m)&(d<1.1)]=(255,52,62,255)
     t=((f%32)/32)*1.7-.25; k=(Y-ys.min())/(ys.max()-ys.min()); g=m&(np.abs(k-t+(X-xs.mean())*.012)<.055); C[g]=(255,170,190,190); g=m&(np.abs(k-t+(X-xs.mean())*.012)<.02); C[g]=(255,244,246,235)
 def sign():
-    S=np.zeros((109,126*64,4),np.uint8); cx,cy=11+37+OX,11+69+OY; R=random.Random(12); L=[(-2.62,19),(-3.05,17),(2.66,18),(1.9,17),(-1.95,20),(-1.2,16),(2.25,23)]
+    """Bolts all the way round the arm, evenly: each starts at the arm's own edge and points straight away from it, so the whole thing is centred on him."""
+    S=np.zeros((109,126*64,4),np.uint8); ys,xs=np.where(ARM); P=np.stack([xs,ys],1).astype(float); c=(P.min(0)+P.max(0))/2; ax=np.linalg.svd(P-P.mean(0))[2][0]; ax=ax if ax[1]>0 else -ax; side=np.array([-ax[1],ax[0]]); al=(P-c)@ax; ac=(P-c)@side; ha,hb=(al.max()-al.min())/2,(ac.max()-ac.min())/2; c=c+ax*(al.max()+al.min())/2+side*(ac.max()+ac.min())/2
+    R=random.Random(12); K=8
     for f in range(64):
         C=np.zeros((109,126,4),np.uint8); o=1 if 7<=f%32<=21 else 0; coat(C,f,o)
-        for k,(an,l) in enumerate(L):
-            ph=(f+k*7)%16
+        for k in range(K):
+            ph=(f+(k*3%K)*2)%16 # never two neighbours at once
             if ph>7: continue
-            g=1+.1*ph; q=R.uniform(-.08,.08); u=(math.cos(an+q),math.sin(an+q)); v=(-u[1],u[0]); r0=8*g; L2=l*(.72 if ph<2 else 1); at=lambda a,b:(cx+u[0]*a+v[0]*b,cy+o+u[1]*a+v[1]*b); w=2.3 if ph<6 else 1.2
+            t=(k+.5)/K*math.tau; e=c+ax*math.cos(t)*ha+side*math.sin(t)*hb; u=ax*math.cos(t)*hb+side*math.sin(t)*ha; u=u/np.hypot(*u); q=R.uniform(-.1,.1); u=np.array([u[0]*math.cos(q)-u[1]*math.sin(q),u[0]*math.sin(q)+u[1]*math.cos(q)]); v=(-u[1],u[0]); r0=2+(.2 if u[0]>.3 else .45)*ph; L2=(4.5 if u[0]>.3 else 7 if u[1]>.8 else 11)*(.7 if ph<2 else 1); w=(1.5 if u[0]>.3 else 2) if ph<6 else 1.1
+            if u[0]>.3: continue # never across his body: there the glow alone goes round the arm
+            at=lambda a,b:(11+OX+e[0]+u[0]*a+v[0]*b,11+OY+o+e[1]+u[1]*a+v[1]*b)
             shard(C,[at(r0,0),at(r0+L2*.3,-w),at(r0+L2*.36,-w*.2),at(r0+L2*.66,-w*.9),at(r0+L2,w*.4),at(r0+L2*.58,w*.7),at(r0+L2*.52,w*.1),at(r0+L2*.24,w)],255 if ph<6 else 150)
         S[:,f*126:f*126+126]=C
     return S
