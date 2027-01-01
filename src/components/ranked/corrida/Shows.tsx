@@ -59,12 +59,12 @@ export function Ceremony({ event, done }: { event: ColosseumView; done: () => vo
 /** The pass every finalist is handed: who they are, how they came through, and how long the finals have left. */
 function Ticket({ you, captain, name, finalists, endsAt, offset }: { you: ColosseumYou; captain: string; name: string; finalists: number; endsAt: string; offset: number }) {
   const b = BLOCKS[you.block], now = useNow(offset), tone = { "--b": b.tone, "--d": b.deep } as CSSProperties;
-  return <article className="ft" style={tone} aria-label={`Finalist's ticket for ${name}`}>
-    <div className="ft-who"><span className="ft-sun" aria-hidden="true" /><CharacterPortrait characterId={captain} size={138} /><BlockCrest block={you.block} size={44} /></div>
-    <div className="ft-what"><small>GRAND CORRIDA · FINALIST</small><h2 title={name} data-long={name.length > 11 || undefined}>{name}</h2>
+  return <article className="fnt" style={tone} aria-label={`Finalist's ticket for ${name}`}>
+    <div className="fnt-who"><span className="fnt-sun" aria-hidden="true" /><CharacterPortrait characterId={captain} size={138} /><BlockCrest block={you.block} size={44} /></div>
+    <div className="fnt-what"><small>GRAND CORRIDA · FINALIST</small><h2 title={name} data-long={name.length > 11 || undefined}>{name}</h2>
       <p>{you.blockPlace ? <><b>#{you.blockPlace}</b> in Block {b.name}</> : <>Through from Block {b.name}</>}{you.blockPoints ? <> with <b>{you.blockPoints.toLocaleString("en-US")}</b> points</> : null}. {finalists > 1 ? `One of the last ${finalists}.` : ""}</p>
-      <div className="ft-life"><Lives left={STAGE_LIVES[2]} of={STAGE_LIVES[2]} size={24} /><span>3 lives. Everyone starts from zero.</span></div></div>
-    <div className="ft-time" role="timer" aria-label="Time left in the finals"><small>THE LAST BELL RINGS IN</small><Clock ms={Date.parse(endsAt) - now} /></div>
+      <div className="fnt-life"><Lives left={STAGE_LIVES[2]} of={STAGE_LIVES[2]} size={24} /><span>3 lives. Everyone starts from zero.</span></div></div>
+    <div className="fnt-time" role="timer" aria-label="Time left in the finals"><small>THE LAST BELL RINGS IN</small><Clock ms={Date.parse(endsAt) - now} /></div>
   </article>;
 }
 /** The blocks are over. The cage comes down, your captain steps into the light, and you are handed your ticket. */
@@ -85,6 +85,6 @@ export function FinalsShow({ you, captain, name, finalists, endsAt, offset = 0, 
     <CorridaStage act={act} show inset={step === "ticket" ? cover : 0} onReady={(s) => { scene.current = s; s.onBang = () => { if (awake()) sound("bang", 0, 0.5, 0.9 + Math.random() * 0.2); }; }} />
     {step === "wait" && <button type="button" className="cd-door is-finals" onClick={go}><small>THE BLOCKS HAVE BEEN FOUGHT</small><b>YOU MADE THE FINALS</b><span>SEE YOUR TICKET</span></button>}
     {step === "title" && <div className="cd-slam is-finals" aria-hidden="true"><i>THE FINAL</i><b>100</b></div>}
-    {step === "ticket" && <div ref={card} className="ft-wrap" role="status"><Ticket you={you} captain={captain} name={name} finalists={finalists} endsAt={endsAt} offset={offset} /><button type="button" className="cd-gold" onClick={done}>{ahead}</button>{later && <button type="button" className="ft-later" onClick={later}>Not now</button>}</div>}
+    {step === "ticket" && <div ref={card} className="fnt-wrap" role="status"><Ticket you={you} captain={captain} name={name} finalists={finalists} endsAt={endsAt} offset={offset} /><button type="button" className="cd-gold" onClick={done}>{ahead}</button>{later && <button type="button" className="fnt-later" onClick={later}>Not now</button>}</div>}
   </Full>;
 }

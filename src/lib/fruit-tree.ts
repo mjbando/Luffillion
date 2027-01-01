@@ -1,5 +1,5 @@
 import { ROULETTE_MIN_FRUITS } from "./ranked-vote";
-import { FRUITS, IDS, WON, type FruitId } from "@/components/ranked/roulette/data";
+import { CELESTIALS, FRUITS, IDS, PRIZES, WON, type FruitId } from "@/components/ranked/roulette/data";
 import type { Rarity } from "@/data/davy-roster";
 
 /** The fruits waiting on everybody's tree from the start, in the order they hang. The same spread as the Davy Back packs. */
@@ -11,6 +11,8 @@ export const PICK = 3;
 export const rarityOfFruit = (id: string): Rarity => { const r = FRUITS[id as FruitId]?.rank; return !r || r === "creator" ? "celestial" : r; };
 /** Everything the tree can grow. Celestial and creator fruits are won somewhere else. */
 export const GROWN: readonly FruitId[] = IDS.filter((i) => !WON.includes(i));
+/** Everything in the fruit book: what the tree grows, then the ones that are won. A creator's own fruit stays out of it, so nobody else finds out about it. */
+export const BOOK: readonly FruitId[] = [...GROWN, ...CELESTIALS, ...PRIZES];
 /**
  * What the tree grows after the first eight, one at a time, until the book is full. Anybody can look ahead. Every rarity
  * is spread evenly over its own stretch: commons run out first, mythics start a third of the way in, and the celestial waits past the middle.
@@ -34,6 +36,10 @@ export interface TreeState {
   offer: { rarity: Rarity; slot: number | null; fruits: FruitId[] } | null;
   /** The next one growing, and the few after it. Empty once the book is full. */
   next: Rarity[]; /** How many the tree has grown so far. */ grown: number; sun: number; need: number; ripe: boolean;
+  /** Fruits won somewhere else, such as Nika. They are in the book too, but never on the tree. */
+  won?: FruitId[];
 }
+/** Everything a captain has in their book. */
+export const ownedIn = (s: Pick<TreeState, "book" | "won">): ReadonlySet<FruitId> => { const have = new Set<FruitId>([...s.book.map((b) => b.id), ...(s.won ?? [])]); return new Set(BOOK.filter((i) => have.has(i))); };
 /** What one match did for the tree. */
 export interface SunView { gained: number; sun: number; need: number; ripe: boolean; next: Rarity | null; starting: boolean }
