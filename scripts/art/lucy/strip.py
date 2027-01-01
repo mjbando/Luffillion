@@ -57,34 +57,31 @@ def crack(r,x,y,a,l,fork=.42,turn=.75):
         if n<l*.8 and r.random()<fork: P+=[(X_,Y_,n/l+(1-n/l)*u) for X_,Y_,u in crack(r,x,y,a0+r.choice((-1,1))*r.uniform(.6,1.1),(l-n)*.62,0,turn)]
     return P
 def sign():
-    """His Haki: no glow round the arm, only a hair of light along its edge, and thin black lightning red all the way, brightest where it leaves the iron, quick as a whip."""
-    S=np.zeros((109,126*64,4),np.uint8); ys,xs=np.where(ARM); P=np.stack([xs,ys],1).astype(float); ax=np.linalg.svd(P-P.mean(0))[2][0]; ax=ax if ax[1]>0 else -ax; side=np.array([-ax[1],ax[0]]); al=(P-P.mean(0))@ax; ac=(P-P.mean(0))@side; c=P.mean(0)+ax*(al.max()+al.min())/2+side*(ac.max()+ac.min())/2; ha,hb=(al.max()-al.min())/2,(ac.max()-ac.min())/2; side=side if side[0]<0 else -side
-    OUT=[(-.75,.66,18),(.55,.84,17),(-.1,1,20),(-.9,.5,16),(.95,.3,15),(.2,.98,18),(-.5,.87,20),(.8,.6,15)] # where each leaves the arm (along it, across it) and how long it is
+    """His Haki, and it is plain that it comes from the hand: the fist burns red, and every thin bolt starts at it, runs outward, holds, and is drawn back in."""
+    S=np.zeros((109,126*64,4),np.uint8); ys,xs=np.where(ARM); cut=ys.min()+(ys.max()-ys.min())*.52; HAND=ARM&(yy>=cut); hy,hx=np.where(HAND); cx,cy=hx.mean(),hy.mean(); Y,X=np.mgrid[0:109,0:126]
+    FAN=(2.25,3.65,2.75,4.05,2.45,3.4,2.0,3.85) # one low, one high, so two at once never cross
     for f in range(64):
-        C=np.zeros((109,126,4),np.uint8); o=1 if 7<=f%32<=21 else 0; m=np.zeros((109,126),bool); m[ys+11+OY+o,xs+11+OX]=True; d=EDT(~m)
+        C=np.zeros((109,126,4),np.uint8); o=1 if 7<=f%32<=21 else 0; m=np.zeros((109,126),bool); m[ys+11+OY+o,xs+11+OX]=True; h=np.zeros((109,126),bool); h[hy+11+OY+o,hx+11+OX]=True; d=EDT(~h); fx,fy=cx+11+OX,cy+11+OY+o
         def px(x,y,col,al=255,over=True):
             x,y=int(round(x)),int(round(y))
             if 0<=x<126 and 0<=y<109 and (over or C[y,x,3]<al): C[y,x]=col+(al,)
-        C[(d>0)&(d<1.1)]=CRIMSON+(150,) # the hair of light
-        t=((f%32)/32)*1.5-.25; yy,xx_=np.mgrid[0:109,0:126]; k=(yy-(ys.min()+11+OY+o))/(ys.max()-ys.min()); C[m&(np.abs(k-t+(xx_-xs.mean()-11-OX)*.03)<.03)]=(255,214,206,170) # a slow gleam down the iron
-        def bolt(L,age,life):
-            grow=min(1,(age+1)/2); gone=max(0,(age-life+2)/2)
-            L=[q for q in L if q[2]<=grow and q[2]>=gone*.9]
-            for x,y,u in L: # a dark edge under it, so red reads on a red cape
-                for i,j in ((1,0),(0,1)): px(x+i,y+j,CHAR,210,False)
-            for x,y,u in L: px(x,y,HOT if u<.3 else CORAL if u<.86 else (190,14,34))
-        for j in range(16): # one leaves every four frames, and lasts five
-            p,q,l=OUT[j*5%8]; age=(f-j*4)%64
-            if age>=5: continue
-            r=random.Random(j*13+(age//2)*101); e=c+ax*p*ha*.96+side*q*hb*.96; u=ax*p*hb+side*q*ha; a_=math.atan2(u[1],u[0]); bolt(crack(r,11+OX+e[0],11+OY+o+e[1],a_,l),age,5)
-        for j in range(5): # and one that crawls over the iron itself
-            age=(f-3-j*13)%64
-            if age>=4: continue
-            r=random.Random(j*7+(age//2)*31+5); h=(-.5,.45,0.,.6,-.2)[j]; e=c+ax*ha*h+side*hb*1.1; K_=[e-side*hb*2.15*w+ax*(w*6+z) for w,z in ((0,0),(.3,-2.2+r.uniform(-.6,.6)),(.48,1.8+r.uniform(-.6,.6)),(.72,-1.4),(1,.6))]; L=[]
-            for g,(A_,B_) in enumerate(zip(K_,K_[1:])):
-                n=int(max(abs(B_-A_)))+1
-                for i in range(n+1): q=A_+(B_-A_)*i/n; L.append((11+OX+q[0],11+OY+o+q[1],.1 if g<2 else .4))
-            for x,y,u in L: px(x,y,HOT if u<.27 else CORAL)
+        beat=.5+.5*math.sin(f/64*math.tau*8); far=~m
+        for r0,r1,al in ((2.1,3.1,34),(1.1,2.1,92)): C[far&(d>=r0)&(d<r1)]=CORAL+(int(al*(.65+.5*beat)),)
+        C[far&(d>0)&(d<1.1)]=CORAL+(255,)
+        in_=EDT(h) # the edge of the fist, red-hot
+        for j in range(16): # one every four frames; each lives eight, so there are always two, both holding on to the hand
+            age=(f-j*4)%64
+            if age>=8: continue
+            a_=FAN[j%8]; r=random.Random(j*17+3); L=crack(r,0,0,a_,(15,18,20,19,17,20,18,16)[j%8]+r.uniform(-1,2),.2,.6); reach=min(1,(age+1)/3) if age<6 else 1-(age-5)/3; q=random.Random(j*5+age//2)
+            x0=y0=0
+            for k in range(3,16): # out to the edge of the hand
+                x0,y0=fx+math.cos(a_)*k,fy+math.sin(a_)*k
+                if not h[min(108,int(round(y0))),min(125,max(0,int(round(x0))))]: break
+            w=(q.uniform(-1.3,1.3),q.uniform(-1.3,1.3)); L=[(x0+x+w[0]*u*u,y0+y+w[1]*u*u,u) for x,y,u in L if u<=reach] # the root stays still; only the far end whips about
+            L+=[(x0-math.cos(a_)*i,y0-math.sin(a_)*i,0.) for i in (1,2)]
+            for x,y,u in L:
+                for i,k in ((1,0),(0,1)): px(x+i,y+k,CHAR,210,False)
+            for x,y,u in L: px(x,y,HOT if u<.35 else CORAL if u<.86 else (190,14,34))
         S[:,f*126:f*126+126]=C
     return S
 H,S=haki(),sign(); B=np.concatenate(F,1)
