@@ -4,9 +4,9 @@ import { useLoading } from "./loading/LoadingGate";
 
 export interface ArenaNews { arena: string; text?: string }
 /** One of the big battles, over the whole screen. It lives on a page of its own under /arena and says when it is done. */
-export default function ArenaPage({ page, title, onNews, onQuit }: { page: "raid" | "voyage"; title: string; onNews?: (d: ArenaNews) => void; onQuit: () => void }) {
+export default function ArenaPage({ page, title, onNews, onQuit }: { page: "raid" | "loki" | "voyage"; title: string; onNews?: (d: ArenaNews) => void; onQuit: () => void }) {
   // The loading screen stays up until the page inside says it is ready, and comes back if it has more to fetch.
-  const [busy, setBusy] = useState(true); useLoading(busy, page);
+  const [busy, setBusy] = useState(true); useLoading(busy, page === "loki" ? "raid" : page);
   useEffect(() => { if (!busy) return; const id = window.setTimeout(() => setBusy(false), 20_000); return () => window.clearTimeout(id); }, [busy]);
   const frame = useRef<HTMLIFrameElement>(null), cb = useRef({ onNews, onQuit });
   useEffect(() => { cb.current = { onNews, onQuit }; }, [onNews, onQuit]);

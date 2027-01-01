@@ -165,6 +165,7 @@ const LEGENDARY = [
 ] as const satisfies readonly Row[];
 
 const MYTHIC = [
+  ["colosseum-lucy", "Gladiator Lucy", "Lucy", "Gladiator #0556", "#f43f5e", "A captain in disguise: horned helmet, crimson cape, shades and a big white beard. Won on the sand of the Grand Corrida."],
   ["afro-luffy", "Luffy · Afro", "Afro Luffy", "Afro Champion", "#f64d67", "The Davy Back Fight champion: a towering black afro, red boxing gloves, and the blue chest mark."],
   ["prime-garp", "Monkey D. Garp", "Garp", "Hero of the Marines", "#ffffff", "Young Garp at God Valley, punching a galaxy wide open."],
   ["prime-rayleigh", "Silvers Rayleigh", "Rayleigh", "Right Hand of the King", "#b7ffe9", "The Dark King, right hand of the Roger Pirates at the height of his power."],
@@ -191,7 +192,7 @@ const MYTHIC = [
   ["loki", "Loki", "Loki", "Prince of Elbaph", "#b98cff", "The cursed giant prince of Elbaph: braided pink hair, a horned helm, a purple fur cape and the hammer Ragnir."],
 ] as const satisfies readonly Row[];
 
-export const TOURNAMENT_EXCLUSIVE_CHARACTER_IDS: ReadonlySet<string> = new Set(["afro-luffy"]);
+export const TOURNAMENT_EXCLUSIVE_CHARACTER_IDS: ReadonlySet<string> = new Set(["afro-luffy", "colosseum-lucy"]);
 
 export const CHEST_RARITIES: readonly ChestCharacterRarity[] = ["common", "uncommon", "rare", "epic", "legendary", "mythic"];
 const ROWS = { common: COMMON, uncommon: UNCOMMON, rare: RARE, epic: EPIC, legendary: LEGENDARY, mythic: MYTHIC };

@@ -180,6 +180,7 @@ export const DEATH_ANIMATIONS: readonly CosmeticItem[] = [
 export const VICTORY_ANIMATIONS: readonly CosmeticItem[] = [
   { id: "default", kind: "victory", name: "Standard Finish", subtitle: "Classic match result", rarity: "common", cssClass: "bp-victory-default", previewAccent: "#64748b" },
   { id: "colosseum-boxing", kind: "victory", name: "K.O.", subtitle: "Spawn a championship boxing arena and K.O. your foe on match win. Requires Afro Luffy equipped", rarity: "mythic", cssClass: "bp-victory-boxing", previewAccent: "#fb7185" },
+  { id: "colosseum-thor-elephant", kind: "victory", name: "Thor Elephant", subtitle: "Lucy leaps over the ring and brings down a giant Haki fist. Requires Gladiator Lucy equipped", rarity: "mythic", cssClass: "bp-victory-boxing", previewAccent: "#f43f5e" },
   { id: "summon-kraken", kind: "victory", name: "Summon the Kraken", subtitle: "Davy Jones summons the Kraken in a midnight storm to devour your foe", rarity: "mythic", cssClass: "bp-victory-summon-kraken", previewAccent: "#2dd4bf" },
 ];
 
@@ -188,9 +189,10 @@ export const SEASON2_COSMETICS: readonly CosmeticItem[] = [
   ...VOID_LEVELS.flatMap((l) => [l.free, l.paid]).flatMap((r) => r?.type === "name_color" ? [{ id: r.itemId, kind: "name_color" as const, name: r.label, subtitle: r.sublabel, rarity: r.rarity as CosmeticItem["rarity"], cssClass: `bp-name-${r.itemId}`, previewAccent: r.accent ?? "#f8fafc" }] : []),
   { id: "haki-knot", kind: "victory", name: "Joy Boy’s Final Gift", subtitle: "Emet’s ranked finisher", rarity: "mythic", cssClass: "", previewAccent: "#ff9393" },
   { id: "thunder-hunt", kind: "victory", name: "Heaven’s Judgment", subtitle: "Beast Luffy’s ranked finisher", rarity: "celestial", cssClass: "", previewAccent: "#89faff" },
+  { id: "world-breaker", kind: "victory", name: "Ragnir: Worldbreaker", subtitle: "Loki breaks his chains, then the world. Requires Celestial Loki equipped", rarity: "mythic", cssClass: "", previewAccent: "#b45cff" },
 ];
 /** Who has to be equipped for each of Season II's finishers. */
-export const SEASON2_WEARER: Readonly<Record<string, string>> = { "haki-knot": "emet", "thunder-hunt": "beast-luffy" };
+export const SEASON2_WEARER: Readonly<Record<string, string>> = { "haki-knot": "emet", "thunder-hunt": "beast-luffy", "world-breaker": "celestial-loki" };
 
 export const ALL_COSMETICS: readonly CosmeticItem[] = [
   ...NAME_COLORS,

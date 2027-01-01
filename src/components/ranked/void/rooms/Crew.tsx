@@ -1,7 +1,8 @@
 "use client";
 import { memo, useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import RoomScene from "./RoomScene";
-import VoidPortrait, { CELESTIALS, RAID_CELESTIAL } from "../VoidPortrait";
+import { RAID_CELESTIALS } from "@/data/season2-characters";
+import VoidPortrait, { shownCelestials } from "../VoidPortrait";
 import { VOID_LEVELS } from "../void-pass-data";
 import { cap, Notice, Pill, RARITY, RARITY_ORDER, Section } from "../VoidWindow";
 import { SignIn, type RoomProps } from "../VoidMenu";
@@ -28,9 +29,9 @@ export default function Crew({ captain, onSignIn, report, onReport, loadError, r
     const own = new Set<string>(["luffy", ...(report?.ownedCharacterIds ?? []), ...(report?.chestUnlockedCharacterIds ?? [])]), out: Mate[] = [];
     const put = (id: string, group: string, rarity: string, how: string, o: Partial<Mate> = {}) => { const c = characterById(id); out.push({ id, name: c.name, short: c.shortName, epithet: c.epithet, detail: c.detail ?? "", rarity, owned: own.has(id), how, group, ...o }); };
     for (const l of VOID_LEVELS) for (const r of [l.free, l.paid]) if (r?.type === "character") put(r.itemId, "season", r.rarity, `Pass tier ${l.level}`);
-    for (const c of CELESTIALS) out.push({ id: c.id, name: c.name, short: c.name, epithet: "Celestial captain", detail: c.id === RAID_CELESTIAL ? "Won by defeating Imu in the weekly raid. Never found in a chest." : "One of three chest celestials. Every Celestial Chest holds exactly one, each with an equal chance.", rarity: "celestial", owned: own.has(c.id), how: c.id === RAID_CELESTIAL ? "Beat the raid" : "Celestial chest", group: "celestial" });
+    for (const c of shownCelestials()) out.push({ id: c.id, name: c.name, short: c.name, epithet: "Celestial captain", detail: RAID_CELESTIALS[c.id] ? `Won by defeating ${c.name} in the weekly raid. Never found in a chest.` : "One of three chest celestials. Every Celestial Chest holds exactly one, each with an equal chance.", rarity: "celestial", owned: own.has(c.id), how: RAID_CELESTIALS[c.id] ? "Beat the raid" : "Celestial chest", group: "celestial" });
     for (const id of STRAW_HAT_CREW) put(id, "hats", rosterEntry(id)?.rarity ?? "common", `${cap(rosterEntry(id)?.rarity ?? "treasure")} chest`);
-    for (const r of [...TREASURE_ROSTER].reverse()) if (!HATS.has(r.id)) put(r.id, "treasure", r.rarity, r.id === "afro-luffy" ? "Colosseum top 3" : `${cap(r.rarity)} chest`);
+    for (const r of [...TREASURE_ROSTER].reverse()) if (!HATS.has(r.id)) put(r.id, "treasure", r.rarity, r.id === "afro-luffy" || r.id === "colosseum-lucy" ? "Colosseum top 3" : `${cap(r.rarity)} chest`);
     for (const [id, lv] of Object.entries(PASS1)) put(id, "pass1", characterById(id).grade.toLowerCase(), `Season 1 · Level ${lv}`);
     for (const c of PLAYABLE_CHARACTERS) if (RETIRED_RECRUITS.has(c.id) && own.has(c.id)) put(c.id, "legacy", ({ Elite: "epic", Crew: "rare" } as Record<string, string>)[c.grade] ?? c.grade.toLowerCase(), "");
     for (const id of CREATOR_CHARACTERS) if (own.has(id)) put(id, "mine", id === "gear-6" ? "mythic" : "legendary", "", { short: id === "gear-6" ? "Gear 6" : "Luffy" });

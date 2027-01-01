@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { Volume2 } from "lucide-react";
+import { Play, Volume2 } from "lucide-react";
 import Badges from "./Badges";
 import FruitIcon from "../../roulette/FruitIcon";
 import { CELESTIAL_FRUITS } from "@/lib/celestial-fruits";
@@ -9,15 +9,20 @@ import { clock, Notice, Pill, RARITY, RoomHead, Section, SubTabs, useNow } from 
 import { SignIn } from "../VoidMenu";
 import { DEATH_ANIMATIONS, NAME_COLORS, VICTORY_ANIMATIONS, type BattlePassStateResponse, type CosmeticKind } from "@/data/battle-pass";
 import { canEquipColosseumBoxing } from "@/lib/colosseum";
+import { createPortal } from "react-dom";
+import { FilmFinish } from "../../finish/Finale";
+import { finishOf, type Finish } from "../../showdown/data";
+import { LOKI_FINISHER, LOKI_RAID, raidPhase } from "@/lib/raid-boss";
 import type { Captain } from "@/lib/voyage";
 import { voyageRequest } from "@/lib/voyage-client";
-import { playBoxingFinish, playCannonFinish, playClick, playDrownFinish, playKrakenFinish, playPlankFinish, playSuggest } from "@/lib/sound";
+import { playBoxingFinish, playCannonFinish, playClick, playColosseumBossFinish, playDrownFinish, playKrakenFinish, playPlankFinish, playSuggest } from "@/lib/sound";
 
-const SOUND: Record<string, () => void> = { drown: playDrownFinish, plank: playPlankFinish, cannon: playCannonFinish, "colosseum-boxing": playBoxingFinish, "summon-kraken": playKrakenFinish };
+const SOUND: Record<string, () => void> = { drown: playDrownFinish, plank: playPlankFinish, cannon: playCannonFinish, "colosseum-boxing": playBoxingFinish, "colosseum-thor-elephant": () => playColosseumBossFinish("colosseum-thor-elephant", "right"), "summon-kraken": playKrakenFinish };
+const filmUrl = (f: string) => `/ranked/finishers/${f}`;
 const DEATH_LEVEL: Record<string, number> = { drown: 4, plank: 18, cannon: 24 };
-const FX_ART: Record<string, string> = { drown: "fx_drown", plank: "fx_plank", cannon: "fx_cannon", "colosseum-boxing": "fx_ko", "summon-kraken": "fx_kraken", "haki-knot": "s-gift", "thunder-hunt": "s-judgment" };
+const FX_ART: Record<string, string> = { drown: "fx_drown", plank: "fx_plank", cannon: "fx_cannon", "colosseum-boxing": "fx_ko", "colosseum-thor-elephant": "fx_ko", "summon-kraken": "fx_kraken", "haki-knot": "s-gift", "thunder-hunt": "s-judgment", "world-breaker": "fx_world" };
 const tierOf = (id: string) => VOID_LEVELS.find((l) => l.paid.itemId === id || l.free?.itemId === id)?.level;
-const S2_WINS = [{ id: "haki-knot", name: "Joy Boy’s Final Gift", subtitle: "Emet’s ranked finisher", rarity: "mythic", wearer: "emet", who: "Emet" }, { id: "thunder-hunt", name: "Heaven’s Judgment", subtitle: "Beast Luffy’s ranked finisher", rarity: "celestial", wearer: "beast-luffy", who: "Beast Luffy" }];
+const S2_WINS = [{ id: "haki-knot", name: "Joy Boy’s Final Gift", subtitle: "Emet’s ranked finisher", rarity: "mythic", wearer: "emet", who: "Emet" }, { id: "thunder-hunt", name: "Heaven’s Judgment", subtitle: "Beast Luffy’s ranked finisher", rarity: "celestial", wearer: "beast-luffy", who: "Beast Luffy" }, { id: LOKI_FINISHER, name: "Ragnir: Worldbreaker", subtitle: "Loki breaks his chains, then the world. Plays in place of Ragnarök", rarity: "mythic", wearer: "celestial-loki", who: "Loki" }];
 const S2_INKS = VOID_LEVELS.flatMap((l) => [l.free, l.paid].filter((r) => r?.type === "name_color").map((r) => ({ id: r!.itemId, name: r!.label, subtitle: r!.sublabel, rarity: r!.rarity, cssClass: `bp-name-${r!.itemId}`, accent: r!.accent })));
 
 export default function Boosts({ captain, onSignIn, onChanged }: { captain: Captain | null; onSignIn: () => void; onChanged?: () => void }) {
@@ -31,15 +36,17 @@ export default function Boosts({ captain, onSignIn, onChanged }: { captain: Capt
     catch (e) { setError(e instanceof Error ? e.message : "That didn't work. Try again."); } finally { setBusy(""); }
   }
   const equip = (kind: CosmeticKind, id: string, name: string) => void send(`${kind}:${id}`, { action: "equip", kind, itemId: id }, SOUND[id] ?? playSuggest, `${name} equipped.`);
+  const [film, setFilm] = useState<{ f: Finish; ctx: AudioContext | null } | null>(null), endFilm = useCallback(() => setFilm((q) => { void q?.ctx?.close().catch(() => undefined); return null; }), [setFilm]);
   const left = (iso: string | null) => (iso ? clock(Date.parse(iso) - now).slice(3) : "");
   const s = state;
   const boost = (kind: "xp" | "rp", n: number, active: boolean, until: string | null) => <article className="vb-jug" data-on={active} style={{ "--tone": kind === "xp" ? "#ffc94a" : "#66c4ff" } as CSSProperties}>
     <i style={{ backgroundImage: `var(--a-big_d${kind})` }} aria-hidden="true" /><b className="vb-n">×{n}</b><h4>{kind === "xp" ? "Double XP" : "Double RP"}</h4><p>{kind === "xp" ? "30 minutes of 2× pass XP" : "30 minutes of 2× RP on ranked wins"}</p>
     {active ? <span className="vb-live">ACTIVE · {left(until)}</span> : <button type="button" className="vr-btn is-gold" disabled={!n || !!busy} onClick={() => { playClick(); void send(kind, { action: `activate_double_${kind}` }, playSuggest, kind === "xp" ? "30m 2× XP Boost activated!" : "30m 2× RP Win Boost activated!"); }}>{n ? "USE" : "NONE LEFT"}</button>}</article>;
   const card = (kind: "death_anim" | "victory", it: { id: string; name: string; subtitle: string; rarity: string }, owned: boolean, on: boolean, lock: string) => <article key={it.id} className={`vb-fx ${on ? "is-on" : ""}`} data-fx={it.id} style={{ "--tone": RARITY[it.rarity] } as CSSProperties}>
-    <div className="vb-pic" style={{ backgroundImage: `var(--a-${FX_ART[it.id] ?? (kind === "victory" ? "fx_vdefault" : "fx_default")})` }}>{SOUND[it.id] && <button type="button" aria-label={`Play the ${it.name} sound`} title="Play sound" onClick={() => SOUND[it.id]()}><Volume2 size={18} /></button>}{!owned && <span aria-hidden="true" className="vc-lock" />}</div>
+    <div className="vb-pic" style={{ backgroundImage: `var(--a-${FX_ART[it.id] ?? (kind === "victory" ? "fx_vdefault" : "fx_default")})` }}>{SOUND[it.id] && <button type="button" aria-label={`Play the ${it.name} sound`} title="Play sound" onClick={() => SOUND[it.id]()}><Volume2 size={18} /></button>}{it.id === LOKI_FINISHER && <button type="button" className="vb-film" aria-label={`Watch ${it.name}`} onClick={() => { playClick(); let ctx: AudioContext | null = null; try { ctx = new AudioContext(); void ctx.resume(); } catch { /* it plays in silence */ } setFilm({ f: finishOf("celestial-loki", LOKI_FINISHER)!, ctx }); }}><Play size={16} />WATCH</button>}{!owned && <span aria-hidden="true" className="vc-lock" />}</div>
     <div className="vb-copy"><Pill rarity={it.rarity} /><h4>{it.name}</h4><p>{it.subtitle}</p><button type="button" className={`vr-btn ${owned && !on && !lock ? "is-gold" : ""}`} disabled={!owned || on || !!lock || !!busy} onClick={() => { playClick(); equip(kind, it.id, it.name); }}>{on ? "✓ EQUIPPED" : lock || "EQUIP"}</button></div></article>;
   return <>
+    {film && createPortal(<div className="rk-film"><FilmFinish film={film.f.film!} title={film.f.name} at={film.f.at ?? 12} url={filmUrl} ctx={film.ctx} muted={false} done={endFilm} /><button type="button" onClick={endFilm}>CLOSE</button></div>, document.body)}
     <RoomHead room="locker" title="Boosts & FX" sub="Brew a boost, pick your finishers, colour your name." />
     <SubTabs label="Boosts and effects" value={part} onChange={setPart} items={[["boosts", "BOOSTS"], ["round", "ROUND FX"], ["win", "VICTORY FX"], ["names", "NAME COLORS"], ["badges", "BADGES"]]} />
     <div className="vr-pad">
@@ -56,8 +63,8 @@ export default function Boosts({ captain, onSignIn, onChanged }: { captain: Capt
         {part === "boosts" && <Section title="Celestial devil fruits" note="Only for Devil Fruit Roulette. Once you win one, it equips itself and can turn up on your wheel."><div className="vb-fruits">{CELESTIAL_FRUITS.map((f) => { const own = !!s.fruits?.includes(f.id); return <article key={f.id} data-on={own || undefined}><FruitIcon id={f.id} size={92} dim={!own} /><div><Pill rarity="celestial" /><h4>{f.name}</h4><p>{f.does}</p><b>{own ? "✓ EQUIPPED" : f.tag}</b></div></article>; })}</div></Section>}
         {part === "round" && <Section title="Round death animations" note="Plays when you take a life."><div className="vb-grid">{DEATH_ANIMATIONS.map((it) => { const own = it.id === "default" || s.ownedCosmetics.death_anim.includes(it.id); return card("death_anim", it, own, s.equipped.death === it.id, own ? "" : `PASS LV. ${DEATH_LEVEL[it.id]}`); })}</div></Section>}
         {part === "win" && <Section title="Match victory animations" note="Plays when you win the match."><div className="vb-grid is-five">
-          {VICTORY_ANIMATIONS.map((it) => { const own = it.id === "default" || s.ownedCosmetics.victory.includes(it.id), wear = canEquipColosseumBoxing(it.id, s.equipped.character); return card("victory", it, own, s.equipped.victory === it.id, !own ? (it.id === "colosseum-boxing" ? "COLOSSEUM TOP 3" : "PASS LV. 30") : wear ? "" : "NEEDS AFRO LUFFY"); })}
-          {S2_WINS.map((it) => { const own = (s.ownedCosmetics.victory as string[]).includes(it.id); return card("victory", it, own, s.equipped.victory === it.id, !own ? `PASS TIER ${tierOf(it.id)}` : (s.equipped.character as string) === it.wearer ? "" : `NEEDS ${it.who.toUpperCase()}`); })}
+          {VICTORY_ANIMATIONS.map((it) => { const own = it.id === "default" || s.ownedCosmetics.victory.includes(it.id), wear = canEquipColosseumBoxing(it.id, s.equipped.character); return card("victory", it, own, s.equipped.victory === it.id, !own ? (it.id.startsWith("colosseum-") ? "COLOSSEUM TOP 3" : "PASS LV. 30") : wear ? "" : it.id === "colosseum-boxing" ? "NEEDS AFRO LUFFY" : "NEEDS LUCY"); })}
+          {S2_WINS.filter((it) => it.id !== LOKI_FINISHER || raidPhase(LOKI_RAID, now) !== "soon" || (s.ownedCosmetics.victory as string[]).includes(it.id)).map((it) => { const own = (s.ownedCosmetics.victory as string[]).includes(it.id); return card("victory", it, own, s.equipped.victory === it.id, !own ? (it.id === LOKI_FINISHER ? "BEAT LOKI" : `PASS TIER ${tierOf(it.id)}`) : (s.equipped.character as string) === it.wearer ? "" : `NEEDS ${it.who.toUpperCase()}`); })}
         </div></Section>}
         {part === "names" && <Section title="Name colors" note="How your name looks on the ladder, in battle and on your player card."><div className="vb-inks">{[...S2_INKS, ...NAME_COLORS.map((c) => ({ ...c, accent: c.previewAccent }))].map((it) => { const own = it.id === "default" || (s.ownedCosmetics.name_color as string[]).includes(it.id), on = s.equipped.nameColor === it.id, t = tierOf(it.id); return <button key={it.id} type="button" data-ink={it.id} aria-pressed={on} disabled={!own || on || !!busy} className="vb-ink" onClick={() => { playClick(); equip("name_color", it.id, it.name); }} style={{ "--tone": RARITY[it.rarity] } as CSSProperties}><b className={it.cssClass} style={{ "--ink": it.accent } as CSSProperties}>{captain.username}</b><span><strong>{it.name}</strong><small>{on ? "✓ Equipped" : own ? "Equip" : t ? `Pass tier ${t}` : "Season 1 pass"}</small></span></button>; })}</div></Section>}
       </>}

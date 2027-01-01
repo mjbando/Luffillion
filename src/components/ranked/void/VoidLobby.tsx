@@ -1,8 +1,7 @@
 "use client";
 
 import SeasonChampionPrize from "../SeasonChampionPrize";
-import Colosseum, { ColosseumCountdown } from "../Colosseum";
-import ColosseumScene from "../ColosseumScene";
+import Corrida, { CorridaHero } from "../corrida/Corrida";
 import ColosseumChampionBadge, { ColosseumChampionMedallion } from "../ColosseumChampionBadge";
 import { COLOSSEUM_WINNER_BADGE, isColosseumTournamentDay, type ColosseumView } from "@/lib/colosseum";
 
@@ -17,6 +16,7 @@ import WantedPoster from "../WantedPoster";
 import VoidMenu from "./VoidMenu";
 import { SubTabs } from "./VoidWindow";
 import Log from "./rooms/Log";
+import { currentRaid, LOKI_RAID, raidPhase } from "@/lib/raid-boss";
 import Raid from "./rooms/Raid";
 import Treasury from "./rooms/Treasury";
 import VoidPass from "./VoidPass";
@@ -151,7 +151,6 @@ export default function RankedLobby({
   colosseum,
   colosseumActive,
   colosseumClockOffset,
-  onColosseumStart,
   search,
   onSearch,
   busy,
@@ -178,7 +177,6 @@ export default function RankedLobby({
   colosseum: ColosseumView | null;
   colosseumActive: boolean;
   colosseumClockOffset: number;
-  onColosseumStart: (event: ColosseumView) => void;
   search: string;
   onSearch: (v: string) => void;
   busy: boolean;
@@ -231,6 +229,8 @@ export default function RankedLobby({
   const [botOfferDismissed, setBotOfferDismissed] = useState(false);
   const { captain, profile, inQueue, onlineCount, friends, searchResult, friendlyInvites, leaderboard, recentMatches, serverNow } = data;
   const colosseumTournamentDay = isColosseumTournamentDay(serverNow, colosseumActive);
+  /** Imu has left and the next boss isn't here yet. */
+  const raidSoon = currentRaid(serverNow) === "loki" && raidPhase(LOKI_RAID, serverNow) === "soon";
   const friendsOnline = friends.filter((f) => f.online).length;
   const tier = rankTierFor(profile?.rankPoints ?? 0);
   /** What a win pays this captain, by how many ranks the other one stands above. */
@@ -293,56 +293,8 @@ export default function RankedLobby({
   const segments = 10;
   const litSegments = Math.round((pctToNext / 100) * segments);
 
-  /* ---------- Harbor: your captain waits on the deck for a challenger ---------- */
-  const hero = (
-        <section className={`rk-port ${inQueue ? "is-searching" : ""}`} aria-label="Matchmaking">
-          <div className="rk-port-scene" aria-hidden="true">
-            {colosseumActive ? <ColosseumScene variant="lobby" /> : <>
-            <KingdomScene />
-            </>}
-            <div className="rk-fighter-slot is-left">
-              <div className="rk-flip">
-                <div className="rk-body pose-idle">
-                  <CharacterPortrait characterId={profile?.characterId ?? "luffy"} size={150} frame={profile?.cosmetics?.frame} dim={!captain} />
-                </div>
-                <div className="rk-shadow" />
-              </div>
-              {captain && profile && (
-                <div className="rk-port-plate">
-                  <span className="flex items-center gap-1.5"><RankedUsername username={profile.username} cosmetics={profile.cosmetics} />{profile.winStreak > 1 && <StreakFlame streak={profile.winStreak} size={28} />}</span>
-                  <small style={{ color: tier.color }}>{tier.name} · {profile.rankPoints} RP</small>
-                </div>
-              )}
-            </div>
-            <div className={`rk-fighter-slot is-right ${inQueue ? "" : "has-wanted"}`}>
-              {inQueue ? (
-                <SearchingChallenger />
-              ) : (
-                <button ref={wantedTrigger} type="button" className="rk-wanted" onClick={() => { playMapUnroll(); setWantedOpen(true); }}
-                  aria-label="Open the Most Wanted poster" title="Most Wanted: the #1 captain on the ranked ladder">
-                  <small>WANTED</small>
-                  <span>?</span>
-                  <small>CHALLENGER</small>
-                </button>
-              )}
-            </div>
-          </div>
-
-          <button type="button" className="vc-log" aria-haspopup="dialog" onClick={() => { playClick(); setRoom("log"); }} title="Captain’s log • Your legendary moments"><Trophy size={16} /> LOG</button>
-          {!colosseumActive && <DeadMansChest />}
-
-          <div className="rk-port-hud">
-            {colosseumActive && colosseum?.endsAt ? <>
-              <p className="cr-hero-kicker">⚔ &nbsp; DRESSROSA · RANKED EVENT &nbsp; ⚔</p>
-              <h1 className="cr-hero-title"><span>COLOSSEUM</span> TOURNAMENT</h1>
-              <p className="cr-hero-subtitle">ONE ARENA. TWENTY-FOUR HOURS. ENDLESS GLORY.</p>
-              <ColosseumCountdown endsAt={colosseum.endsAt} clockOffset={colosseumClockOffset} />
-            </> : <>
-              <p className="rk-eyebrow">10-SECOND KNOWLEDGE DUELS · 3 LIVES · SHOWDOWNS</p>
-              <h1 className="rk-port-title" data-text="Ranked Season II">Ranked Season II</h1>
-              <p className="rk-season" aria-label="Ranked Season 2: Void Century">THE VOID CENTURY</p>
-              <SeasonCountdown clock={season} />
-            </>}
+  /** Find a match, cancel the search, and what to expect. The harbor and the arena both hold these. */
+  const controls = <>
             <p className="rk-online">
               <span className="rk-live-dot" /> {onlineCount} {colosseumActive ? "gladiator" : "captain"}{onlineCount === 1 ? "" : "s"} online
             </p>
@@ -389,18 +341,62 @@ export default function RankedLobby({
                 ? `Ranked battles are closed until Season ${RANKED_SEASON.number + 1}. Friendly battles with friends are still open.`
                 : colosseumTournamentDay
                 ? inQueue
-                  ? "⚔ Colosseum Tournament Day: ALL ranks collide today · Searching across every tier!"
-                  : "⚔ Colosseum Tournament Day: ALL ranks collide today · Corrida Colosseum Gladiators (Bronze → Champion) await in Bot Battles!"
+                  ? "All ranks collide today. Searching every tier."
+                  : "All ranks collide today. No captain around? A gladiator steps in."
                 : inQueue
                 ? `Looking for the closest-ranked captain.`
                 : `Matchmaking pairs you with the closest-ranked captain.`}
             </p>
+  </>;
+
+  /* ---------- Harbor: your captain waits on the deck for a challenger ---------- */
+  const hero = (
+        <section className={`rk-port ${inQueue ? "is-searching" : ""}`} aria-label="Matchmaking">
+          <div className="rk-port-scene" aria-hidden="true">
+            <KingdomScene />
+            <div className="rk-fighter-slot is-left">
+              <div className="rk-flip">
+                <div className="rk-body pose-idle">
+                  <CharacterPortrait characterId={profile?.characterId ?? "luffy"} size={150} frame={profile?.cosmetics?.frame} dim={!captain} />
+                </div>
+                <div className="rk-shadow" />
+              </div>
+              {captain && profile && (
+                <div className="rk-port-plate">
+                  <span className="flex items-center gap-1.5"><RankedUsername username={profile.username} cosmetics={profile.cosmetics} />{profile.winStreak > 1 && <StreakFlame streak={profile.winStreak} size={28} />}</span>
+                  <small style={{ color: tier.color }}>{tier.name} · {profile.rankPoints} RP</small>
+                </div>
+              )}
+            </div>
+            <div className={`rk-fighter-slot is-right ${inQueue ? "" : "has-wanted"}`}>
+              {inQueue ? (
+                <SearchingChallenger />
+              ) : (
+                <button ref={wantedTrigger} type="button" className="rk-wanted" onClick={() => { playMapUnroll(); setWantedOpen(true); }}
+                  aria-label="Open the Most Wanted poster" title="Most Wanted: the #1 captain on the ranked ladder">
+                  <small>WANTED</small>
+                  <span>?</span>
+                  <small>CHALLENGER</small>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <button type="button" className="vc-log" aria-haspopup="dialog" onClick={() => { playClick(); setRoom("log"); }} title="Captain’s log • Your legendary moments"><Trophy size={16} /> LOG</button>
+          <DeadMansChest />
+
+          <div className="rk-port-hud">
+              <p className="rk-eyebrow">10-SECOND KNOWLEDGE DUELS · 3 LIVES · SHOWDOWNS</p>
+              <h1 className="rk-port-title" data-text="Ranked Season II">Ranked Season II</h1>
+              <p className="rk-season" aria-label="Ranked Season 2: Void Century">THE VOID CENTURY</p>
+              <SeasonCountdown clock={season} />
+            {controls}
           </div>
         </section>
   );
 
   return (
-    <main className={`ranked-shell rk-lobby ${colosseumActive ? "rk-colosseum-lobby" : "rk-dj rk-ab rk-vc"}`}>
+    <main className={`ranked-shell rk-lobby rk-dj rk-ab rk-vc ${colosseumActive ? "is-corrida" : ""}`}>
       {!colosseumActive && <AbyssBackdrop />}
       <header className="rk-topbar is-stacked">
         <div className="flex items-center gap-4">
@@ -449,11 +445,9 @@ export default function RankedLobby({
         </div>
       </header>
 
-      {!colosseumActive && hero}
+      {colosseumActive && colosseum ? <CorridaHero event={colosseum} offset={colosseumClockOffset} captain={captain?.username ?? null} characterId={profile?.characterId ?? "luffy"} searching={inQueue} muted={muted} music={Boolean(musicOn)}>{controls}</CorridaHero> : hero}
       <div className="rk-page" data-hub={hub}>
-        {colosseumActive && hero}
-
-        {colosseum && <Colosseum event={colosseum} active={colosseumActive} clockOffset={colosseumClockOffset} onStart={onColosseumStart} />}
+        {colosseum && <Corrida event={colosseum} active={colosseumActive} offset={colosseumClockOffset} muted={muted} />}
 
         {friendlyInvites.length > 0 && (
           <section className="rk-challenges" aria-label="Friendly battle invitations">
@@ -499,8 +493,8 @@ export default function RankedLobby({
 
         <nav className="vc-modes" aria-label="Weekly raid">
           <button type="button" aria-haspopup="dialog" data-room="raid" onClick={() => { playClick(); setRoom("raid"); }}>
-            <span className="vc-mode-art" style={{ backgroundImage: "var(--a-m_raid)" }} aria-hidden="true"><CharacterPortrait characterId={"celestial-imu" as CharacterId} size={104} /></span>
-            <span className="vc-mode-copy"><strong>WEEKLY RAID</strong><small>Defeat Imu before Dec 31, 6 PM ET</small></span>
+            <span className="vc-mode-art" style={{ backgroundImage: "var(--a-m_raid)" }} aria-hidden="true"><CharacterPortrait characterId={`celestial-${currentRaid(serverNow)}` as CharacterId} size={104} className={raidSoon ? "brightness-0" : ""} /></span>
+            <span className="vc-mode-copy"><strong>WEEKLY RAID</strong><small>{raidSoon ? "A new boss is on the way" : currentRaid(serverNow) === "loki" ? `Defeat Loki before ${LOKI_RAID.endsText}` : "Defeat Imu before Dec 31, 6 PM ET"}</small></span>
           </button>
         </nav>
 
@@ -641,16 +635,16 @@ export default function RankedLobby({
                 <summary>More information <span aria-hidden="true">▾</span></summary>
                 <div className="mt-3 space-y-1 text-sm text-slate-400">
                 <p>• Win: RP goes by the rank you hold. Against your own rank: {RANK_TIERS.slice(0, 7).map((t, i) => `${t.id === "legend" ? "Legend" : t.name} +${RP_WIN_BY_RANK[i]}`).join(", ")}, Immortal +{RP_WIN_BY_RANK[11]}.</p>
-                <p>• For you right now: +{win(0)} RP against your own rank, +{win(1)}, +{win(2)} or +{win(3)} for beating a captain 1, 2 or 3 ranks up, and +{win(-1)}, +{win(-2)} or +{win(-3)} for 1, 2 or 3 ranks down.</p>
-                <p>• Loss: -20 RP against your own rank. Losing to a higher rank costs only 16, 13 or 11; losing to a lower rank costs 25, 30 or 37.</p>
+                <p>• For you right now: +{win(0)} RP against your own rank, +{win(1)} or +{win(2)} for beating a captain 1 or 2 ranks up, and +{win(-1)} or +{win(-2)} for 1 or 2 ranks down.</p>
+                <p>• Loss: -20 RP against your own rank. Losing to a higher rank costs only 16 or 13; losing to a lower rank costs 25 or 30. Legend divisions and Colosseum day can go one step further: 11 or 37.</p>
                 <p>• Beat the #1 ranked captain: double RP for that win.</p>
                 <p>• Rank protection: once you reach a rank you can&apos;t drop out of it (Silver never goes below {RANK_TIERS[1].min} RP, Gold below {RANK_TIERS[2].min}, and so on).</p>
                 <p>• Draw: +{evenDrawFor(profile?.rankPoints ?? 0)} RP at your rank, more vs stronger captains.</p>
                 <p>• Within the same rank, the RP between you moves this by 3 at most.</p>
-                <p>• Win streaks: +3 RP (3 wins), +6 RP (5 wins), +10 RP (10 wins) up to Platinum. From Diamond on, streaks pay no extra RP. Plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
+                <p>• Win streaks: +3 RP (3 wins), +6 RP (5 wins), +10 RP (10 wins) at every rank. Bot battles keep your streak but don&apos;t pay this bonus. Plus a one-time Berry Bounty of 100, 200 and 500 berries.</p>
                 <p>• Longer modes pay more for a win: Classic and Execution Grounds are the normal amount, Devil Fruit Roulette +20%, Davy Back Fight +30%.</p>
                 <p>• Rank chests: reach a rank to earn its treasure chest (Bronze is free for everyone, Legend is mythic).</p>
-                <p>• Matchmaking: closest rank first, and never more than {RANKED_MAX_TIER_GAP} ranks apart. Legend divisions count as one rank.</p>
+                <p>• Matchmaking: closest rank first, and never more than {RANKED_MAX_TIER_GAP} ranks above or below you. Legend divisions and Immortal count as one rank.</p>
                 <p>• Bot battles (half RP): a bot plays at your rank. Bronze bots are easy, and every rank above gets a harder one.</p>
                 <p>• Battle XP: full for the first 10 Ranked or bot matches each day, half for the next 10, and one quarter after that. Resets at midnight Eastern. Early forfeits award no battle XP to either side. Achievement XP is unaffected; 2× XP doubles what you earn.</p>
                 <p>• Bounty (never goes down): +฿10,000 a win, +฿5,000 more if you keep every life. Beat a captain 1 rank above you for ฿50,000, or 2+ ranks above for ฿100,000.</p>

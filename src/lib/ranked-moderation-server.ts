@@ -121,11 +121,9 @@ async function wipeCaptainRankedState(run: Executor, accountId: string): Promise
         or(eq(rankedChallenges.fromAccountId, accountId), eq(rankedChallenges.toAccountId, accountId)),
       ),
     );
-  const colosseumWinsCheck = await run.execute<{ present: boolean }>(
-    sql`SELECT to_regclass('public.colosseum_wins') IS NOT NULL AS present`,
-  );
-  if (colosseumWinsCheck.rows[0]?.present) {
-    await run.execute(sql`DELETE FROM colosseum_wins WHERE account_id = ${accountId}::uuid`);
+  for (const table of ["colosseum_wins", "corrida_wins"] as const) {
+    const there = await run.execute<{ present: boolean }>(sql`SELECT to_regclass(${`public.${table}`}) IS NOT NULL AS present`);
+    if (there.rows[0]?.present) await run.execute(sql`DELETE FROM ${sql.identifier(table)} WHERE account_id = ${accountId}::uuid`);
   }
 }
 

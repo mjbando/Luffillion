@@ -56,3 +56,5 @@
 }
 /* Short computer windows. */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 481px) { .mv { --w: min(450px, (100vw - 470px) / 2, (100dvh - 300px) * .74); } }
+/* During a Colosseum tournament each battle says what a win is worth. */
+.mv-worth { position: absolute; z-index: 2; right: 6px; top: 6px; padding: 4px 8px 5px; font: 700 14px/1 "Pixelify Sans", monospace; color: #f2d9ac; background: #14070be8; box-shadow: 0 0 0 2px #7a4a24; } .mv-worth[data-double] { color: #3a0d10; background: #ffcf5c; box-shadow: 0 0 0 2px #14070b, 0 0 14px #ffcf5c80; }

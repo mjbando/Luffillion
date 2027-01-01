@@ -411,7 +411,7 @@ function analyzeRankedHistory(
         if (youDelta.rankProtected) rpSources.rankProtectedLosses++;
         if (youDelta.streakProtected) rpSources.streakProtectedLosses++;
         rpSources.totalBountyFromMatches += youDelta.bountyGain ?? 0;
-        if (youDelta.colosseumWin) rpSources.colosseumWinsFromMatches++;
+        if (youDelta.colosseumWin) rpSources.colosseumWinsFromMatches += youDelta.colosseumWorth ?? 1;
       }
       if (xpEarned) rpSources.totalXpFromMatches += xpEarned;
 
@@ -865,14 +865,12 @@ export async function inspectPlayer(id: string) {
       [],
     ),
     safe(async () => {
-      const reg = await db.execute<{ present: boolean }>(
-        sql`SELECT to_regclass('public.colosseum_wins') IS NOT NULL AS present`,
-      );
-      if (!reg.rows[0]?.present) return 0;
-      const r = await db.execute<{ cnt: number }>(
-        sql`SELECT count(*)::int AS cnt FROM colosseum_wins WHERE account_id = ${id}::uuid`,
-      );
-      return Number(r.rows[0]?.cnt ?? 0);
+      let wins = 0;
+      for (const table of ["colosseum_wins", "corrida_wins"] as const) {
+        const reg = await db.execute<{ present: boolean }>(sql`SELECT to_regclass(${`public.${table}`}) IS NOT NULL AS present`);
+        if (reg.rows[0]?.present) wins += Number((await db.execute<{ cnt: number }>(sql`SELECT ${table === "corrida_wins" ? sql`coalesce(sum(worth), 0)` : sql`count(*)`}::int AS cnt FROM ${sql.identifier(table)} WHERE account_id = ${id}::uuid`)).rows[0]?.cnt ?? 0);
+      }
+      return wins;
     }, 0),
     safe(async () => {
       const r = await db

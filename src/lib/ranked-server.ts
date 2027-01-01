@@ -1,6 +1,6 @@
 import { VOTE_COUNT_MS, advanceVote, isVoteMode, openVote, voteNeedsAdvance, voteView } from "./ranked-vote";
 import { luffillionFinds, IMPOSSIBLE_FINDS, momentsEarned } from "./ranked-moments";
-import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, isColosseumTournamentDay } from "./colosseum";
+import { COLOSSEUM_WINNER_ACHIEVEMENT, COLOSSEUM_WINNER_BADGE, effectiveDeathAnimation, effectiveVictoryAnimation, eligibleWinner, colosseumWinWorth, isColosseumTournamentDay } from "./colosseum";
 import { readColosseum, recordColosseumWinAtomic } from "./colosseum-server";
 import { pickColosseumTournamentBot } from "@/data/colosseum-gladiators";
 import { assertNotRankedBanned, ensureRankedModerationTables, isRankedBanned, onRankedModerationChange } from "./ranked-moderation-server";
@@ -905,10 +905,11 @@ async function finalizeMatch(
   }
 
   const winnerId = outcome === "p1" ? fresh.player1Id : outcome === "p2" ? fresh.player2Id : null;
-  const recordedColosseumWin = canEarnColosseumWin ? await recordColosseumWinAtomic(tx, fresh.id, winnerId) : false;
+  const worth = colosseumWinWorth(fresh.state.gameMode);
+  const recordedColosseumWin = canEarnColosseumWin ? await recordColosseumWinAtomic(tx, fresh.id, winnerId, worth) : false;
   if (recordedColosseumWin) {
-    if (outcome === "p1") p1Delta.colosseumWin = true;
-    else if (outcome === "p2") p2Delta.colosseumWin = true;
+    if (outcome === "p1") Object.assign(p1Delta, { colosseumWin: true, colosseumWorth: worth });
+    else if (outcome === "p2") Object.assign(p2Delta, { colosseumWin: true, colosseumWorth: worth });
   }
 
   const moments: { p1: string[]; p2: string[] } = { p1: [], p2: [] };

@@ -4,6 +4,8 @@ import {
   COLOSSEUM_FINISHER,
   colosseumRewardForPlace,
   COLOSSEUM_SKIN,
+  CORRIDA_FINISHER,
+  CORRIDA_SKIN,
   COLOSSEUM_WINNER_ACHIEVEMENT,
   COLOSSEUM_WINNER_BADGE,
   effectiveDeathAnimation,
@@ -67,8 +69,8 @@ for (let place = 1; place <= 3; place++) {
     tier: "top3",
     berries: 1000,
     chestRarity: null,
-    skin: COLOSSEUM_SKIN,
-    victoryAnimation: COLOSSEUM_FINISHER,
+    skin: CORRIDA_SKIN,
+    victoryAnimation: CORRIDA_FINISHER,
     winnerBadge: COLOSSEUM_WINNER_BADGE,
   });
 }
@@ -100,6 +102,11 @@ assert.equal(EMBLEM_SPRITES[COLOSSEUM_WINNER_ACHIEVEMENT.emblem]?.rows.length, 1
 // Afro Luffy must be strictly impossible to obtain from Mystery Boxes, chests, shop, pass, or codes.
 assert.equal(TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(COLOSSEUM_SKIN), true);
 assert.equal(MYSTERY_BOX_EXCLUDED_CHARACTER_IDS.has(COLOSSEUM_SKIN), true);
+assert.equal(TOURNAMENT_EXCLUSIVE_CHARACTER_IDS.has(CORRIDA_SKIN), true);
+assert.equal(MYSTERY_BOX_EXCLUDED_CHARACTER_IDS.has(CORRIDA_SKIN), true);
+for (const pool of [CHEST_POOLS, TREASURE_POOLS, CHARACTER_POOLS]) for (const ids of Object.values(pool)) assert.ok(!(ids as readonly string[]).includes(CORRIDA_SKIN), "Lucy is never in a chest");
+assert.equal(canEquipColosseumBoxing(CORRIDA_FINISHER, CORRIDA_SKIN), true);
+assert.equal(canEquipColosseumBoxing(CORRIDA_FINISHER, "luffy"), false);
 for (const rarity of TREASURE_RARITIES) {
   assert.equal(eligibleMysteryCharacterPool(rarity).includes(COLOSSEUM_SKIN), false, `${rarity} mystery pool must exclude Afro Luffy`);
 }

@@ -443,7 +443,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
                     {available ? <button type="button" disabled={selected || !!equipping} onClick={() => equip(character.id)} aria-label={selected ? `${character.shortName} equipped` : `Equip ${character.shortName}`}
                       className={`px-btn mt-1 h-6 w-full text-sm ${selected ? "bg-amber-300/15 text-amber-200" : "bg-[#25415a] text-cyan-100 hover:bg-[#31566e] disabled:opacity-50"}`}>
                       {selected ? "✓ Equipped" : equipping === character.id ? "…" : "Equip ▸"}
-                    </button> : <p className="mt-1 text-xs leading-tight" style={{ color }}>{character.id === "afro-luffy" ? "◇ Limited Colosseum tournament top 3 reward" : <>◇ Find in {/^[aeiou]/.test(tier) ? "an" : "a"} <span className="capitalize">{tier}</span> chest</>}</p>}
+                    </button> : <p className="mt-1 text-xs leading-tight" style={{ color }}>{character.id === "afro-luffy" || (character.id as string) === "colosseum-lucy" ? "◇ Limited Colosseum tournament top 3 reward" : <>◇ Find in {/^[aeiou]/.test(tier) ? "an" : "a"} <span className="capitalize">{tier}</span> chest</>}</p>}
                   </div>
                 </article>;
               })}

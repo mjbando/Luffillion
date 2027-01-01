@@ -5,6 +5,7 @@ import { SeasonTag } from "../SeasonBadge";
 import RankedUsername from "../RankedUsername";
 import { GATHER_MS, modeInfo, RANKED_MODES, REVEAL_MS, SPIN_MS, type VoteMode } from "@/lib/ranked-vote";
 import type { RankedMatchView, RankedPlayerCard } from "@/lib/ranked-types";
+import { colosseumWinWorth } from "@/lib/colosseum";
 import { loadScore, playScore } from "@/lib/score";
 import { playClick, playTick } from "@/lib/sound";
 import { VoteFx } from "./fx";
@@ -27,7 +28,7 @@ function Side({ p, foe, state }: { p: RankedPlayerCard; foe?: boolean; state: st
 function Flag({ p, foe }: { p: RankedPlayerCard; foe?: boolean }) { return <span className={`mv-flag ${foe ? "is-foe" : ""}`}><i><CharacterPortrait characterId={p.characterId} size={48} /></i><b>{foe ? "RIVAL" : "YOU"}</b></span>; }
 
 /** Shown as soon as a match is found: who you are facing, ten seconds to choose the battle, and a coin to settle it if you two disagree. */
-export default function ModeVote({ match, serverOffset, onVote, onForfeit }: { match: RankedMatchView; serverOffset: number; onVote: (m: VoteMode) => void; onForfeit: () => void }) {
+export default function ModeVote({ match, serverOffset, tournament = false, onVote, onForfeit }: { /** This win goes on the Colosseum's board, where the longer battles count double. */ tournament?: boolean; match: RankedMatchView; serverOffset: number; onVote: (m: VoteMode) => void; onForfeit: () => void }) {
   const v = match.vote!, off = useRef(serverOffset), live = useRef(v), root = useRef<HTMLElement>(null), scene = useRef<HTMLCanvasElement>(null), canvas = useRef<HTMLCanvasElement>(null), fx = useRef<VoteFx | null>(null), cards = useRef(new Map<VoteMode, HTMLButtonElement>()), from = useRef<TableState["from"]>([]), box = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now() + serverOffset), [mine, setMine] = useState<VoteMode | null>(null), [struck, setStruck] = useState(false);
   const { phase } = phaseAt(v, now), left = Math.max(0, v.endsAt - Math.max(now, v.startsAt)), sec = Math.ceil(left / 1000), yours = v.yours ?? mine, split = v.drawn.length > 1, picking = phase === "vote", table = phase === "meet" || phase === "vote" || phase === "reveal";
@@ -79,7 +80,7 @@ export default function ModeVote({ match, serverOffset, onVote, onForfeit }: { m
     <section className="mv-versus" aria-label="Your match"><Side p={match.you} state={yours ? "READY" : "Choosing…"} /><Side p={match.opponent} foe state={v.theyVoted ? "READY" : "Choosing…"} /></section>
     <div className="mv-head"><strong className="mv-vs">VS</strong><span className="mv-clock" role="timer" aria-label={`${sec} seconds left`} data-low={(picking && sec <= 3) || undefined}><b key={sec}>{picking ? sec : ""}</b><i style={{ scale: `${left / (v.endsAt - v.startsAt)} 1` }} /></span><h1 key={head} aria-live="polite">{head}</h1></div>
     <div className="mv-cards" aria-hidden={!table || undefined}>{RANKED_MODES.map((m, i) => <button key={m.id} ref={(e) => { if (e) cards.current.set(m.id, e); }} type="button" className="mv-card" disabled={!picking} aria-pressed={yours === m.id} data-theirs={theirs === m.id || undefined} data-out={(phase === "reveal" && struck && yours !== m.id && theirs !== m.id && v.result !== m.id) || undefined} style={{ "--t": m.tone, "--j": i } as CSSProperties} onClick={() => choose(m.id)}>
-      <span className="mv-art"><img src={`${COVER}${m.id}.png`} alt="" width={150} height={88} draggable={false} /></span><span className="mv-copy"><b>{m.name}</b><small>{m.line}</small></span>
+      <span className="mv-art"><img src={`${COVER}${m.id}.png`} alt="" width={150} height={88} draggable={false} /></span><span className="mv-copy"><b>{m.name}</b><small>{m.line}</small></span>{tournament && <span className="mv-worth" data-double={colosseumWinWorth(m.id) > 1 || undefined}>WORTH {colosseumWinWorth(m.id)} {colosseumWinWorth(m.id) > 1 ? "WINS" : "WIN"}</span>}
       {yours === m.id && <Flag p={match.you} />}{theirs === m.id && <Flag p={match.opponent} foe />}
     </button>)}</div>
     {phase === "won" && info && <div className="mv-crown" role="status"><small>YOUR BATTLE</small><strong>{info.name}</strong><p>{info.line}</p></div>}

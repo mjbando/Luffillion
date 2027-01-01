@@ -16,7 +16,7 @@ import { portraitSprite, runnerSprite } from "../src/components/pixel/runners";
 import { colosseumBossFinisherAuraFrames, colosseumBossFinisherFrames, COLOSSEUM_BOSS_POSES } from "../src/components/pixel/colosseum-gladiators-hd";
 
 // 1. Today's tournament window + All Ranks Collide
-assert.equal(isColosseumTournamentDay(Date.parse("2026-12-07T20:30:00.000Z")), true);
+assert.equal(isColosseumTournamentDay(Date.parse("2026-12-31T20:30:00.000Z")), true);
 assert.equal(canMatchRanks(0, 10_000, true), true);
 assert.equal(canMatchRanks(5000, 250, true), true);
 assert.equal(canMatchRanks(7500, 1599, false), false);
@@ -49,7 +49,8 @@ for (const d of diamonds) {
 assert.equal(COLOSSEUM_TOURNAMENT_BOTS.length, 22);
 for (const bot of COLOSSEUM_TOURNAMENT_BOTS) {
   assert.ok(isBattleCharacterId(bot.characterId), `Expected battle character ID: ${bot.characterId}`);
-  if (bot.characterId.startsWith("colosseum-")) {
+  if (bot.characterId.startsWith("colosseum-") && bot.characterId !== "colosseum-lucy") {
+    // Lucy is the exception: the top 3 of the Grand Corrida win him.
     assert.equal(isCharacterId(bot.characterId), false, `NPC gladiator ${bot.characterId} must not be player-equippable`);
   }
   const pSprite = portraitSprite(bot.characterId);

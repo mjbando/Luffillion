@@ -4,7 +4,9 @@ import { beat, loadCount } from "./count-in";
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Anchor, Flag, Swords, Volume2, VolumeX, X } from "lucide-react";
 import CharacterPortrait from "../CharacterPortrait";
-import ColosseumScene from "./ColosseumScene";
+import CorridaStage from "./corrida/CorridaStage";
+import { useAct } from "./corrida/useCorrida";
+import "./corrida/corrida.css";
 import { ColosseumChampionMedallion } from "./ColosseumChampionBadge";
 import { CHINJAO_DRILL_FINISHER, effectiveDeathAnimation, effectiveVictoryAnimation } from "@/lib/colosseum";
 import { isNewColosseumBossFinisher, type NewColosseumBossFinisherId } from "@/data/colosseum-gladiators";
@@ -974,6 +976,9 @@ const BattleAnswerBox = memo(function BattleAnswerBox({
   );
 });
 
+/** The living arena behind a tournament fight, in the same act as the lobby. */
+function CorridaBackdrop({ offset, hit }: { offset: number; hit: { key: string; side: number; big?: boolean } | null }) { const { act } = useAct(null, offset); return <CorridaStage act={act} plain hit={hit} />; }
+
 export default function RankedBattle({
   match,
   colosseum,
@@ -1550,7 +1555,7 @@ export default function RankedBattle({
             <div className="rk-sky" />
             <div className="rk-sun" />
             <div className="rk-cloud c1" /><div className="rk-cloud c2" /><div className="rk-cloud c3" />
-            {colosseum && <ColosseumScene variant="battle" />}
+            {colosseum && <CorridaBackdrop offset={serverOffset} hit={revealKey && loser ? { key: revealKey, side: loser === "you" ? -1 : 1, big: Boolean(finalBlow && result) } : null} />}
             <div className="rk-sea" />
             {/* Ocean background layer (z-index 1, strictly BEHIND .rk-deck so Kraken breaches out of .rk-sea!) */}
             {krakenSide && <KrakenBackFx key={`kraken-b:${match.id}`} side={krakenSide} />}
@@ -1684,11 +1689,11 @@ export default function RankedBattle({
                   <span className="rk-colosseum-win-gleam" aria-hidden="true" />
                   <ColosseumChampionMedallion size={40} className="shrink-0" />
                   <div className="min-w-0 flex-1 text-left">
-                    <p className="rk-colosseum-win-eyebrow">⚔ DRESSROSA 24H TOURNAMENT ⚔</p>
-                    <p className="rk-colosseum-win-title">+1 COLOSSEUM WIN</p>
-                    <p className="rk-colosseum-win-sub">Counted toward Top 25 Colosseum prize standings</p>
+                    <p className="rk-colosseum-win-eyebrow">THE GRAND CORRIDA</p>
+                    <p className="rk-colosseum-win-title">+{result.you.colosseumWorth ?? 1} COLOSSEUM {(result.you.colosseumWorth ?? 1) > 1 ? "WINS" : "WIN"}</p>
+                    <p className="rk-colosseum-win-sub">{(result.you.colosseumWorth ?? 1) > 1 ? `This battle is worth ${result.you.colosseumWorth} wins` : "It counts toward the top 25 prizes"}</p>
                   </div>
-                  <span className="rk-colosseum-win-pill">+1 WIN</span>
+                  <span className="rk-colosseum-win-pill">+{result.you.colosseumWorth ?? 1}</span>
                 </div>
               )}
 

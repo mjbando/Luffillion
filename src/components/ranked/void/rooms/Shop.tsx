@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import ChestShow, { type ShowReward } from "./ChestShow";
-import VoidPortrait, { CELESTIALS } from "../VoidPortrait";
+import { RAID_CELESTIALS } from "@/data/season2-characters";
+import VoidPortrait, { shownCelestials } from "../VoidPortrait";
 import { Bar, cap, ChestArt, Notice, num, Pill, Purse, RARITY, RoomHead, Section, SubTabs } from "../VoidWindow";
 import { SignIn, type RoomProps } from "../VoidMenu";
 import BerryStore from "../BerryStore";
@@ -22,7 +23,7 @@ const EARN = [
 ] as const;
 
 /** Every celestial there is. Only the first three come from a chest, so the list says where the others are. */
-const HEAVENS = [...CELESTIALS.map((c) => c.id as string).sort((a, b) => Number(a === "celestial-imu") - Number(b === "celestial-imu")), "beast-luffy"];
+const HEAVENS = () => [...shownCelestials().map((c) => c.id as string).sort((a, b) => Number(a in RAID_CELESTIALS) - Number(b in RAID_CELESTIALS)), "beast-luffy"];
 
 export default function Shop({ captain, onSignIn, onTreasury, reload }: RoomProps & { onTreasury: () => void }) {
   const [data, setData] = useState<ShopData | null>(null), [error, setError] = useState(""), [ok, setOk] = useState("");
@@ -77,7 +78,7 @@ export default function Shop({ captain, onSignIn, onTreasury, reload }: RoomProp
           <CreatorCodes />
         </div>}
         {part === "recruits" && <Section title="Treasure recruits" note={`${TREASURE_RARITIES.reduce((s, r) => s + CHARACTER_POOLS[r].length, HEAVENS.length)} characters, including the Straw Hats and legends that achievements used to award.`}>
-          <div className="vs-pools">{["celestial" as const, ...TREASURE_RARITIES].map((r) => { const pool: readonly string[] = r === "celestial" ? HEAVENS : CHARACTER_POOLS[r], have = pool.filter((id) => owned.has(id)).length; return <details key={r} style={{ "--tone": RARITY[r] } as CSSProperties}><summary onClick={playClick}><b>{cap(r)}</b><Bar value={have} max={pool.length} label={`${r} recruits found`} tone="tone" /><span>{have}/{pool.length}</span></summary><Pool ids={pool} owned={owned} />{r === "celestial" && <p className="vs-how">Three hide in Celestial Chests. Imu is won in the weekly raid, and Beast Luffy waits at tier 50 of the pass.</p>}</details>; })}</div>
+          <div className="vs-pools">{["celestial" as const, ...TREASURE_RARITIES].map((r) => { const pool: readonly string[] = r === "celestial" ? HEAVENS() : CHARACTER_POOLS[r], have = pool.filter((id) => owned.has(id)).length; return <details key={r} style={{ "--tone": RARITY[r] } as CSSProperties}><summary onClick={playClick}><b>{cap(r)}</b><Bar value={have} max={pool.length} label={`${r} recruits found`} tone="tone" /><span>{have}/{pool.length}</span></summary><Pool ids={pool} owned={owned} />{r === "celestial" && <p className="vs-how">Three hide in Celestial Chests. The others are won in weekly raids, and Beast Luffy waits at tier 50 of the pass.</p>}</details>; })}</div>
         </Section>}
         {part === "recruits" && data.recentOpenings.length > 0 && <Section title="Recent finds"><ul className="vs-finds">{data.recentOpenings.map((o, i) => <li key={o.createdAt + i} style={{ backgroundImage: `var(--a-free_${o.rewardRarity})` }}><VoidPortrait characterId={o.characterId} size={78} /><strong>{characterById(o.characterId).shortName}</strong><small style={{ color: RARITY[o.rewardRarity] }}>{o.duplicateCoins ? `+${num(o.duplicateCoins)} back` : cap(o.rewardRarity)}</small></li>)}</ul></Section>}
       </>}

@@ -10,7 +10,7 @@ import { undoEasyRaids } from "./raid-undo-server";
 /** Shortest fight that can be a win, and the longest a started one may stay open (also past her last evening). */
 const MIN_WIN_MS = 210_000, MAX_RUN_MS = 60 * 60_000;
 let ready: Promise<void> | null = null;
-const ensure = () => (ready ??= db.execute(sql.raw(`
+export const ensureRaids = () => (ready ??= db.execute(sql.raw(`
   CREATE TABLE IF NOT EXISTS raid_runs (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     account_id uuid NOT NULL REFERENCES captain_accounts(id) ON DELETE CASCADE,
@@ -33,11 +33,11 @@ async function read(tx: Reader, accountId: string): Promise<RaidState> {
            coalesce((SELECT hint_tokens FROM captain_progression WHERE account_id = ${accountId}::uuid), 0) AS hints`);
   return { open: imuRaidOpen(), unlimited: r.pass, left: r.pass ? null : Math.max(0, RAID_FREE_ATTEMPTS - r.today), won: r.won, hints: r.hints };
 }
-export async function raidState(accountId: string): Promise<RaidState> { await ensure(); return read(db, accountId); }
+export async function raidState(accountId: string): Promise<RaidState> { await ensureRaids(); return read(db, accountId); }
 
 export async function startRaid(accountId: string, fight: unknown) {
   if (fight !== IMU_FIGHT_VERSION) throw new RequestProblem(409, "This raid was updated. Refresh the page to fight the real Imu.");
-  await ensure();
+  await ensureRaids();
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM captain_accounts WHERE id = ${accountId}::uuid FOR UPDATE`);
     const s = await read(tx, accountId);
@@ -47,16 +47,16 @@ export async function startRaid(accountId: string, fight: unknown) {
     return { run: run.id, state: { ...s, left: s.left === null ? null : s.left - 1 } };
   });
 }
-const mine = async (tx: Reader, accountId: string, run: unknown) => {
+export const raidRun = async (tx: Reader, accountId: string, run: unknown) => {
   if (typeof run !== "string" || !/^[0-9a-f-]{36}$/i.test(run)) throw new RequestProblem(400, "Start a raid first.");
   const { rows: [r] } = await tx.execute<{ age: number; finished: boolean; won: boolean; boss: string }>(sql`SELECT (extract(epoch FROM now() - started_at) * 1000)::float8 AS age, finished_at IS NOT NULL AS finished, won, boss FROM raid_runs WHERE id = ${run}::uuid AND account_id = ${accountId}::uuid FOR UPDATE`);
   if (!r) throw new RequestProblem(404, "That raid wasn't found.");
   return { ...r, id: run };
 };
 export async function finishRaid(accountId: string, run: unknown, won: boolean) {
-  await ensure();
+  await ensureRaids();
   await db.transaction(async (tx) => {
-    const r = await mine(tx, accountId, run);
+    const r = await raidRun(tx, accountId, run);
     if (r.finished) return;
     if (r.boss !== IMU_FIGHT) { if (won) throw new RequestProblem(409, "This raid was updated while you were in it, so it can't be counted. You have your attempt back: refresh the page and try again."); return; }
     if (won && (r.age < MIN_WIN_MS || r.age > MAX_RUN_MS)) throw new RequestProblem(409, "That raid can't be counted.");
@@ -69,9 +69,9 @@ export async function finishRaid(accountId: string, run: unknown, won: boolean) 
 }
 /** One hint token for a whole raid. */
 export async function raidHint(accountId: string, run: unknown) {
-  await ensure();
+  await ensureRaids();
   return db.transaction(async (tx) => {
-    const r = await mine(tx, accountId, run);
+    const r = await raidRun(tx, accountId, run);
     if (r.finished) throw new RequestProblem(409, "That raid is over.");
     return { hintTokens: await spendHint(tx, accountId, "raid", r.id) };
   });

@@ -25,6 +25,7 @@ import {
   type ColosseumView,
 } from "@/lib/colosseum";
 import { isNewColosseumBossFinisher, type NewColosseumBossFinisherId } from "@/data/colosseum-gladiators";
+import { mockCorrida } from "@/components/ranked/corrida/mock";
 import type { BattleCharacterId } from "@/data/playable-characters";
 import { rewardChestLabel } from "@/lib/ranked-achievements";
 import { getSoundAnalyser, playChinjaoDrillFinish, playColosseumBossFinish, setMuted } from "@/lib/sound";
@@ -112,101 +113,12 @@ function installDemoApi(): () => void {
   const end = scheduledStartIso
     ? (upcomingMode ? COLOSSEUM_SCHEDULED_END_ISO : new Date(Date.parse(scheduledStartIso) + 24 * 60 * 60 * 1000).toISOString())
     : new Date(Date.now() + duration).toISOString();
+  // ?hour=20 picks the hour of the day, ?standing=7 your place, ?ceremony=2 the closing ceremony, ?upcoming=1 the countdown.
+  const hour = params.has("hour") ? Number(params.get("hour")) : 3, stand = params.has("standing") ? Number(params.get("standing")) : 14, opened = Date.now();
   const event = (): ColosseumView => {
-    if (scheduledStartIso && Date.now() < Date.parse(scheduledStartIso)) {
-      return {
-        status: "waiting",
-        startsAt: scheduledStartIso,
-        endsAt: end,
-        creator: true,
-        entries: [],
-      };
-    }
-    const status: ColosseumView["status"] = Date.now() < Date.parse(end) ? "active" : "finished";
-    if (ceremonyPlace) {
-      const yourWins = ceremonyPlace === 1 ? 26 : ceremonyPlace === 2 ? 21 : ceremonyPlace === 3 ? 19 : ceremonyPlace <= 10 ? 15 : ceremonyPlace <= 25 ? 9 : 4;
-      const base = [
-        { place: 1, username: "StrawHatKing", wins: 25, isYou: false },
-        { place: 2, username: "GladiatorAce", wins: 21, isYou: false },
-        { place: 3, username: "SaboFlame", wins: 18, isYou: false },
-        { place: 4, username: "Robin", wins: 16, isYou: false },
-        { place: 5, username: "Cavendish", wins: 14, isYou: false },
-        { place: 12, username: "Bartolomeo", wins: 9, isYou: false },
-      ];
-      const entries = ceremonyPlace <= 25
-        ? [
-            ...base.filter((b) => b.place !== ceremonyPlace),
-            { place: ceremonyPlace, username: "luffy", wins: yourWins, isYou: true },
-          ].sort((a, b) => a.place - b.place)
-        : base;
-      return {
-        status: "finished",
-        endsAt: end,
-        creator: false,
-        entries,
-        yourResult: {
-          place: ceremonyPlace,
-          wins: yourWins,
-          username: "luffy",
-          reward: colosseumRewardForPlace(ceremonyPlace),
-        },
-      };
-    }
-    const standingParam = params.has("standing") ? Number(params.get("standing")) : NaN;
-    if (Number.isInteger(standingParam) && standingParam >= 0) {
-      const full25 = Array.from({ length: 25 }, (_, idx) => ({
-        place: idx + 1,
-        username:
-          standingParam === idx + 1
-            ? "luffy"
-            : idx === 0
-              ? "StrawHatKing"
-              : idx === 1
-                ? "GladiatorAce"
-                : idx === 2
-                  ? "SaboFlame"
-                  : `Gladiator${idx + 1}`,
-        wins: Math.max(8, 32 - idx),
-        isYou: standingParam === idx + 1,
-      }));
-      return {
-        status,
-        endsAt: end,
-        creator: false,
-        signedIn: true,
-        entries: full25,
-        yourResult:
-          standingParam === 0
-            ? null
-            : standingParam <= 25
-              ? {
-                  place: standingParam,
-                  wins: full25[standingParam - 1].wins,
-                  username: "luffy",
-                  reward: colosseumRewardForPlace(standingParam),
-                }
-              : { place: standingParam, wins: 6, username: "luffy", reward: null },
-      };
-    }
-    const entries = [
-      { place: 1, username: "StrawHatKing", wins: 23, isYou: false },
-      { place: 2, username: "GladiatorAce", wins: 20, isYou: false },
-      { place: 3, username: "luffy", wins, isYou: true },
-      { place: 4, username: "SaboFlame", wins: 16, isYou: false },
-      { place: 5, username: "Robin", wins: 14, isYou: false },
-      { place: 12, username: "Cavendish", wins: 9, isYou: false },
-    ].sort((a, b) => b.wins - a.wins).map((e, i) => ({ ...e, place: i + 1 }));
-    const mine = entries.find((e) => e.isYou);
-    return {
-      status,
-      endsAt: end,
-      creator: false,
-      signedIn: true,
-      entries,
-      yourResult: mine
-        ? { place: mine.place, wins: mine.wins, username: mine.username, reward: colosseumRewardForPlace(mine.place) }
-        : null,
-    };
+    const status: ColosseumView["status"] = scheduledStartIso && Date.now() < Date.parse(scheduledStartIso) ? "waiting" : ceremonyPlace || Date.now() >= Date.parse(end) ? "finished" : "active";
+    const v = mockCorrida({ place: ceremonyPlace ?? stand, you: "luffy", who: demoPlayer().characterId, hour, status, now: opened });
+    return scheduledStartIso ? { ...v, startsAt: scheduledStartIso, endsAt: new Date(Date.parse(scheduledStartIso) + 86_400_000).toISOString() } : v;
   };
   function publicProfileFor(accountId: string): RankedPublicProfile {
     const entry = demoLeaderboard.find((e) => e.accountId === accountId) ?? demoLeaderboard[0];

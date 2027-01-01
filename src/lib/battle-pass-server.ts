@@ -1,8 +1,9 @@
 import { TOURNAMENT_EXCLUSIVE_CHARACTER_IDS } from "@/data/chest-characters";
-import { canEquipColosseumBoxing, COLOSSEUM_FINISHER, COLOSSEUM_WINNER_BADGE } from "./colosseum";
+import { canEquipColosseumBoxing, COLOSSEUM_FINISHER, COLOSSEUM_WINNER_BADGE, CORRIDA_FINISHER, CORRIDA_SKIN } from "./colosseum";
 import { LAUGH_TALE_BADGE, LAUGH_TALE_LEVEL } from "./laugh-tale";
 import { RAID_BOSS_BADGE } from "./raid-boss";
 import { RAID_CELESTIAL } from "@/data/season2-characters";
+import { LOKI_FINISHER } from "./raid-boss";
 import { NIKA_TIER, type CelestialFruit } from "./celestial-fruits";
 import { randomInt } from "node:crypto";
 import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
@@ -638,15 +639,16 @@ export async function cosmeticsForAccounts(accountIds: string[]): Promise<Map<st
           inArray(achievementUnlocks.accountId, missing),
           inArray(achievementUnlocks.achievementId, [COLOSSEUM_WINNER_BADGE, LAUGH_TALE_BADGE, RAID_BOSS_BADGE]),
         )),
-      db
+      Promise.all((["colosseum_placements", "corrida_placements"] as const).map((table) => db
         .execute<{ account_id: string; place: number }>(sql`
           SELECT account_id, place
-          FROM colosseum_placements
+          FROM ${sql.identifier(table)}
           WHERE place BETWEEN 1 AND 3
             AND account_id IN (${sql.join(missing.map((id) => sql`${id}::uuid`), sql`, `)})
         `)
         .then((res) => res.rows)
-        .catch(() => [] as Array<{ account_id: string; place: number }>),
+        // A tournament that was never held has no table.
+        .catch(() => [] as Array<{ account_id: string; place: number }>))).then((both) => both.flat().sort((x, y) => y.place - x.place)),
       // Captains who got there before the badge existed.
       db
         .select({ accountId: adventureProgress.accountId })
@@ -1208,7 +1210,7 @@ export async function applySingleReward(
     case "frame":
     case "banner":
     case "victory": {
-      if (reward.itemId === COLOSSEUM_FINISHER) throw new Error("Tournament-exclusive cosmetics cannot be pass rewards");
+      if (reward.itemId === COLOSSEUM_FINISHER || reward.itemId === CORRIDA_FINISHER) throw new Error("Tournament-exclusive cosmetics cannot be pass rewards");
       if (reward.itemId) {
         await tx
           .insert(cosmeticUnlocks)
@@ -1367,7 +1369,7 @@ export async function equipBattlePassCosmetic(accountId: string, kind: CosmeticK
     return loadBattlePassState(accountId);
   }
 
-  const wearer = kind === "victory" ? SEASON2_WEARER[itemId] : undefined;
+  const wearer = kind === "victory" ? (itemId === CORRIDA_FINISHER ? CORRIDA_SKIN : SEASON2_WEARER[itemId]) : undefined;
   if (itemId !== "default") {
     const [owned] = await db
       .select({ itemId: cosmeticUnlocks.itemId })
@@ -1380,7 +1382,7 @@ export async function equipBattlePassCosmetic(accountId: string, kind: CosmeticK
         ),
       )
       .limit(1);
-    if (!owned) throw new RequestProblem(403, `Unlock ${catalog.name} in the Battle Pass first.`);
+    if (!owned) throw new RequestProblem(403, itemId === CORRIDA_FINISHER ? `${catalog.name} is exclusive to the Colosseum top 3.` : itemId === LOKI_FINISHER ? `Defeat Loki in the weekly raid to win ${catalog.name}.` : `Unlock ${catalog.name} in the Battle Pass first.`);
     if (wearer) {
       const [account] = await db.select({ character: accounts.equippedCharacter }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
       if (account?.character !== wearer) throw new RequestProblem(400, `Equip ${characterById(wearer).name} before equipping ${catalog.name}.`);

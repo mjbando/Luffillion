@@ -10,8 +10,10 @@ import { saveSeasonBadge, seasonBadgeState, type SeasonBadgeState } from "./seas
 export interface BadgeState extends SeasonBadgeState { owned: BadgeId[]; worn: BadgeId[]; place: 1 | 2 | 3 }
 
 async function podium(accountId: string): Promise<number | null> {
-  // The table only exists once a tournament has been held.
-  try { return (await db.execute<{ place: number }>(sql`SELECT min(place)::int AS place FROM colosseum_placements WHERE account_id = ${accountId}::uuid AND place BETWEEN 1 AND 3`)).rows[0]?.place ?? null; } catch { return null; }
+  // Each tournament keeps its own table, which only exists once it has been set up. The better finish is the one that shows.
+  const best = async (table: "colosseum_placements" | "corrida_placements") => { try { return (await db.execute<{ place: number }>(sql`SELECT min(place)::int AS place FROM ${sql.identifier(table)} WHERE account_id = ${accountId}::uuid AND place BETWEEN 1 AND 3`)).rows[0]?.place ?? null; } catch { return null; } };
+  const L = (await Promise.all([best("colosseum_placements"), best("corrida_placements")])).filter((p): p is number => !!p);
+  return L.length ? Math.min(...L) : null;
 }
 /** Every badge a captain has earned, and the ones they wear. */
 export async function badgeState(accountId: string): Promise<BadgeState> {

@@ -5,10 +5,9 @@ import * as D from "./showdown/data";
 import { SEASON2_WEARER } from "@/data/battle-pass";
 import type { RankedMatchView } from "@/lib/ranked-types";
 
-const FILMS = Object.values(D).flat().filter((f): f is D.Finish => !!f && typeof f === "object" && "film" in f);
 const url = (f: string) => `/ranked/finishers/${f}`;
 /** Pass captains need their finisher equipped; a celestial's comes with the captain. */
-const filmFor = (who: string, victory?: string) => { const need = Object.keys(SEASON2_WEARER).find((v) => SEASON2_WEARER[v] === who); return !need || victory === need ? FILMS.find((f) => f.who === who) : undefined; };
+const filmFor = (who: string, victory?: string) => { const f = D.finishOf(who, victory), need = Object.keys(SEASON2_WEARER).find((v) => SEASON2_WEARER[v] === who); return f?.film && (who.startsWith("celestial-") || victory === need) ? f : undefined; };
 
 /** Plays a Season II captain's own finisher when they win a battle that was watched to the end. */
 export default function FilmedFinish({ match: m, muted }: { match: RankedMatchView; muted: boolean; }) {

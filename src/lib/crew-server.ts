@@ -394,12 +394,12 @@ export async function equipCharacter(accountId: string, id: unknown) {
     if (season2) {
       const [mine] = await tx.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
         .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, id))).limit(1);
-      if (!mine) throw new RequestProblem(403, season2.how === "pass" ? `Reach ${season2.name}'s tier on the Season II pass first.` : season2.how === "raid" ? "Beat Imu in the weekly raid first." : `Find ${season2.name} in a Celestial Chest first.`);
+      if (!mine) throw new RequestProblem(403, season2.how === "pass" ? `Reach ${season2.name}'s tier on the Season II pass first.` : season2.how === "raid" ? `Beat ${season2.name} in the weekly raid first.` : `Find ${season2.name} in a Celestial Chest first.`);
     }
     if (isChestCharacter(character)) {
       const [chestUnlock] = await tx.select({ id: characterUnlocks.characterId }).from(characterUnlocks)
         .where(and(eq(characterUnlocks.accountId, accountId), eq(characterUnlocks.characterId, character.id))).limit(1);
-      if (!chestUnlock && !(await ownsReplacedRecruit(tx, accountId, character.id))) throw new RequestProblem(403, character.id === "afro-luffy" ? "Afro Luffy is exclusive to the Colosseum tournament top 3." : `Find ${character.name} in ${/^[AEIOU]/i.test(character.grade) ? "an" : "a"} ${character.grade} treasure chest first.`);
+      if (!chestUnlock && !(await ownsReplacedRecruit(tx, accountId, character.id))) throw new RequestProblem(403, character.id === "afro-luffy" ? "Afro Luffy is exclusive to the first Colosseum tournament's top 3." : character.id === "colosseum-lucy" ? "Gladiator Lucy is exclusive to the Grand Corrida top 3." : `Find ${character.name} in ${/^[AEIOU]/i.test(character.grade) ? "an" : "a"} ${character.grade} treasure chest first.`);
     } else if (character.achievementId && UPDATE_LIVE) {
       // Achievements no longer recruit anyone: earlier recruits are kept, the rest come from chests.
       if (!(await ownsFormerRecruit(tx, accountId, character.id, character.achievementId))) {

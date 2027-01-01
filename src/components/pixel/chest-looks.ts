@@ -25,6 +25,7 @@ const SILHOUETTE = "#0b0910";
 
 export const CHEST_LOOKS: Record<ChestCharacterId, Look> = {
   // Fallback description; custom portrait and runner live in luffy-forms.ts.
+  "colosseum-lucy": { h: "#f4f4f4", hs: "short", t: "#d9a274", l: "#2f4f80", coat: "#c0242c", hat: "helmet", hc: "#8a8f9c", x: ["shades:#1a1f2b", "beard:#f4f4f4"] },
   "afro-luffy": { h: "#171319", hs: "afro", t: "#d9a274", l: "#70243c", sh: "#d9a274", hand: "#b90934" },
   // ---------------- Common ----------------
   buggy: { h: "#4d7fe0", hs: "long", t: "#d8423b", l: "#e8dcc0", hat: "pirate", hc: "#e2b04a", x: ["nose:#e8302c", "^stripe:#f2d27a"], w: "knife" },

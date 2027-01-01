@@ -62,6 +62,7 @@ export async function arenaLink(accountId: string, body: Record<string, unknown>
     if (Math.random() < 0.05) void db.execute(sql`DELETE FROM arena_moves WHERE created_at < now() - interval '6 hours'`).catch(quiet("tidy"));
   }
   const seat = room.seats[role]; if (seat?.screen !== screen) throw new RequestProblem(410, "This battle is open somewhere else.");
+  if (typeof body.note === "string") { console.error(`[arena-client] ${role} ${match} ${body.note.replace(/[^\x20-\x7e]/g, " ").slice(0, 220)}`); }
   if (body.on !== false) { seat.seen = Date.now(); if (seat.seen - seat.saved > SEEN_MS) { seat.saved = seat.seen; void db.execute(sql`UPDATE arena_seats SET seen_at = now() WHERE match_id = ${match}::uuid AND role = ${role}`).catch(quiet("seat")); } }
 
   const moves = (Array.isArray(body.send) ? body.send.slice(0, 40) : []).flatMap((m) => (m && typeof m === "object" && Number.isInteger(m.n) && m.n > 0 && m.n <= TOO_MANY && m.d && typeof m.d === "object" && !room.moves[role].has(m.n) ? [{ n: m.n as number, d: m.d as object }] : []));

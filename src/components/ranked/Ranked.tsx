@@ -7,6 +7,7 @@ import type { ColosseumView } from "@/lib/colosseum";
 import { LadderProvider } from "./RankedUsername";
 import RankedBattle from "./RankedBattle";
 import FilmedFinish from "./FilmedFinish";
+import { currentRaid } from "@/lib/raid-boss";
 import ArenaPage from "../ArenaPage";
 import ModeVote from "./vote/ModeVote";
 import ArenaFrame from "./vote/ArenaFrame";
@@ -51,7 +52,7 @@ export default function Ranked() {
   }, [data?.captain?.id, inLiveBattle]);
   const [serverOffset, setServerOffset] = useState(0);
   const [eventNow, setEventNow] = useState(() => Date.now());
-  // Flip into the live Dressrosa Colosseum immediately when the Dec 7 6:00 PM EST scheduled start arrives.
+  // Flip into the live Colosseum the moment its scheduled start arrives.
   useEffect(() => {
     if (colosseum?.status !== "waiting" || !colosseum.startsAt) return;
     const remaining = Math.max(0, Date.parse(colosseum.startsAt) - Date.now() - serverOffset);
@@ -82,7 +83,7 @@ export default function Ranked() {
   const [error, setError] = useState("");
   useLoading(!data && !error, "ranked");
   const [muted, setMutedState] = useState(false);
-  const [raid, setRaid] = useState(false);
+  const [raid, setRaid] = useState<"raid" | "loki" | false>(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [authProgress, setAuthProgress] = useState<Progress | undefined>();
   const [inspectingMatchId, setInspectingMatchId] = useState<string | null>(null);
@@ -476,7 +477,7 @@ export default function Ranked() {
         />
       )}
 
-      {raid && <ArenaPage page="raid" title="Weekly raid" onQuit={() => { setRaid(false); void poll(search, null, true); window.dispatchEvent(new Event("luffillion:pass-updated")); }} />}
+      {raid && <ArenaPage page={raid} title="Weekly raid" onQuit={() => { setRaid(false); void poll(search, null, true); window.dispatchEvent(new Event("luffillion:pass-updated")); }} />}
 
       {/* Victory animations belong to Classic. The other battles end by themselves. */}
       {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.gameMode === "classic" && <FilmedFinish key={`film:${currentMatch.id}`} match={currentMatch} muted={muted} />}
@@ -487,7 +488,7 @@ export default function Ranked() {
           onOpen={setFight} onResult={(r) => { setFight(null); if (currentMatch.status === "active") void act({ action: "arenaResult", matchId: currentMatch.id, ...r }); }} onForfeit={() => { setFight(null); return act({ action: "forfeit", matchId: currentMatch.id }); }} />
       )}
       {currentMatch && inspectingMatchId === currentMatch.id && currentMatch.status === "active" && currentMatch.vote ? (
-        <ModeVote key={`vote:${currentMatch.id}`} match={currentMatch} serverOffset={serverOffset} onVote={(mode) => void act({ action: "vote", matchId: currentMatch.id, mode })}
+        <ModeVote key={`vote:${currentMatch.id}`} match={currentMatch} serverOffset={serverOffset} tournament={eventActive && currentMatch.mode !== "friendly"} onVote={(mode) => void act({ action: "vote", matchId: currentMatch.id, mode })}
           onForfeit={() => { if (window.confirm("Forfeit this match?")) void act({ action: "forfeit", matchId: currentMatch.id }); }} />
       ) : currentMatch && inspectingMatchId === currentMatch.id && (currentMatch.status === "active" || fightEnding) && currentMatch.gameMode !== "classic" ? null : currentMatch && inspectingMatchId === currentMatch.id ? (
         <RankedBattle
@@ -526,12 +527,11 @@ export default function Ranked() {
         />
       ) : (
         <RankedLobby
-          onRaid={() => { if (data.captain) setRaid(true); else void openAccount(); }}
+          onRaid={() => { if (data.captain) setRaid(currentRaid() === "loki" ? "loki" : "raid"); else void openAccount(); }}
           data={data}
           colosseum={colosseum}
           colosseumActive={eventActive}
           colosseumClockOffset={serverOffset}
-          onColosseumStart={setColosseum}
           search={search}
           onSearch={setSearch}
           busy={busy}
