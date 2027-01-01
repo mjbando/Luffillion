@@ -3,7 +3,7 @@
 .vc-sprite.is-emet { animation-duration: 3.2s; } .vc-sprite.is-zunesha { animation-duration: 4.8s; }
 @keyframes vc-strip { to { background-position-x: calc(100% * 32 / 31); } }
 /* Haki. Each captain's own strip of it, 32 frames in step with the body, reaching past the edges of the sprite. Epics get a quiet rim, mythics and celestials a burning one. Each celestial has something of their own in it: eyes for Imu, runes for Harald, molten steel for Kong, a dragon for Ryuma, the four blocks of the Corrida for Lucy. */
-:root{--a-h-lucy:url(/art/haki-lucy-63d5bd20.webp);--a-h-zunesha:url(/art/haki-zunesha-673df088.webp);--a-h-emet:url(/art/haki-emet-5a657a65.webp);--a-h-beast-luffy:url(/art/haki-beast-luffy-7bf31f01.webp);--a-h-imu:url(/art/haki-imu-b6898c94.webp);--a-h-king-harald:url(/art/haki-king-harald-24fe74e5.webp);--a-h-kong:url(/art/haki-kong-cc7e587c.webp);--a-h-ryuma:url(/art/haki-ryuma-9dd8570f.webp);}
+:root{--a-h-lucy:url(/art/haki-lucy-a05b20e3.webp);--a-h-zunesha:url(/art/haki-zunesha-673df088.webp);--a-h-emet:url(/art/haki-emet-5a657a65.webp);--a-h-beast-luffy:url(/art/haki-beast-luffy-7bf31f01.webp);--a-h-imu:url(/art/haki-imu-b6898c94.webp);--a-h-king-harald:url(/art/haki-king-harald-24fe74e5.webp);--a-h-kong:url(/art/haki-kong-cc7e587c.webp);--a-h-ryuma:url(/art/haki-ryuma-9dd8570f.webp);}
 .vc-sprite { position: relative; } .vc-sprite::before { content: ""; position: absolute; pointer-events: none; background: var(--h) 0 0 / 3200% 100% no-repeat; /* always the pose the sprite itself is in: with a clock of its own the glow could slip and show a second tail */ background-position-x: inherit; image-rendering: pixelated; }
 .vc-sprite[data-portrait="zunesha"]::before { --h: var(--a-h-zunesha); left: -5.128%; width: 110.256%; top: -5.128%; height: 108.974%; }
 .vc-sprite[data-portrait="emet"]::before { --h: var(--a-h-emet); left: -14.865%; width: 129.730%; top: -14.865%; height: 122.973%; }
@@ -18,7 +18,7 @@
 .vc-sprite:is([data-portrait="emet"], [data-portrait="beast-luffy"], .is-sky)::before { animation: haki-surge 3.6s linear infinite; }
 /* What each celestial carries besides, on a layer of its own so that it doesn't fade with the glow. */
 @keyframes vc-sign { to { background-position-x: calc(100% * 64 / 63); } }
-:root{--a-d-lucy:url(/art/sign-lucy-34ba8a91.webp);--a-d-imu:url(/art/sign-imu-25c996c4.webp);--a-d-king-harald:url(/art/sign-king-harald-9b45bdc8.webp);--a-d-kong:url(/art/sign-kong-9d5dbe78.webp);--a-d-ryuma:url(/art/sign-ryuma-1c58b510.webp);}
+:root{--a-d-lucy:url(/art/sign-lucy-c283ffc3.webp);--a-d-imu:url(/art/sign-imu-25c996c4.webp);--a-d-king-harald:url(/art/sign-king-harald-9b45bdc8.webp);--a-d-kong:url(/art/sign-kong-9d5dbe78.webp);--a-d-ryuma:url(/art/sign-ryuma-1c58b510.webp);}
 .vc-sprite.is-sky::after { content: ""; position: absolute; pointer-events: none; background: var(--d) 0 0 / 6400% 100% no-repeat; image-rendering: pixelated; animation: vc-sign 4.8s steps(64) infinite; left: -10.577%; width: 121.154%; top: -11.957%; height: 118.478%; }
 .vc-sprite[data-portrait="celestial-lucy"] { --d: var(--a-d-lucy); } .vc-sprite[data-portrait="celestial-imu"] { --d: var(--a-d-imu); } .vc-sprite[data-portrait="celestial-king-harald"] { --d: var(--a-d-king-harald); } .vc-sprite[data-portrait="celestial-kong"] { --d: var(--a-d-kong); } .vc-sprite[data-portrait="celestial-ryuma"] { --d: var(--a-d-ryuma); }
 @media (prefers-reduced-motion: reduce) { .vc-sprite.vc-sprite::before, .vc-sprite.vc-sprite::after { animation: none; } }

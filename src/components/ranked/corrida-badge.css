@@ -1,0 +1,6 @@
+/* The King of the Corrida's badge: sixteen pictures of it, played in order. Painted by scripts/art/corrida-badge.py. */
+.ck-medal, .ck-tag { display: inline-block; flex: none; background: url(/art/corrida/badge.webp) 0 0 / 1600% 100% no-repeat; animation: ckBadge 1.7s steps(16, jump-none) infinite; user-select: none; }
+.ck-tag { background-image: url(/art/corrida/badge-tag.webp); vertical-align: middle; } .ck-medal[data-big] { image-rendering: pixelated; }
+.ck-medal:not([data-dim]) { filter: drop-shadow(0 0 7px #ff8a2c90); } .ck-medal[data-dim] { filter: grayscale(1); opacity: .55; animation: none; }
+@keyframes ckBadge { to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .ck-medal, .ck-tag { animation: none; } }
