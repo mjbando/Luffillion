@@ -1,5 +1,6 @@
 "use client";
 
+import { Reset } from "../../LocalTime";
 import SeasonChampionPrize from "../SeasonChampionPrize";
 import Corrida, { CorridaHero } from "../corrida/Corrida";
 import ColosseumChampionBadge, { ColosseumChampionMedallion } from "../ColosseumChampionBadge";
@@ -662,7 +663,7 @@ export default function RankedLobby({
                 <p>• Rank chests: reach a rank to earn its treasure chest (Bronze is free for everyone, Legend is mythic).</p>
                 <p>• Matchmaking: closest rank first, and never more than {RANKED_MAX_TIER_GAP} ranks above or below you. Legend divisions and Immortal count as one rank.</p>
                 <p>• Bot battles (half RP): a bot plays at your rank. Bronze bots are easy, and every rank above gets a harder one.</p>
-                <p>• Battle XP: full for the first 10 Ranked or bot matches each day, half for the next 10, and one quarter after that. Resets at midnight Eastern. Early forfeits award no battle XP to either side. Achievement XP is unaffected; 2× XP doubles what you earn.</p>
+                <p>• Battle XP: full for the first 10 Ranked or bot matches each day, half for the next 10, and one quarter after that. Resets at <Reset />. Early forfeits award no battle XP to either side. Achievement XP is unaffected; 2× XP doubles what you earn.</p>
                 <p>• Bounty (never goes down): +฿10,000 a win, +฿5,000 more if you keep every life. Beat a captain 1 rank above you for ฿50,000, or 2+ ranks above for ฿100,000.</p>
                 <p>
                   • Titles by bounty:{" "}

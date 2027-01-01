@@ -49,3 +49,4 @@
 @media (max-width: 560px) { .cd-teaser .cd-teaser-pic { height: 232px; } .cd-teaser .cd-teaser-in { top: 14px; bottom: 12px; } .cd-teaser-in h2 { font-size: 23px; } .cd-teaser-in h2 span { font-size: 44px; } .cd-teaser .cd-shade { background: linear-gradient(90deg, #14070bd0, #14070b30 70%); } .cd-tabs { padding-inline: 10px; } }
 .cd-teaser .cd-prize.is-skin { align-content: center; } .cd-teaser .cw-rules p { margin: 13px 0 0 !important; } .cd-teaser .cw-rules h3 { margin: 0 0 12px !important; } .cd-teaser .cw-rules .cw-extra { margin: 13px 0 0 !important; } .cd-teaser .cd-teaser-in p { font: 400 21px/1 var(--text); } .cd-teaser .cw-plan small { font: 400 18px/1 var(--text); }
 @media (max-width: 560px) { .cd-teaser .cd-teaser-in p { font-size: 17px; white-space: nowrap; } }
+.cw-plan em { display: block; margin-top: 6px; font: 400 19px/1 var(--text); font-style: normal; color: #ffd866; }

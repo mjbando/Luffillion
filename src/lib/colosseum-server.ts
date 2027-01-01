@@ -185,7 +185,7 @@ let quietUntil = 0;
 type Line = ColosseumEntry & { id: string };
 type Shared = Omit<ColosseumView, "creator" | "signedIn" | "you" | "yourResult" | "rivals" | "entries" | "blocks"> & { entries: Line[]; lanes: { id: BlockId; size: number; entries: Line[] }[] };
 let shared: { view: Shared; until: number; turns: number } | null = null, past: ColosseumEntry[] | null = null;
-const own = new Map<string, { value: Pick<ColosseumView, "you" | "yourResult" | "rivals">; until: number }>();
+const own = new Map<string, { value: Mine; until: number }>();
 function forgetCorrida(): void { shared = null; own.clear(); }
 export function invalidateColosseumCache(): void { forgetCorrida(); quietUntil = 0; past = null; }
 onRankedModerationChange(invalidateColosseumCache);
@@ -228,20 +228,21 @@ async function everyone(): Promise<Shared> {
     feed: calls.rows.map((r): ColosseumShout => ({ id: r.match_id.slice(0, 13), username: r.username, characterId: r.character ?? undefined, block: r.block, points: r.points, total: r.total, streak: r.streak, at: date(r.at).toISOString() })),
   };
 }
-async function mine(v: Shared, id: string): Promise<Pick<ColosseumView, "you" | "yourResult" | "rivals">> {
+type Mine = Pick<ColosseumView, "you" | "yourResult" | "rivals" | "captain">;
+async function mine(v: Shared, id: string): Promise<Mine> {
   if (v.status === "waiting") return {};
-  const { rows: [me] } = await db.execute<{ block: BlockId; ball: number; finalist: boolean; block_place: number | null; p1: number; w1: number; s1: number; l1: number; p2: number | null; w2: number | null; s2: number | null; l2: number | null }>(sql`
-    SELECT c.block, c.ball, c.finalist, c.block_place, one.points AS p1, one.wins AS w1, one.streak AS s1, one.lives::int AS l1, two.points AS p2, two.wins AS w2, two.streak AS s2, two.lives::int AS l2
-    FROM corrida_captains c JOIN corrida_scores one ON one.account_id = c.account_id AND one.stage = 1 LEFT JOIN corrida_scores two ON two.account_id = c.account_id AND two.stage = 2 WHERE c.account_id = ${id}::uuid`);
+  const { rows: [me] } = await db.execute<{ username: string; character: string | null; block: BlockId; ball: number; finalist: boolean; block_place: number | null; p1: number; w1: number; s1: number; l1: number; p2: number | null; w2: number | null; s2: number | null; l2: number | null }>(sql`
+    SELECT a.username, a.equipped_character AS character, c.block, c.ball, c.finalist, c.block_place, one.points AS p1, one.wins AS w1, one.streak AS s1, one.lives::int AS l1, two.points AS p2, two.wins AS w2, two.streak AS s2, two.lives::int AS l2
+    FROM corrida_captains c JOIN captain_accounts a ON a.id = c.account_id JOIN corrida_scores one ON one.account_id = c.account_id AND one.stage = 1 LEFT JOIN corrida_scores two ON two.account_id = c.account_id AND two.stage = 2 WHERE c.account_id = ${id}::uuid`);
   if (!me) return { you: null, yourResult: null, rivals: null };
-  const two = v.status === "finished" || v.stage === 2, you: ColosseumYou = { block: me.block, ball: me.ball, finalist: me.finalist, lives: (two ? me.l2 : me.l1) ?? 0, points: (two ? me.p2 : me.p1) ?? 0, wins: (two ? me.w2 : me.w1) ?? 0, streak: (two ? me.s2 : me.s1) ?? 0, place: null, blockPlace: me.block_place, blockPoints: me.p1 };
-  if (v.status === "finished") { const r = v.entries.find((x) => x.id === id); you.place = r?.place ?? null; return { you, rivals: null, yourResult: r ? { place: r.place, points: r.points, username: r.username, reward: colosseumRewardForPlace(r.place) } : null }; }
-  if (two && !me.finalist) return { you, yourResult: null, rivals: null };
+  const captain = { username: me.username, characterId: me.character ?? "luffy" }, two = v.status === "finished" || v.stage === 2, you: ColosseumYou = { block: me.block, ball: me.ball, finalist: me.finalist, lives: (two ? me.l2 : me.l1) ?? 0, points: (two ? me.p2 : me.p1) ?? 0, wins: (two ? me.w2 : me.w1) ?? 0, streak: (two ? me.s2 : me.s1) ?? 0, place: null, blockPlace: me.block_place, blockPoints: me.p1 };
+  if (v.status === "finished") { const r = v.entries.find((x) => x.id === id); you.place = r?.place ?? null; return { captain, you, rivals: null, yourResult: r ? { place: r.place, points: r.points, username: r.username, reward: colosseumRewardForPlace(r.place) } : null }; }
+  if (two && !me.finalist) return { captain, you, yourResult: null, rivals: null };
   // Just past the edge of the board counts too, so nobody is ever without a next rung.
   const { rows } = await db.execute<Board>(sql`WITH b AS (${board(v.stage!)}) SELECT b.* FROM b JOIN b m ON m.account_id = ${id}::uuid ${v.stage === 1 ? sql`AND b.block = m.block` : sql``} AND b.place BETWEEN m.place - 1 AND m.place + 1 ORDER BY b.place`);
-  const at = rows.findIndex((r) => r.account_id === id); if (at < 0) return { you, yourResult: null, rivals: null };
+  const at = rows.findIndex((r) => r.account_id === id); if (at < 0) return { captain, you, yourResult: null, rivals: null };
   const near = (r?: Board) => { if (!r) return null; const { id: _hidden, ...rest } = line(r); void _hidden; return rest; };
-  you.place = rows[at].place; return { you, yourResult: v.stage === 2 ? { place: you.place, points: you.points, username: rows[at].username, reward: colosseumRewardForPlace(you.place) } : null, rivals: { ahead: near(rows[at - 1]), behind: near(rows[at + 1]) } };
+  you.place = rows[at].place; return { captain, you, yourResult: v.stage === 2 ? { place: you.place, points: you.points, username: rows[at].username, reward: colosseumRewardForPlace(you.place) } : null, rivals: { ahead: near(rows[at - 1]), behind: near(rows[at + 1]) } };
 }
 let asking: Promise<Shared> | null = null;
 export async function readColosseum(viewerId: string | null, creator: boolean): Promise<ColosseumView> {
@@ -254,7 +255,7 @@ export async function readColosseum(viewerId: string | null, creator: boolean): 
     const bells = [v.startsAt, v.finalsAt, v.endsAt].map((t) => Date.parse(t!)).filter((t) => t > now); shared = { view: v, until: now + (v.status === "active" ? LIVE_MS : IDLE_MS), turns: bells[0] ?? Infinity };
   }
   const { lanes, entries, ...rest } = v, show = ({ id, ...e }: Line): ColosseumEntry => ({ ...e, isYou: id === viewerId });
-  let me: Pick<ColosseumView, "you" | "yourResult" | "rivals"> = { you: null, yourResult: null, rivals: null };
+  let me: Mine = { you: null, yourResult: null, rivals: null };
   if (viewerId) { const hit = own.get(viewerId); if (hit && now < hit.until) me = hit.value; else { me = await mine(v, viewerId); if (own.size > 512) own.clear(); own.set(viewerId, { value: me, until: now + LIVE_MS }); } }
   return { ...rest, creator, signedIn: !!viewerId, entries: entries.map(show), blocks: lanes.length ? lanes.map((b) => ({ id: b.id, size: b.size, entries: b.entries.map(show) })) : undefined, ...me };
 }

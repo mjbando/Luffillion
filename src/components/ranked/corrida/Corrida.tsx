@@ -1,11 +1,12 @@
 "use client";
+import { When } from "../../LocalTime";
 import FruitIcon from "../roulette/FruitIcon";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import BerryMark from "../../BerryMark";
 import CharacterPortrait from "../../CharacterPortrait";
 import PixelChest from "../../PixelChest";
 import { CorridaMedallion } from "../CorridaBadge";
-import { ADVANCE, BLOCKS, COLOSSEUM_ACTS, COLOSSEUM_CEREMONY_MS, COLOSSEUM_DURATION_MS, COLOSSEUM_HOURS, COLOSSEUM_WHEN, colosseumRewardForPlace, CORRIDA_CAPTAIN, CORRIDA_FRUIT, modePoints, POINT_RULES, STAGE_LIVES, type BlockId, type ColosseumBlock, type ColosseumEntry, type ColosseumView } from "@/lib/colosseum";
+import { ADVANCE, BLOCKS, COLOSSEUM_ACTS, COLOSSEUM_CEREMONY_MS, COLOSSEUM_DURATION_MS, COLOSSEUM_HOURS, colosseumRewardForPlace, CORRIDA_CAPTAIN, CORRIDA_FRUIT, modePoints, POINT_RULES, STAGE_LIVES, type BlockId, type ColosseumBlock, type ColosseumEntry, type ColosseumView } from "@/lib/colosseum";
 import { playClick } from "@/lib/sound";
 import { voyageRequest } from "@/lib/voyage-client";
 import { actTrack, awake, onBeat, setMute, sleep, sound, theme, wake } from "./audio";
@@ -91,7 +92,7 @@ export function CorridaHero({ event, offset, captain, characterId, searching, mu
     {climb && <div className="cd-climb" role="status"><small>+{pts(climb.more).toUpperCase()}</small><div>{climb.from && climb.from !== climb.to ? <><s>#{climb.from}</s><i>▸</i></> : null}<b>#{climb.to ?? "–"}</b></div><p>{climb.from && climb.to && climb.from > climb.to ? `You passed ${climb.from - climb.to} ${climb.from - climb.to === 1 ? "gladiator" : "gladiators"}.` : `${pts(climb.points)} and counting.`}</p></div>}
     {show === "door" && <Entrance act={act} captain={characterId} name={captain ?? "GLADIATOR"} music={music} done={() => { save(KEY.door, edition); setShow(mayDraw ? "draw" : ""); }} />}
     {show === "draw" && <BlockDraw act={act} music={music} draw={draw} done={(v) => { save(KEY.draw, edition); if (v) onEvent?.(v); setShow(""); theme(music ? actTrack(act) : "", 1.5); }} />}
-    {show === "finals" && you && <FinalsShow you={you} music={music} done={() => { save(KEY.finals, edition); save(KEY.door, edition); setShow(""); }} />}
+    {show === "finals" && you && <FinalsShow you={you} captain={characterId} name={captain ?? "GLADIATOR"} finalists={event.gladiators ?? 100} endsAt={event.endsAt ?? startsAt} offset={offset} music={music} done={() => { save(KEY.finals, edition); save(KEY.door, edition); setShow(""); }} />}
   </section>;
 }
 
@@ -157,9 +158,9 @@ export function CorridaBoard({ event, offset }: { event: ColosseumView; offset: 
 export function CorridaTeaser({ event, offset }: { event: ColosseumView; offset: number }) {
   const [tab, setTab] = useState<"prizes" | "rules">("prizes"), id = useId(), T = [["prizes", "PRIZES"], ["rules", "RULES"]] as const;
   const move = (e: KeyboardEvent<HTMLDivElement>) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); const to = tab === "prizes" ? "rules" : "prizes"; setTab(to); document.getElementById(`${id}-${to}`)?.focus(); };
-  return <section className="cd-teaser" aria-label="Upcoming Colosseum tournament"><div className="cd-teaser-pic"><CorridaStage act={0} plain /><div className="cd-shade" /><div className="cd-teaser-in"><p>COLOSSEUM TOURNAMENT II · {COLOSSEUM_WHEN}</p><h2>THE GRAND <span>CORRIDA</span></h2><Countdown to={event.startsAt!} offset={offset} label="THE GATE OPENS IN" /></div></div>
+  return <section className="cd-teaser" aria-label="Upcoming Colosseum tournament"><div className="cd-teaser-pic"><CorridaStage act={0} plain /><div className="cd-shade" /><div className="cd-teaser-in"><p>COLOSSEUM TOURNAMENT II · <When at={event.startsAt!} caps /></p><h2>THE GRAND <span>CORRIDA</span></h2><Countdown to={event.startsAt!} offset={offset} label="THE GATE OPENS IN" /></div></div>
     <div className="cd-tabs" role="tablist" aria-label="About the tournament" onKeyDown={move}>{T.map(([k, name]) => <button key={k} id={`${id}-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls={`${id}-panel`} tabIndex={tab === k ? 0 : -1} onClick={() => { playClick(); setTab(k); }}>{name}</button>)}</div>
-    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`}>{tab === "prizes" ? <Vault /> : <><ol className="cw-plan"><li><div className="cw-four">{BLOCKS.map((b) => <BlockCrest key={b.id} block={b.id} size={34} />)}</div><p><small>FIRST 24 HOURS</small><b>The four blocks</b><span>Draw a block at random. 5 lives. The top 25 of each go through.</span></p></li><li><strong aria-hidden="true">100</strong><p><small>NEXT 24 HOURS</small><b>The finals</b><span>Everyone starts from zero with 3 lives. The top 50 take prizes.</span></p></li></ol><Rules stage={1} /></>}</div></section>;
+    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`}>{tab === "prizes" ? <Vault /> : <><ol className="cw-plan"><li><div className="cw-four">{BLOCKS.map((b) => <BlockCrest key={b.id} block={b.id} size={34} />)}</div><p><small>FIRST 24 HOURS</small><b>The four blocks</b><span>Draw a block at random. 5 lives. The top 25 of each go through.</span><em><When at={event.startsAt!} /></em></p></li><li><strong aria-hidden="true">100</strong><p><small>NEXT 24 HOURS</small><b>The finals</b><span>Everyone starts from zero with 3 lives. The top 50 take prizes.</span><em><When at={event.finalsAt ?? Date.parse(event.startsAt!) + COLOSSEUM_DURATION_MS / 2} /></em></p></li></ol><Rules stage={1} /></>}</div></section>;
 }
 /** After the last bell: the ceremony once, then the champions for a few days. */
 export function CorridaOver({ event, offset, muted }: { event: ColosseumView; offset: number; muted: boolean }) {

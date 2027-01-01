@@ -1,9 +1,10 @@
 "use client";
 
+import { useWhen } from "@/lib/local-time";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Clock from "./ranked/corrida/Clock";
-import { COLOSSEUM_SCHEDULED_END_ISO, COLOSSEUM_SCHEDULED_FINALS_ISO, COLOSSEUM_SCHEDULED_START_ISO, COLOSSEUM_WHEN } from "@/lib/colosseum";
+import { COLOSSEUM_SCHEDULED_END_ISO, COLOSSEUM_SCHEDULED_FINALS_ISO, COLOSSEUM_SCHEDULED_START_ISO } from "@/lib/colosseum";
 import { RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
 import { playClick } from "@/lib/sound";
 import "./colosseum-home.css";
@@ -24,7 +25,7 @@ export default function ColosseumHomeBanner({
   className?: string;
   previewPhase?: "upcoming" | "live";
 }) {
-  const [clock, setClock] = useState<{ mountMs: number; now: number } | null>(null);
+  const when = useWhen(COLOSSEUM_SCHEDULED_START_ISO), [clock, setClock] = useState<{ mountMs: number; now: number } | null>(null);
 
   useEffect(() => {
     if (!previewPhase && (!UPDATE_LIVE || RANKED_MAINTENANCE)) return;
@@ -58,9 +59,9 @@ export default function ColosseumHomeBanner({
 
   return (
     <Link href={"/ranked"} onClick={playClick} className={`cd-home ${isLive ? "is-live" : ""} ${className}`}
-      aria-label={isLive ? `The Grand Corrida, the 48-hour Colosseum tournament, is live. ${finals ? "The finals end" : "The blocks close"} in ${left}` : `The Grand Corrida, the 48-hour Colosseum tournament, begins ${COLOSSEUM_WHEN}, in ${left}`}>
+      aria-label={isLive ? `The Grand Corrida, the 48-hour Colosseum tournament, is live. ${finals ? "The finals end" : "The blocks close"} in ${left}` : `The Grand Corrida, the 48-hour Colosseum tournament, begins ${when.text}, in ${left}`}>
       <span className="cd-home-art" aria-hidden="true" />
-      <span className="cd-home-copy"><small>{isLive ? <><i /> LIVE NOW · {finals ? "THE FINAL 100" : "THE FOUR BLOCKS"}</> : COLOSSEUM_WHEN}</small><b><span>THE GRAND</span> <span>CORRIDA</span></b></span>
+      <span className="cd-home-copy"><small>{isLive ? <><i /> LIVE NOW · {finals ? "THE FINAL 100" : "THE FOUR BLOCKS"}</> : when.text.toUpperCase()}</small><b><span>THE GRAND</span> <span>CORRIDA</span></b></span>
       <span className="cd-home-clock"><small>{isLive ? finals ? "THE FINALS END IN" : "THE BLOCKS CLOSE IN" : "THE GATE OPENS IN"}</small><Clock ms={remainingMs} /></span>
     </Link>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { LocalText } from "../../../LocalTime";
 import { useCallback, useEffect, useState } from "react";
 import RankedUsername from "../../RankedUsername";
 import { ColosseumChampionMedallion } from "../../ColosseumChampionBadge";
@@ -30,7 +31,7 @@ export default function Badges({ captain, color, onChanged }: { captain: Captain
     {s && <Section title="Your badges" note={`Wear up to ${MAX_BADGES} at once. They show next to your name and on your player card.`} right={<b className="vr-count" data-badges-worn={s.worn.length}>{s.worn.length}/{MAX_BADGES}</b>}>
       <p className="sb-try"><RankedUsername username={captain.username} cosmetics={{ ...DEFAULT_EQUIPPED_COSMETICS, nameColor: color ?? "default", colosseumWinner: s.worn.includes("colosseum"), colosseumPlace: s.place, laughTale: s.worn.includes("laugh-tale"), raidBoss: s.worn.includes("raid-boss"), corrida: s.worn.includes("corrida"), ...(mine && s.byName && s.worn.includes("season") ? { seasonBadge: { season: mine.season, tier: mine.tier } } : {}) }} /></p>
       <ul className="sb-wear">{BADGES.map((b) => { const have = s.owned.includes(b.id), on = s.worn.includes(b.id); return <li key={b.id} data-badge={b.id} data-on={on || undefined} data-off={!have || undefined}>
-        {art(b.id, !have)}<div><strong>{have ? nameOf(b.id) : b.name}</strong><small>{have ? b.detail : `Not earned · ${b.detail}`}</small></div>
+        {art(b.id, !have)}<div><strong>{have ? nameOf(b.id) : b.name}</strong><small><LocalText>{have ? b.detail : `Not earned · ${b.detail}`}</LocalText></small></div>
         <button type="button" className={`vr-btn ${have && !on && !full ? "is-gold" : ""}`} disabled={!have || busy || (!on && full)} aria-pressed={on} onClick={() => void save({ worn: on ? s.worn.filter((x) => x !== b.id) : [...s.worn, b.id] }, on ? `${nameOf(b.id)} taken off.` : `${nameOf(b.id)} equipped.`)}>{!have ? "LOCKED" : on ? "TAKE OFF" : full ? "FULL" : "EQUIP"}</button></li>; })}</ul>
       {full && s.owned.length > MAX_BADGES && <p className="vr-fine">You are wearing {MAX_BADGES}. Take one off to equip another.</p>}
     </Section>}

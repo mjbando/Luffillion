@@ -1,7 +1,8 @@
 """The Grand Corrida's picture in the lobby menu, beside the decks and the fruit tree, and on the daily voyage. python3 scripts/art/corrida-menu.py
 One big thing, like the other two: a gladiator in front of the lit gate. The left is left quiet for the words."""
 import sys; sys.path.insert(0, 'scripts/art'); from davy_kit import *
-W, H, CX = 424, 132, 300; a = Art(W, H, 31); X, Y, n = a.x, a.y, a.n; rng = np.random.default_rng(8); INK = ramp('#06030f')
+# `share` paints the same scene taller, for the picture that comes with a link
+SHARE = 'share' in sys.argv; W, H, CX, UP = (400, 210, 268, 62) if SHARE else (424, 132, 300, 0); a = Art(W, H, 31); a.y -= UP; X, Y, n = a.x, a.y, a.n; rng = np.random.default_rng(8); INK = ramp('#06030f')
 SKY = ramp('#070622', '#0f0b38', '#1e1458', '#35207a', '#57288c', '#85358e', '#b94a86', '#ee7878', '#ffb07c'); WALL = ramp('#0b0720', '#190f38', '#2c1a50', '#482a66', '#6e3f78', '#9c5a84', '#cf8490', '#f8b89c'); LIT = ramp('#5c1620', '#a83018', '#e8641c', '#ffa030', '#ffd35c', '#fff2b0', '#fffdf0'); FIRE = ramp('#8c1a10', '#e0480e', '#ff8a1c', '#ffc840', '#fff2a0', '#fffff4'); GOLD = ramp('#2a0e10', '#6a300e', '#b06812', '#f0a828', '#ffdc68', '#fff6c0'); SAND = ramp('#0d0824', '#1f1240', '#3a1e58', '#6a3264', '#a84e62', '#e47c58', '#ffb45c', '#ffe08c'); NIGHT = ramp('#04020c', '#0c0620', '#1a0e38', '#341c58')
 CLOTH = [ramp('#300414', '#700c24', '#b81c34', '#f04a50', '#ff9a90'), ramp('#06123c', '#0e2c7c', '#1c58c8', '#4c98ff', '#b0dcff'), ramp('#02201c', '#08503c', '#12906a', '#34d098', '#a8ffd8'), ramp('#3a1604', '#84420a', '#d08418', '#ffc038', '#ffeca0')]
 # the same dusk as the sea by the decks
@@ -71,5 +72,4 @@ hm = np.minimum(np.hypot(X-GX, (Y-GY+46)*.98)-6.6, poly(X, Y, [(GX-6.4, GY-46), 
 cr = np.maximum(np.abs(X-GX)-2.5, np.maximum(GY-57.5-Y, Y-GY+41+0*X)); cr = np.maximum(cr, np.hypot(X-GX, (Y-GY+47)*.95)-10.4); solid(cr, CAPE, .62+.2*np.sin(Y*1.9)-.07*(X-GX), .2)
 # sparks from the fires, drifting to the quiet side
 for i in range(26): t = rng.random(); x = CX-50-t*150+rng.random()*80; y = 84-t*66-rng.random()*14; a.fill((np.abs(X-x) < (1.1 if t < .3 else .6)) & (np.abs(Y-y) < (1.1 if t < .3 else .6)), FIRE, .9-.5*t, 0)
-a.light(-.3*sm(190, 20, X)*sm(30, 70, Y), True); im = a.out().convert('RGB'); im.save('public/art/corrida/menu.png', optimize=True)
-L = [im]+[Image.open(f'public/art/{f}/menu.png').convert('RGB') for f in ('deck', 'fruits')]; v = Image.new('RGB', (1696, 1620)); [v.paste(q.resize((1696, 528), 0), (0, j*540)) for j, q in enumerate(L)]; v.save('/tmp/lu/v.png')
+a.light(-.3*sm(190, 20, X)*sm(30, 70, Y), True); im = a.out().convert('RGB'); im.save('/tmp/lu/share-bg.png' if SHARE else 'public/art/corrida/menu.png', optimize=True)

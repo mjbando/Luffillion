@@ -1,4 +1,5 @@
 "use client";
+import { Reset } from "../../LocalTime";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -60,7 +61,7 @@ export default function Locker({ locker, act, owned, onClose }: { locker: Locker
       <div className="lk-box"><i className="lk-in" /><i className="lk-door" style={bg("locker-door")} /><i className="lk-door is-right" style={bg("locker-door")} /><i className="lk-frame" style={bg("locker-frame")} /><i className="lk-eyes" /><i className="lk-wheel" key={note?.n ?? 0} data-hit={!!note || undefined}><i style={bg("locker-wheel")} /><b style={bg(`locker-stone-${locker.rarity}`)} /></i></div></div><i className="lk-hoard" style={bg("locker-hoard")} /><i className="lk-dark" /></div>
     <canvas ref={canvas} className="dk-fx" aria-hidden="true" />
     {step !== "asked" && <button type="button" data-close className="vr-x dk-x" aria-label="Close" onClick={() => { playClick(); onClose(); }}><X size={20} /></button>}
-    <div className="dk-stage"><header><h2 key={head} aria-live="polite">{head}</h2><p>{step === "rise" ? `One question a day. Today it holds ${locker.rarity === "epic" ? "an Epic" : `a ${capital(locker.rarity)}`} pirate.` : step === "sunk" ? `It rises again at midnight ET, with ${locker.next === "epic" ? "an Epic" : `a ${capital(locker.next)}`} pirate inside.` : step === "choose" && up > 2 && !on ? "Tap a card to look closer" : ""}</p></header>
+    <div className="dk-stage"><header><h2 key={head} aria-live="polite">{head}</h2><p>{step === "rise" ? `One question a day. Today it holds ${locker.rarity === "epic" ? "an Epic" : `a ${capital(locker.rarity)}`} pirate.` : step === "sunk" ? <>It rises again at <Reset />, with {locker.next === "epic" ? "an Epic" : `a ${capital(locker.next)}`} pirate inside.</> : step === "choose" && up > 2 && !on ? "Tap a card to look closer" : ""}</p></header>
       <div className="dk-table">{(step === "choose" || step === "taken") && <div ref={hand} className="dk-hand" data-picked={!!on || undefined}>{cards.map((id, i) => <button key={id} type="button" data-id={id} data-on={on === id || undefined} disabled={step !== "choose" || up < 3} aria-pressed={on === id} aria-label={up > i ? cardLabel(id) : "A card, face down"} onClick={() => { playClick(); setOn(id); }} style={{ "--i": i - 1 } as CSSProperties}><span className="dk-flip" key={up > i ? "up" : "down"} data-up={up > i || undefined}><PirateCard id={id} down={up <= i} /></span>{up > i && had.has(id) && step !== "taken" && <em>Owned</em>}</button>)}</div>}</div>
       <div className="dk-under">
         {step === "rise" && <div className="lk-rules"><ul><li><b>15 seconds</b> on the clock</li><li>Only a <b>rare answer or better</b> turns the lock</li><li>Guess as often as you like</li></ul></div>}

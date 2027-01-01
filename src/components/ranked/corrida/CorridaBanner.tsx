@@ -1,6 +1,7 @@
 "use client";
+import { When } from "../../LocalTime";
 import { useEffect, useState } from "react";
-import { COLOSSEUM_CEREMONY_MS, COLOSSEUM_WHEN, type ColosseumView } from "@/lib/colosseum";
+import { COLOSSEUM_CEREMONY_MS, type ColosseumView } from "@/lib/colosseum";
 import { playClick } from "@/lib/sound";
 import VoidWindow from "../void/VoidWindow";
 import Clock from "./Clock";
@@ -11,7 +12,7 @@ export const corridaInMenu = (e: ColosseumView | null, now: number): e is Coloss
 /** How long until the gate opens. */
 function Until({ to, offset }: { to: string; offset: number }) {
   const [now, tick] = useState<number | null>(null); useEffect(() => { const go = () => tick(Date.now() + offset), f = requestAnimationFrame(go), t = setInterval(go, 1000); return () => { cancelAnimationFrame(f); clearInterval(t); }; }, [offset]);
-  if (now === null) return <small>{COLOSSEUM_WHEN}</small>; const ms = Date.parse(to) - now; return ms > 0 ? <span className="cb-clock"><em>OPENS IN</em><Clock ms={ms} slim /></span> : <small>The gate is opening!</small>;
+  if (now === null) return <small><When at={to} caps /></small>; const ms = Date.parse(to) - now; return ms > 0 ? <span className="cb-clock"><em>OPENS IN</em><Clock ms={ms} slim /></span> : <small>The gate is opening!</small>;
 }
 /** The tournament's card in the lobby menu. */
 export default function CorridaBanner({ event, offset, open }: { event: ColosseumView; offset: number; open: () => void }) {

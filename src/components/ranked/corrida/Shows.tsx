@@ -1,6 +1,6 @@
 "use client";
 import FruitIcon from "../roulette/FruitIcon";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import BerryMark from "../../BerryMark";
 import CharacterPortrait from "../../CharacterPortrait";
 import PixelChest from "../../PixelChest";
@@ -9,6 +9,9 @@ import { BLOCKS, colosseumRewardForPlace, CORRIDA_CAPTAIN, CORRIDA_FRUIT, STAGE_
 import { actTrack, awake, sound, theme, wake } from "./audio";
 import CorridaStage from "./CorridaStage";
 import { Full, still } from "./Full";
+import Clock from "./Clock";
+import { useNow } from "./useCorrida";
+import "./ticket.css";
 import { BlockCrest, Lives } from "./Parts";
 import type { Act, Arena } from "./scene";
 
@@ -51,18 +54,35 @@ export function Ceremony({ event, done }: { event: ColosseumView; done: () => vo
   </Full>;
 }
 
-/** The blocks are over. The cage comes down, and the hundred who are left start again from nothing. */
-export function FinalsShow({ you, music, done }: { you: ColosseumYou; music: boolean; done: () => void }) {
-  const scene = useRef<Arena | null>(null), [step, setStep] = useState<"wait" | "fall" | "title">("wait"), [act, setAct] = useState<Act>(1), clocks = useRef<number[]>([]), b = BLOCKS[you.block];
+/** The pass every finalist is handed: who they are, how they came through, and how long the finals have left. */
+function Ticket({ you, captain, name, finalists, endsAt, offset }: { you: ColosseumYou; captain: string; name: string; finalists: number; endsAt: string; offset: number }) {
+  const b = BLOCKS[you.block], now = useNow(offset), tone = { "--b": b.tone, "--d": b.deep } as CSSProperties;
+  return <article className="ft" style={tone} aria-label={`Finalist's ticket for ${name}`}>
+    <div className="ft-who"><span className="ft-sun" aria-hidden="true" /><CharacterPortrait characterId={captain} size={138} /><BlockCrest block={you.block} size={44} /></div>
+    <div className="ft-what"><small>GRAND CORRIDA · FINALIST</small><h2 title={name} data-long={name.length > 11 || undefined}>{name}</h2>
+      <p>{you.blockPlace ? <><b>#{you.blockPlace}</b> in Block {b.name}</> : <>Through from Block {b.name}</>}{you.blockPoints ? <> with <b>{you.blockPoints.toLocaleString("en-US")}</b> points</> : null}. {finalists > 1 ? `One of the last ${finalists}.` : ""}</p>
+      <div className="ft-life"><Lives left={STAGE_LIVES[2]} of={STAGE_LIVES[2]} size={24} /><span>3 lives. Everyone starts from zero.</span></div></div>
+    <div className="ft-time" role="timer" aria-label="Time left in the finals"><small>THE LAST BELL RINGS IN</small><Clock ms={Date.parse(endsAt) - now} /></div>
+  </article>;
+}
+/** The blocks are over. The cage comes down, your captain steps into the light, and you are handed your ticket. */
+export function FinalsShow({ you, captain, name, finalists, endsAt, offset = 0, music, go: ahead = "FIGHT FOR THE CROWN", done, later }: { you: ColosseumYou; captain: string; name: string; finalists: number; endsAt: string; offset?: number; music: boolean; /** What the gold button says. */ go?: string; done: () => void; /** Somewhere other than the lobby: a quiet way to carry on with what you were doing. */ later?: () => void }) {
+  const scene = useRef<Arena | null>(null), [step, setStep] = useState<"wait" | "fall" | "title" | "ticket">("wait"), [act, setAct] = useState<Act>(1), clocks = useRef<number[]>([]), b = BLOCKS[you.block], card = useRef<HTMLDivElement>(null), [cover, setCover] = useState(0);
+  // The arena moves up so the captain stands clear of the ticket.
+  useEffect(() => { if (step !== "ticket") return; const f = () => setCover(Math.min(window.innerHeight * 0.56, (card.current?.offsetHeight ?? 300) + 8)); f(); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, [step]);
   useEffect(() => () => { for (const id of clocks.current) window.clearTimeout(id); }, []);
   function go() {
-    if (step !== "wait") return; setStep("fall"); theme(""); void wake(actTrack(2)).then(() => {
-      sound("bell"); const at = (f: () => void, s: number) => clocks.current.push(window.setTimeout(f, still() ? 50 : s * 1000)); at(() => { setAct(2); sound("cage"); }, 1.1); at(() => scene.current?.shake(9), 2.3); at(() => { setStep("title"); sound("title"); sound("roar", 0.1); scene.current?.flash("#ff5a4a", 0.7, 0.8); scene.current?.shake(15); }, 3.5); at(() => { if (music) theme(actTrack(2), 1.5); }, 5);
-    }).catch(done);
+    if (step !== "wait") return; setStep("fall"); theme(""); void wake(actTrack(2)).then(async () => {
+      const s = scene.current, me = s ? await s.actor(captain, name, b.tone).catch(() => null) : null; if (s && me) { me.alpha = 0; s.you = me; }
+      sound("bell"); const at = (f: () => void, t: number) => clocks.current.push(window.setTimeout(f, still() ? 50 : t * 1000)); at(() => { setAct(2); sound("cage"); }, 1.1); at(() => scene.current?.shake(9), 2.3);
+      at(() => { setStep("title"); sound("title"); sound("roar", 0.1); scene.current?.flash("#ff5a4a", 0.7, 0.8); scene.current?.shake(15); }, 3.5); at(() => { if (music) theme(actTrack(2), 1.5); }, 5);
+      at(() => { setStep("ticket"); scene.current?.chosen(); sound("land", 0.45); sound("sting", 0.9); }, 6.1);
+    }).catch(() => setStep("ticket"));
   }
-  return <Full label="The final 100" skip={step === "title" ? null : "Skip"} onSkip={done}>
-    <CorridaStage act={act} show onReady={(s) => { scene.current = s; s.onBang = () => undefined; }} />
-    {step === "wait" && <button type="button" className="cd-door" onClick={go}><small>THE BLOCKS HAVE BEEN FOUGHT</small><b>YOU MADE IT OUT OF BLOCK {b.name}</b><span>ENTER THE FINALS</span></button>}
-    {step === "title" && <><div className="cd-slam is-finals" aria-hidden="true"><i>THE FINAL</i><b>100</b></div><div className="cw-through" role="status"><div><BlockCrest block={you.block} size={52} /><p><b>{you.blockPlace ? `#${you.blockPlace} in Block ${b.name}` : `Through from Block ${b.name}`}</b><span>Everyone starts from zero.</span></p><Lives left={STAGE_LIVES[2]} of={STAGE_LIVES[2]} size={26} /></div><button type="button" className="cd-gold" onClick={done}>FIGHT FOR THE CROWN</button></div></>}
+  return <Full label="The final 100" skip={step === "ticket" ? null : "Skip"} onSkip={() => (step === "ticket" ? (later ?? done)() : setStep("ticket"))}>
+    <CorridaStage act={act} show inset={step === "ticket" ? cover : 0} onReady={(s) => { scene.current = s; s.onBang = () => { if (awake()) sound("bang", 0, 0.5, 0.9 + Math.random() * 0.2); }; }} />
+    {step === "wait" && <button type="button" className="cd-door is-finals" onClick={go}><small>THE BLOCKS HAVE BEEN FOUGHT</small><b>YOU MADE THE FINALS</b><span>SEE YOUR TICKET</span></button>}
+    {step === "title" && <div className="cd-slam is-finals" aria-hidden="true"><i>THE FINAL</i><b>100</b></div>}
+    {step === "ticket" && <div ref={card} className="ft-wrap" role="status"><Ticket you={you} captain={captain} name={name} finalists={finalists} endsAt={endsAt} offset={offset} /><button type="button" className="cd-gold" onClick={done}>{ahead}</button>{later && <button type="button" className="ft-later" onClick={later}>Not now</button>}</div>}
   </Full>;
 }

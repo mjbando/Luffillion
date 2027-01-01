@@ -1,4 +1,5 @@
 "use client";
+import { useLocalText } from "@/lib/local-time";
 import { useRef, useState, type CSSProperties } from "react";
 import ChestShow, { type ShowReward } from "./ChestShow";
 import { Bar, cap, ChestArt, Notice, num, Purse, RARITY, RoomHead, Section, SubTabs } from "../VoidWindow";
@@ -27,7 +28,7 @@ export default function Achievements({ captain, onSignIn, report, onReport, load
   const [busy, setBusy] = useState(""), [error, setError] = useState(""), [ok, setOk] = useState(""), [show, setShow] = useState<{ id: number; chest: UnopenedChest["chestRarity"]; reward: ShowReward | null } | null>(null), n = useRef(0);
   const berry = report?.rankedBerryAchievements ?? [], ranks = report?.ranked ?? [], gifts = report?.unopenedChests ?? [];
   const got = berry.filter((a) => a.unlocked).length + ranks.filter((a) => a.unlocked).length, total = berry.length + ranks.length;
-  const honor = report?.colosseumHonor ?? { ...COLOSSEUM_WINNER_ACHIEVEMENT, unlocked: false, unlockedAt: null };
+  const local = useLocalText(), honor = report?.colosseumHonor ?? { ...COLOSSEUM_WINNER_ACHIEVEMENT, unlocked: false, unlockedAt: null };
   async function claim(id: string) {
     if (busy || !report) return; playClick(); setBusy(id); setError(""); setOk("");
     try { const d = await voyageRequest<{ paid: number; berries: number; rankedBerryAchievements: RankedBerryAchievementStatus[] }>("/api/account/achievements", "POST", { claim: "ranked", id }); onReport({ ...report, berries: d.berries, rankedBerryAchievements: d.rankedBerryAchievements }); playAchievement(); setOk(d.paid ? `+${berriesLabel(d.paid)} added. You have ${berriesLabel(d.berries)}.` : "Already claimed."); }
@@ -53,7 +54,7 @@ export default function Achievements({ captain, onSignIn, report, onReport, load
         {part === "berries" && <Section title="Berry bounties" note="Ranked battles only. Bot battles count, friendly battles don’t. Claim the berries, then spend them in the Shop.">
           <div className="va-grid">{[...berry].sort((a, b) => order(a) - order(b)).map((a) => {
             const ready = a.unlocked && !a.claimed;
-            return <article key={a.id} data-ranked-achievement={a.id} className={`va-card ${ready ? "is-ready" : a.unlocked ? "is-done" : ""}`} title={a.detail}>
+            return <article key={a.id} data-ranked-achievement={a.id} className={`va-card ${ready ? "is-ready" : a.unlocked ? "is-done" : ""}`} title={local(a.detail)}>
               <span className="va-medal" style={{ backgroundImage: `var(--a-medal_${a.unlocked ? "on" : "off"})` }}><PixelEmblem kind={emblem(a)} size={48} dim={!a.unlocked} /></span>
               <div><h4>{a.title}</h4><p>{a.description}</p><p className="va-pay"><i style={{ backgroundImage: "var(--a-berries1)" }} aria-hidden="true" />{num(a.berries)} berries</p>
                 {ready ? <button type="button" className="vr-btn is-gold" disabled={!!busy} onClick={() => void claim(a.id)}>{busy === a.id ? "CLAIMING…" : "CLAIM"}</button> : a.unlocked ? <small className="is-ok">✓ Earned{day(a.unlockedAt)} · claimed</small> : a.target > 1 ? <><Bar value={a.progress} max={a.target} label={`${a.title} progress`} tone="blue" /><small>{num(a.progress)}/{num(a.target)} {unit[a.goal] ?? ""}</small></> : <small>Not earned yet</small>}</div>
@@ -61,7 +62,7 @@ export default function Achievements({ captain, onSignIn, report, onReport, load
           })}</div>
         </Section>}
         {part === "ranks" && <Section title="Rank chests" note="Every rank you reach earns a Treasure Chest, and Bronze is free. Rewards wait until you open them.">
-          <ol className="va-road">{ranks.map((a) => <li key={a.id} data-ranked-achievement={a.id} data-on={a.unlocked} style={{ "--tone": RARITY[a.chest] } as CSSProperties} title={a.detail}>
+          <ol className="va-road">{ranks.map((a) => <li key={a.id} data-ranked-achievement={a.id} data-on={a.unlocked} style={{ "--tone": RARITY[a.chest] } as CSSProperties} title={local(a.detail)}>
             <span className="va-crest" style={{ backgroundImage: `var(--a-rk_${a.tier})` }} aria-hidden="true" /><h4>{a.title.replace(/ Rank$/, "")}</h4>
             <ChestArt tier={a.chest} size={136} open={a.unlocked && !a.unopenedChestId} /><p style={{ color: RARITY[a.chest] }}>{cap(a.chest)} Chest</p>
             {a.unopenedChestId ? <button type="button" className="vr-btn is-gold" disabled={!!show} onClick={() => void open(a.unopenedChestId!)}>OPEN</button> : a.unlocked ? <small className="is-ok">✓ Opened</small> : <><Bar value={a.progress} max={a.minPoints} label={`${a.title} progress`} tone="blue" /><small>{num(a.progress)}/{num(a.minPoints)} RP</small></>}

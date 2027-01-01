@@ -1,5 +1,6 @@
 "use client";
 
+import { Reset } from "./LocalTime";
 import AdSlot from "./AdSlot";
 import { useMobileKeyboardViewport } from "@/hooks/useMobileKeyboardViewport";
 import "./daily-keyboard.css";
@@ -1869,7 +1870,7 @@ function CountdownScreen({
         <p className="font-pixel-display text-5xl font-bold tabular-nums text-cyan-300 [text-shadow:0_3px_0_#0b1426]">
           {formatCountdown(msLeft)}
         </p>
-        <p className="text-sm text-slate-500">New questions for everyone at 12:00 AM EST every day.</p>
+        <p className="text-sm text-slate-500">New questions for everyone at <Reset /> every day.</p>
 
         <div className="mt-5 flex justify-center gap-2.5 sm:gap-3">
           <button

@@ -1,5 +1,6 @@
 "use client";
 
+import { LocalText, Reset } from "./LocalTime";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import PixelEmblem, { type EmblemKind } from "./pixel-emblems";
 import CharacterPortrait from "./CharacterPortrait";
@@ -291,7 +292,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
                   </div>
                   <p className="mt-0.5 text-base leading-tight text-slate-300">{h.description}</p>
                   {h.unlocked && <p className="mt-1 text-sm text-emerald-300">Earned{h.unlockedAt ? ` · ${dateLabel(h.unlockedAt)}` : ""}</p>}
-                  <p className="mt-1.5 text-xs leading-snug text-slate-400">{h.detail}</p>
+                  <p className="mt-1.5 text-xs leading-snug text-slate-400"><LocalText>{h.detail}</LocalText></p>
                 </div>
               </article>
             ); })}
@@ -318,7 +319,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
               {claimable && <button type="button" disabled={!!claiming} onClick={() => claim("ranked", a.id)} className="px-btn ach-claim mt-2 h-9 w-full bg-amber-400 text-base tracking-wider text-amber-950 hover:bg-amber-300 disabled:opacity-60">
                 {claiming === a.id ? "Claiming…" : `CLAIM ฿${a.berries.toLocaleString()} BERRIES ▸`}
               </button>}
-              <p className="mt-1.5 text-xs leading-snug text-slate-500">{a.detail}</p>
+              <p className="mt-1.5 text-xs leading-snug text-slate-500"><LocalText>{a.detail}</LocalText></p>
             </div>
           </article>;
         })}
@@ -341,7 +342,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
                   <div className="h-full bg-cyan-400/80 transition-[width]" style={{ width: `${Math.min(100, a.minPoints ? a.progress / a.minPoints * 100 : 100)}%` }}/>
                 </div>
               </>}
-              <p className="mt-1.5 text-xs leading-snug text-slate-500">{a.detail}</p>
+              <p className="mt-1.5 text-xs leading-snug text-slate-500"><LocalText>{a.detail}</LocalText></p>
             </div>
           </article>;
         })}
@@ -502,7 +503,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
             {a.claimable && <button type="button" disabled={!!claiming} onClick={() => claim("legacy", a.id)} className="px-btn ach-claim mt-2 h-9 w-full bg-amber-400 text-base tracking-wider text-amber-950 hover:bg-amber-300 disabled:opacity-60">
               {claiming === a.id ? "Claiming…" : `CLAIM ${formatBerries(a.berries ?? 0)} BERRIES ▸`}
             </button>}
-            <p className="mt-1.5 text-xs leading-snug text-slate-500">{a.detail}</p>
+            <p className="mt-1.5 text-xs leading-snug text-slate-500"><LocalText>{a.detail}</LocalText></p>
           </div>
         </article>)}
         {!UPDATE_LIVE && badges.map(a => {
@@ -524,7 +525,7 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
               </div>
             </summary>
             <div className="border-t border-white/10 px-3 py-2.5">
-              <p className="text-base leading-snug text-slate-300">{a.detail}</p>
+              <p className="text-base leading-snug text-slate-300"><LocalText>{a.detail}</LocalText></p>
               <div className="mt-2 flex items-center gap-3 border border-white/10 bg-[#0a1628] p-2">
                 <CharacterPortrait characterId={reward.id} size={64} className={rewardOwned ? "shrink-0" : "shrink-0 brightness-0"}/>
                 <div className="min-w-0 flex-1"><p className="font-pixel-display text-sm text-white">{rewardOwned ? reward.name : "???"}</p><p className="text-sm leading-tight text-slate-400">{rewardOwned ? reward.detail : "Unknown recruit"}</p></div>
@@ -539,6 +540,6 @@ export default function AchievementsPanel({ captain, refreshKey, onUnlock, equip
       </div>}
     </>}
     {UPDATE_LIVE && mode === "voyage" && report?.achievements.some(a => a.claimable) && <p className="mt-3 border-l-2 border-amber-300 px-2 py-1 text-sm leading-snug text-amber-100">Claim your earned achievements to collect their berries for Treasure Chests. Achievements you earned before the update count too. Bounty now comes only from winning ranked battles.</p>}
-    <p className="mt-4 text-sm leading-snug text-slate-400">Characters are cosmetic: same timer, score and travel distance. {UPDATE_LIVE ? "Characters, berries" : "All recruits"} and your selected character are saved to your account. Niche means Rare or better. Leaderboard medals settle after the Eastern daily reset.</p>
+    <p className="mt-4 text-sm leading-snug text-slate-400">Characters are cosmetic: same timer, score and travel distance. {UPDATE_LIVE ? "Characters, berries" : "All recruits"} and your selected character are saved to your account. Niche means Rare or better. Leaderboard medals settle when the day ends at <Reset />.</p>
   </section>;
 }

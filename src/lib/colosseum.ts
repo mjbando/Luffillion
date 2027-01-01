@@ -16,11 +16,12 @@ export const COLOSSEUM_NAME = "The Grand Corrida";
 const HOUR = 3_600_000;
 /** The only place the date is written. Saturday, January 2, 2027, 6:00 PM EST (UTC-5). */
 export const COLOSSEUM_SCHEDULED_START_ISO = "2027-01-02T23:00:00.000Z";
-export const COLOSSEUM_WHEN = "SAT, JAN 2 · 6\u00a0PM\u00a0ET";
 /** Each half lasts a day. */
 export const COLOSSEUM_HALF_MS = 24 * HOUR, COLOSSEUM_DURATION_MS = 2 * COLOSSEUM_HALF_MS;
 export const COLOSSEUM_SCHEDULED_FINALS_ISO = new Date(Date.parse(COLOSSEUM_SCHEDULED_START_ISO) + COLOSSEUM_HALF_MS).toISOString();
 export const COLOSSEUM_SCHEDULED_END_ISO = new Date(Date.parse(COLOSSEUM_SCHEDULED_START_ISO) + COLOSSEUM_DURATION_MS).toISOString();
+/** Which picture comes with a link to the game right now. */
+export const linkPicture = (now: number): "soon" | "live" | "home" => (now < Date.parse(COLOSSEUM_SCHEDULED_START_ISO) ? "soon" : now < Date.parse(COLOSSEUM_SCHEDULED_END_ISO) ? "live" : "home");
 /** How long the closing ceremony waits for captains who were away when the last bell rang. */
 export const COLOSSEUM_CEREMONY_MS = 5 * 24 * HOUR;
 
@@ -159,6 +160,8 @@ export interface ColosseumView {
   entries: ColosseumEntry[];
   creator: boolean;
   signedIn?: boolean;
+  /** Who is asking, once they have drawn a block. */
+  captain?: { username: string; characterId: string } | null;
   you?: ColosseumYou | null;
   yourResult?: ColosseumViewerResult | null;
   /** The captains right ahead of and right behind you. */
