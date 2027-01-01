@@ -1,11 +1,12 @@
 "use client";
 import FruitIcon from "../roulette/FruitIcon";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import BerryMark from "../../BerryMark";
 import CharacterPortrait from "../../CharacterPortrait";
 import PixelChest from "../../PixelChest";
 import { CorridaMedallion } from "../CorridaBadge";
 import { ADVANCE, BLOCKS, COLOSSEUM_ACTS, COLOSSEUM_CEREMONY_MS, COLOSSEUM_DURATION_MS, COLOSSEUM_HOURS, COLOSSEUM_WHEN, colosseumRewardForPlace, CORRIDA_CAPTAIN, CORRIDA_FRUIT, modePoints, POINT_RULES, STAGE_LIVES, type BlockId, type ColosseumBlock, type ColosseumEntry, type ColosseumView } from "@/lib/colosseum";
+import { playClick } from "@/lib/sound";
 import { voyageRequest } from "@/lib/voyage-client";
 import { actTrack, awake, onBeat, setMute, sleep, sound, theme, wake } from "./audio";
 import CorridaStage from "./CorridaStage";
@@ -152,10 +153,13 @@ function Hall({ champions }: { champions?: readonly ColosseumEntry[] }) { return
 export function CorridaBoard({ event, offset }: { event: ColosseumView; offset: number }) {
   const two = event.stage === 2; return <div className="cd-page">{two ? <div className="cd-cols"><section className="cd-board" aria-label="Standings"><header><h2>THE FINAL 100</h2><span><i /> LIVE</span></header><Podium entries={event.entries} /><Ladder entries={event.entries} /></section><div className="cd-rail"><Crier event={event} offset={offset} /><Rules stage={2} /><Hall champions={event.champions} /></div></div> : <><Blocks event={event} /><div className="cw-under"><Rules stage={1} /><Crier event={event} offset={offset} /><Hall champions={event.champions} /></div></>}<Vault /><p className="cd-credit">Music made with FluidR3 GM instruments by Frank Wen, CC BY 3.0.</p></div>;
 }
-/** Before the doors open: the whole of the window behind its card in the menu. */
+/** Before the doors open: the whole of the window behind its card in the menu. What there is to win comes first; how it works has a tab of its own. */
 export function CorridaTeaser({ event, offset }: { event: ColosseumView; offset: number }) {
+  const [tab, setTab] = useState<"prizes" | "rules">("prizes"), id = useId(), T = [["prizes", "PRIZES"], ["rules", "RULES"]] as const;
+  const move = (e: KeyboardEvent<HTMLDivElement>) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); const to = tab === "prizes" ? "rules" : "prizes"; setTab(to); document.getElementById(`${id}-${to}`)?.focus(); };
   return <section className="cd-teaser" aria-label="Upcoming Colosseum tournament"><div className="cd-teaser-pic"><CorridaStage act={0} plain /><div className="cd-shade" /><div className="cd-teaser-in"><p>COLOSSEUM TOURNAMENT II · {COLOSSEUM_WHEN}</p><h2>THE GRAND <span>CORRIDA</span></h2><Countdown to={event.startsAt!} offset={offset} label="THE GATE OPENS IN" /></div></div>
-    <ol className="cw-plan"><li><div className="cw-four">{BLOCKS.map((b) => <BlockCrest key={b.id} block={b.id} size={34} />)}</div><p><small>FIRST 24 HOURS</small><b>The four blocks</b><span>Draw a block at random. 5 lives. The top 25 of each go through.</span></p></li><li><strong aria-hidden="true">100</strong><p><small>NEXT 24 HOURS</small><b>The finals</b><span>Everyone starts from zero with 3 lives. The top 50 take prizes.</span></p></li></ol><Rules stage={1} /><Vault /></section>;
+    <div className="cd-tabs" role="tablist" aria-label="About the tournament" onKeyDown={move}>{T.map(([k, name]) => <button key={k} id={`${id}-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls={`${id}-panel`} tabIndex={tab === k ? 0 : -1} onClick={() => { playClick(); setTab(k); }}>{name}</button>)}</div>
+    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`}>{tab === "prizes" ? <Vault /> : <><ol className="cw-plan"><li><div className="cw-four">{BLOCKS.map((b) => <BlockCrest key={b.id} block={b.id} size={34} />)}</div><p><small>FIRST 24 HOURS</small><b>The four blocks</b><span>Draw a block at random. 5 lives. The top 25 of each go through.</span></p></li><li><strong aria-hidden="true">100</strong><p><small>NEXT 24 HOURS</small><b>The finals</b><span>Everyone starts from zero with 3 lives. The top 50 take prizes.</span></p></li></ol><Rules stage={1} /></>}</div></section>;
 }
 /** After the last bell: the ceremony once, then the champions for a few days. */
 export function CorridaOver({ event, offset, muted }: { event: ColosseumView; offset: number; muted: boolean }) {
