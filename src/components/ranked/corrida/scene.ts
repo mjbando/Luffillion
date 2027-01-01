@@ -150,7 +150,8 @@ export class Arena extends Engine {
   }
   protected silhouettes(c: Ctx, kind: "ink" | "white") { if (this.you && !this.plain) this.drawYou(c, this.you, kind); for (const a of this.pair) if (a) this.drawYou(c, a, kind); for (const p of this.pillars) if (p.a.alpha > 0) this.drawYou(c, p.a, kind); }
   /** One more win on the board. */
-  won() { const a = this.you; this.cheer(1, 4); this.flash("#ffd35c", 0.35, 0.7); if (a) { this.tween(a, { lift: 34 }, 0.22, "out"); this.tween(a, { lift: 0 }, 0.24, "in", 0.22); this.later(0.46, () => { this.blast(0, 66, H.gold, 54, true); this.shake(7); }); } this.blessing(H.gold); for (let i = 0; i < 5; i++) this.later(0.3 + i * 0.25, () => this.firework((i - 2) * min(70, this.vw / 6), -min(this.hz - 60, 210) + (i % 2) * 30)); }
+  /** A win can come in before your captain has been drawn, so the party waits for them a moment. */
+  won(tries = 20) { const a = this.you; if (!a && tries > 0) { this.later(0.15, () => this.won(tries - 1)); return; } this.cheer(1, 4); this.flash("#ffd35c", 0.35, 0.7); if (a) { this.tween(a, { lift: 34 }, 0.22, "out"); this.tween(a, { lift: 0 }, 0.24, "in", 0.22); this.later(0.46, () => { this.blast(0, 66, H.gold, 54, true); this.shake(7); }); } this.blessing(H.gold); for (let i = 0; i < 5; i++) this.later(0.3 + i * 0.25, () => this.firework((i - 2) * min(70, this.vw / 6), -min(this.hz - 60, 210) + (i % 2) * 30)); }
   // ---------- two captains, seen from the stands ----------
   pair: [Actor | null, Actor | null] = [null, null];
   /** Puts both of them on the sand, with room for the widest on a phone. */
