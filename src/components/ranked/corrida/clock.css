@@ -1,0 +1,10 @@
+/* The Corrida's clock. Each tile is a plate of dark iron in a gold frame, with a stud at every corner and a seam across the middle. */
+.cc { display: flex; gap: 6px; } .cc > span { display: grid; justify-items: center; gap: 5px; }
+.cc b { position: relative; display: grid; place-items: center; min-width: 50px; height: 42px; padding: 0 6px; overflow: hidden; color: #fff3c4; background: linear-gradient(#5c1420, #3c0a16 48%, #14050a 48% 52%, #4a0e1a 52%, #260610); box-shadow: inset 0 0 0 2px #14050a, inset 0 3px 0 2px #a8323c60; border: 3px solid; border-color: #ffdc70 #c07a1c #8a4c10 #f0b034; outline: 2px solid #14050a; }
+.cc b::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#ffcf5c, #ffcf5c) 0 0 / 3px 3px, linear-gradient(#ffcf5c, #ffcf5c) 100% 0 / 3px 3px, linear-gradient(#b8701c, #b8701c) 0 100% / 3px 3px, linear-gradient(#b8701c, #b8701c) 100% 100% / 3px 3px; background-repeat: no-repeat; }
+.cc b i { /* VT323, not the title font: there a 2 and a 5 look like an 8 */ font: 400 38px/.9 VT323, monospace; -webkit-text-stroke: .9px currentColor; text-shadow: 0 2px 0 #7a1420, 0 4px 0 #14050a; animation: ccDrop .22s steps(4) both; }
+.cc small { font: 700 12px/1 "Pixelify Sans", monospace; letter-spacing: .08em; color: #ffcf5c; text-shadow: 0 2px 0 #14050a; }
+@keyframes ccDrop { 0% { transform: translateY(-26%); } 70% { transform: translateY(8%); } 100% { transform: none; } }
+.cc.is-near b { border-color: #fff0b0 #ff8a2c #c03a14 #ffc848; } .cc.is-near b i { color: #ffb060; }
+.cc.is-slim { gap: 7px; } .cc.is-slim > span { display: flex; align-items: center; gap: 3px; } .cc.is-slim b { min-width: 27px; height: 25px; padding: 0 2px; border-width: 2px; outline-width: 1px; } .cc.is-slim b::before { display: none; } .cc.is-slim b i { font-size: 24px; -webkit-text-stroke-width: .5px; text-shadow: 0 2px 0 #7a1420; } .cc.is-slim small { display: inline !important; padding: 0 !important; margin: 0 !important; background: none !important; font: 700 14px/1 "Pixelify Sans", monospace !important; letter-spacing: 0; color: #ffcf5c !important; }
+@media (prefers-reduced-motion: reduce) { .cc b i { animation: none; } }
