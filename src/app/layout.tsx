@@ -7,7 +7,6 @@ import "@fontsource/pixelify-sans/700.css";
 import "./globals.css";
 import { linkPicture } from "@/lib/colosseum";
 import SitePresence from "@/components/SitePresence";
-import ChampionPopup from "@/components/ranked/ChampionPopup";
 import LoadingGate from "@/components/loading/LoadingGate";
 import NoticePopup from "@/components/ranked/NoticePopup";
 import FinalsPopup from "@/components/ranked/corrida/FinalsPopup";
@@ -40,7 +39,7 @@ function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());` }} />
         <meta name="google-adsense-account" content="ca-pub-3460671766515899" />
       </head>
-      <body className="bg-[#05070f] font-pixel text-slate-100 antialiased">{children}<SitePresence /><ChampionPopup /><NoticePopup /><CreatorChest /><FinalsPopup /><LoadingGate /></body>
+      <body className="bg-[#05070f] font-pixel text-slate-100 antialiased">{children}<SitePresence /><NoticePopup /><CreatorChest /><FinalsPopup /><LoadingGate /></body>
     </html>
   );
 }

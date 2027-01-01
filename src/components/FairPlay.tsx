@@ -110,7 +110,7 @@ function Desk({ data, error, setData, reload, onClose }: { data: FairPlayDeskDat
         <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
           {(error || note) && <p role={error || !note?.ok ? "alert" : "status"} className={`mb-3 ${error || !note?.ok ? "text-rose-300" : "text-emerald-300"}`}>{error || note?.text}</p>}
           {!data && !error && <p className="py-8 text-center text-slate-400">Checking the matches…</p>}
-          {data && tab === "messages" && (messages.length === 0 ? <p className="py-8 text-center text-slate-400">No messages yet. The Season 1 champion&apos;s skin request will land here.</p> : <ul className="space-y-3">{messages.map((m) => (
+          {data && tab === "messages" && (messages.length === 0 ? <p className="py-8 text-center text-slate-400">No messages yet.</p> : <ul className="space-y-3">{messages.map((m) => (
             <li key={m.id} className={`border-2 bg-[#0f1c31] p-3 sm:p-4 ${m.done ? "border-white/15 opacity-60" : "border-amber-300/70"}`}>
               <div className="flex items-start gap-3">
                 <CharacterPortrait characterId={m.characterId ?? "luffy"} size={56} className="shrink-0" />

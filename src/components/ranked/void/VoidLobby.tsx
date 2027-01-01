@@ -5,7 +5,6 @@ import ShareButton from "../../share/ShareButton";
 import { rankCard } from "../../share/make";
 import HallLink from "../../hall/HallLink";
 import { Reset } from "../../LocalTime";
-import SeasonChampionPrize from "../SeasonChampionPrize";
 import Corrida, { CorridaHero } from "../corrida/Corrida";
 import ColosseumChampionBadge, { ColosseumChampionMedallion } from "../ColosseumChampionBadge";
 import { COLOSSEUM_WINNER_BADGE, isColosseumTournamentDay, type ColosseumView } from "@/lib/colosseum";
@@ -847,9 +846,8 @@ export default function RankedLobby({
                 <h2 className="font-pixel-display text-xl text-white">Ranked Leaderboard</h2>
               </div>
             </div>
-            <WatchLink />
-            <HallLink />
-            <SeasonChampionPrize key={data.captain?.id ?? "guest"} />
+            {/* Only once a tournament has begun. */}
+            {(colosseum?.status === "active" || colosseum?.status === "finished") && <><WatchLink /><HallLink /></>}
             <div className="rk-podium" aria-label="Top 3 captains">
               {[2, 1, 3].map((place) => {
                 const entry = podium[place - 1];

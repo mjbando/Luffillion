@@ -5,7 +5,7 @@ import type { Captain } from "@/lib/voyage";
 import { RARITIES } from "@/data/davy-roster";
 import { BOOK, ownedIn, STARTERS, SUN, type TreeState } from "@/lib/fruit-tree";
 import { playClick } from "@/lib/sound";
-import { FRUITS, RANKS, type FruitId } from "../roulette/data";
+import { FRUITS, RANKS, spinsFor, type FruitId } from "../roulette/data";
 import FruitIcon from "../roulette/FruitIcon";
 import VoidWindow, { Notice, Section, SubTabs } from "../void/VoidWindow";
 import { SignIn } from "../void/VoidMenu";
@@ -32,7 +32,7 @@ export default function Grove({ captain, onSignIn, onClose }: { captain: Captain
         {!state ? !error && <p className="vr-fine" role="status">Walking up to the tree…</p> : <>
           {state.waiting.length > 0 ? <section className="ft-first"><h3>{state.waiting.length === 8 ? "Eight fruits are waiting for you" : `${state.waiting.length} more to wake`}</h3><p>They look ordinary, but a devil&apos;s power is asleep in each one. Wake it, and keep one of three.</p><button type="button" className="vr-btn is-gold is-big" onClick={next}>{state.waiting.length === 8 ? "WAKE THE FIRST ONE" : "WAKE THE NEXT ONE"}</button></section> : <Grow state={state} open={() => open(null)} />}
           <SubTabs className="dk-tabs" label="Tree sections" value={tab} onChange={setTab} items={[["tree", "HOW IT WORKS"], ["book", `FRUIT BOOK · ${ownedIn(state).size}/${BOOK.length}`]]} />
-          {tab === "tree" ? <ol className="dk-rules"><li><b>Your fruits, your wheel.</b> In Devil Fruit Roulette you can only spin fruits that are in your book.</li><li><b>Win sunlight.</b> A ranked Roulette win gives {SUN.win}, a loss gives {SUN.loss} and beating a bot gives {SUN.bot}. Leaving early gives none.</li><li><b>Wake what grows.</b> When a fruit is ripe you see three, and keep one. Rarer fruits need more sunlight.</li><li><b>Nobody can take them.</b> Every fruit in your book is yours for good.</li></ol> : <Book state={state} />}
+          {tab === "tree" ? <ol className="dk-rules"><li><b>Your fruits, your wheel.</b> In Devil Fruit Roulette you can only spin fruits that are in your book.</li><li><b>Fill a rarity, raise its odds.</b> The more fruits you own of a rarity, the likelier it is to come up on your wheel. The strongest ones always stay rare.</li><li><b>Win sunlight.</b> A ranked Roulette win gives {SUN.win}, a loss gives {SUN.loss} and beating a bot gives {SUN.bot}. Leaving early gives none.</li><li><b>Wake what grows.</b> When a fruit is ripe you see three, and keep one. Rarer fruits need more sunlight.</li><li><b>Nobody can take them.</b> Every fruit in your book is yours for good.</li></ol> : <Book state={state} />}
         </>}
       </>}
     </div>
@@ -60,6 +60,6 @@ function Grow({ state, open }: { state: TreeState; open: () => void }) {
 
 function Book({ state }: { state: TreeState }) {
   const have = ownedIn(state), [on, setOn] = useState<FruitId | null>(null), f = on ? FRUITS[on] : null;
-  return <>{RARITIES.map((r) => { const L = BOOK.filter((i) => FRUITS[i].rank === r); return <Section key={r} title={RANKS[r as "common"].name} right={<b className="vr-count">{L.filter((i) => have.has(i)).length}/{L.length}</b>}><div className="ft-book">{L.map((i) => <button key={i} type="button" aria-pressed={on === i} disabled={!have.has(i)} aria-label={have.has(i) ? pageLabel(i) : `A ${r} fruit you don't have yet`} onClick={() => { playClick(); setOn(on === i ? null : i); }}><FruitPage id={i} hidden={!have.has(i)} /></button>)}</div>{f && f.rank === r && have.has(on!) && <p className="ft-read" role="status" style={{ "--tone": f.hue.mid } as CSSProperties}><b>{f.move}</b>{f.does}.</p>}</Section>; })}
+  return <>{RARITIES.map((r) => { const L = BOOK.filter((i) => FRUITS[i].rank === r), spins = r === "common" || r === "uncommon" ? null : spinsFor(r as "rare", state.book.map((b) => b.id), (state.won ?? []).filter((i) => BOOK.includes(i))); return <Section key={r} title={RANKS[r as "common"].name} note={spins ? `Comes up about 1 in ${spins} of your spins.` : undefined} right={<b className="vr-count">{L.filter((i) => have.has(i)).length}/{L.length}</b>}><div className="ft-book">{L.map((i) => <button key={i} type="button" aria-pressed={on === i} disabled={!have.has(i)} aria-label={have.has(i) ? pageLabel(i) : `A ${r} fruit you don't have yet`} onClick={() => { playClick(); setOn(on === i ? null : i); }}><FruitPage id={i} hidden={!have.has(i)} /></button>)}</div>{f && f.rank === r && have.has(on!) && <p className="ft-read" role="status" style={{ "--tone": f.hue.mid } as CSSProperties}><b>{f.move}</b>{f.does}.</p>}</Section>; })}
     <p className="vr-fine">Three fruits don&apos;t grow on the tree: the Nika Fruit comes from the Season II pass, the Akuma no Mi from beating Imu in the weekly raid, and the Flame Fruit from a top 3 finish in the Grand Corrida.</p></>;
 }

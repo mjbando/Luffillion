@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { QUEST_STOPS, questWaiting } from "@/lib/creator-quest";
 import { playClick } from "@/lib/sound";
 import { voyageRequest } from "@/lib/voyage-client";
-import { calm } from "./ChampionPopup";
+import { calm } from "@/lib/calm";
 import { reloadQuest, setQuest, useQuest } from "./creator-store";
 import type { CreatorQuest } from "@/lib/creator-quest";
 import "./creator-chest.css";

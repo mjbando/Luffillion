@@ -8,7 +8,7 @@ import { SignIn, type RoomProps } from "../VoidMenu";
 import PixelEmblem, { type EmblemKind } from "../../../pixel-emblems";
 import { ColosseumChampionMedallion } from "../../ColosseumChampionBadge";
 import { berriesLabel } from "@/lib/coins";
-import { COLOSSEUM_WINNER_ACHIEVEMENT } from "@/lib/colosseum";
+import { COLOSSEUM_SCHEDULED_START_ISO, COLOSSEUM_WINNER_ACHIEVEMENT } from "@/lib/colosseum";
 import type { RankedBerryAchievementStatus, UnopenedChest } from "@/lib/ranked-achievements";
 import type { ChestRarity } from "@/lib/treasure";
 import { voyageRequest } from "@/lib/voyage-client";
@@ -25,6 +25,7 @@ const order = (a: RankedBerryAchievementStatus) => (a.unlocked ? (a.claimed ? 2 
 const unit: Record<string, string> = { wins: "ranked wins", streak: "wins in a row", "answer-streak": "correct in a row", crew: "characters unlocked", "straw-hats": "Straw Hats recruited", showdowns: "Showdowns won", "pvp-wins": "wins against players", chests: "chests opened", recruits: "new characters" };
 
 export default function Achievements({ captain, onSignIn, report, onReport, loadError, reload }: RoomProps) {
+  const [begun] = useState(() => Date.now() >= Date.parse(COLOSSEUM_SCHEDULED_START_ISO));
   const [part, setPart] = useState<"berries" | "ranks" | "honors">("berries");
   const [busy, setBusy] = useState(""), [error, setError] = useState(""), [ok, setOk] = useState(""), [show, setShow] = useState<{ id: number; chest: UnopenedChest["chestRarity"]; reward: ShowReward | null } | null>(null), n = useRef(0);
   const berry = report?.rankedBerryAchievements ?? [], ranks = report?.ranked ?? [], gifts = report?.unopenedChests ?? [];
@@ -51,7 +52,7 @@ export default function Achievements({ captain, onSignIn, report, onReport, load
       {captain && report && <>
         {part === "honors" && <Section title="Tournament honors">
           <article className="va-honor" data-earned={honor.unlocked}><div><ColosseumChampionMedallion size={112} dim={!honor.unlocked} /></div><div><h4>{honor.title}</h4><p>{honor.description}</p><p className="va-pay">Honor: Exclusive Profile &amp; Nameplate Champion Badge</p><small>{honor.unlocked ? `Earned${day(honor.unlockedAt)}` : "Finish Top 3 in a Dressrosa Colosseum Tournament (3 winners total)"}</small></div><b>{honor.unlocked ? "✓ TOP 3 WINNER" : "TOP 3 ONLY"}</b></article>
-          <HallLink />
+          {begun && <HallLink />}
         </Section>}
         {part === "berries" && <Section title="Berry bounties" note="Ranked battles only. Bot battles count, friendly battles don’t. Claim the berries, then spend them in the Shop.">
           <div className="va-grid">{[...berry].sort((a, b) => order(a) - order(b)).map((a) => {

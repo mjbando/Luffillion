@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { COLOSSEUM_DURATION_MS, COLOSSEUM_SCHEDULED_START_ISO, type ColosseumView } from "@/lib/colosseum";
 import { RANKED_MAINTENANCE, UPDATE_LIVE } from "@/lib/release";
-import { calm } from "../ChampionPopup";
+import { calm } from "@/lib/calm";
 import { KEY, save, saved } from "./useCorrida";
 
 const Moment = dynamic(() => import("./FinalsMoment"), { ssr: false });

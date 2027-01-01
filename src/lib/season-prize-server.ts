@@ -3,10 +3,8 @@ import { db } from "@/db";
 import { RequestProblem } from "./account-server";
 import { SEASON_1 } from "./achievement-season";
 import type { CharacterId } from "@/data/playable-characters";
-import { checkSkin, readSkin, type SkinRequest } from "./skin-request";
+import { readSkin, type SkinRequest } from "./skin-request";
 
-/** The custom skin is Season 1's prize, so it stays open to its champion after Season 2 begins. */
-const season1Over = (nowMs: number) => nowMs >= SEASON_1.endsAt;
 type Executor = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
 
 let ready: Promise<void> | null = null;
@@ -24,31 +22,6 @@ export function ensurePrizeTable() {
   return ready;
 }
 
-const SETTLE_GRACE_MS = 2_000;
-
-async function readLiveLeader() {
-  const res = await db.execute(sql`
-    SELECT a.id AS winner_id, a.username AS winner_name
-      FROM ranked_profiles p JOIN captain_accounts a ON a.id = p.account_id
-     WHERE p.wins > 0 AND (p.wins + p.losses + p.draws) > 0 AND a.username_key NOT LIKE '~%'
-     ORDER BY p.points DESC, p.wins DESC, a.username
-     LIMIT 1
-  `);
-  return res.rows[0] as { winner_id: string; winner_name: string } | undefined;
-}
-
-/**
- * Captures the exact frozen #1 captain (same ordering as the ranked leaderboard, requiring at
- * least one win like Most Wanted) once per season, after a short commit grace past the deadline.
- */
-async function settleChampion(nowMs = Date.now()): Promise<boolean> {
-  if (!season1Over(nowMs)) return false;
-  await ensurePrizeTable();
-  if (nowMs < SEASON_1.endsAt + SETTLE_GRACE_MS) return false;
-  await saveSeason1Champion(db);
-  return true;
-}
-
 /** Writes down the #1 captain, unless that has been done. Must run before ranks are reset. */
 export async function saveSeason1Champion(run: Executor): Promise<void> {
   await run.execute(sql`
@@ -60,41 +33,6 @@ export async function saveSeason1Champion(run: Executor): Promise<void> {
      LIMIT 1
     ON CONFLICT (season) DO NOTHING
   `);
-}
-
-export async function readSeasonPrize(accountId: string | null, username: string | null) {
-  const nowMs = Date.now();
-  if (!season1Over(nowMs)) return { ended: false };
-  const settled = await settleChampion(nowMs);
-  if (!settled) {
-    const live = await readLiveLeader();
-    if (!live) return { ended: true, winner: null };
-    const isWinner = Boolean(accountId && accountId === live.winner_id);
-    return { ended: true, winner: live.winner_name, isWinner, ...(isWinner ? { request: null } : {}) };
-  }
-  const result = await db.execute(sql`SELECT winner_id, winner_name, skin_request FROM ranked_season_prizes WHERE season = ${SEASON_1.number}`);
-  const row = result.rows[0] as { winner_id: string | null; winner_name: string; skin_request: string | null } | undefined;
-  if (!row) return { ended: true, winner: null };
-  const isWinner = Boolean(accountId && accountId === row.winner_id);
-  const isCreator = username?.trim().toLowerCase() === "luffy";
-  return { ended: true, winner: row.winner_name, isWinner, ...(isWinner || isCreator ? { request: readSkin(row.skin_request) } : {}) };
-}
-
-export async function requestSeasonSkin(accountId: string, body: Record<string, unknown>) {
-  const nowMs = Date.now();
-  if (!season1Over(nowMs)) throw new RequestProblem(400, "The season has not ended yet.");
-  const skin = checkSkin(body);
-  if (typeof skin === "string") throw new RequestProblem(400, skin);
-  if (nowMs < SEASON_1.endsAt + SETTLE_GRACE_MS) {
-    await new Promise(resolve => setTimeout(resolve, SEASON_1.endsAt + SETTLE_GRACE_MS - nowMs));
-  }
-  await settleChampion(Date.now());
-  const updated = await db.execute(sql`
-    UPDATE ranked_season_prizes SET skin_request = ${JSON.stringify(skin)}, requested_at = now(), request_done = false
-    WHERE season = ${SEASON_1.number} AND winner_id = ${accountId}
-    RETURNING winner_name
-  `);
-  if (!updated.rows.length) throw new RequestProblem(403, "Only the Season 1 champion can request this skin.");
 }
 
 /** Messages for the creator's inbox: the skin a season's champion asked for. */

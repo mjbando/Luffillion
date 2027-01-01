@@ -8,7 +8,8 @@ import { rankTierFor, seasonRankFor } from "@/lib/ranked";
 import { UPDATE_LIVE } from "@/lib/release";
 import { playClick } from "@/lib/sound";
 import { voyageRequest } from "@/lib/voyage-client";
-import { calm } from "./ChampionPopup";
+import { calm } from "@/lib/calm";
+import "./champion.css";
 import { setQuest } from "./creator-store";
 import type { CreatorQuest } from "@/lib/creator-quest";
 

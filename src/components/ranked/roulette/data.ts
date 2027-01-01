@@ -107,13 +107,23 @@ export const EXTRA: Partial<Record<FruitId, Extra>> = {
 /** How full the Headband Fruit leaves its owner's power bar. With its damage, that puts it level with the Mythics. */
 export const LOCKED_IN = EXTRA.band!.gauge!;
 /**
- * How a captain's wheel of twelve is filled, from their own fruits only. One pocket is always sea stone and three are
- * uncommon; the lines below say how often anything better gets one, and everything still open is common. The odds belong
- * to the rarity, not to the fruit: owning more fruits means more variety, never a luckier wheel.
+ * How a captain's wheel of twelve is filled, from their own fruits only. One pocket is always sea stone and at least three
+ * are uncommon; the lines below say how often anything better gets one, and everything still open is common. The more fruits
+ * of a rarity somebody owns, the likelier that rarity is: [with their first one, with every one the tree grows].
  */
-export const UNCOMMON = 3, RARE_SECOND = 0.25, CHANCE: Partial<Record<Rank, number>> = { epic: 0.4, legendary: 0.2, mythic: 0.1, celestial: 0.06 }, JACKPOT_CHANCE = 0.06;
-/** How often one spin puts each rarity among the three pockets a captain picks from. Checked by scripts/test-fruit-tree.ts. */
-export const OFFERED: readonly (readonly [Rank | "jackpot", string])[] = [["common", "Nearly every spin"], ["uncommon", "2 in 3 spins"], ["rare", "1 in 3 spins"], ["epic", "1 in 10 spins"], ["legendary", "1 in 20 spins"], ["mythic", "1 in 40 spins"], ["celestial", "1 in 67 spins"], ["jackpot", "1 in 67 spins"]];
+export const UNCOMMON = 3, LUCK = { uncommon: [0, 0.6], rare: [0.25, 0.55], epic: [0.4, 0.6], legendary: [0.2, 0.3], mythic: [0.1, 0.16], celestial: [0.06, 0.06] } as const, JACKPOT_CHANCE = 0.06;
+/** The share of wheels with a pocket of this rarity, or for uncommon and rare, with one more than they always have. */
+export function chanceOf(r: keyof typeof LUCK, bag: readonly FruitId[]): number {
+  const n = bag.filter((i) => FRUITS[i].rank === r && !WON.includes(i)).length, all = IDS.filter((i) => FRUITS[i].rank === r && !WON.includes(i)).length, [lo, hi] = LUCK[r];
+  return n ? lo + ((hi - lo) * Math.min(1, (n - 1) / Math.max(1, all - 1))) : 0;
+}
+/** One spin in how many offers this rarity, for a captain with these fruits. Null when they own none. Checked by scripts/test-fruit-tree.ts. */
+export function spinsFor(r: Exclude<keyof typeof LUCK, "uncommon">, bag: readonly FruitId[], won: readonly FruitId[] = []): number | null {
+  const own = chanceOf(r, bag), pockets = own + (r === "rare" && own ? 0.94 : 0) + won.filter((i) => FRUITS[i].rank === r).length * CELESTIAL_CHANCE;
+  return pockets ? Math.round(12 / (3 * pockets)) : null;
+}
+/** How often one spin puts each rarity among the three pockets a captain picks from: with one fruit of it, then with all of them. Checked by scripts/test-fruit-tree.ts. */
+export const OFFERED: readonly (readonly [Rank | "jackpot", string])[] = [["common", "Most spins"], ["uncommon", "2 in 3 spins"], ["rare", "1 in 3 spins"], ["epic", "1 in 10, up to 1 in 7"], ["legendary", "1 in 20, up to 1 in 13"], ["mythic", "1 in 40, up to 1 in 25"], ["celestial", "1 in 67 spins"], ["jackpot", "1 in 67 spins"]];
 /** Celestial fruits have to be won. Once a captain has one, it takes a common pocket on their own wheel this often. */
 export const CELESTIAL_CHANCE = 0.07;
 export const CELESTIALS: readonly FruitId[] = ["joy", "akuma"];
@@ -169,7 +179,7 @@ export function dealWheel(bag: readonly FruitId[], won: readonly FruitId[] = [],
   const L: Pocket[] = ["stone"], of = (r: Rank) => mixed(bag.filter((i) => FRUITS[i].rank === r), R);
   /* Everybody that rare gets one pocket before anybody gets two; if there is nobody that rare, the next rarity down stands in. */
   const take = (r: Rank, n: number) => { const all = of(r); for (let i = 0; i < n && all.length; i++) L.push(all[i % all.length]); };
-  if (R() < JACKPOT_CHANCE) L.push("jackpot"); for (const r of ["celestial", "mythic", "legendary", "epic"] as const) if (R() < CHANCE[r]!) take(r, 1); take("rare", R() < RARE_SECOND ? 2 : 1); take("uncommon", UNCOMMON);
+  if (R() < JACKPOT_CHANCE) L.push("jackpot"); for (const r of ["celestial", "mythic", "legendary", "epic"] as const) if (R() < chanceOf(r, bag)) take(r, 1); take("rare", R() < chanceOf("rare", bag) ? 2 : 1); take("uncommon", UNCOMMON + (R() < chanceOf("uncommon", bag) ? 1 : 0));
   for (const id of won) if (WON.includes(id) && R() < (CREATORS.includes(id) ? CREATOR_CHANCE : CELESTIAL_CHANCE)) L.push(id); take(of("common").length ? "common" : "uncommon", 12 - L.length);
   // The three pockets a captain picks from should be three different fruits, so doubles are kept apart.
   let best = L, clash = 99; for (let i = 0; i < 40 && clash; i++) { const w = mixed(L, R), c = w.reduce((n, p, j) => n + (p === w[(j + 1) % 12] ? 2 : 0) + (p === w[(j + 2) % 12] ? 1 : 0), 0); if (c < clash) { clash = c; best = w; } } return clash ? separatePockets(best, bag) : best;
