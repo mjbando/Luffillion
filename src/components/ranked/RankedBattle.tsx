@@ -1106,19 +1106,32 @@ export default function RankedBattle({
   const prepSec = round && phase !== "answering" ? Math.max(1, Math.ceil((round.startsAt - currentServerMs) / 1000)) : 0;
   const danger = phase === "answering" && !round?.yourPick && remainingSec <= 3;
 
-  // Intro stingers, in time with the splash: "VS" slam, "ROUND 1" bell, "FIGHT!" boom.
+  // Use the server deadline, even if a render or poll was delayed.
   const introCue = phase === "intro" ? (prepSec > 3 ? "vs" : `${prepSec as 1 | 2 | 3}` as const) : null;
   useEffect(() => {
     if (!introCue) return;
     const key = `${match.id}:${introCue}`;
-    if (introSoundRef.current.has(key)) return;
-    introSoundRef.current.add(key);
+    const seen = introSoundRef.current;
+    if (seen.has(key) || seen.has(`${match.id}:go`)) return;
+    // A new clock offset must never take the display backwards.
+    const order = ["vs", "3", "2", "1"];
+    if (order.slice(order.indexOf(introCue) + 1).some(n => seen.has(`${match.id}:${n}`))) return;
     if (introCue === "vs") playVersus();
-    else beat(introCue, muted);
-  }, [introCue, match.id, muted]);
-  // GO comes with the question, and only for someone who saw the count.
-  const counted = introSoundRef.current.has(`${match.id}:1`); // eslint-disable-line react-hooks/refs
-  useEffect(() => { if (phase === "answering" && counted && !introSoundRef.current.has(`${match.id}:go`)) { introSoundRef.current.add(`${match.id}:go`); beat("GO!", muted); } }, [phase, counted, match.id, muted]);
+    else {
+      const left = roundStartsAt - (Date.now() + serverOffset) - (Number(introCue) - 1) * 1000;
+      if (left < 160) return;
+      beat(introCue, muted, "classic", undefined, Math.min(1000, left));
+    }
+    seen.add(key);
+  }, [introCue, match.id, muted, roundStartsAt, serverOffset]);
+  // Clear the overlay even if a suspended tab skipped the last number.
+  useEffect(() => {
+    const seen = introSoundRef.current;
+    const key = `${match.id}:go`;
+    if (phase === "intro" || seen.has(key) || !["3", "2", "1"].some(n => seen.has(`${match.id}:${n}`))) return;
+    seen.add(key);
+    beat(phase === "answering" && round?.roundNumber === 1 && Date.now() + serverOffset - roundStartsAt < 750 ? "GO!" : "", muted);
+  }, [phase, match.id, muted, round?.roundNumber, roundStartsAt, serverOffset]);
   const early = phase === "intro" && !muted;
   useEffect(() => { if (early) void loadCount("classic"); }, [early]);
   useEffect(() => () => beat(""), []);

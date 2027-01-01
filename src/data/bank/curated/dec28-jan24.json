@@ -2439,7 +2439,7 @@
   },
   {
     "id": "daily-jan01-01",
-    "prompt": "Happy New Year! Start at the very beginning: name a character from Chapter 1 of the manga.",
+    "prompt": "Name a character who appears in the story panels of manga Chapter 1, including flashbacks.",
     "hint": "A quiet village, a loud crew, and one very bad fruit.",
     "matchAs": "characters",
     "tiers": {
@@ -2453,45 +2453,80 @@
       ],
       "rare": [
         "Lucky Roux|Lucky Roo",
-        "Benn Beckman|Ben Beckman|Beckman",
+        "Benn Beckman|Ben Beckman|Beckman|Benn Beckmann|Ben Beckmann",
         "Yasopp",
         "Woop Slap"
       ],
       "epic": [
-        "Higuma"
+        "Higuma",
+        "Bonk Punch",
+        "Monster",
+        "Hongo|Hongou|Hongo the Doctor",
+        "Limejuice|Lime Juice",
+        "Anjo",
+        "Chicken",
+        "Gyoru"
       ],
       "luffillion": [
-        "Lord of the Coast|Master of the Near Sea|Master of the Waters|Nearshore Lord|Lord of the Near Sea"
+        "Lord of the Coast|Master of the Near Sea|Master of the Waters|Nearshore Lord|Lord of the Near Sea|Coastal Lord|Master of the Local Waters"
       ]
     }
   },
   {
     "id": "daily-jan01-02",
-    "prompt": "First sunrise! Name a character, crew or thing with a link to the sun.",
+    "prompt": "Name a canon sun deity, solar symbol, depiction, celebration, power, ship or Sun Pirate. Explicit solar names and Nika forms count.",
     "hint": "Gods, ships, crews and one very hot piece of a soul.",
     "tiers": {
       "common": [
-        "Nika|Sun God Nika|Sun God|Joy Boy|Joyboy",
-        "Thousand Sunny|Sunny|Sunny-Go"
+        "Nika|Sun God Nika|Sun God|Warrior of Liberation|Sun God Nika the Warrior of Liberation",
+        "Thousand Sunny|Sunny|Sunny-Go|Thousand Sunny Go|Sunny Go|Sunny figurehead"
       ],
       "uncommon": [
-        "Sun Pirates",
-        "Monkey D. Luffy|Luffy|Gear 5|Gear Fifth|Gear Five",
+        "Sun Pirates|Taiyo Pirates|Taiyo no Kaizokudan|The Sun Pirates",
+        "Monkey D. Luffy|Luffy|Gear 5|Gear Fifth|Gear Five|Gear 5 Luffy|Nika Form|Straw Hat Luffy|Lucy|Luffytaro|Gear Fifth Luffy|Gear Five Luffy",
         "Prometheus",
-        "Fisher Tiger|Tiger|Fisher Taiga"
+        "Fisher Tiger|Tiger|Fisher Taiga",
+        "Joy Boy|Joyboy"
       ],
       "rare": [
         "Pandora",
-        "Hito Hito no Mi, Model: Nika|Human-Human Fruit, Model: Nika|Nika Fruit|Gomu Gomu no Mi",
-        "Sunlight Tree Eve|Eve|Tree of Sunlight|Sunlight Tree",
+        "Hito Hito no Mi, Model: Nika|Human-Human Fruit, Model: Nika|Nika Fruit|Gomu Gomu no Mi|Gum-Gum Fruit|Rubber Rubber Fruit|Gum Gum no Mi|Gum Gum Fruit|Human Human Fruit Model Nika",
+        "Sunlight Tree Eve|Eve|Tree of Sunlight|Sunlight Tree|Sunlight Tree Eva|Sun Tree Eve",
         "Sun Mark|Mark of the Sun|Sun Pirates Tattoo|Sun Brand|Sun Tattoo",
-        "Jinbe|Jimbei|Jinbei"
+        "Jinbe|Jimbei|Jinbei|Knight of the Sea|First Son of the Sea|Jinbei Knight of the Sea",
+        "Jewelry Bonney|Bonney|Nika Bonney",
+        "Loki",
+        "Road|Rodo",
+        "Kashigami|Kashi Gami",
+        "Koala",
+        "Mother Flame|Motherflame",
+        "Fish-Man Island|Fishman Island|Ryugu Kingdom",
+        "Mother Carmel|Carmel|Caramel",
+        "Charlotte Linlin|Big Mom|Big Momma|Linlin",
+        "Elbaph|Elbaf",
+        "Arabasta Kingdom|Alabasta Kingdom|Arabasta|Alabasta|Alabasta Flag|Arabasta Flag|Alabasta Sun|Arabasta Emblem|Alabasta Emblem",
+        "Drums of Liberation|Drum of Liberation|Liberation Drums|Drums of Freedom|Nika Heartbeat|Drums of Liberation Rhythm"
       ],
       "epic": [
         "Aladdin|Aladine",
         "Sun World|Sunworld",
         "Arlong",
-        "Hatchan|Hachi"
+        "Hatchan|Hachi",
+        "Chew|Choo|Chu",
+        "Kuroobi",
+        "Macro",
+        "Gyaro",
+        "Tansui",
+        "Pisaro",
+        "Kaneshiro",
+        "Charlotte Praline|Praline",
+        "Wadatsumi",
+        "Snapper Head|Snapper Head Ship",
+        "Sun Pirates Jolly Roger|Sun Pirates Flag",
+        "Winter Solstice Festival|Winter Solstice|Festival of the Sun",
+        "Sunlight|Sunshine|Sunlight in Fish-Man Island|Sun|The Sun",
+        "Harley|The Harley|Harley Text|Harley Scripture|Elbaf Harley|Elbaph Harley",
+        "Elbaph Mural|Elbaf Mural|Adam Tree Mural|Treasure Tree Adam Mural|Harley Mural"
       ],
       "luffillion": [
         "Sunbell"
@@ -2500,20 +2535,20 @@
   },
   {
     "id": "daily-jan01-03",
-    "prompt": "It's Ace's birthday! Name someone from his family, by blood, by brotherhood or by crew.",
-    "hint": "Parents, brothers, bandits, and everyone who called the same old man \"Pops\".",
+    "prompt": "Name a parent, sworn brother or childhood caregiver of Ace, or any past or present member of the Spade or Whitebeard crews, including the crew’s dog.",
+    "hint": "Think parents, brothers, caregivers and the crews of Ace and Whitebeard.",
     "matchAs": "characters",
     "tiers": {
       "common": [
         "Monkey D. Luffy|Luffy|Straw Hat Luffy|Lucy|Luffytaro",
         "Sabo",
-        "Whitebeard|Edward Newgate|Newgate"
+        "Whitebeard|Edward Newgate|Newgate|White Beard|Shirohige"
       ],
       "uncommon": [
         "Gol D. Roger|Gold Roger|Roger",
-        "Portgas D. Rouge|Rouge",
-        "Monkey D. Garp|Garp",
-        "Marco|Marco the Phoenix",
+        "Portgas D. Rouge|Rouge|Portgas Rouge",
+        "Monkey D. Garp|Garp|Garp the Fist|Vice Admiral Garp",
+        "Marco|Marco the Phoenix|Polo Marco",
         "Marshall D. Teach|Blackbeard|Teach"
       ],
       "rare": [
@@ -2522,12 +2557,12 @@
         "Vista|Flower Sword Vista",
         "Thatch",
         "Izou|Izo",
-        "Kozuki Oden|Oden",
+        "Kozuki Oden|Oden|Kouzuki Oden",
         "Haruta",
-        "Squard",
-        "Little Oars Jr.|Oars Jr.",
         "Masked Deuce|Deuce",
-        "Makino"
+        "Makino",
+        "Inuarashi|Dogstorm|Duke Dogstorm|Duke Inuarashi",
+        "Nekomamushi|Cat Viper|Master Cat Viper|Master Nekomamushi"
       ],
       "epic": [
         "Dogra",
@@ -2543,22 +2578,28 @@
         "Kingdew",
         "Kotatsu",
         "Skull",
-        "Mihar|Miharu",
+        "Mihar|Miharu|Miharl",
         "Saber",
         "Banshee",
         "Cornelia",
         "Ducky Bree|Ducky",
-        "Ganryu",
+        "Ganryu|Ganryuu",
         "Wallace",
         "Barry",
         "Leonero",
         "Kimel|Kimmel",
         "Dogya",
         "Kukai|Kuukai",
-        "Pinnacle",
-        "Doma",
         "Whitey Bay",
-        "Stefan|Stephen"
+        "Stefan|Stephen",
+        "Finamore",
+        "Hublot|Uburo",
+        "Ossamondo|Osamondo|Osamodo",
+        "Tate",
+        "Andre|André",
+        "Epoida",
+        "Kinga",
+        "Islewan"
       ],
       "luffillion": [
         "Aggie 68|Agī 68"
@@ -2567,27 +2608,29 @@
   },
   {
     "id": "daily-jan01-04",
-    "prompt": "New beginnings! Name an arc in which somebody joined the Straw Hats.",
+    "prompt": "Name a manga arc where a current Straw Hat joined, first partnered with Luffy as a recruit, or returned to the crew, even after a temporary transfer.",
     "hint": "Swordsman to helmsman. Some joined more than once.",
     "matchAs": "locations",
     "tiers": {
       "common": [
-        "Romance Dawn Arc|Romance Dawn|Captain Morgan Arc|Shells Town Arc|Shells Town|Dawn Island Arc|Foosha Village Arc|Fuschia Village Arc|Windmill Village Arc",
+        "Romance Dawn Arc|Romance Dawn|Captain Morgan Arc|Shells Town Arc|Shells Town|Dawn Island Arc",
         "Baratie Arc|Baratie|Don Krieg Arc"
       ],
       "uncommon": [
         "Arlong Park Arc|Arlong Park|Arlong Arc|Cocoyasi Village Arc",
         "Syrup Village Arc|Syrup Village|Captain Kuro Arc|Kuro Arc",
         "Drum Island Arc|Drum Island|Drum Kingdom Arc|Drum Kingdom|Drum Arc|Drum|Sakura Kingdom Arc",
-        "Alabasta Arc|Arabasta Arc|Alabasta|Arabasta",
+        "Alabasta Arc|Arabasta Arc|Alabasta|Arabasta|Alabasta Kingdom|Arabasta Kingdom|Alabasta Kingdom Arc|Arabasta Kingdom Arc",
         "Thriller Bark Arc|Thriller Bark|Florian Triangle Arc"
       ],
       "rare": [
         "Wano Country Arc|Wano Arc|Wano Country|Wano|Land of Wano Arc|Land of Wano|Raid on Onigashima|Onigashima Raid|Onigashima",
-        "Whole Cake Island Arc|Whole Cake Island|Whole Cake Arc|Whole Cake|Totto Land Arc|Totto Land|Tea Party from Hell|Tea Party Arc"
+        "Whole Cake Island Arc|Whole Cake Island|Whole Cake Arc|Whole Cake|Totto Land Arc|Totto Land",
+        "Enies Lobby Arc|Enies Lobby|Ennies Lobby|Enies Lobby Rescue"
       ],
       "epic": [
-        "Orange Town Arc|Orange Town|Buggy the Clown Arc"
+        "Orange Town Arc|Orange Town|Buggy the Clown Arc",
+        "Long Ring Long Land Arc|Long Ring Long Land|Long Ring Long Island|Davy Back Fight|Davy Back Fight Arc|Foxy Arc|LRLL|Long Ring Long Land Island"
       ],
       "luffillion": [
         "Post-Enies Lobby Arc|Post-Enies Lobby"
@@ -2596,50 +2639,116 @@
   },
   {
     "id": "daily-jan01-05",
-    "prompt": "A fresh start for the numbers: name one of the bounties Luffy has had.",
+    "prompt": "Name an official World Government bounty that was issued for Luffy.",
     "hint": "It began in the East Blue and has gone up ever since.",
     "tiers": {
       "common": [
-        "3 Billion|3,000,000,000|3000000000|Three Billion|3B|3 Billion Berries"
+        "3 Billion|3,000,000,000|3000000000|Three Billion|3B|3 Billion Berries|3 Billion Berry|3 Billion Beli|3 Billion Belly|3 Billion Berrys|3 Billion Beris|3,000,000,000 Berries|3,000,000,000 Berry|3,000,000,000 Beli|3,000,000,000 Belly|3,000,000,000 Berrys|3,000,000,000 Beris|3000000000 Berries|3000000000 Berry|3000000000 Beli|3000000000 Belly|3000000000 Berrys|3000000000 Beris|Three Billion Berries|Three Billion Berry|Three Billion Beli|Three Billion Belly|Three Billion Berrys|Three Billion Beris|3B Berries|3B Berry|3B Beli|3B Belly|3B Berrys|3B Beris|3000M Berries|3000M Berry|3000M Beli|3000M Belly|3000M Berrys|3000M Beris|3000M|3000M berries|3000M beli|3000 mil|3000 mil berries|3000 mil beli|3000 million|3000 million berries|3000 million beli|3000 MM|3000 MM berries|3000 MM beli|3 bil|3 bil berries|3 bil beli"
       ],
       "uncommon": [
-        "30 Million|30,000,000|30000000|30M|Thirty Million",
-        "1.5 Billion|1,500,000,000|1500000000|1.5B|1500 Million"
+        "30 Million|30,000,000|30000000|30M|Thirty Million|30 Million Berries|30 Million Berry|30 Million Beli|30 Million Belly|30 Million Berrys|30 Million Beris|30,000,000 Berries|30,000,000 Berry|30,000,000 Beli|30,000,000 Belly|30,000,000 Berrys|30,000,000 Beris|30000000 Berries|30000000 Berry|30000000 Beli|30000000 Belly|30000000 Berrys|30000000 Beris|30M Berries|30M Berry|30M Beli|30M Belly|30M Berrys|30M Beris|Thirty Million Berries|Thirty Million Berry|Thirty Million Beli|Thirty Million Belly|Thirty Million Berrys|Thirty Million Beris|30M berries|30M beli|30 mil|30 mil berries|30 mil beli|30 million|30 million berries|30 million beli|30 MM|30 MM berries|30 MM beli",
+        "1.5 Billion|1,500,000,000|1500000000|1.5B|1500 Million|1.5 Billion Berries|1.5 Billion Berry|1.5 Billion Beli|1.5 Billion Belly|1.5 Billion Berrys|1.5 Billion Beris|1,500,000,000 Berries|1,500,000,000 Berry|1,500,000,000 Beli|1,500,000,000 Belly|1,500,000,000 Berrys|1,500,000,000 Beris|1500000000 Berries|1500000000 Berry|1500000000 Beli|1500000000 Belly|1500000000 Berrys|1500000000 Beris|1.5B Berries|1.5B Berry|1.5B Beli|1.5B Belly|1.5B Berrys|1.5B Beris|1500 Million Berries|1500 Million Berry|1500 Million Beli|1500 Million Belly|1500 Million Berrys|1500 Million Beris|1500M Berries|1500M Berry|1500M Beli|1500M Belly|1500M Berrys|1500M Beris|1500M|1500M berries|1500M beli|1500 mil|1500 mil berries|1500 mil beli|1500 million|1500 million berries|1500 million beli|1500 MM|1500 MM berries|1500 MM beli|1 billion 500 million|1 billion 500 million berries|1 billion 500 million beli|one billion five hundred million|one billion five hundred million berries|one billion five hundred million beli|one and a half billion|one and a half billion berries|one and a half billion beli|1.5 billion|1.5 billion berries|1.5 billion beli|1.5 bil|1.5 bil berries|1.5 bil beli"
       ],
       "rare": [
-        "300 Million|300,000,000|300000000|300M",
-        "100 Million|100,000,000|100000000|100M"
+        "300 Million|300,000,000|300000000|300M|300 Million Berries|300 Million Berry|300 Million Beli|300 Million Belly|300 Million Berrys|300 Million Beris|300,000,000 Berries|300,000,000 Berry|300,000,000 Beli|300,000,000 Belly|300,000,000 Berrys|300,000,000 Beris|300000000 Berries|300000000 Berry|300000000 Beli|300000000 Belly|300000000 Berrys|300000000 Beris|300M Berries|300M Berry|300M Beli|300M Belly|300M Berrys|300M Beris|300M berries|300M beli|300 mil|300 mil berries|300 mil beli|300 million|300 million berries|300 million beli|300 MM|300 MM berries|300 MM beli",
+        "100 Million|100,000,000|100000000|100M|100 Million Berries|100 Million Berry|100 Million Beli|100 Million Belly|100 Million Berrys|100 Million Beris|100,000,000 Berries|100,000,000 Berry|100,000,000 Beli|100,000,000 Belly|100,000,000 Berrys|100,000,000 Beris|100000000 Berries|100000000 Berry|100000000 Beli|100000000 Belly|100000000 Berrys|100000000 Beris|100M Berries|100M Berry|100M Beli|100M Belly|100M Berrys|100M Beris|100M berries|100M beli|100 mil|100 mil berries|100 mil beli|100 million|100 million berries|100 million beli|100 MM|100 MM berries|100 MM beli"
       ],
       "epic": [
-        "500 Million|500,000,000|500000000|500M|Half a Billion"
+        "500 Million|500,000,000|500000000|500M|Half a Billion|500 Million Berries|500 Million Berry|500 Million Beli|500 Million Belly|500 Million Berrys|500 Million Beris|500,000,000 Berries|500,000,000 Berry|500,000,000 Beli|500,000,000 Belly|500,000,000 Berrys|500,000,000 Beris|500000000 Berries|500000000 Berry|500000000 Beli|500000000 Belly|500000000 Berrys|500000000 Beris|500M Berries|500M Berry|500M Beli|500M Belly|500M Berrys|500M Beris|Half a Billion Berries|Half a Billion Berry|Half a Billion Beli|Half a Billion Belly|Half a Billion Berrys|Half a Billion Beris|500M berries|500M beli|500 mil|500 mil berries|500 mil beli|500 million|500 million berries|500 million beli|500 MM|500 MM berries|500 MM beli"
       ],
       "luffillion": [
-        "400 Million|400,000,000|400000000|400M"
+        "400 Million|400,000,000|400000000|400M|400 Million Berries|400 Million Berry|400 Million Beli|400 Million Belly|400 Million Berrys|400 Million Beris|400,000,000 Berries|400,000,000 Berry|400,000,000 Beli|400,000,000 Belly|400,000,000 Berrys|400,000,000 Beris|400000000 Berries|400000000 Berry|400000000 Beli|400000000 Belly|400000000 Berrys|400000000 Beris|400M Berries|400M Berry|400M Beli|400M Belly|400M Berrys|400M Beris|400M berries|400M beli|400 mil|400 mil berries|400 mil beli|400 million|400 million berries|400 million beli|400 MM|400 MM berries|400 MM beli"
       ]
     }
   },
   {
     "id": "daily-jan01-06",
-    "prompt": "A new year, a new adventure: name something that helps you find your way at sea.",
-    "hint": "Needles, papers, trees and birds.",
+    "prompt": "Name a navigation aid, method, natural clue or navigator that helps you find your way at sea. Real-world answers count.",
+    "hint": "Think needles, charts, birds and the people who guide ships.",
     "tiers": {
       "common": [
-        "Log Pose|New World Log Pose|Grand Line Log Pose|Log",
-        "Eternal Pose|Eternal Log Pose"
+        "Log Pose|New World Log Pose|Grand Line Log Pose|Log|Logpose|Triple Log Pose|Three Needle Log Pose|New World Logpose|Log Post|Logue Pose",
+        "Eternal Pose|Eternal Log Pose|Eternalpose|Eternal Logpose|Eternal Post"
       ],
       "uncommon": [
-        "Vivre Card|Vivre Cards|Biblicard|Vivre",
-        "Map|Sea Chart|Chart|Maps|Nautical Chart|Sea Map",
-        "Compass"
+        "Vivre Card|Vivre Cards|Biblicard|Vivre|Vivrecard|Vivre Paper|Life Card|Vivre Karte",
+        "Map|Sea Chart|Chart|Maps|Nautical Chart|Sea Map|Navigation Chart|Nautical Map|Sea Maps|Sea Charts|World Map|Map of the Grand Line|Charts|Nautical Charts|Navigation Charts|Nautical Chartbook|Sea Route Map|Portolan Chart",
+        "Compass|Magnetic Compass|Marine Compass|Gyrocompass|Gyro Compass|Ship Compass",
+        "Nami|Cat Burglar Nami|Onami|O Nami"
       ],
       "rare": [
-        "Road Poneglyphs|Road Poneglyph|Red Poneglyph|Red Poneglyphs",
+        "Road Poneglyphs|Road Poneglyph|Red Poneglyph|Red Poneglyphs|Road Ponegliff|Road Ponegliffs|Road Poneglif|Road Poneglyphe|Road Poneglyph Rubbing",
         "Telescope|Spyglass|Binoculars",
-        "Navigator|Nami"
+        "Navigator|Navigators",
+        "Sun|Sunrise|Sunset",
+        "North Star|Polaris|Pole Star",
+        "Constellations|Constellation",
+        "Moon|Moonlight",
+        "Wind|Winds|Wind Direction",
+        "Ocean Currents|Currents|Sea Current|Current",
+        "Waves|Swells|Swell",
+        "Birds|Seabirds|Sea Birds",
+        "Clouds|Cloud Formations",
+        "Landmark|Landmarks|Coastline",
+        "Buoy|Buoys|Marker Buoy",
+        "Beacon|Signal Beacon|Signal Fire|Daybeacon|Day Beacon|Lighted Beacon|Navigation Beacon|Radio Beacon|Daymark",
+        "Horizon",
+        "Magnetic Field|Magnetism|Island Magnetism",
+        "Tides|Tide"
       ],
       "epic": [
-        "Lighthouse|Twin Cape Lighthouse|Light House",
-        "Stars|Star"
+        "Lighthouse|Twin Cape Lighthouse|Light House|Twin Cape|Twin Capes|Twin Capes Lighthouse",
+        "Stars|Star|The Stars|Celestial Navigation|Sailing by the Stars|Star Navigation",
+        "North Bird|Northern Bird",
+        "Eastern Bird|East Bird",
+        "Western Bird|West Bird",
+        "Sextant",
+        "Astrolabe",
+        "Chronometer|Marine Chronometer",
+        "Quadrant",
+        "Sundial",
+        "Cross-staff|Cross staff",
+        "Octant",
+        "Nautical Almanac|Almanac",
+        "Lead Line|Sounding Line|Depth Sounding",
+        "Dead Reckoning",
+        "Latitude|Latitude Lines",
+        "Longitude|Longitude Lines",
+        "Coordinates|Geographic Coordinates",
+        "Bepo",
+        "Laffitte|Lafitte",
+        "Building Snake",
+        "Road|Rodo",
+        "Scopper Gaban|Gaban|Gyaban",
+        "Koby|Coby",
+        "Eddy",
+        "Clima-Tact|Clima Tact|Clima Takt|Clima-Takt",
+        "Weather Vane|Wind Vane",
+        "Barometer",
+        "Anemometer",
+        "Sea Train Tracks|Sea Train Rails",
+        "Golden Bell|Shandorian Golden Belfry Bell|Light of Shandora",
+        "GPS|Global Positioning System|Global Navigation Satellite System|GNSS|Satellite Navigation|GPS Receiver|GPS Navigation",
+        "Radar",
+        "Sonar",
+        "Radio Direction Finder",
+        "Yuda|Yudas|Sea Serpents of the Kuja|Kuja Sea Serpents",
+        "Fanged Toad Pirates’ Navigator|Fanged Toad Pirates Navigator|Fanged Toad Navigator",
+        "Chartplotter|Chart Plotter|Electronic Chart Display and Information System|ECDIS",
+        "AIS|Automatic Identification System|AIS Aids to Navigation",
+        "Range Lights|Leading Lights|Leading Marks|Range Markers",
+        "Fog Signal|Foghorn|Fog Horn|Fog Bell",
+        "Echo Sounder|Depth Finder|Depth Sounder|Fathometer",
+        "Pilot Book|Sailing Directions|Coast Pilot|Sailing Guide",
+        "Tide Tables|Tide Chart|Tidal Atlas",
+        "Marine Pilot|Harbor Pilot|Harbour Pilot|Ship Pilot",
+        "Bearing|Bearings|Compass Bearing",
+        "Triangulation|Position Fix|Cross Bearings",
+        "Waypoints|Waypoint",
+        "Pilotage|Coastal Navigation",
+        "Parallel Rulers|Parallel Rule",
+        "Dividers|Chart Dividers",
+        "Pelorus|Bearing Compass"
       ],
       "luffillion": [
         "South Bird|Southbird|South Birds"
@@ -2648,44 +2757,97 @@
   },
   {
     "id": "daily-jan01-07",
-    "prompt": "New faces! Name a child from the present-day story.",
+    "prompt": "Name a living canon character under 18 by lived age or still a child of their species. Include Seraphim and exclude ordinary animals.",
     "hint": "Little shoguns, big eaters and some very dangerous clones.",
     "matchAs": "characters",
     "tiers": {
       "common": [
-        "Kozuki Momonosuke|Momonosuke|Momo",
-        "Tama|Otama|O-Tama"
+        "Kozuki Momonosuke|Momonosuke|Momo|Kouzuki Momonosuke",
+        "Tama|Otama|O-Tama|Kurozumi Tama|O Tama"
       ],
       "uncommon": [
         "Jewelry Bonney|Bonney",
-        "Toko|Otoko|O-Toko",
+        "Toko|Otoko|O-Toko|O Toko",
         "Chimney",
-        "S-Snake"
+        "S-Snake|Hancock Seraphim|Boa Hancock Seraphim|Seraphim Hancock"
       ],
       "rare": [
-        "S-Hawk",
-        "S-Bear",
-        "S-Shark",
+        "S-Hawk|Mihawk Seraphim|Seraphim Mihawk|Dracule Mihawk Seraphim",
+        "S-Bear|Kuma Seraphim|Seraphim Kuma|Bartholomew Kuma Seraphim",
+        "S-Shark|Jinbe Seraphim|Jinbei Seraphim|Seraphim Jinbe|Seraphim Jinbei",
         "Aisa",
         "Rika",
-        "Capone Pez|Pez",
-        "Ninjin",
-        "Piiman",
-        "Tamanegi",
-        "Mocha"
+        "Capone Pez|Pez|Capone Pezz",
+        "Ninjin|Carrot of Syrup Village",
+        "Piiman|Pepper|Piman",
+        "Tamanegi|Onion",
+        "Mocha",
+        "S-Wani|S Crocodile|Crocodile Seraphim",
+        "S-Flamingo|S Doflamingo|Doflamingo Seraphim",
+        "Moria Seraphim|Gecko Moria Seraphim|Seraphim Moria|Moria Clone|Seraphim Gecko Moria",
+        "Charlotte Nougat|Nougat",
+        "Hibari",
+        "Saint Shalria|Shalria|Rosward Shalria",
+        "Tony Tony Chopper|Chopper|Choppemon|Chopperemon",
+        "Charlotte Pudding|Pudding",
+        "Dellinger",
+        "Rebecca",
+        "Shirahoshi|Poseidon|Princess Shirahoshi|Mermaid Princess",
+        "Carrot",
+        "Charlotte Flampe|Flampe",
+        "Charlotte Anglais|Anglais|Charlotte Anglaise",
+        "Chome|Chōme",
+        "Michael",
+        "Hoichael",
+        "Charlotte Wafers|Wafers"
       ],
       "epic": [
         "Charlotte Anana|Anana",
         "Charlotte Dolce|Dolce",
-        "Charlotte Dragee|Dragee",
+        "Charlotte Dragee|Dragee|Charlotte Dragée|Dragée",
         "Colon",
         "Ronja",
-        "Ripley",
         "Johanna",
         "Sind",
         "Ally|Arī",
         "Biyo",
-        "Doran"
+        "Doran",
+        "Ginko",
+        "Konbu|Kombu",
+        "Ylva",
+        "Aegir",
+        "Skaldi",
+        "Bjorn|Björn",
+        "Mag",
+        "Olav",
+        "Karin",
+        "Bent",
+        "Axel",
+        "Gustav",
+        "Emil",
+        "Erik",
+        "Alvar",
+        "Makino’s Child|Makino’s Baby|Makinos Kid|Baby of Makino",
+        "Chabo",
+        "Tamachibi",
+        "Yu|Yuu",
+        "Alice",
+        "Ginnosuke",
+        "Chihaya",
+        "Han|Hanko",
+        "Oide|Oyday",
+        "Jugemu Jugemuko|Jugemuko",
+        "Chokyumei-no Chosuke|Chosuke",
+        "Jugemuko’s baby sibling|Chosuke’s baby sibling",
+        "Mr. 9 and Miss Monday’s child|Miss Monday’s baby|Mr 9’s baby",
+        "Ichika",
+        "Nika|Mermaid Nika|Nika the mermaid",
+        "Sanka",
+        "Yonka",
+        "Yonka Two|Yonka 2|Yonka Tsu|Yonka Too",
+        "Charlotte Wiro|Wiro|Charlotte Willow|Willow",
+        "Charlotte De-Chat|De-Chat",
+        "Charlotte Normande|Normande"
       ],
       "luffillion": [
         "Uzu"

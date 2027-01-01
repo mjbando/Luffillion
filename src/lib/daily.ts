@@ -825,6 +825,19 @@ export function warmQuestion(question: Question): void {
 export function checkGuess(question: Question, guess: string): ParsedEntry | null {
   const key = normalize(guess);
   if (!key) return null;
+  // Amounts must retain their decimal point. Other categories can ignore punctuation.
+  if (question.id === "daily-jan01-05") {
+    const value = guess.trim().toLowerCase().replace(/\s*(?:berries|berry|beli|belly|berrys|beris)$/i, "").trim();
+    const amount = value.match(/^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(m|mm|mil|million|b|bil|billion)?$/);
+    if (amount) {
+      const scale = !amount[2] ? 1 : amount[2].startsWith("b") ? 1e9 : 1e6;
+      const total = Number(amount[1].replace(/,/g, "")) * scale;
+      return getIndex(question).get(String(total)) ?? null;
+    }
+    if (/\d/.test(value) && !/^1\s+billion\s+500\s+million$/.test(value)) return null;
+  }
+  if (question.id === "daily-jan01-02" && /^(?:hito hito no mi|human human fruit)$/.test(key)) return null;
+  if (question.id === "daily-jan01-07" && key === "kurozumi") return null;
   return getIndex(question).get(key) ?? null;
 }
 
@@ -1074,5 +1087,10 @@ function slightMisspelling(question: Question, guess: string): ParsedEntry | nul
 
 /** What a player's typed guess counts as: an exact answer, or a slight misspelling of one. */
 export function acceptGuess(question: Question, guess: string): ParsedEntry | null {
-  return checkGuess(question, guess) ?? slightMisspelling(question, guess);
+  const exact = checkGuess(question, guess);
+  if (exact || question.id === "daily-jan01-05") return exact;
+  if (question.id === "daily-jan01-02" && /^(?:hito hito no mi|human human fruit)$/.test(normalize(guess))) return null;
+  if (question.id === "daily-jan01-03" && normalize(guess) === "roule") return null;
+  if (question.id === "daily-jan01-07" && /^(?:pigman|kamonegi|kurozumi)$/.test(normalize(guess))) return null;
+  return slightMisspelling(question, guess);
 }
