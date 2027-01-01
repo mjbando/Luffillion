@@ -103,8 +103,24 @@ export class Arena extends Engine {
   }
   /** Marble gladiators on both sides of the gate. A champion turns them to gold. */
   private marble(c: Ctx, px: number) { const g = this.st.gold; for (const k of [-1, 1]) { const w = 72, h = 125, x = k * min(150, max(118, this.vw / 2 - 46)) + px * 1.2; c.save(); c.translate(x, 26); c.fillStyle = "#0004"; c.beginPath(); c.ellipse(0, -2, 34, 7, 0, 0, TAU); c.fill(); c.scale(-k, 1); c.drawImage(under("cor/statue", this.act, 0.08), -w / 2, -h, w, h); if (g > 0) { const H_ = h * g; c.drawImage(tint("cor/statue", GOLD), 0, 520 * (1 - g), 300, 520 * g, -w / 2, -H_, w, H_); c.globalCompositeOperation = "lighter"; glow(c, 0, -h * g, 30, "#ffd35c", 0.8 * pulse(g, 0.5, 0.5), 8); } c.restore(); } }
-  /** Something with a fin goes round and round in the ditch. */
-  private fins(c: Ctx) { if (!has("cor/fin")) return; const I = under("cor/fin", this.act); for (let i = 0; i < 4; i++) { const a = this.t * (0.16 + 0.03 * i) * (i % 2 ? 1 : -1) + i * 1.7, R = 132 + 10 * sin(this.t * 0.7 + i), X = sin(a) * R, d = 122 + cos(a) * R; if (d < 40) continue; const y = 6812 / d, x = (X * 262) / d, q = 262 / d, dir = cos(a) * (i % 2 ? 1 : -1) > 0 ? 1 : -1, w = 13 * q, h = 9.5 * q * (0.8 + 0.2 * sin(this.t * 2 + i)); if (abs(x) > this.vw / 2 + 30 || y > 80) continue; c.save(); c.translate(x, y); c.scale(-dir, 1); c.drawImage(I, 0, 0, 110, 80, -w / 2, -h, w, h); c.restore(); c.globalAlpha = 0.5; path(c, [[x - dir * w * 0.4, y], [x - dir * w * 1.7, y + 1.2]], "#e8fbff", 0.8); path(c, [[x - dir * w * 0.3, y + 1], [x - dir * w * 1.3, y + 3]], "#e8fbff", 0.7); c.globalAlpha = 1; } }
+  /** Whether a spot on the ground is water. The same ditch the sky's shader paints, a little in from both banks. */
+  private wet(x: number, y: number) { const d = 6812 / y, R = Math.hypot((x * d) / 262, d - 122); return y > 1 && R > 101 && R < 167; }
+  /** Something with a fin goes round and round in the ditch. It dives wherever there isn't water behind all of it, so it never shows over the ring or the banks. */
+  private fins(c: Ctx) {
+    if (!has("cor/fin")) return; const I = under("cor/fin", this.act), wide = max(1, this.vw / 776);
+    // The water is painted by the page's width, not with the rest of the scenery, so the widening is taken back here.
+    c.save(); c.translate(0, 16); c.scale(1 / wide, 1 / wide); c.translate(0, -16);
+    for (let i = 0; i < 4; i++) {
+      const turn = i % 2 ? 1 : -1, a = this.t * (0.16 + 0.03 * i) * turn + i * 1.7, R = 133 - 20 * cos(a) + 4 * sin(this.t * 0.7 + i), d = 122 + cos(a) * R; if (d < 40) continue;
+      const y = 6812 / d, x = (sin(a) * R * 262) / d, q = 262 / d, dir = cos(a) * turn > 0 ? 1 : -1, w = 11 * q, h = 7.5 * q; if (abs(x) > this.vw / 2 + 30) continue;
+      // How much of it can be out of the water here, and a slow bob of its own.
+      let fit = 1; for (; fit > 0; fit -= 0.05) { const H = h * fit; if (this.wet(x, y - H) && this.wet(x - w / 2, y - H * 0.3) && this.wet(x + w / 2, y - H * 0.3) && this.wet(x - dir * w * 1.5, y) && this.wet(x + dir * w * 0.5, y)) break; }
+      const k = max(0, min(1, (fit - 0.3) / 0.45)) * (0.86 + 0.14 * sin(this.t * 2 + i)), up = h * min(fit, k); if (up < 1) continue;
+      c.save(); c.beginPath(); c.rect(x - w, y - h * 1.2, w * 2, h * 1.2); c.clip(); c.translate(x, y + h - up); c.scale(-dir, 1); c.drawImage(I, 0, 0, 110, 80, -w / 2, -h, w, h); c.restore();
+      c.globalAlpha = 0.5 * k; path(c, [[x - dir * w * 0.4, y], [x - dir * w * 1.5, y + 0.8]], "#e8fbff", 0.8); c.globalAlpha = 1;
+    }
+    c.restore();
+  }
   /** The nearest strings of the cage, cutting into the sand. */
   private strings(c: Ctx) { const { t, st } = this; c.save(); c.globalCompositeOperation = "lighter"; for (let i = 0; i < 14; i++) { const k = i < 7 ? -1 : 1, n = i % 7, x = k * (118 + n * 42), y = 22 + n * 5, q = clip(st.cage * 1.6 - n * 0.08); if (q <= 0) continue; const sh = 0.35 + 0.5 * pulse((t * 0.5 + rand(i)) % 1, 0.5, 0.5), X0 = x * 0.18, Y0 = -440, Yb = mix(Y0, y, q), Xb = mix(X0, x, q); c.globalAlpha = 0.5; path(c, [[X0, Y0], [Xb, Yb]], "#ff8a9a", 1.8); c.globalAlpha = sh; path(c, [[X0, Y0], [Xb, Yb]], "#ffffff", 0.8); if (q >= 1) { glow(c, x, y, 10, "#ff6a7a", 0.5); if (random() < 0.02) this.motes.burst(x, y, 4, 60, H.white, { g: 200 }); } } c.restore(); }
   private spot(c: Ctx, x: number, y: number, a: number) { c.save(); c.globalCompositeOperation = "lighter"; const T = -this.hz - 20, g = c.createLinearGradient(0, T, 0, y); g.addColorStop(0, "#fff2c800"); g.addColorStop(1, "#fff2c8"); c.fillStyle = g; c.globalAlpha = 0.24 * a; c.beginPath(); c.moveTo(x - 8, T); c.lineTo(x + 8, T); c.lineTo(x + 48, y); c.lineTo(x - 48, y); c.fill(); c.globalAlpha = 0.36 * a; c.fillStyle = "#ffe9b0"; c.beginPath(); c.ellipse(x, y, 48, 13, 0, 0, TAU); c.fill(); c.restore(); }

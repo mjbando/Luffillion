@@ -828,10 +828,10 @@ export function checkGuess(question: Question, guess: string): ParsedEntry | nul
   // Amounts must retain their decimal point. Other categories can ignore punctuation.
   if (question.id === "daily-jan01-05") {
     const value = guess.trim().toLowerCase().replace(/\s*(?:berries|berry|beli|belly|berrys|beris)$/i, "").trim();
-    const amount = value.match(/^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(m|mm|mil|million|b|bil|billion)?$/);
+    const amount = value.match(/^((?:\d{1,3}(?:[, ]\d{3})+|\d+)(?:\.\d+)?)\s*(m|mm|mil|million|b|bil|billion)?$/);
     if (amount) {
       const scale = !amount[2] ? 1 : amount[2].startsWith("b") ? 1e9 : 1e6;
-      const total = Number(amount[1].replace(/,/g, "")) * scale;
+      const total = Number(amount[1].replace(/[, ]/g, "")) * scale;
       return getIndex(question).get(String(total)) ?? null;
     }
     if (/\d/.test(value) && !/^1\s+billion\s+500\s+million$/.test(value)) return null;

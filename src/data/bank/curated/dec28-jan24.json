@@ -2439,8 +2439,8 @@
   },
   {
     "id": "daily-jan01-01",
-    "prompt": "Name a character who appears in the story panels of manga Chapter 1, including flashbacks.",
-    "hint": "A quiet village, a loud crew, and one very bad fruit.",
+    "prompt": "Name a character who appears in Chapter 1 of the manga.",
+    "hint": "A quiet village, a loud crew, and one very bad fruit. The cover doesn't count.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -2474,8 +2474,8 @@
   },
   {
     "id": "daily-jan01-02",
-    "prompt": "Name a canon sun deity, solar symbol, depiction, celebration, power, ship or Sun Pirate. Explicit solar names and Nika forms count.",
-    "hint": "Gods, ships, crews and one very hot piece of a soul.",
+    "prompt": "Name something or someone connected to the sun.",
+    "hint": "Gods, ships, festivals, and everyone in a certain crew.",
     "tiers": {
       "common": [
         "Nika|Sun God Nika|Sun God|Warrior of Liberation|Sun God Nika the Warrior of Liberation",
@@ -2535,8 +2535,8 @@
   },
   {
     "id": "daily-jan01-03",
-    "prompt": "Name a parent, sworn brother or childhood caregiver of Ace, or any past or present member of the Spade or Whitebeard crews, including the crew’s dog.",
-    "hint": "Think parents, brothers, caregivers and the crews of Ace and Whitebeard.",
+    "prompt": "Name someone from Ace's family or one of his crews.",
+    "hint": "Parents, brothers, the people who raised him, and both of his pirate crews.",
     "matchAs": "characters",
     "tiers": {
       "common": [
@@ -2608,7 +2608,7 @@
   },
   {
     "id": "daily-jan01-04",
-    "prompt": "Name a manga arc where a current Straw Hat joined, first partnered with Luffy as a recruit, or returned to the crew, even after a temporary transfer.",
+    "prompt": "Name an arc where a Straw Hat joined or rejoined the crew.",
     "hint": "Swordsman to helmsman. Some joined more than once.",
     "matchAs": "locations",
     "tiers": {
@@ -2639,7 +2639,7 @@
   },
   {
     "id": "daily-jan01-05",
-    "prompt": "Name an official World Government bounty that was issued for Luffy.",
+    "prompt": "Name one of Luffy's bounties.",
     "hint": "It began in the East Blue and has gone up ever since.",
     "tiers": {
       "common": [
@@ -2663,8 +2663,8 @@
   },
   {
     "id": "daily-jan01-06",
-    "prompt": "Name a navigation aid, method, natural clue or navigator that helps you find your way at sea. Real-world answers count.",
-    "hint": "Think needles, charts, birds and the people who guide ships.",
+    "prompt": "Name something that helps you find your way at sea.",
+    "hint": "Needles, charts, birds and the people who guide ships. Real life counts too.",
     "tiers": {
       "common": [
         "Log Pose|New World Log Pose|Grand Line Log Pose|Log|Logpose|Triple Log Pose|Three Needle Log Pose|New World Logpose|Log Post|Logue Pose",
@@ -2757,7 +2757,7 @@
   },
   {
     "id": "daily-jan01-07",
-    "prompt": "Name a living canon character under 18 by lived age or still a child of their species. Include Seraphim and exclude ordinary animals.",
+    "prompt": "Name a character who is still a child.",
     "hint": "Little shoguns, big eaters and some very dangerous clones.",
     "matchAs": "characters",
     "tiers": {
