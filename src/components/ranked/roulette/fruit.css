@@ -1,0 +1,4 @@
+/* A fruit whose picture moves: a strip of --n frames, played in order. The size is a percentage of the icon, so it works at any size. */
+.fruit-icon.fruit-icon.is-alive { background-size: calc(var(--n) * 100%) 100% !important; background-position: 0 0; background-repeat: no-repeat; animation: fruit-alive 1.25s steps(var(--n), jump-none) infinite; }
+@keyframes fruit-alive { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .fruit-icon.is-alive { animation: none; } }

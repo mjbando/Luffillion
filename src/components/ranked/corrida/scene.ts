@@ -10,7 +10,7 @@ export interface Star { id: string; name: string; wins?: number }
 /** The colours of the light in each act. */
 const LIGHT = ["#fff0dc", "#7484cc", "#b87890", "#ffbe9c"], AIR = ["#8cc0e0", "#1a2050", "#3a0c24", "#8a3a5a"];
 export const ACT_HUE: readonly Hue[] = [H.gold, H.fire, H.red, H.fire];
-const FIRST = ["cor/bowl", "cor/bowl-glow", "cor/gate", "cor/gate-glow", "cor/portcullis", "cor/city", "cor/city-glow", "cor/brazier", "fire"] as const;
+const FIRST = ["cor/bowl", "cor/bowl-glow", "cor/gate", "cor/gate-glow", "cor/portcullis", "cor/tunnel", "cor/city", "cor/city-glow", "cor/brazier", "fire"] as const;
 const LATER = ["cor/crowd0", "cor/crowd1", "cor/crowd2", "cor/statue", "cor/statue-glow", "cor/screen", "cor/banner", "cor/fin", "boom", "dust", "crack"] as const;
 const PAPER = ["#ff4a5a", "#ffd24a", "#ffffff", "#4ac0ff", "#6ae08a", "#ff8ad0"], GOLD = ["#2a0e04", "#5c2a08", "#9a5a12", "#d69428", "#ffd35c", "#fff2b4", "#ffffff"] as const;
 const lit = new Map<string, Img>();
@@ -26,7 +26,7 @@ interface Pillar { a: Actor; x: number; y: number; h: number; up: number; place:
 /** The Grand Corrida: a living arena that goes from golden afternoon to the last sunset. */
 export class Arena extends Engine {
   stage: ReturnType<typeof makeStage>; ready = false; private crowdIn = false; act: Act = 0; private from: Act = 0; private turn = 1;
-  st = { f: 0, dark: 0, cage: 0, wind: 0, glory: 0, bx: 0, ba: 0, gate: 1, gold: 0, tunnel: 0, bars: 0, spot: 0, sx: 0, sy: 60 };
+  st = { f: 0, dark: 0, cage: 0, wind: 0, glory: 0, bx: 0, ba: 0, gate: 0.36, gold: 0, tunnel: 0, bars: 0, spot: 0, sx: 0, sy: 60 };
   /** How loud the stands are: 0 sleepy, 1 on their feet. It settles by itself. */ mood = 0.18; private rest = 0.18; private waveAt = -9; private lastWave = 0;
   /** Lobby: who leads, shown in the golden frames. */ private faces: { img: Img; frames: number; name: string; wins: number }[] = [];
   pillars: Pillar[] = []; searching = false; /** Behind a fight: no captain of its own, no frames. */ plain = false; /** Pixels at each side that panels cover. */ side = 0; statues = true; private swing = 0; private fire = 0;
@@ -86,11 +86,12 @@ export class Arena extends Engine {
   /** Fire bowls along the wall, and long flags between the arches. */
   private fires(c: Ctx, px: number) {
     const { t } = this; if (has("cor/banner")) for (const k of [-1, 1]) for (const [x, y, s] of [[168, -150, 0.8], [252, -176, 0.95], [342, -212, 1.12]] as const) { if (x - 40 > this.vw / 2) continue; const I = under("cor/banner", this.act, 0.05), w = 26 * s; for (let j = 0; j < 25; j++) { const q = j / 25, dx = sin(t * 2.2 + q * 4 + x) * 3.4 * q * (1 + this.st.wind); c.drawImage(I, 0, j * 10, 84, 10, k * x + px - w / 2 + dx, y + q * 77 * s, w, 3.25 * s); } }
-    if (!has("cor/brazier")) return; const F = [H.fire, H.fire, H.red, H.fire][this.act]; for (const k of [-1, 1]) for (const [x, y, s] of /* on the strip of sand between the wall and the water, which starts at y 27.5, 37.5 and 52 here */ [[92, 23.5, 0.42], [212, 30, 0.54], [320, 41, 0.72]] as const) { if (x - 30 > this.vw / 2) continue; const X = k * x + px, I = under("cor/brazier", this.act); c.fillStyle = "#1a06108c"; c.beginPath(); c.ellipse(X, y - 1, 29 * s, 5.5 * s, 0, 0, TAU); c.fill(); flame(c, X, y - 62 * s, 14 * s, (34 + 26 * this.mood) * s, t, floor(x + k), F, 0.95); c.drawImage(I, X - 30 * s, y - 100 * s, 60 * s, 100 * s); c.globalCompositeOperation = "lighter"; glow(c, X, y - 74 * s, 40 * s, F.mid, 0.5 * (this.act ? 1 : 0.4)); c.globalCompositeOperation = "source-over"; }
+    if (!has("cor/brazier")) return; const F = [H.fire, H.fire, H.red, H.fire][this.act]; for (const k of [-1, 1]) for (const [x, y, s] of /* on the strip of sand between the wall and the water, which starts at y 27.5, 37.5 and 52 here */ [[105, 24.5, 0.42], [212, 30, 0.54], [320, 41, 0.72]] as const) { if (x - 30 > this.vw / 2) continue; const X = k * x + px, I = under("cor/brazier", this.act); c.fillStyle = "#1a06108c"; c.beginPath(); c.ellipse(X, y - 1, 29 * s, 5.5 * s, 0, 0, TAU); c.fill(); flame(c, X, y - 62 * s, 14 * s, (34 + 26 * this.mood) * s, t, floor(x + k), F, 0.95); c.drawImage(I, X - 30 * s, y - 100 * s, 60 * s, 100 * s); c.globalCompositeOperation = "lighter"; glow(c, X, y - 74 * s, 40 * s, F.mid, 0.5 * (this.act ? 1 : 0.4)); c.globalCompositeOperation = "source-over"; }
   }
   private gate(c: Ctx, px: number) {
-    const { st, t } = this, x = px - 105, y = -210, q = 1 - st.gate; c.fillStyle = "#0a0610"; c.fillRect(px - 31, -66, 62, 82); // what waits inside
-    if (q > 0.02) { c.save(); c.beginPath(); c.rect(px - 31, -66, 62, 82); c.clip(); c.globalCompositeOperation = "lighter"; glow(c, px, 10, 60 * q, "#ffcf7a", 0.9 * q, 70); c.restore(); }
+    const { st, t } = this, x = px - 105, y = -210, q = 1 - st.gate; c.drawImage(under("cor/tunnel", this.act, 0.25), px - 31, -66, 62, 82); // what waits inside
+    { c.save(); c.beginPath(); c.rect(px - 31, -66, 62, 82); c.clip(); c.globalCompositeOperation = "lighter"; for (const [i, d, r] of [[0, 17.5, 13], [1, 10.8, 8], [2, 7.2, 5]] as const) for (const k of [-1, 1]) glow(c, px + k * d, -25 + i * 5.4, r * 0.86 * (0.92 + 0.16 * sin(t * (11 + i * 3) + k * 2 + sin(t * 7 + i))), "#ff9a3c", 0.34 + 0.12 * sin(t * 9 + i * 2 + k)); glow(c, px, -14, 15 + sin(t * 1.4), "#ffe2a0", 0.18); c.restore(); }
+    if (q > 0.02) { c.save(); c.beginPath(); c.rect(px - 31, -66, 62, 82); c.clip(); c.globalCompositeOperation = "lighter"; glow(c, px, 10, 60 * q, "#ffcf7a", 0.9 * q ** 5, 70); c.restore(); }
     if (this.searching) { c.save(); const e = 0.6 + 0.4 * sin(t * 2.6), blink = (t * 0.5) % 1 < 0.05; c.globalCompositeOperation = "lighter"; if (!blink) for (const k of [-6, 6]) glow(c, px + k, -22 + sin(t * 1.3) * 1.5, 7, "#ff4a3a", e); glow(c, px, -20, 38, "#ff3a2a", 0.18 * e); c.restore(); }
     c.save(); c.beginPath(); c.rect(px - 31, -66, 62, 82); c.clip(); c.drawImage(under("cor/portcullis", this.act), px - 31, -69 - q * 78, 62, 85); c.restore();
     this.both((a, k) => { c.globalAlpha = k; c.drawImage(under("cor/gate", a), x, y, 210, 235); c.globalAlpha = 1; }); c.globalCompositeOperation = "lighter"; c.globalAlpha = this.act ? 0.9 : 0.4; c.drawImage(tint("cor/gate-glow", ["#000000", "#ffb850"]), x, y, 210, 235); c.globalAlpha = 1; c.globalCompositeOperation = "source-over";

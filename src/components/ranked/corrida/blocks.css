@@ -28,7 +28,7 @@
 @media (max-width: 560px) { .cw-plan li { padding: 12px 14px; } .cw-four { order: 0; } .cw-plan strong { font-size: 38px; } }
 @media (prefers-reduced-motion: reduce) { .cw-shine, .cw-reach span, .cw-won * { animation: none; } }
 
-.cd-prize.is-fruit { background: radial-gradient(circle at 46px 50%, #ff7a1c, #7a180c 42%, #1c0810 92%); } .cd-prize.is-fruit .fruit-icon { flex: none; image-rendering: pixelated; filter: drop-shadow(0 0 10px #ff8a1c); animation: cdEmber 1.5s steps(5) infinite alternate; } .cd-prize.is-fruit small { color: #ffb0bc; } @keyframes cdEmber { to { filter: drop-shadow(0 0 18px #ffc84a); transform: translateY(-3px); } }
+.cd-prize.is-fruit { background: radial-gradient(circle at 46px 50%, #ff7a1c, #7a180c 42%, #1c0810 92%); } .cd-prize.is-fruit .fruit-icon { flex: none; image-rendering: pixelated; filter: drop-shadow(0 0 10px #ff8a1c); } .cd-prize.is-fruit small { color: #ffb0bc; } 
 @media (min-width: 901px) { .cd-vault-top { grid-template-rows: repeat(3, 1fr); } .cd-prize.is-skin { grid-row: span 3; } } @media (max-width: 900px) { .cd-prize.is-fruit { grid-column: 1 / -1; } }
 * { font-variant-ligatures: none !important; }
 .cd-prize .fruit-icon, .cd-card .fruit-icon, li > .fruit-icon { display: inline-block; background-size: contain; background-repeat: no-repeat; background-position: center; image-rendering: pixelated; }
