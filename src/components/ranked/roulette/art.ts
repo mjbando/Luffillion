@@ -30,10 +30,19 @@ export function makeFruit(id: FruitId) {
     for (let x = -11; x <= 11; x++) for (const q of [-1, 1]) f.set(22 + x, 29 + q * 6.6 * Math.pow(1 - (x / 11) ** 2, 0.7) + q, K);
   }
   if (body === "blaze") {
-    // The Colosseum's: a fruit that has never once gone out. The fire stands up behind it, and curls round the front.
-    const fire = ["#8a1408", "#e0400c", "#ff8a1c", "#ffd24c", "#fff8d0"], lick = (x0: number, y0: number, h: number, w: number, lean: number, n: number) => { for (let j = 0; j < n; j++) { const m = 1 - j * 0.2; for (let i = 0; i <= h * m; i += 0.5) { const u = i / (h * m), W = w * m * Math.sin(Math.min(1, (1 - u) * 1.3 + 0.03) * 1.9) ** 1.2, X = x0 + lean * u * u + Math.sin(u * 4.4 + x0) * 2.2 * u; for (let k = -W; k <= W; k += 0.5) f.set(X + k, y0 - i, px(fire[j])); } } };
-    for (const [x, y, h, w, l] of [[6, 33, 19, 4, -3], [38, 33, 20, 4, 3], [12, 29, 23, 5, -4], [32, 29, 24, 5, 4], [17, 24, 20, 5, -1], [27, 24, 21, 5, 2], [22, 24, 23.5, 5.4, 0]] as const) lick(x, y, h, w, l, 4);
-    ball(22, 31, 15, 14.5, 0.9, 2.9);
+    // The Colosseum's: a coal that grew on a tree. The rind is charcoal, split down the front, and it has never once gone out.
+    const C = ramp("#12060e", "#2a0e18", "#4c1a22", "#7c302c", "#b8583c"), M = ramp("#a81c08", "#f0520c", "#ff9a1c", "#ffdc58", "#fffbdc"), fire = ["#9c180a", "#ec4a0c", "#ff951e", "#ffdc5c", "#fffbe0"], R0 = seeded(31), P = Array.from({ length: 17 }, () => [4 + R0() * 36, 16 + R0() * 30]);
+    const lick = (x0: number, y0: number, h: number, w: number, lean: number, n = 5) => { for (const o of [1, 0]) for (let j = 0; j < (o ? 1 : n); j++) { const m = 1 - j * 0.19; for (let i = 0; i <= h * m; i += 0.4) { const u = i / (h * m), W = w * m * Math.sin(Math.min(1, (1 - u) * 1.25 + 0.03) * 1.95) ** 1.15 + o, X = x0 + lean * u ** 1.7 + Math.sin(u * 5 + x0 * 0.7) * 1.8 * u; for (let k = -W; k <= W; k += 0.5) f.set(X + k, y0 - i - o * u, o ? K : px(fire[j])); } } };
+    for (const [x, h, w, l] of [[13, 15, 3.6, -7], [31, 15, 3.6, 7], [17, 19, 4, -3], [27, 20, 4, 4], [22, 22, 4.6, 0]] as const) lick(x, 22, h, w, l);
+    for (let y = 15; y < 48; y++) for (let x = 2; x < 43; x++) {
+      const nx = (x - 22) / 18.4, ny = (y - 31) / (y < 31 ? 14.6 : 16.2), pinch = ny > 0 ? 1 - 0.2 * ny * ny : 1, d = Math.hypot(nx / pinch, ny); if (d > 1) continue; if (d > 0.915) { f.set(x, y, K); continue; }
+      const nz = Math.sqrt(1 - d * d), qx = nx * 1.02, qy = ny * 1.02, r = Math.hypot(qx, qy), t = (Math.atan2(qy, qx) / 6.2832 - r * 1.9 + 9.1) % 1, heat = Math.min(t, 1 - t) * 6.2832 * Math.max(0.1, r) * 2.5; let p1 = 99, p2 = 99; for (const [X, Y] of P) { const q = Math.hypot(x - X, (y - Y) * 1.1); if (q < p1) { p2 = p1; p1 = q; } else if (q < p2) p2 = q; }
+      if (r < 0.74 && (r < 0.1 || heat < 0.78)) { f.set(x, y, tone(M, clamp(1.02 - r * 0.62 - heat * 0.22), x, y, 0.35)); continue; }
+      if (r >= 0.62 && p2 - p1 < 1) { f.set(x, y, tone(M, clamp(0.62 - (r - 0.62) * 0.6), x, y, 0.35)); continue; }
+      f.set(x, y, tone(C, clamp(0.3 - nx * 0.34 - ny * 0.4 + nz * 0.2 + (r < 0.78 && heat < 1.5 ? 0.24 : 0) + (d > 0.8 && nx + ny > 0.5 ? 0.22 : 0)), x, y, 0.55));
+    }
+    // two little flames that have crept round to the front
+    lick(7, 24, 11, 2.6, -3, 4); lick(37, 24, 11, 2.6, 3, 4);
   }
   if (body === "band") {
     // A creator's own: solid gold, headphones on, and a white headband knotted at the side.
@@ -68,7 +77,7 @@ export function makeFruit(id: FruitId) {
   if (body === "spike") { for (let i = 0; i < 15; i++) { const a = (i / 15) * 6.283; for (let r = 11; r < 20; r++) { const w = (20 - r) * 0.42; for (let k = -w; k <= w; k++) f.set(22 + Math.cos(a) * r - Math.sin(a) * k, 28 + Math.sin(a) * r + Math.cos(a) * k, tone(R, clamp(0.42 - Math.cos(a) * 0.18 - Math.sin(a) * 0.26 + (r - 11) * 0.03), r, i)); } } ball(22, 28, 13, 13, 0, 2.2); }
   if (body === "star") { for (let y = -18; y < 18; y++) for (let x = -20; x < 20; x++) { const a = Math.atan2(y, x) + 1.571, r = Math.hypot(x, y), s = 12.5 + 6 * Math.cos(a * 5); if (r > s) continue; const sw = Math.sin(a * 1 + r * 0.55); f.set(22 + x, 28 + y, tone(R, clamp(0.56 - x / 70 - y / 50 + (sw > 0.5 ? -0.28 : 0.06) + (r > s - 2 ? -0.14 : 0)), x + 20, y + 20, 0.55)); } }
   if (body === "pine") { ball(22, 31, 13, 15, 0, 3); for (let i = -3; i <= 3; i++) for (let j = 0; j < 14 - Math.abs(i) * 2; j++) f.rect(22 + i * (0.7 + j * 0.2), 17 - j, 2, 1, tone(G, clamp(0.4 + j * 0.05), j, i + 9)); }
-  else { const y0 = body === "pear" ? 11 : body === "melon" ? 17 : body === "star" ? 11 : body === "grape" ? 15 : body === "spike" ? 14 : body === "drop" ? 11 : body === "shroom" ? 13 : body === "cube" ? 14 : body === "coil" ? 13 : body === "gem" ? 12 : body === "paw" ? 13 : body === "candle" ? 18 : body === "lotus" ? 18 : body === "clover" ? 17 : body === "split" ? 12 : 15; for (let j = 0; j < 9; j++) f.rect(22 + Math.sin(j * 0.5) * 2.4, y0 - j, 2, 1, tone(G, 0.35 + j * 0.05, j, 0)); for (let a = 0; a < 7; a += 0.16) { const r = 3.6 * (1 - a / 8.4); f.set(28 + Math.cos(a) * r, y0 - 8 + Math.sin(a) * r, G[2]); } for (let j = 0; j < 9; j++) { const w = Math.sin((j / 9) * 3.14) * 3; for (let k = -w; k <= w; k++) f.set(20 - j, y0 - 4 - j * 0.35 + k, tone(G, clamp(0.62 - k * 0.12), j, k + 5)); } }
+  else if (body !== "blaze") { const y0 = body === "pear" ? 11 : body === "melon" ? 17 : body === "star" ? 11 : body === "grape" ? 15 : body === "spike" ? 14 : body === "drop" ? 11 : body === "shroom" ? 13 : body === "cube" ? 14 : body === "coil" ? 13 : body === "gem" ? 12 : body === "paw" ? 13 : body === "candle" ? 18 : body === "lotus" ? 18 : body === "clover" ? 17 : body === "split" ? 12 : 15; for (let j = 0; j < 9; j++) f.rect(22 + Math.sin(j * 0.5) * 2.4, y0 - j, 2, 1, tone(G, 0.35 + j * 0.05, j, 0)); for (let a = 0; a < 7; a += 0.16) { const r = 3.6 * (1 - a / 8.4); f.set(28 + Math.cos(a) * r, y0 - 8 + Math.sin(a) * r, G[2]); } for (let j = 0; j < 9; j++) { const w = Math.sin((j / 9) * 3.14) * 3; for (let k = -w; k <= w; k++) f.set(20 - j, y0 - 4 - j * 0.35 + k, tone(G, clamp(0.62 - k * 0.12), j, k + 5)); } }
   if (id === "leopard") for (const [x, y, z] of [[10, 30, 2.4], [18, 38, 2.6], [9, 38, 1.9], [25, 20, 2.4], [33, 25, 2.5], [25, 31, 2.2], [17, 28, 1.8]]) for (let a = 0; a < 5; a += 0.3) f.set(x + Math.cos(a + x) * z, y + Math.sin(a + x) * z, R[0]);
   f.outline(K); return toCanvas(f);
 }

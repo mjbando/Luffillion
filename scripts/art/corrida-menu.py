@@ -38,6 +38,7 @@ def scene(name, W, H, zoom=1., off=0.):
     def flame(x, y, w, h, sd):
         t = np.clip((y-Y)/h, 0, 1); mid = x+np.sin(t*5+sd)*w*.28*t+(n.fbm(X*.16+sd, Y*.1+sd)-.5)*w*1.1*t; wd = w*np.sin(np.minimum(1, (1-t)*1.25+.04)*np.pi*.6)**1.2; q = 1-np.abs(X-mid)/np.maximum(wd, .1)-.2*(n.at(X*.5+sd, Y*.35) < .3)*t; m = (q > 0) & (Y < y) & (Y > y-h); a.fill(grow(m) & ~m, RED, .3, 0); a.fill(m, GLOW, .12+.95*np.clip(q, 0, 1)*(1-.45*t)+.1*(1-t), .6)
     for x, s in ((206, 1), (380, -1)):
+        a.fill(np.hypot((X-x)/19, (Y-121.5)/3.6) < 1, SAND, .1, .5)
         g = np.hypot(X-x, (Y-74)*1.05); a.light(.26*sm(46, 4, g)); flame(x, 88, 11, 42, x); flame(x-5, 88, 5.5, 23, x+3); flame(x+6, 88, 5.5, 27, x+7)
         for l in (-1, 1): a.relief(seg(X, Y, x+l*5, 94, x+l*11, 121, 1.8, 1.4), GOLD, 1.8, .46, .5, .4, INK)
         a.relief(seg(X, Y, x, 94, x, 119, 1.8), GOLD, 1.8, .5, .5, .4, INK); a.relief(np.maximum(np.hypot((X-x)/1.5, Y-85)-10, 86-Y), GOLD, 5, .46, .6, .5, INK); a.relief(box(X, Y, x, 87, 17, 2.3, 1.4), GOLD, 2.3, .6, .5, .5, INK); [a.fill(np.hypot(X-x-k*8, Y-91.5) < 1.5, RED, .7, 0) for k in (-1, 0, 1)]
@@ -64,4 +65,4 @@ def scene(name, W, H, zoom=1., off=0.):
     f2 = 115+1.6*np.sin(X*.21)+.8*np.sin(X*.5); m = (Y > f2) & (np.abs(X-CX) < 86); a.fill(m & (Y < f2+1.3), SAND, .96, 0); a.fill(m & (Y >= f2+1.3), SAND, .62-.3*sm(0, 16, Y-f2)-.1*np.exp(-((X-CX)/40)**2)+(n.fbm(X*.09, Y*.5)-.5)*.46)
     for i in range(70): x, y = 180+rng.random()*240, 4+rng.random()*104; z = .6+.5*(i % 4 == 0); a.fill((np.abs(X-x) < z) & (np.abs(Y-y) < z) & (a.T < .8), GLOW, .5+.5*rng.random(), 0)
     a.light(-.3*sm(190, 20, X)*sm(76, 112, Y)); a.light(-.13*sm(390, 430, X)); im = a.out().convert('RGB'); os.makedirs('public/art/corrida', exist_ok=True); im.save(f'public/art/corrida/{name}.png'); im.resize((W*3, H*3), 0).save(f'/tmp/mv/corrida-{name}.png')
-scene('menu', 424, 132); scene('menu-wide', 760, 74, .56, 658)
+scene('menu', 424, 96, .72, 108); scene('menu-wide', 760, 74, .56, 658)

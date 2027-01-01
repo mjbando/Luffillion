@@ -73,7 +73,7 @@ export class Arena extends Engine {
     if (this.act === 1 || this.turn < 1) this.beams(c, this.act === 1 ? this.turn : this.from === 1 ? 1 - this.turn : 0);
     this.both((a, k) => { c.globalAlpha = k; c.drawImage(under("cor/bowl", a, 0.1), X, -300, 780, 340); c.globalAlpha = 1; }); if (this.crowdIn) this.crowd(c, X);
     c.globalCompositeOperation = "lighter"; c.globalAlpha = [0.16, 0.95, 0.7, 0.6][this.act] * (0.86 + 0.14 * this.beat); c.drawImage(tint("cor/bowl-glow", ["#000000", this.act === 2 ? "#ff5a3a" : "#ffb850"]), X, -300, 780, 340); c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
-    this.fires(c, px); this.layer(c, 0); this.gate(c, px); if (!this.plain) this.frames_(c, px); if (this.statues && has("cor/statue")) this.marble(c, px); this.fins(c); if (st.cage > 0.05) this.strings(c);
+    this.layer(c, 0); this.gate(c, px); if (!this.plain) this.frames_(c, px); if (this.statues && has("cor/statue")) this.marble(c, px); this.fires(c, px); this.fins(c); if (st.cage > 0.05) this.strings(c);
   }
   /** Thousands of people. Each block of seats picks its own moment to jump, and now and then a wave goes round. */
   private crowd(c: Ctx, X: number) {
@@ -86,7 +86,7 @@ export class Arena extends Engine {
   /** Fire bowls along the wall, and long flags between the arches. */
   private fires(c: Ctx, px: number) {
     const { t } = this; if (has("cor/banner")) for (const k of [-1, 1]) for (const [x, y, s] of [[168, -150, 0.8], [252, -176, 0.95], [342, -212, 1.12]] as const) { if (x - 40 > this.vw / 2) continue; const I = under("cor/banner", this.act, 0.05), w = 26 * s; for (let j = 0; j < 25; j++) { const q = j / 25, dx = sin(t * 2.2 + q * 4 + x) * 3.4 * q * (1 + this.st.wind); c.drawImage(I, 0, j * 10, 84, 10, k * x + px - w / 2 + dx, y + q * 77 * s, w, 3.25 * s); } }
-    if (!has("cor/brazier")) return; const F = [H.fire, H.fire, H.red, H.fire][this.act]; for (const k of [-1, 1]) for (const [x, y, s] of [[128, 10, 0.42], [214, 15, 0.54], [316, 24, 0.72]] as const) { if (x - 30 > this.vw / 2) continue; const X = k * x + px, I = under("cor/brazier", this.act); flame(c, X, y - 62 * s, 14 * s, (34 + 26 * this.mood) * s, t, floor(x + k), F, 0.95); c.drawImage(I, X - 30 * s, y - 100 * s, 60 * s, 100 * s); c.globalCompositeOperation = "lighter"; glow(c, X, y - 74 * s, 40 * s, F.mid, 0.5 * (this.act ? 1 : 0.4)); c.globalCompositeOperation = "source-over"; }
+    if (!has("cor/brazier")) return; const F = [H.fire, H.fire, H.red, H.fire][this.act]; for (const k of [-1, 1]) for (const [x, y, s] of /* each one stands on the sand, clear of the wall and of the statues */ [[92, 32, 0.44], [212, 32, 0.56], [320, 41, 0.74]] as const) { if (x - 30 > this.vw / 2) continue; const X = k * x + px, I = under("cor/brazier", this.act); c.fillStyle = "#1a06108c"; c.beginPath(); c.ellipse(X, y - 1, 29 * s, 5.5 * s, 0, 0, TAU); c.fill(); flame(c, X, y - 62 * s, 14 * s, (34 + 26 * this.mood) * s, t, floor(x + k), F, 0.95); c.drawImage(I, X - 30 * s, y - 100 * s, 60 * s, 100 * s); c.globalCompositeOperation = "lighter"; glow(c, X, y - 74 * s, 40 * s, F.mid, 0.5 * (this.act ? 1 : 0.4)); c.globalCompositeOperation = "source-over"; }
   }
   private gate(c: Ctx, px: number) {
     const { st, t } = this, x = px - 105, y = -210, q = 1 - st.gate; c.fillStyle = "#0a0610"; c.fillRect(px - 31, -66, 62, 82); // what waits inside
