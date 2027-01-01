@@ -18,6 +18,7 @@ import { SubTabs } from "./VoidWindow";
 import Log from "./rooms/Log";
 import { imuRaidOpen } from "@/lib/raid-boss";
 import Raid from "./rooms/Raid";
+import CorridaBanner, { CorridaWindow, corridaInMenu } from "../corrida/CorridaBanner";
 import DeckBanner from "../deck/DeckBanner";
 import TreeBanner from "../fruits/TreeBanner";
 import Treasury from "./rooms/Treasury";
@@ -210,7 +211,7 @@ export default function RankedLobby({
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [viewedProfile, setViewedProfile] = useState<RankedPublicProfile | null>(null);
   const [wantedOpen, setWantedOpen] = useState(false);
-  const [room, setRoom] = useState<"log" | "raid" | "treasury" | "decks" | "grove" | null>(null);
+  const [room, setRoom] = useState<"log" | "raid" | "treasury" | "decks" | "grove" | "corrida" | null>(null);
   const [hub, setHub] = useState<"pass" | "you" | "crew" | "top">("pass"); // phone: one part of the page at a time
   const [mine, setMine] = useState<"captain" | "ranks" | "rules">("captain");
   const [social, setSocial] = useState<"friends" | "duels">("friends");
@@ -502,12 +503,12 @@ export default function RankedLobby({
           </section>
         )}
 
-        <nav className="vc-modes" aria-label="Weekly raid, decks and devil fruits">
+        <nav className="vc-modes" aria-label="Events, decks and devil fruits">
           <JourneyBanner />
-          <button type="button" aria-haspopup="dialog" data-room="raid" onClick={() => { playClick(); setRoom("raid"); }}>
+          {corridaInMenu(colosseum, serverNow) ? <CorridaBanner event={colosseum} offset={colosseumClockOffset} open={() => setRoom("corrida")} /> : <button type="button" aria-haspopup="dialog" data-room="raid" onClick={() => { playClick(); setRoom("raid"); }}>
             <span className="vc-mode-art" style={{ backgroundImage: "var(--a-m_raid)" }} aria-hidden="true"><CharacterPortrait characterId={"celestial-imu" as CharacterId} size={104} className={raidSoon ? "brightness-0" : ""} /></span>
             <span className="vc-mode-copy"><strong>WEEKLY RAID</strong><small>{raidSoon ? "A new boss is on the way" : "Defeat Imu before Dec 31, 6 PM ET"}</small></span>
-          </button>
+          </button>}
           <DeckBanner accountId={captain?.id ?? null} open={() => setRoom("decks")} />
           <TreeBanner accountId={captain?.id ?? null} open={() => setRoom("grove")} />
         </nav>
@@ -953,6 +954,7 @@ export default function RankedLobby({
       )}
       {room === "log" && <Log onClose={() => setRoom(null)} />}
       {room === "raid" && <Raid onClose={() => setRoom(null)} onEnter={onRaid} />}
+      {room === "corrida" && colosseum?.startsAt && <CorridaWindow event={colosseum} offset={colosseumClockOffset} onClose={() => setRoom(null)} />}
       {room === "grove" && <Grove captain={captain} onSignIn={onAccount} onClose={() => setRoom(null)} />}
       {room === "decks" && <Decks captain={captain} onSignIn={onAccount} onClose={() => setRoom(null)} />}
       {room === "treasury" && <Treasury captain={captain} onSignIn={onAccount} onClose={() => setRoom(null)} />}

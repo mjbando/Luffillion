@@ -152,10 +152,10 @@ function Hall({ champions }: { champions?: readonly ColosseumEntry[] }) { return
 export function CorridaBoard({ event, offset }: { event: ColosseumView; offset: number }) {
   const two = event.stage === 2; return <div className="cd-page">{two ? <div className="cd-cols"><section className="cd-board" aria-label="Standings"><header><h2>THE FINAL 100</h2><span><i /> LIVE</span></header><Podium entries={event.entries} /><Ladder entries={event.entries} /></section><div className="cd-rail"><Crier event={event} offset={offset} /><Rules stage={2} /><Hall champions={event.champions} /></div></div> : <><Blocks event={event} /><div className="cw-under"><Rules stage={1} /><Crier event={event} offset={offset} /><Hall champions={event.champions} /></div></>}<Vault /><p className="cd-credit">Music made with FluidR3 GM instruments by Frank Wen, CC BY 3.0.</p></div>;
 }
-/** Before the doors open. */
+/** Before the doors open: the whole of the window behind its card in the menu. */
 export function CorridaTeaser({ event, offset }: { event: ColosseumView; offset: number }) {
-  const [open, setOpen] = useState(false); return <section className="cd-teaser" aria-label="Upcoming Colosseum tournament"><div className="cd-teaser-pic"><CorridaStage act={0} plain /><div className="cd-shade" /><div className="cd-teaser-in"><p>COLOSSEUM TOURNAMENT II · {COLOSSEUM_WHEN}</p><h2>THE GRAND <span>CORRIDA</span></h2><Countdown to={event.startsAt!} offset={offset} label="THE GATE OPENS IN" /><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide the details" : "How it works and prizes"}</button></div></div>
-    <ol className="cw-plan"><li><div className="cw-four">{BLOCKS.map((b) => <BlockCrest key={b.id} block={b.id} size={34} />)}</div><p><small>FIRST 24 HOURS</small><b>The four blocks</b><span>Draw a block at random. 5 lives. The top 25 of each go through.</span></p></li><li><strong aria-hidden="true">100</strong><p><small>NEXT 24 HOURS</small><b>The finals</b><span>Everyone starts from zero with 3 lives. The top 50 take prizes.</span></p></li></ol>{open && <><Rules stage={1} /><Vault /></>}</section>;
+  return <section className="cd-teaser" aria-label="Upcoming Colosseum tournament"><div className="cd-teaser-pic"><CorridaStage act={0} plain /><div className="cd-shade" /><div className="cd-teaser-in"><p>COLOSSEUM TOURNAMENT II · {COLOSSEUM_WHEN}</p><h2>THE GRAND <span>CORRIDA</span></h2><Countdown to={event.startsAt!} offset={offset} label="THE GATE OPENS IN" /></div></div>
+    <ol className="cw-plan"><li><div className="cw-four">{BLOCKS.map((b) => <BlockCrest key={b.id} block={b.id} size={34} />)}</div><p><small>FIRST 24 HOURS</small><b>The four blocks</b><span>Draw a block at random. 5 lives. The top 25 of each go through.</span></p></li><li><strong aria-hidden="true">100</strong><p><small>NEXT 24 HOURS</small><b>The finals</b><span>Everyone starts from zero with 3 lives. The top 50 take prizes.</span></p></li></ol><Rules stage={1} /><Vault /></section>;
 }
 /** After the last bell: the ceremony once, then the champions for a few days. */
 export function CorridaOver({ event, offset, muted }: { event: ColosseumView; offset: number; muted: boolean }) {
@@ -168,5 +168,5 @@ export function CorridaOver({ event, offset, muted }: { event: ColosseumView; of
 }
 /** Everything the tournament puts under the lobby's hero. */
 export default function Corrida({ event, active, offset, muted }: { event: ColosseumView; active: boolean; offset: number; muted: boolean }) {
-  if (event.status === "active" && active) return <CorridaBoard event={event} offset={offset} />; if (event.status === "waiting" && event.startsAt) return <CorridaTeaser event={event} offset={offset} />; if (event.status === "finished") return <CorridaOver event={event} offset={offset} muted={muted} />; return null;
+  if (event.status === "active" && active) return <CorridaBoard event={event} offset={offset} />; if (event.status === "finished") return <CorridaOver event={event} offset={offset} muted={muted} />; return null;
 }

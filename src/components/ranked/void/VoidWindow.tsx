@@ -40,7 +40,7 @@ export interface WindowTab<T extends string> { id: T; label: string; badge?: num
 
 /** The carved, gold-keyed window every ranked room opens in. */
 export default function VoidWindow<T extends string>({ label, room, tabs, active, onTab, onClose, foot, children }: {
-  label: string; room: RoomId | "grove"; tabs?: readonly WindowTab<T>[]; active?: T; onTab?: (id: T) => void; onClose: () => void; foot?: ReactNode; children: ReactNode;
+  label: string; room: RoomId | "grove" | "corrida"; tabs?: readonly WindowTab<T>[]; active?: T; onTab?: (id: T) => void; onClose: () => void; foot?: ReactNode; children: ReactNode;
 }) {
   const ref = useWindow(onClose), body = useRef<HTMLDivElement>(null);
   useEffect(() => { body.current?.scrollTo(0, 0); const t = ref.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]'), bar = t?.parentElement; if (t && bar) bar.scrollLeft = t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2; }, [active, ref]);

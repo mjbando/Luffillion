@@ -17,14 +17,14 @@ def choir(ms,d): t=T(d); return sum(filt(saw(hz(m)*(1+.006*np.sin(2*np.pi*5.3*t+
 def crunch(): return N(.2,700,5200,18)*(R.random(int(.2*SR))**2*3)
 def hitat(m,a,k=1): m.put(a,boom(1.1),.85*k,wet=.25); m.put(a,kick(),.8*k); m.put(a,N(.35,900,8000,14),.45*k,wet=.3)
 P=.85
-L=dict(flame=.98,chop=1.02,spring=.8,kilo=.86,spike=.6,wax=.83,snow=.72,bubble=.95,swamp=.96,munch=1.12,slow=1.02,biscuit=.92,door=.76,gas=.86,magnet=.92,diamond=.76,mochi=1,paw=.92,forest=.92,leopard=.9,float=1.11,hobby=.84,thorn=.96,mammoth=.86,buddha=.86,homie=.86,orochi=1.14,wolf=.92,azure=1.24,qilin=1.06,age=1.14,nidhogg=1.4)
+L=dict(flame=1.08,chop=1.02,spring=.8,kilo=.86,spike=.6,wax=.83,snow=.72,bubble=.95,swamp=.96,munch=1.12,slow=1.02,biscuit=.92,door=.76,gas=.86,magnet=.92,diamond=.76,mochi=1,paw=.92,forest=.92,leopard=.9,float=1.11,hobby=.84,thorn=.96,mammoth=.86,buddha=.86,homie=.86,orochi=1.14,wolf=.92,azure=1.24,qilin=1.06,age=1.14,nidhogg=1.4)
 BIG=set('flame leopard float mammoth buddha homie orochi wolf azure qilin age nidhogg'.split())
 MOOD=dict(flame=(57,62,65,69,74),chop=(69,73,76,81),spring=(72,76,79,84),kilo=(62,66,69),spike=(64,67,71),wax=(65,69,72),snow=(76,79,83,88),bubble=(77,81,84,89),swamp=(50,53,56),munch=(60,63,66),slow=(70,69,68),biscuit=(67,71,74,79),door=(64,68,71,76),gas=(54,57,60),magnet=(57,58,64),diamond=(76,80,83,88),mochi=(67,69,74),paw=(65,70,74),forest=(57,60,64,67),leopard=(57,60,63,69),float=(62,66,69,73),hobby=(79,83,86,91),thorn=(63,66,69,75),mammoth=(45,52,57,60),buddha=(60,67,72,76,79),homie=(58,62,65,70,74),orochi=(50,53,57,59,62),wolf=(62,69,74,77,81),azure=(50,57,62,65,69,74),qilin=(73,77,80,84,87),age=(72,76,81,84,88),nidhogg=(45,51,57,60,63,69))
 def layer(m,i,z): # what only this fruit sounds like. z: when it lands
     p=m.put
     if i=='flame':
         t=T(.62); f=filt(R.normal(size=len(t)),[90,1100],'band')*(1+.5*np.sin(2*np.pi*11*t))*(t/.62)**.6; p(P-.05,f,.8); [p(P+.03+k*.07,N(.08,2600,9000,40),.3,(-1)**k*.7) for k in range(8)]; p(P+.06,choir((50,57,62),.9),.3,wet=.5)
-        p(P+.5,boom(.7),.6); p(P+.5,np.tanh(filt(R.normal(size=int(.5*SR)),[120,2600],'band')*3)*np.linspace(.3,1,int(.5*SR))**1.5,.85,wet=.2); p(P+.52,whoosh(.44,300,5200,.92),.9); p(P+.55,sweep(.42,90,520),.35)
+        p(P+.6,boom(.7),.6); p(P+.6,np.tanh(filt(R.normal(size=int(.5*SR)),[120,2600],'band')*3)*np.linspace(.3,1,int(.5*SR))**1.5,.85,wet=.2); p(P+.62,whoosh(.44,300,5200,.92),.9); p(P+.65,sweep(.42,90,520),.35)
         t=T(1.15); p(z+.04,np.tanh(filt(R.normal(size=len(t)),[70,1700],'band')*2.6)*np.exp(-t*1.5)*(1+.4*np.sin(2*np.pi*13*t)),.95,wet=.25); [p(z+.1+k*.075,N(.06,2200,9000,46),.32,(-1)**k*.8,.3) for k in range(12)]; p(z+.05,sweep(.8,160,900,.6),.2,wet=.5)
     if i=='chop': [p(P+.34+k*.13,whoosh(.18,900,6000),.55,(-1)**k*.7) or p(P+.49+k*.13,clank(1500+k*160,.25),.3,(-1)**k*.5) for k in range(5)]; p(P,sweep(.5,300,900,1,.1),.18)
     if i=='spring': [p(P+k*.2,boing(150+k*50),.7,(k-1.5)*.5) or p(P+k*.2,kick(.2),.4) for k in range(5)]
