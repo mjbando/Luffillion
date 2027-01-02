@@ -1085,8 +1085,20 @@ function slightMisspelling(question: Question, guess: string): ParsedEntry | nul
   return best.entry;
 }
 
+// Keep real names and terms from being autocorrected into unrelated January 2 answers.
+const jan02Excluded: Record<string, readonly string[]> = {
+  "daily-jan02-01": ["coup de burst"],
+  "daily-jan02-02": ["boronoa boro"],
+  "daily-jan02-03": ["charles", "miho", "morkin", "ropponmatsu", "teru"],
+  "daily-jan02-04": ["ellio", "roule"],
+  "daily-jan02-05": ["boronoa boro", "drayke"],
+  "daily-jan02-06": ["boronoa boro", "clapper", "drayke", "hamburg", "kamonegi", "miho", "pigman", "scarlett", "vinsmoke sora"],
+  "daily-jan02-07": ["boar"],
+};
+
 /** What a player's typed guess counts as: an exact answer, or a slight misspelling of one. */
 export function acceptGuess(question: Question, guess: string): ParsedEntry | null {
+  if (question.id.startsWith("daily-jan02-") && jan02Excluded[question.id]?.includes(normalize(guess))) return null;
   const exact = checkGuess(question, guess);
   if (exact || question.id === "daily-jan01-05") return exact;
   if (question.id === "daily-jan01-02" && /^(?:hito hito no mi|human human fruit)$/.test(normalize(guess))) return null;
